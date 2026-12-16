@@ -160,6 +160,10 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M111–M113 · Der Befehl npm run build:sdk in examples/web-demo baut ein privates ESM-Archiv mit WASM, Typen und Prüfsummen. Der Build startet beide Szenen ohne Renderer. [Paket verwenden](docs/sdk.md).
 
+## Phase 23 · Paketprüfung vor der Spielintegration
+
+- [x] M114–M116 · npm run test:sdk prüft das Archiv, installiert es offline in einem leeren Testprojekt und kompiliert ein TypeScript-Beispiel. Node und Browser vergleichen Replays von Figur und Fahrzeug mit 60 und 120 Hz. Die Integration in die Spiele bleibt offen.
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

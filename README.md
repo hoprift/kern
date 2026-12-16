@@ -8,6 +8,10 @@ Im **Kern Playground** startest du neben dem roten Auto auf dem Dorfplatz. Steig
 
 [![Kern Playground im Valley mit Spielfigur, rotem Auto, Dorfbrunnen und geöffnetem Inspektor](docs/images/playground.jpg)](docs/images/playground.jpg)
 
+## Lokales SDK
+
+Mit `npm run test:sdk` im Ordner `examples/web-demo` baust du das [Kern-Paket](docs/sdk.md) und prüfst es in einem isolierten Testprojekt. Der Test vergleicht Node und einen Chromium-Browser. Details im [Prüfablauf](docs/integration.md#paketprüfung-vor-der-spielintegration).
+
 ## Schnellstart
 
 Du brauchst Rust Stable mit Edition 2024, Node.js ab 22.18 und npm. Führe diese Befehle im Projektstamm aus. Die ersten beiden richten das WebAssembly-Ziel und das Build-Werkzeug einmalig ein.

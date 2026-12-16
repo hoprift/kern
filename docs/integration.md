@@ -6,6 +6,17 @@ W startet die Uhr, WASD steuert, die Leertaste bremst oder springt. Links-Shift 
 
 Seit Phase 7 starten die Seiten mit drei Bots. [Mehrspieler-API und Eingaben](multiplayer.md) beschreiben auch den Modus für zwei Personen. Ab Phase 6 verwenden beide Seiten die [Rundenregeln](rounds.md). F setzt die Spielfigur oder das Fahrzeug zurück. Export speichert die letzte abgeschlossene Runde als .rply.
 
+## Paketprüfung vor der Spielintegration
+
+Für die Phasen 21 bis 23 gibt es zusätzlich das [lokale SDK](sdk.md). Die Demos verwenden weiterhin die Quellen aus dem Workspace. Der Pakettest ist unabhängig davon.
+
+1. Im Ordner `examples/web-demo` den Befehl `npm run test:sdk` ausführen. Für abweichende Browserpfade kann `KERN_BROWSER` auf die ausführbare Chromium-Datei zeigen.
+2. Nach dem Build vergleicht der Test die SHA-512-Prüfsumme des Archivs mit `latest.json`, installiert das Paket offline ohne Installationsskripte im temporären Verzeichnis und prüft die enthaltenen Dateien gegen die SHA-256-Liste. Diese Prüfungen erkennen Übertragungsfehler. Sie bestätigen keine Herausgeberidentität.
+3. Ein externes TypeScript-Modul nutzt ausschließlich die öffentlichen Typen. Es steuert Figur und Fahrzeug mit je 60 und 120 Hz drei simulierte Sekunden lang. Node und Browser prüfen die Aufnahme getrennt. Die jeweilige Tickzahl und der Endzustands-Hash müssen übereinstimmen.
+4. Bei Erfolg steht der Bericht in `.engine/sdk/verified.json`. Er gilt nur für die dort genannte Archivprüfsumme. Ein älterer Bericht kann nach einem fehlgeschlagenen Lauf bestehen bleiben. Maßgeblich ist der Exitcode des aktuellen Tests.
+
+Der Test bestätigt den Paketbetrieb im isolierten Beispiel. Spielregeln, Rendering und Eingaben der beiden Online-Spiele sind nicht Teil dieser Prüfung.
+
 ## M33 und M34 · Eine Szene einbinden
 
 Das folgende Beispiel gehört in ein Modul unter `examples/web-demo/src`. Die Vite-Konfiguration löst den Alias für das gebaute WASM-Paket auf.

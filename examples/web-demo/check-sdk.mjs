@@ -1,0 +1,180 @@
+// Exercise only the installed archive. No imports from the workspace runtime.
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const browser = [
+    process.env.KERN_BROWSER,
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    '/usr/bin/chromium',
+    '/usr/bin/google-chrome',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+].find((p) => p && existsSync(p))
+if (!browser) throw Error('Set KERN_BROWSER to a Chromium executable')
+const output = resolve('../../.engine/sdk')
+const latest = JSON.parse(readFileSync(join(output, 'latest.json'), 'utf8'))
+assert.match(latest.filename, /^kern-runtime-[0-9.]+\.tgz$/)
+const archive = join(output, latest.filename)
+assert.equal(
+    'sha512-' + createHash('sha512').update(readFileSync(archive)).digest('base64'),
+    latest.integrity
+)
+const dir = mkdtempSync(join(tmpdir(), 'kern-check-'))
+const root = join(dir, 'node_modules/@kern/runtime')
+const write = (name, body) => writeFileSync(join(dir, name), body)
+const run = (args) => execFileSync(process.execPath, args, { cwd: dir, encoding: 'utf8', windowsHide: true })
+const probe = `
+import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
+export function exercise(kern: Kern){
+    const results=[]
+    for(const scene of ['character','racing'] as const)for(const tickRate of [60,120]){
+        const settings:SceneOptions={scene,tickRate}
+        const game=kern.open(settings)
+        try{
+            game.record()
+            game.start()
+            for(let i=0;i<tickRate*3;i++){
+                const frame:Snapshot=game.frame(1/tickRate,{x:i>tickRate?0.25:0,y:1,actions:0})
+                if(!frame.count||!frame.data.every(Number.isFinite))throw Error('Invalid transforms')
+            }
+            game.pause()
+            const bytes=game.save()
+            const result=kern.verify(bytes)
+            if(result.tick!==tickRate*3||result.hash!==game.hash)throw Error('Replay mismatch')
+            results.push({scene,tickRate,...result})
+        }finally{game.dispose()}
+    }
+    return results
+}`
+
+async function checkBrowser(files) {
+    const token = randomUUID()
+    const html = `<!doctype html><script type="module">
+    let result
+    try{
+        const {init}=await import('/index.js')
+        const {exercise}=await import('/probe.js')
+        result=exercise(await init())
+    }catch(error){result={error:String(error)}}
+    await fetch('/result',{method:'POST',headers:{'x-probe':'${token}'},body:JSON.stringify(result)})
+    </script>`
+    const received = Promise.withResolvers()
+    const server = createServer((req, res) => {
+        if (req.url === '/') return res.writeHead(200, { 'Content-Type': 'text/html' }).end(html)
+        if (req.url === '/result' && req.headers['x-probe'] === token) {
+            let text = ''
+            req.on('data', (chunk) => {
+                if (text.length < 4096) text += chunk
+            })
+            req.on('end', () => {
+                res.end()
+                received.resolve(text)
+            })
+            return
+        }
+        const file = files.get(req.url)
+        if (!file) return res.writeHead(404).end()
+        res.writeHead(200, {
+            'Content-Type': req.url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript',
+        }).end(file)
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const child = spawn(
+        browser,
+        [
+            '--headless=new',
+            '--no-first-run',
+            '--disable-background-networking',
+            '--no-default-browser-check',
+            '--user-data-dir=' + join(dir, 'profile'),
+            'http://127.0.0.1:' + server.address().port + '/',
+        ],
+        { windowsHide: true, stdio: 'ignore' }
+    )
+    const exited = once(child, 'exit')
+    const timer = setTimeout(() => received.reject(Error('SDK browser timeout')), 30000)
+    try {
+        const body = await Promise.race([
+            received.promise,
+            exited.then(() => {
+                throw Error('Browser exited early')
+            }),
+        ])
+        return JSON.parse(body)
+    } finally {
+        clearTimeout(timer)
+        server.close()
+        server.closeAllConnections()
+        if (child.exitCode === null && child.pid) {
+            child.kill()
+            await exited
+        }
+    }
+}
+try {
+    write('package.json', JSON.stringify({ name: 'kern-consumer', private: true, type: 'module' }))
+    run([
+        process.env.npm_execpath,
+        'install',
+        '--offline',
+        '--ignore-scripts',
+        '--no-audit',
+        '--no-fund',
+        '--no-save',
+        archive,
+    ])
+    const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'))
+    assert.equal(manifest.version, latest.version)
+    const files = new Map()
+    for (const [name, expected] of Object.entries(manifest.files)) {
+        assert.match(name, /^(?:[\w-]+\/)*[\w.-]+$/)
+        const bytes = readFileSync(join(root, name))
+        assert.equal(createHash('sha256').update(bytes).digest('hex'), expected, name)
+        if (name.endsWith('.js') || name.endsWith('.wasm')) files.set('/' + name, bytes)
+    }
+    write('probe.ts', probe)
+    write(
+        'tsconfig.json',
+        JSON.stringify({
+            compilerOptions: {
+                strict: true,
+                types: [],
+                target: 'ES2022',
+                module: 'NodeNext',
+                noEmitOnError: true,
+            },
+            files: ['probe.ts'],
+        })
+    )
+    try {
+        run([resolve('node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'])
+    } catch (err) {
+        console.error(err.stdout)
+        throw err
+    }
+    files.set('/probe.js', readFileSync(join(dir, 'probe.js')))
+    write(
+        'test.mjs',
+        `import {init} from '@kern/runtime'
+    import {readFileSync} from 'node:fs'
+    import {exercise} from './probe.js'
+    const kern=await init(readFileSync(new URL(import.meta.resolve('@kern/runtime/wasm'))))
+    console.log(JSON.stringify(exercise(kern)))`
+    )
+    const node = JSON.parse(run(['test.mjs']))
+    const web = await checkBrowser(files)
+    assert.deepEqual(web, node)
+    const report = JSON.stringify({ ...latest, ok: true, abi: manifest.abi, node, web }, null, 2)
+    writeFileSync(join(output, 'verified.json'), report + '\n')
+    console.log(report)
+} finally {
+    await rm(dir, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
+}

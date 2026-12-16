@@ -1,8 +1,15 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 22 (M111–M113) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 23 (M114–M116) in Kern umgesetzt
 
 ## Zustand
+
+Abschlussprüfung für Phase 21–23 · 137 Rust-Tests, 98 Node-Tests, 27 Validierungen, 10 Browserfälle, vier parallele Räume, Produktionsbuild, Clippy und Typprüfung erfolgreich. Kein Modulzyklus. Das installierte Paket 0.1.0 mit ABI 1 liefert in Edge und Node vier übereinstimmende Endzustände. Archiv und Prüfbericht entstehen lokal in `.engine/sdk`. [Test wiederholen](docs/integration.md#paketprüfung-vor-der-spielintegration). Racing und Shooter bleiben bis zur Freigabe außen vor.
+
+## Phase 23 · Paketprüfung vor der Spielintegration
+
+npm run test:sdk prüft das Archiv, installiert es offline in einem leeren Testprojekt und kompiliert ein TypeScript-Beispiel. Node und Browser vergleichen Replays von Figur und Fahrzeug mit 60 und 120 Hz. Die Integration in die Spiele bleibt offen.
+
 
 ## Phase 22 · Lokales Paket für Browser und Node
 

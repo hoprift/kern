@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 23 · Paketprüfung vor der Spielintegration
+
+npm run test:sdk prüft das Archiv, installiert es offline in einem leeren Testprojekt und kompiliert ein TypeScript-Beispiel. Node und Browser vergleichen Replays von Figur und Fahrzeug mit 60 und 120 Hz. Die Integration in die Spiele bleibt offen.
+
 ## Phase 22 · Lokales Paket für Browser und Node
 
 Der Befehl npm run build:sdk in examples/web-demo baut ein privates ESM-Archiv mit WASM, Typen und Prüfsummen. Der Build startet beide Szenen ohne Renderer. [Paket verwenden](docs/sdk.md).
