@@ -156,6 +156,10 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M108–M110 · Die gemeinsame API öffnet unabhängige Sitzungen und prüft binäre Replays in einer eigenen Simulation. Die Laufzeit prüft ABI-Version und Transformformat des WASM-Moduls beim Laden.
 
+## Phase 22 · Lokales Paket für Browser und Node
+
+- [x] M111–M113 · Der Befehl npm run build:sdk in examples/web-demo baut ein privates ESM-Archiv mit WASM, Typen und Prüfsummen. Der Build startet beide Szenen ohne Renderer. [Paket verwenden](docs/sdk.md).
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

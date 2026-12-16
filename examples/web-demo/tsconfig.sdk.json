@@ -1,0 +1,12 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "rootDir": "../../packages/engine-runtime/src",
+        "types": [],
+        "noEmit": false,
+        "noEmitOnError": true,
+        "declaration": true,
+        "rewriteRelativeImportExtensions": true
+    },
+    "include": ["../../packages/engine-runtime/src/sdk.ts"]
+}

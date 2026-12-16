@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "build:sdk": "npm run build:wasm && node build-sdk.mjs",
     "build:wasm": "wasm-pack build ../../crates/engine-wasm --target web --release",
     "build:wasm:dev": "wasm-pack build ../../crates/engine-wasm --target web --dev",
     "dev": "npm run build:wasm && vite",

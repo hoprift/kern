@@ -1,0 +1,114 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+    mkdirSync,
+    mkdtempSync,
+    copyFileSync,
+    readFileSync,
+    writeFileSync,
+    readdirSync,
+    rmSync,
+} from 'node:fs'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const output = resolve('../../.engine/sdk')
+mkdirSync(output, { recursive: true })
+const folder = mkdtempSync(join(output, 'build-'))
+const write = (name, body) => writeFileSync(join(folder, name), body)
+const json = (name, data) => write(name, JSON.stringify(data, null, 2) + '\n')
+try {
+    execFileSync(
+        process.execPath,
+        ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.sdk.json', '--outDir', folder],
+        { stdio: 'inherit' }
+    )
+    // Make declaration imports resolvable in NodeNext as well as browser bundlers.
+    for (const name of readdirSync(folder, { recursive: true }).filter((n) => n.endsWith('.d.ts'))) {
+        const body = readFileSync(join(folder, name), 'utf8')
+        write(
+            name,
+            body
+                .replaceAll('@engine-wasm', './engine_wasm.js')
+                .replace(/(['"])(\.\.?\/[^'"]+)\.ts\1/g, '$1$2.js$1')
+        )
+    }
+    for (const name of ['engine_wasm.js', 'engine_wasm_bg.wasm', 'engine_wasm.d.ts'])
+        copyFileSync(join('../../crates/engine-wasm/pkg', name), join(folder, name))
+    write(
+        'index.js',
+        `import * as wasm from './engine_wasm.js'
+import {createKern} from './sdk.js'
+export {KERN_ABI,KERN_VERSION,TRANSFORM_STRIDE,RESPAWN,RESTART,ACTION_HANDBRAKE} from './sdk.js'
+export const init = source => createKern(wasm, source)
+`
+    )
+    write(
+        'index.d.ts',
+        `export type {Kern,GameSession,SceneOptions,Input,Snapshot,WorldSource,Zone,GameEvent,Role,RoundRules,Standing,RoundState,TrackLayout} from './sdk.js'
+export {KERN_ABI,KERN_VERSION,TRANSFORM_STRIDE,RESPAWN,RESTART,ACTION_HANDBRAKE} from './sdk.js'
+export declare function init(source?:BufferSource):Promise<import('./sdk.js').Kern>
+`
+    )
+    json('package.json', { type: 'module' })
+    const api = await import(pathToFileURL(join(folder, 'index.js')).href)
+    const kern = await api.init(readFileSync(join(folder, 'engine_wasm_bg.wasm')))
+    for (const scene of ['character', 'racing']) {
+        const game = kern.open({ scene })
+        try {
+            game.start()
+            game.frame(1 / 60)
+            if (game.tick !== 1) throw Error('SDK smoke test failed for ' + scene)
+        } finally {
+            game.dispose()
+        }
+    }
+    const version = api.KERN_VERSION
+    json('package.json', {
+        name: '@kern/runtime',
+        version,
+        private: true,
+        type: 'module',
+        exports: { '.': { types: './index.d.ts', import: './index.js' }, './wasm': './engine_wasm_bg.wasm' },
+    })
+    copyFileSync('../../docs/sdk.md', join(folder, 'README.md'))
+    const files = {}
+    for (const name of readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) =>
+        e.isFile()
+    )) {
+        const path = join(name.parentPath, name.name)
+        files[path.slice(folder.length + 1).replaceAll('\\', '/')] = createHash('sha256')
+            .update(readFileSync(path))
+            .digest('hex')
+    }
+    json('manifest.json', { version, abi: api.KERN_ABI, files })
+    const [packed] = JSON.parse(
+        execFileSync(
+            process.execPath,
+            [
+                process.env.npm_execpath,
+                'pack',
+                '--json',
+                '--offline',
+                '--ignore-scripts',
+                '--pack-destination',
+                output,
+            ],
+            { cwd: folder, encoding: 'utf8' }
+        )
+    )
+    writeFileSync(
+        join(output, 'latest.json'),
+        JSON.stringify({ version, filename: packed.filename, integrity: packed.integrity }) + '\n'
+    )
+    console.log(
+        JSON.stringify({
+            version,
+            archive: join(output, packed.filename),
+            bytes: packed.size,
+            integrity: packed.integrity,
+        })
+    )
+} finally {
+    rmSync(folder, { recursive: true, force: true })
+}

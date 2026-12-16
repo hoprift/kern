@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 21 (M108–M110) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 22 (M111–M113) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 22 · Lokales Paket für Browser und Node
+
+Der Befehl npm run build:sdk in examples/web-demo baut ein privates ESM-Archiv mit WASM, Typen und Prüfsummen. Der Build startet beide Szenen ohne Renderer. [Paket verwenden](docs/sdk.md).
+
 
 ## Phase 21 · Versionierte Schnittstelle für Kern
 

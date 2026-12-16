@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 22 · Lokales Paket für Browser und Node
+
+Der Befehl npm run build:sdk in examples/web-demo baut ein privates ESM-Archiv mit WASM, Typen und Prüfsummen. Der Build startet beide Szenen ohne Renderer. [Paket verwenden](docs/sdk.md).
+
 ## Phase 21 · Versionierte Schnittstelle für Kern
 
 Die gemeinsame API öffnet unabhängige Sitzungen und prüft binäre Replays in einer eigenen Simulation. Die Laufzeit prüft ABI-Version und Transformformat des WASM-Moduls beim Laden.
