@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 4 (M25–M32) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 5 (M33–M38) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -67,15 +67,15 @@ Racing, Shooter und Forma wurden nicht verändert.
 
 ## Phase 3
 
-[Valley · Erkundung](docs/exploration.md) verbindet zu Fuß und im Auto die Rust-Simulation mit der Forma-Welt. Die Demo umfasst Kontaktrotation, Figurenkollisionen, eine NPC-Patrouille, Animation, räumlichen Ton, Wetter und das Fahrprofil Touring. Das MCP-Werkzeug `explore_check` prüft den vollständigen Fahrzeugwechsel. Der Replay-Export der kombinierten Szene bleibt offen.
+[Valley · Erkundung](docs/exploration.md) verbindet zu Fuß und im Auto die Rust-Simulation mit der Forma-Welt. Die Demo umfasst Kontaktrotation, Figurenkollisionen, eine NPC-Patrouille, Animation, räumlichen Ton, Wetter und das Fahrprofil Touring. Das MCP-Werkzeug `explore_check` prüft den vollständigen Fahrzeugwechsel. Der Replay-Export ist seit Phase 5 verfügbar.
 
 ## Phase 4
 
 [Gemeinsame Module](docs/shared.md) für beide Spiele umfassen optimierte Kollisionsabfragen, lokale Umplanung und Strecken-Bots, Tastatur, Maus und Controller, 3D-Ton, Wetter, Licht, Partikel, Instancing mit LOD und Sichtprüfung sowie ein gemeinsames Menü und HUD. Drei neue MCP- und CLI-Werkzeuge prüfen Vorgaben, Verhalten und Leistung. Die Integration in die Online-Spiele bleibt getrennt.
 
-## Phase 5 · Vorschlag
+## Phase 5 · Umgesetzt
 
-Ziel ist eine gemeinsame, separat testbare Browser-Schnittstelle für Racing und Shooter. Beide Online-Spiele bleiben unangetastet.
+[GameSession und die beiden Demos](docs/integration.md) bilden die gemeinsame Browser-Schnittstelle für Racing und Shooter. Beide Online-Spiele bleiben unangetastet.
 
 | Schritt | Ergebnis in Kern |
 |---|---|

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Phase 5 · 16.12.2026
+
+- [GameSession](docs/integration.md) mit Start, Pause, Ereignissen, Triggerzonen und Replays. Sprint und Parcours verwenden dieselbe API.
+- Der Playground kann den Parcours und die Erkundung in Valley einschließlich Fahrzeugwechsel als .rply speichern und wiedergeben. Die CLI prüft beide Szenen.
+- Ein Rundungsfehler an Tickgrenzen bei 144 FPS und das Weiterlaufen am Replay-Ende wurden behoben.
+- Der lokale Browser-Test vergleicht Eingaben, Ereignisse und Zustands-Hashes. Er protokolliert Ladezeiten, Framezeiten und Speicher und vergleicht sie mit dem letzten erfolgreichen Lauf.
+
 ## Phase 4 · 16.12.2026
 
 - [Gemeinsame Module](docs/shared.md) für Steuerung, HUD, Einstellungen, Geräusche, Wetter, Licht und Partikel. Die Belegung und die Anzeigeoptionen werden pro Browser gespeichert.

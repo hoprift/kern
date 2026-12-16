@@ -1,5 +1,6 @@
 import type { EngineRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts';
 import { decodeMeta, encodeMeta } from '../../../packages/engine-runtime/src/replay.ts';
+import { setCourseProfile } from './scenes/character.ts';
 import { setTunedParams } from './scenes/racing.ts';
 import type { DemoScene } from './scenes/types.ts';
 import { button, el } from './ui.ts';
@@ -11,6 +12,7 @@ interface Deps {
   /** Rebuilds a scene from scratch, optionally with a fixed tick rate. */
   reload(id: string, tickRate?: number): Promise<void>;
   setRunning(running: boolean): void;
+  lockSetup(locked:boolean):void;
 }
 
 const STORAGE_KEY = 'engine-playground-replay';
@@ -25,8 +27,11 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
 
   const record = button('● Rec', async () => {
     if (!deps.scene()?.replayMeta) return say('Szene ohne Replay-Unterstützung');
-    await deps.reload(deps.sceneId()); // start from the reproducible initial state
-    const scene = deps.scene()!;
+    const id=deps.sceneId();
+    await deps.reload(id);
+    const scene=deps.scene();
+    if(!scene?.replayMeta || deps.sceneId()!==id) return say('Aufnahme abgebrochen');
+    deps.lockSetup(true);
     scene.engine.raw.start_recording(encodeMeta(scene.replayMeta!()), 30);
     deps.setRunning(true);
   }, 'Aufnahme ab frischem Szenenstart');
@@ -35,13 +40,17 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
   const stop = button('■', () => {
     const raw = deps.scene()?.engine.raw;
     if (!raw) return;
+    deps.lockSetup(false);
+    wasActive=false;
     if (raw.is_recording) {
+      if(!raw.tick){raw.stop_recording();deps.setRunning(false);return say('Leere Aufnahme');}
       lastReplay = raw.stop_recording();
       store(lastReplay);
       deps.setRunning(false);
       say(`aufgenommen: ${summary(lastReplay).ticks} Ticks`);
     } else {
       raw.stop_playback();
+      say('Gestoppt');
       deps.setRunning(false);
     }
   }, 'Aufnahme/Wiedergabe stoppen');
@@ -49,11 +58,16 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
   const play = (bytes: Uint8Array) => async () => {
     try {
       const meta = decodeMeta(deps.runtime, bytes);
-      if (meta.scene !== 'racing' && meta.scene !== 'forma') return say(`Szene „${meta.scene}“ hier nicht abspielbar`);
-      setTunedParams(meta.vehicleParams);
+      if (meta.scene === 'drive') return say(`Szene „${meta.scene}“ hier nicht abspielbar`);
+      if (meta.scene === 'character') setCourseProfile(meta.character);
+      if (meta.scene === 'racing' || meta.scene === 'forma') setTunedParams(meta.vehicleParams);
       await deps.reload(meta.scene, meta.tickRate);
-      const error = deps.scene()!.engine.raw.start_playback(bytes);
+      const scene=deps.scene();
+      if(!scene || deps.sceneId()!==meta.scene) return say('Wiedergabe abgebrochen');
+      const error = scene.engine.raw.start_playback(bytes);
       if (error) return say(`Fehler: ${error}`);
+      deps.lockSetup(true);
+      wasActive = true;
       deps.setRunning(true);
     } catch (e) {
       say(`Fehler: ${(e as Error).message}`);
@@ -89,7 +103,7 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
     if (!raw) return;
     if (raw.is_recording) return say(`● REC ${(raw.sim_time).toFixed(1)} s`);
     const [loaded, active, cursor, length, checked, diverged, divTick] = raw.playback_status();
-    if (!loaded) return;
+    if (!loaded) {wasActive=false; return;}
     // Freeze the end state so it can be inspected (live input would change it).
     if (wasActive && !active) deps.setRunning(false);
     wasActive = active === 1;

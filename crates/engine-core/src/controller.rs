@@ -424,7 +424,7 @@ pub(crate) fn step_character(
     statics: &StaticColliders,
     scratch: &mut ControllerScratch,
     dt: f32,
-) {
+) -> (bool, bool) {
     let cfg = ch.config;
     let mut world = World {
         statics,
@@ -569,9 +569,12 @@ pub(crate) fn step_character(
         st.yaw += d * (cfg.turn_rate * dt).min(1.0);
     }
 
-    if feet.y < cfg.kill_y {
+    let contact = st.landed || (wanted > 1e-8 && progress(*feet) < 0.9 * wanted);
+    let respawn = feet.y < cfg.kill_y;
+    if respawn {
         ch.respawn(feet);
     }
+    (contact, respawn)
 }
 
 #[cfg(test)]

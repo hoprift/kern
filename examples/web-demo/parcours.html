@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Kern · Parcours</title>
+    </head>
+    <body data-scene="character">
+        <canvas aria-label="3D-Strecke"></canvas>
+        <header>
+            <a class="brand" href="/">◩ KERN</a>
+            <nav><a href="/sprint.html">Sprint</a><a href="/parcours.html">Parcours</a></nav>
+            <button id="pause">Pause</button>
+        </header>
+        <section>
+            <small>02 / FIGUR</small>
+            <h1>Parcours</h1>
+            <div><time>0.00</time> s <span id="score">0 / 4 Tore</span></div>
+            <progress max="4" value="0" aria-label="Tore"></progress>
+        </section>
+        <aside aria-live="polite">Durchquere die vier Tore der Reihe nach.</aside>
+        <footer>
+            <div><b>WASD</b> Bewegen · <b>Leertaste</b> Springen · <b>Shift</b> Rennen</div>
+            <div>
+                <button id="reset">Neu starten · R</button> <button id="replay" disabled>Replay</button>
+            </div>
+        </footer>
+        <script type="module" src="/src/trial.ts"></script>
+    </body>
+</html>

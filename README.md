@@ -29,6 +29,10 @@ npm run dev
 
 Mit **P** läuft die Simulation wieder. **R** setzt die Szene zurück. Alle Tasten und die Grenzen des Prototyps findest du im [Valley-Leitfaden](docs/exploration.md).
 
+## Zwei kleine Spiele mit derselben API
+
+Starte [Sprint](http://127.0.0.1:5173/sprint.html) oder [Parcours](http://127.0.0.1:5173/parcours.html) bei laufendem Entwicklungsserver. Mit W startest du den Zeitlauf. Passiere die vier Tore und spiele anschließend deine Runde als Replay ab. [Einbindung und Browser-Tests](docs/integration.md)
+
 ## Playground
 
 | [Physik-Sandbox](http://127.0.0.1:5173/?scene=sandbox&run) | [Character-Controller](http://127.0.0.1:5173/?scene=character&run) |

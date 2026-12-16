@@ -526,8 +526,9 @@ export function replay_run(opts: CommonOptions & { file?: string; script?: strin
     const summary = JSON.parse(rt.wasm.replay_summary(bytes)) as Record<string, unknown> & { ok: boolean };
     if (!summary.ok) return { ok: false, summary };
     const meta = decodeMeta(rt, bytes);
-    const track = meta.scene === 'forma' ? await formaTrackFor(meta.world) : undefined;
-    if (meta.scene === 'forma' && !track) return { ok: false, error: `Forma-Welt ${meta.world ?? '?'} nicht in forma.config.json`, meta };
+    const needsWorld = meta.scene === 'forma' || meta.scene === 'explore';
+    const track = needsWorld ? await formaTrackFor(meta.world) : undefined;
+    if (needsWorld && !track) return { ok: false, error: `Forma-Welt ${meta.world ?? '?'} nicht in forma.config.json`, meta };
     const res = runReplay(rt, bytes, track);
     return {
       ok: res.ok,

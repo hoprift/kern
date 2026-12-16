@@ -2,9 +2,9 @@ import * as T from 'three';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import { cameraRelativeInput, CHARACTER_ACTION } from '../../../../packages/engine-runtime/src/character.ts';
 import { LOCOMOTION } from '../../../../packages/engine-runtime/src/animation/presets.ts';
-import { explorationLayout, formaTrackLayout } from '../../../../packages/engine-runtime/src/forma/track.ts';
-import { setupRacing } from '../../../../packages/engine-runtime/src/track.ts';
-import { touringParams } from '../../../../packages/engine-runtime/src/vehicle-params.ts';
+import { formaTrackLayout } from '../../../../packages/engine-runtime/src/forma/track.ts';
+import { RACING_SETUP } from '../../../../packages/engine-runtime/src/track.ts';
+import { setupValley, VALLEY } from '../../../../packages/engine-runtime/src/replay.ts';
 import { GraphPlayer, loadAnimatedModel, applyTwoBoneIK } from '../anim-three.ts';
 import { byId, row, section, el } from '../ui.ts';
 import { MANNEQUIN_URL } from './animation.ts';
@@ -28,13 +28,10 @@ export const exploreScene: SceneDefinition = {
     const layout = formaTrackLayout(conversion, world.markers, 'spawn', world.terrain);
     const engine = new EngineBridge(ctx.runtime, layout.halfExtent, ctx.tickRate);
     const raw = engine.raw;
-    const vehicle = setupRacing(engine, explorationLayout(layout), touringParams());
-    const ids = raw.start_exploring(vehicle);
-    if (!ids.length) {
-      engine.dispose();
-      world.dispose();
-      throw new Error('Kein freier Einstieg oder Patrouillenweg am Startpunkt.');
-    }
+    let setup;
+    try { setup = setupValley(engine,layout); }
+    catch (error) { engine.dispose(); world.dispose(); throw error; }
+    const {vehicleId:vehicle, ids} = setup;
     const car = new CarModel();
     const players = models.map((m) => new GraphPlayer(m, LOCOMOTION.graph));
     const [hero, npc] = models.map((m) => m.root);
@@ -84,6 +81,8 @@ export const exploreScene: SceneDefinition = {
     v.camera.lookAt(hero.position.x, hero.position.y + 1.25, hero.position.z);
     return {
       engine,
+      replayMeta: () => ({format:'engine-replay', version:1, scene:'explore', world:VALLEY,
+        setup:RACING_SETUP, tickRate:raw.tick_rate}),
       apply,
       cameraTarget: target,
       hudMode: () => (riding ? 'Fahrt' : 'Zu Fuß'),

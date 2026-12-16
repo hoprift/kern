@@ -23,6 +23,10 @@ import type { DemoScene, SceneContext, SceneDefinition } from './types.ts';
 /** Survives scene rebuilds so slider changes are kept. */
 const config: CharacterConfig = { ...DEFAULT_CHARACTER };
 
+export function setCourseProfile(profile?: CharacterConfig) {
+  Object.assign(config, DEFAULT_CHARACTER, profile);
+}
+
 /**
  * M11 character playground: the Rust controller on a course with stairs
  * (0.15/0.25/0.5 m), ramps (20/35/50°), walls, a crouch tunnel, pillars,
@@ -49,6 +53,13 @@ class CharacterScene implements DemoScene {
   private readonly ctx: SceneContext;
   private readonly course: Course = buildCourse();
   private id = 0;
+  private respawn = false;
+  private respawnAt = 0;
+
+  replayMeta() {
+    return {format:'engine-replay',version:1,scene:'character',
+      tickRate:this.engine.raw.tick_rate, character:{...config}} as const;
+  }
   private figure: Avatar;
   private readonly model: AnimatedModel | null;
   private readonly status = el('div', { className: 'char-status' });
@@ -70,17 +81,25 @@ class CharacterScene implements DemoScene {
       ['step_height', 'Stufenhöhe', 0, 0.6, 0.05],
       ['max_slope_deg', 'Max. Hang °', 10, 80, 1],
     ];
+    const respawn = button('Respawn', () => {
+      const raw=this.engine.raw;
+      if(raw.playback_status()[0]) return;
+      if(!raw.is_recording){raw.respawn_character(this.id);return;}
+      this.respawnAt=raw.tick;this.respawn=true;
+    });
+    respawn.dataset.recordable='';
     ctx.settings.append(
       section(
         'Character',
         ...sliders.map(([k, label, min, max, step]) =>
           row(label, slider(config[k], min, max, step, (v) => {
+            if (this.engine.raw.is_recording || this.engine.raw.playback_status()[0]) return;
             config[k] = v;
             this.engine.raw.set_character_config(this.id, characterArray(config));
           })),
         ),
         el('div', { className: 'buttons' },
-          button('Respawn', () => this.engine.raw.respawn_character(this.id)),
+          respawn,
           button('Standard', () => {
             Object.assign(config, DEFAULT_CHARACTER);
             ctx.rebuild();
@@ -120,7 +139,7 @@ class CharacterScene implements DemoScene {
     const [x, y] = cameraRelativeInput(s.x, s.y, Math.atan2(dir.x, dir.z));
     const k = s.keys;
     const actions = (k?.space ? CHARACTER_ACTION.jump : 0) | (k?.shift ? CHARACTER_ACTION.run : 0) | (k?.crouch ? CHARACTER_ACTION.crouch : 0);
-    return { x, y, actions };
+    return { x, y, actions: actions | (this.respawn ? 64 : 0) };
   }
 
   transfer(): Snapshot {
@@ -137,6 +156,7 @@ class CharacterScene implements DemoScene {
   }
 
   frame(dt: number): void {
+    if (this.respawn && this.engine.raw.tick > this.respawnAt) this.respawn=false;
     const st = readCharacter(this.engine.raw, this.id);
     if (!st) return;
     this.figure.update(st, dt);
@@ -195,7 +215,7 @@ class MannequinAvatar implements Avatar {
 }
 
 /** Test figure from primitives; feet at the origin, facing +Z. */
-class Figure implements Avatar {
+export class Figure implements Avatar {
   readonly root = new THREE.Group();
   private readonly body = new THREE.Group();
   private readonly legs: THREE.Mesh[] = [];
@@ -233,7 +253,7 @@ class Figure implements Avatar {
   }
 }
 
-function courseMeshes(course: Course): THREE.Group {
+export function courseMeshes(course: Course): THREE.Group {
   const group = new THREE.Group();
   const mat = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
   const colors: Record<string, THREE.Material> = {};

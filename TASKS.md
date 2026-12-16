@@ -48,9 +48,18 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M31 Gemeinsames HUD und gespeicherte Einstellungen
 - [x] M32 MCP, Leistungsmessung und Regressionstests
 
+## Phase 5 · [Browser-Integration](docs/integration.md)
+
+- [x] M33 Gemeinsame GameSession
+- [x] M34 Ereignisse und Triggerzonen pro Tick
+- [x] M35 Parcours- und Valley-Replays mit Export
+- [x] M36 Browser-Tests für 30, 60 und 144 FPS
+- [x] M37 Messung und Vergleich mit dem letzten erfolgreichen Lauf
+- [x] M38 Sprint und Parcours als eigenständige Seiten
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
-- Replay-Export für Valley, gedrehte Kollisionsformen für dynamische Boxen.
+- Gedrehte Kollisionsformen für dynamische Boxen.
 1. Fahrzeuge sind planar (nur Terrainhöhe, keine Neigung in der Simulation, Rampen als Wand).
 2. Marker-Logik: Trigger-Volumen, `nav.json` und `walkable.bin` nutzen; Wasser ohne Kollision.
-3. Automatisierte Browser-Tests (Playwright o. ä.) nur nach Freigabe neuer Abhängigkeiten.
+3. Bildzeiten ergänzend auf einem Rechner mit Hardwarebeschleunigung messen.

@@ -62,6 +62,7 @@ export default defineConfig({
   preview: { headers: isolation },
   build: {
     target: 'es2022',
+    rolldownOptions: { input: ['index.html','sprint.html','parcours.html'] },
     // three.js alone is ~540 kB minified; fine for a tech demo.
     chunkSizeWarningLimit: 800,
   },

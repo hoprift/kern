@@ -57,7 +57,21 @@ let tickRate = Number(ui.tick.value);
 // --- Scene management ---------------------------------------------------
 let loading: AbortController | null = null;
 
+function lockSetup(locked:boolean) {
+  ui.tick.disabled=ui.reset.disabled=locked;
+  for(const el of ui.settings.querySelectorAll<HTMLInputElement|HTMLButtonElement>('input,button')) {
+    if(locked && !el.disabled && !el.hasAttribute('data-recordable')){
+      el.dataset.replayLock='1';
+      el.disabled=true;
+    } else if(!locked && el.dataset.replayLock){
+      el.disabled=false;
+      delete el.dataset.replayLock;
+    }
+  }
+}
+
 async function loadScene(id: string): Promise<void> {
+  lockSetup(false);
   const def = SCENES.find((s) => s.id === id) ?? SCENES[0];
   loading?.abort();
   const load = new AbortController();
@@ -124,6 +138,7 @@ function step(): void {
 }
 
 function reset(): void {
+  if(ui.reset.disabled) return;
   scene?.reset();
   selectedId = 0;
 }
@@ -178,7 +193,7 @@ buildReplayControls(byId('replay-controls'), {
     }
     await loadScene(id);
   },
-  setRunning,
+  setRunning,lockSetup,
 });
 buildTools(byId('tools'), runtime, crossOriginIsolated);
 byId('btn-sidebar').addEventListener('click', () => ui.sidebar.classList.toggle('hidden'));

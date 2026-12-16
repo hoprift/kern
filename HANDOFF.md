@@ -1,8 +1,15 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 4 (M25–M32) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 5 (M33–M38) in Kern umgesetzt
 
 ## Zustand
+
+- [Phase 5](docs/integration.md) · Gemeinsame GameSession, Ereignisse, Replays für Figur und Valley sowie zwei eigenständige Browser-Demos. Beide Online-Spiele blieben unangetastet.
+- Rust 114 + 13 + 1, Node 66/66, game_validate 23/23, Clippy nativ und WASM, Format, TypeScript, Produktions-Build und kurzer Qualitätslauf erfolgreich. Keine Modulzyklen.
+- `npm run test:browser` in examples/web-demo prüft den Produktions-Build im lokalen Edge. Sprint und Parcours mit vier Toren und identischen Replays. Valley im Browser mit sieben Prüfpunkten und beschleunigter Wiedergabe. [Messwerte und Grenzen](docs/benchmarks.md).
+- Keine zusätzlichen Paketabhängigkeiten. Die Vergleichsdatei .engine/browser-last.json bleibt lokal.
+
+## Phase 4
 
 - [Phase 4](docs/shared.md) · Rust 113 + 13 + 1, Node 61/61, game_validate 23/23, Clippy nativ und WASM, Format, Produktions-Build und kurzer Qualitätslauf erfolgreich. Kein Modulzyklus.
 - MCP 0.4.0 mit 22 Werkzeugen. shared_presets, shared_check und shared_bench zusätzlich direkt über stdio getestet. Setup 3 ergänzt die Bot-Linie. Die manuelle Fahrphysik bleibt gleich.
@@ -51,4 +58,4 @@
 1. Racing Migrationsschritt 1 (nur nach Freigabe, im Racing-Projekt): fester Zeitschritt statt variablem dt (docs/racing-compatibility.md).
 2. Streckenkoordinaten-Modul in der Engine plus Golden Traces aus `racing-compare.ts`.
 3. Gesamter-Frame-Messung im Browser mit sichtbarem Fenster nachholen (Playground `measure`).
-4. Valley-Replays ergänzen und lokale Wegsuche mit größeren Gebieten testen. Nativer Renderer bleibt zurückgestellt.
+4. Lokale Wegsuche mit größeren Gebieten testen. Nativer Renderer bleibt zurückgestellt.

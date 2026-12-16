@@ -53,6 +53,7 @@ pub struct Engine {
     playback: Option<Playback>,
     statics: StaticColliders,
     last_contacts: u32,
+    pub signals: crate::signals::Signals,
     /// Reused broad-phase candidate buffer.
     scratch: Vec<u32>,
     controller_scratch: crate::controller::ControllerScratch,
@@ -114,6 +115,7 @@ impl Engine {
             playback: None,
             statics: StaticColliders::default(),
             last_contacts: 0,
+            signals: Default::default(),
             scratch: Vec::new(),
             controller_scratch: Default::default(),
             physics_config: PhysicsConfig::default(),
@@ -238,7 +240,9 @@ impl Engine {
             ..Transform::from_position(position)
         };
         let id = self.world.spawn(transform);
-        self.world.get_mut(id).expect("just spawned").vehicle = Some(vehicle);
+        let car = self.world.get_mut(id).expect("just spawned");
+        car.car_spawn = Some((position, yaw));
+        car.vehicle = Some(vehicle);
         id
     }
 
@@ -278,6 +282,7 @@ impl Engine {
         });
         e.velocity = Velocity::default();
         e.character = Some(ch);
+        self.signals.emit(self.tick, 4, id, 0);
         true
     }
 
@@ -304,9 +309,19 @@ impl Engine {
         self.accumulator += frame_dt.min(self.config.max_frame_dt);
 
         let mut steps = 0;
-        while self.accumulator >= fixed_dt && steps < self.config.max_steps_per_update {
+        // A 144 Hz frame sequence may land a few ulps below a 60 Hz tick.
+        let tolerance = fixed_dt * 1e-12;
+        while self.accumulator + tolerance >= fixed_dt && steps < self.config.max_steps_per_update {
+            if self
+                .playback
+                .as_ref()
+                .is_some_and(|pb| pb.cursor >= pb.replay.inputs.len())
+            {
+                self.accumulator = 0.;
+                break;
+            }
             self.step();
-            self.accumulator -= fixed_dt;
+            self.accumulator = (self.accumulator - fixed_dt).max(0.);
             steps += 1;
         }
         if self.accumulator >= fixed_dt {
@@ -318,6 +333,13 @@ impl Engine {
 
     /// Executes exactly one fixed tick, independent of the accumulator.
     pub fn step(&mut self) {
+        if self
+            .playback
+            .as_ref()
+            .is_some_and(|pb| pb.cursor >= pb.replay.inputs.len())
+        {
+            return;
+        }
         let dt = self.config.fixed_dt as f32;
         let input = match &self.playback {
             Some(pb) if pb.cursor < pb.replay.inputs.len() => pb.replay.inputs[pb.cursor],
@@ -354,6 +376,28 @@ impl Engine {
                     input = InputState::with_actions(Vec2::ZERO, InputState::ACTION_HANDBRAKE);
                 }
             }
+            let id = entity.id();
+            if input.has(InputState::ACTION_RESPAWN) {
+                if let Some(ch) = entity.character.as_mut() {
+                    ch.respawn(&mut entity.transform.position);
+                    entity.transform.rotation = ch.rotation();
+                    entity.previous_transform = entity.transform;
+                    entity.velocity = Velocity::default();
+                    self.signals.emit(self.tick + 1, 4, id, 0);
+                    continue;
+                }
+                if let Some((pos, yaw)) = entity.car_spawn
+                    && let Some(v) = entity.vehicle.as_mut()
+                {
+                    *v = Vehicle::new(v.params, yaw);
+                    entity.transform.position = pos;
+                    entity.transform.rotation = v.rotation();
+                    entity.previous_transform = entity.transform;
+                    entity.velocity = Velocity::default();
+                    self.signals.emit(self.tick + 1, 4, id, 0);
+                    continue;
+                }
+            }
             apply_player_input(entity, input, dt);
             if input.has(InputState::ACTION_FOLLOW_ROUTE)
                 && let Some(car) = entity.vehicle
@@ -369,7 +413,7 @@ impl Engine {
             apply_vehicle(entity, input, dt);
             if let Some(mut ch) = entity.character {
                 chars += 1;
-                crate::controller::step_character(
+                let (hit, respawn) = crate::controller::step_character(
                     &mut ch,
                     &mut entity.transform.position,
                     input,
@@ -377,6 +421,15 @@ impl Engine {
                     &mut self.controller_scratch,
                     dt,
                 );
+                if ch.state.jumped {
+                    self.signals.emit(self.tick + 1, 6, id, 0);
+                }
+                if hit {
+                    self.signals.emit(self.tick + 1, 3, id, 0);
+                }
+                if respawn {
+                    self.signals.emit(self.tick + 1, 4, id, 0);
+                }
                 entity.transform.rotation = ch.rotation();
                 entity.velocity.linear = ch.state.velocity;
                 entity.character = Some(ch);
@@ -385,6 +438,7 @@ impl Engine {
                 }
                 continue;
             }
+            let before = contacts;
             match (entity.body, entity.collider) {
                 (Some(body), Some(collider)) => {
                     bodies = true;
@@ -410,6 +464,9 @@ impl Engine {
                         );
                     }
                 }
+            }
+            if contacts > before {
+                self.signals.emit(self.tick + 1, 3, id, 0);
             }
             if entity.vehicle.is_some()
                 && let Some(t) = self.statics.terrain()
@@ -453,6 +510,7 @@ impl Engine {
         }
         self.last_contacts = contacts;
         self.tick += 1;
+        self.signals.observe(&self.world, self.tick);
         self.after_step(input);
     }
 
@@ -633,6 +691,7 @@ impl Engine {
 
     /// Removes all entities, clears input and restarts clock and ids.
     pub fn reset(&mut self) {
+        self.signals = Default::default();
         self.explore = None;
         self.route.clear();
         self.world.clear();
@@ -804,6 +863,18 @@ mod tests {
 
     fn position(engine: &Engine, id: EntityId) -> Vec3 {
         engine.world().get(id).unwrap().transform.position
+    }
+
+    #[test]
+    fn frame_partitions_reach_same_tick() {
+        for fps in [30, 60, 144] {
+            let mut e = engine();
+            for _ in 0..3 * fps {
+                e.update(1.0 / fps as f64);
+            }
+            assert_eq!(e.tick(), 180);
+            assert!(e.alpha() < 1e-9);
+        }
     }
 
     #[test]

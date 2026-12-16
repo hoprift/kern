@@ -3,6 +3,19 @@
 Alle Werte sind echte Messungen. Sie gelten nur für die angegebene Umgebung.
 Neu messen mit `node tools/engine-cli.ts benchmark_run [--suite stress|vehicles|collision]` (Node) oder im Playground über **Werkzeuge → Stress-Bench / Fahrzeug-Bench** (Browser).
 
+## Phase 5 · Browserlauf vom 16.12.2026
+
+Windows, Node 25.8.1, Edge 159 im Headless-Modus mit SwiftShader und 936 × 548 CSS-Pixeln. Lokaler Produktions-Build mit frischem Profil je Seite. [Testanleitung](integration.md). Pro Szene folgen auf zehn Aufwärmbilder 40 gemessene Abstände zwischen requestAnimationFrame-Aufrufen. Der Startwert reicht vom Navigationsbeginn bis zum ersten Callback nach dem initialen Render-Aufruf. Die CPU-Spalte enthält die Zeit in der Zeichenfunktion einschließlich Simulation und Übergabe an WebGL.
+
+| Szene | Start ms | Frame-Median ms | Frame p95 ms | CPU-Median ms | JS-Heap vorher → nachher in MB |
+|---|---:|---:|---:|---:|---:|
+| Sprint | 1089,56 | 25,005 | 29,175 | 1,11 | 5,97 → 7,06 |
+| Parcours | 1001,52 | 29,170 | 33,340 | 1,15 | 6,53 → 8,08 |
+
+Der vorherige erfolgreiche Lauf derselben Demos ergab 29,17 und 33,335 ms Median. Die Unterschiede von −14,3 % und −12,5 % können durch die Systemlast entstehen. Für Phase 4 gibt es keine vergleichbare vollständige Messung dieser Seiten. Die WASM-Speichergröße blieb in beiden Demos vor und nach Lauf und Replay bei 1.179.648 Byte. Heap-Stichproben hängen von der Speicherbereinigung ab. Die Messung erfasst weder GPU-Speicher noch die gesamte Prozessgröße.
+
+Separat prüft der Browser die Simulation mit vorgegebenen Bildschritten für 30, 60 und 144 FPS. Jeweils 360 Ticks ergeben für das Fahrzeug `0e0ba9ebc61748aa` und für die Figur `a7bd82c45144e966`. Alle Ereignisse und zwölf Replay-Prüfpunkte stimmen je Szene überein. Diese Prüfung setzt keine tatsächlich erreichte Bildrate voraus.
+
 ## Testumgebung
 
 | | |

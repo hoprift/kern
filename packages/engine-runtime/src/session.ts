@@ -1,0 +1,195 @@
+import type { EngineBridge, EngineRuntime, Snapshot } from './engine-bridge.ts'
+import { buildReplayScene, decodeMeta, encodeMeta, VALLEY, type ReplayMeta } from './replay.ts'
+import { RACING_SETUP, type TrackLayout } from './track.ts'
+import { readCharacter } from './character.ts'
+
+type Scene = 'character' | 'racing' | 'explore' | 'forma'
+type Vec3 = [number, number, number]
+export interface WorldSource {
+    revision: string
+    layout: TrackLayout
+}
+export interface SceneOptions {
+    scene: Scene
+    tickRate?: number
+    world?: WorldSource
+    character?: ReplayMeta['character']
+    vehicleParams?: number[]
+}
+export interface Zone {
+    id: number
+    center: Vec3
+    half: Vec3
+    actor?: number
+}
+export interface Input {
+    x: number
+    y: number
+    actions: number
+}
+const kinds = ['invalid', 'enter', 'exit', 'contact', 'respawn', 'overflow', 'jump'] as const
+export interface GameEvent {
+    tick: number
+    type: (typeof kinds)[number]
+    actor: number
+    /** Zone id, or the number of lost events on overflow. */
+    value: number
+}
+
+/** One scene owns one WASM engine. Loading is synchronous after asset fetch. */
+export class GameSession {
+    readonly actor: number
+    readonly car: number
+    readonly character: number
+    private readonly engine: EngineBridge
+    private readonly meta: ReplayMeta
+    private mode: 'paused' | 'running' | 'disposed' = 'paused'
+    private replayLength: number | null = null
+    private handlers = new Set<(event: GameEvent) => void>()
+
+    static load(runtime: EngineRuntime, options: SceneOptions) {
+        const { scene, tickRate = 60, world, character, vehicleParams } = options
+        return new GameSession(
+            runtime,
+            structuredClone({
+                format: 'engine-replay',
+                version: 1,
+                scene,
+                tickRate,
+                setup: RACING_SETUP,
+                world: world?.revision,
+                character,
+                vehicleParams,
+            }),
+            world
+        )
+    }
+
+    static replay(runtime: EngineRuntime, bytes: Uint8Array, world?: WorldSource) {
+        const meta = decodeMeta(runtime, bytes)
+        const game = new GameSession(runtime, meta, world)
+        try {
+            const error = game.engine.raw.start_playback(bytes)
+            if (error) throw new Error(error)
+            game.replayLength = game.engine.raw.playback_status()[3]
+            return game
+        } catch (error) {
+            game.dispose()
+            throw error
+        }
+    }
+
+    private constructor(runtime: EngineRuntime, meta: ReplayMeta, world?: WorldSource) {
+        if (
+            !['racing', 'character', 'forma', 'explore'].includes(meta.scene) ||
+            !Number.isFinite(meta.tickRate) ||
+            meta.tickRate < 1 ||
+            meta.tickRate > 1000
+        )
+            throw new Error('Invalid scene or rate')
+        if (
+            (meta.scene === 'forma' || meta.scene === 'explore') &&
+            (!world ||
+                !meta.world ||
+                meta.world !== world.revision ||
+                (meta.scene === 'explore' && meta.world !== VALLEY))
+        )
+            throw new Error('World revision mismatch')
+        this.meta = meta
+        const { engine, vehicleId, characterId } = buildReplayScene(runtime, meta, world?.layout)
+        this.engine = engine
+        this.car = vehicleId
+        this.character = characterId ?? 0
+        this.actor = this.character || this.car
+        engine.raw.enable_signals()
+    }
+
+    get status() {
+        return this.mode
+    }
+    private get raw() {
+        if (this.mode === 'disposed') throw new Error('Session disposed')
+        return this.engine.raw
+    }
+    get tick() {
+        return this.raw.tick
+    }
+    get hash() {
+        return this.raw.state_hash()
+    }
+    get riding() {
+        return this.raw.riding()
+    }
+    get finished() {
+        return this.replayLength !== null && this.tick >= this.replayLength
+    }
+    get divergence() {
+        return this.raw.playback_divergence()
+    }
+    characterState() {
+        return this.character ? readCharacter(this.raw, this.character) : null
+    }
+
+    start() {
+        if (this.mode === 'disposed' || this.finished) throw new Error('Session ended')
+        this.mode = 'running'
+    }
+    pause() {
+        if (this.mode === 'running') this.mode = 'paused'
+    }
+    dispose() {
+        if (this.mode === 'disposed') return
+        this.mode = 'disposed'
+        this.handlers.clear()
+        this.engine.dispose()
+    }
+    watch(zone: Zone) {
+        if (
+            !Number.isInteger(zone.id) ||
+            zone.id <= 0 ||
+            zone.id > 0xffffffff ||
+            !this.raw.watch_zone(
+                zone.actor ?? this.actor,
+                zone.id,
+                Float32Array.from([...zone.center, ...zone.half])
+            )
+        )
+            throw new Error('Invalid or duplicate zone')
+    }
+    onEvent(handler: (event: GameEvent) => void) {
+        if (this.mode === 'disposed') throw new Error('Session disposed')
+        this.handlers.add(handler)
+        return () => this.handlers.delete(handler)
+    }
+
+    record() {
+        if (this.tick !== 0 || this.replayLength !== null || this.raw.is_recording)
+            throw new Error('Record from a fresh scene')
+        this.raw.start_recording(encodeMeta(this.meta), 30)
+    }
+    save() {
+        if (!this.raw.is_recording || !this.tick) throw new Error('No recorded ticks')
+        return this.raw.stop_recording()
+    }
+    /** dt in seconds. The returned view is borrowed until the next WASM call. */
+    frame(dt: number, input: Input = { x: 0, y: 0, actions: 0 }): Snapshot {
+        const raw = this.raw
+        if (this.mode === 'running') {
+            if (this.replayLength === null) raw.set_input(input.x, input.y, input.actions)
+            raw.update(dt)
+            if (this.finished) this.pause()
+            const batch = raw.drain_signals()
+            for (let i = 0; i < batch.length; i += 4) {
+                const event = {
+                    tick: batch[i],
+                    type: kinds[batch[i + 1]],
+                    actor: batch[i + 2],
+                    value: batch[i + 3],
+                }
+                for (const fn of this.handlers) fn(event)
+            }
+        }
+        if (this.mode === 'disposed') throw new Error('Session disposed')
+        return this.engine.syncTransforms()
+    }
+}

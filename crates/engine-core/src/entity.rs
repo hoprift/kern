@@ -28,6 +28,7 @@ pub struct Entity {
     pub velocity: Velocity,
     pub player: Option<PlayerController>,
     pub vehicle: Option<Vehicle>,
+    pub(crate) car_spawn: Option<(glam::Vec3, f32)>,
     pub collider: Option<Collider>,
     /// Rigid body (dynamic physics between entities, see `physics`).
     pub body: Option<crate::components::Body>,
@@ -45,6 +46,7 @@ impl Entity {
             velocity: Velocity::default(),
             player: None,
             vehicle: None,
+            car_spawn: None,
             collider: None,
             body: None,
             character: None,

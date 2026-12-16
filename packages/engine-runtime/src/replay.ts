@@ -2,6 +2,9 @@
 // The binary format lives in Rust (engine_core::replay); here we only add
 // the frontend metadata needed to rebuild a scene before playback.
 import { EngineBridge, type EngineRuntime } from './engine-bridge.ts';
+import { addCourse, buildCourse, characterArray, type CharacterConfig } from './character.ts';
+import { explorationLayout } from './forma/track.ts';
+import { touringParams } from './vehicle-params.ts';
 import { DRIVE_SCRIPTS } from './drive-tests.ts';
 import { RACING_SETUP, setupRacing, testTrack, type TrackLayout } from './track.ts';
 
@@ -9,7 +12,8 @@ export interface ReplayMeta {
   format: 'engine-replay';
   version: 1;
   /** Scene that must be rebuilt before playback (see `buildReplayScene`). */
-  scene: 'racing' | 'drive' | 'forma';
+  scene: 'racing' | 'drive' | 'forma' | 'character' | 'explore';
+  character?: CharacterConfig;
   /** Forma world (`id@revision`) for scene `forma`. */
   world?: string;
   tickRate: number;
@@ -32,7 +36,19 @@ export function decodeMeta(runtime: EngineRuntime, bytes: Uint8Array): ReplayMet
   if (!raw) throw new Error('Keine gültige Replay-Datei');
   const meta = JSON.parse(decoder.decode(raw)) as ReplayMeta;
   if (meta.format !== 'engine-replay' || meta.version !== 1) throw new Error('Unbekanntes Replay-Format');
+  if (!['racing','drive','forma','character','explore'].includes(meta.scene) ||
+      !Number.isFinite(meta.tickRate) || meta.tickRate < 1 || meta.tickRate > 1000 ||
+      (meta.scene === 'explore' && meta.world !== VALLEY)) throw new Error('Ungültige Replay-Szene');
   return meta;
+}
+
+export const VALLEY = 'mediterranean-valley@1';
+
+export function setupValley(engine: EngineBridge, layout: TrackLayout, setup = RACING_SETUP) {
+  const vehicleId = setupRacing(engine, explorationLayout(layout), touringParams(), setup);
+  const ids = engine.raw.start_exploring(vehicleId);
+  if (ids.length !== 2) throw new Error('Kein freier Einstieg oder Patrouillenweg.');
+  return { vehicleId, ids };
 }
 
 /**
@@ -44,7 +60,25 @@ export function buildReplayScene(
   meta: ReplayMeta,
   /** Required for `forma` replays: the layout built from the same package. */
   formaTrack?: TrackLayout,
-): { engine: EngineBridge; vehicleId: number } {
+): { engine: EngineBridge; vehicleId: number; characterId?: number } {
+  if (meta.scene === 'character') {
+    const engine = new EngineBridge(runtime, 0, meta.tickRate);
+    try {
+      const course = buildCourse();
+      if (addCourse(engine.raw, course)) throw new Error('Parcours ungültig');
+      const characterId = engine.raw.spawn_character(...course.spawn, Math.PI, characterArray(meta.character));
+      if (!characterId) throw new Error('Ungültiges Figurenprofil');
+      return {engine, vehicleId:0, characterId};
+    } catch (e) { engine.dispose(); throw e; }
+  }
+  if (meta.scene === 'explore') {
+    if (!formaTrack || meta.world !== VALLEY) throw new Error('Valley r1 fehlt');
+    const engine = new EngineBridge(runtime, formaTrack.halfExtent, meta.tickRate);
+    try {
+      const {vehicleId,ids} = setupValley(engine, formaTrack, meta.setup);
+      return {engine,vehicleId,characterId:ids[0]};
+    } catch (e) { engine.dispose(); throw e; }
+  }
   if (meta.scene === 'racing' || meta.scene === 'forma') {
     if (meta.scene === 'forma' && !formaTrack) throw new Error('Forma-Replay braucht das Weltpaket (formaTrack)');
     const track = meta.scene === 'forma' ? formaTrack! : testTrack();

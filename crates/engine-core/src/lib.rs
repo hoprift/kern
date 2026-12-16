@@ -32,6 +32,7 @@ pub mod physics;
 pub mod replay;
 mod rng;
 pub mod scenarios;
+mod signals;
 pub mod vehicle;
 mod world;
 

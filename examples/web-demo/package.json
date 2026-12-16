@@ -9,6 +9,7 @@
     "dev": "npm run build:wasm && vite",
     "build": "npm run build:wasm && tsc --noEmit && vite build",
     "preview": "vite preview",
+    "test:browser": "node browser-test.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"../../packages/engine-runtime/test/*.test.ts\"",
     "validate": "node ../../tools/engine-cli.ts game_validate",

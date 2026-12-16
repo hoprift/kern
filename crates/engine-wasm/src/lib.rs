@@ -169,6 +169,24 @@ impl WasmEngine {
         );
         true
     }
+    pub fn enable_signals(&mut self) {
+        self.engine.signals.enable();
+    }
+    pub fn watch_zone(&mut self, actor: u32, key: u32, bounds: &[f32]) -> bool {
+        let id = EntityId::from_bits(actor);
+        if bounds.len() != 6 || !self.engine.world().contains(id) {
+            return false;
+        }
+        self.engine.signals.add(
+            id,
+            key,
+            Vec3::from_slice(bounds),
+            Vec3::from_slice(&bounds[3..]),
+        )
+    }
+    pub fn drain_signals(&mut self) -> Vec<u32> {
+        self.engine.signals.drain()
+    }
     pub fn start_exploring(&mut self, car: u32) -> Vec<u32> {
         if !self.engine.start_exploring(EntityId::from_bits(car)) {
             return vec![];
