@@ -13,6 +13,51 @@ import { SQLiteRooms, credential } from './room-store.ts'
 import { Match, pack, command } from '../../packages/engine-runtime/src/network.ts'
 import { loadNodeRuntime } from '../../tools/node-runtime.ts'
 const runtime = await loadNodeRuntime()
+test('accounts persist only derived credentials, reject collisions and expire sessions', async (t) => {
+    let store
+    t.after(() => store?.close())
+    const file = temporary(t)
+    store = new SQLiteRooms(file)
+    const password = crypto.randomUUID()
+    const auth = (register, name = 'Ada', secret = password) =>
+        store.profiles.accounts.signIn(
+            register,
+            name,
+            secret,
+            (n) => store.profiles.create(n),
+            () => true
+        )
+    store.profiles.create('Shared')
+    await assert.rejects(auth(true, 'shared'), /vergeben/)
+    await assert.rejects(auth(true, 'Ada', 'short'), /Passwort/)
+    const { profile, token } = await auth(true)
+    assert.equal(store.profiles.list().length, 1)
+    assert.equal(store.profiles.list(token).length, 2)
+    store.close()
+    store = new SQLiteRooms(file)
+    const accounts = store.profiles.accounts
+    assert.ok(accounts.allows(profile.id, token))
+    await assert.rejects(auth(true, 'ADA'), /vergeben/)
+    await assert.rejects(auth(false, 'ada', crypto.randomUUID()), /fehlgeschlagen/)
+    const again = await auth(false, 'ada')
+    assert.notEqual(again.token, token)
+    assert.equal(again.profile.id, profile.id)
+    accounts.logout(token)
+    assert.ok(!accounts.allows(profile.id, token))
+    assert.ok(accounts.allows(profile.id, again.token))
+    const db = new DatabaseSync(file)
+    try {
+        const row = db.prepare('SELECT * FROM accounts').get()
+        assert.equal(row.salt.length, 16)
+        assert.equal(row.verifier.length, 32)
+        assert.notEqual(db.prepare('SELECT digest FROM sessions').get().digest, again.token)
+        db.exec('UPDATE sessions SET expires=0')
+        assert.ok(!accounts.allows(profile.id, again.token))
+    } finally {
+        db.close()
+    }
+})
+
 const forward = pack({ x: 0, y: 1, actions: 0 })
 
 function temporary(t) {

@@ -13,11 +13,21 @@ type Entry = {
 }
 type History = { rows: Entry[]; summary: Summary[] }
 
+const accountKey = 'kern:session'
+export function session() {
+    try {
+        return sessionStorage.getItem(accountKey) ?? undefined
+    } catch {
+        return undefined
+    }
+}
+
 export function request<T>(action: string, fields: object = {}): Promise<T> {
     return new Promise((resolve, reject) => {
         const socket = new WebSocket('ws://' + location.host + '/kern-room')
         const timeout = setTimeout(() => socket.close(), 6000)
-        socket.onopen = () => socket.send(JSON.stringify({ type: 'profiles', action, ...fields }))
+        socket.onopen = () =>
+            socket.send(JSON.stringify({ type: 'profiles', action, ...fields, session: session() }))
         socket.onmessage = (e) => {
             const response = JSON.parse(e.data)
             if (response.error) reject(Error(response.error))
@@ -40,7 +50,7 @@ export function profilePicker(controls: HTMLElement, key: string) {
     const row = document.createElement('div')
     row.className = 'picker'
     row.innerHTML = `<select aria-label="Lokales Profil" id="profile"><option value="">Gast</option></select>
- <button type="button" id="new-profile">Neu</button><button type="button" id="history" disabled>Verlauf</button>`
+ <button type="button" id="new-profile">Profil / Konto</button><button type="button" id="history" disabled>Verlauf</button>`
     controls.prepend(row)
     const select = row.querySelector('select')!
     const historyButton = row.querySelector<HTMLButtonElement>('#history')!
@@ -48,8 +58,10 @@ export function profilePicker(controls: HTMLElement, key: string) {
     dialog.className = 'profiles'
     dialog.innerHTML = `<button id="close" aria-label="Schließen">×</button>
  <small>LOKALER SERVER</small><h2></h2>
- <form><label>Anzeigename<input id="nickname" autocomplete="off" maxlength="24" required></label>
- <p>Alle an diesem Server können lokale Profile auswählen und deren Spielverlauf sehen.</p>
+ <form><label>Aktion<select id="account-action"><option value="create">Gemeinsames Profil erstellen</option><option value="register">Lokales Konto erstellen</option><option value="login">Einloggen</option></select></label>
+ <label id="user-name">Anzeigename<input id="nickname" autocomplete="username" maxlength="24" required></label>
+ <label id="secret" hidden>Passwort (12–128 Zeichen)<input id="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" disabled></label>
+ <p id="hint">Gemeinsame Profile und deren Verlauf sind für alle am lokalen Server zugänglich.</p>
  <button id="save-profile">Profil erstellen</button></form>
  <section class="log">
  <div class="filters"><label>Modus<select id="filter-mode"><option value="">Alle</option><option value="racing">Sprint</option><option value="character">Parcours</option></select></label>
@@ -99,12 +111,45 @@ export function profilePicker(controls: HTMLElement, key: string) {
         }
     }
     select.onchange = choose
+    const action = form.querySelector<HTMLSelectElement>('#account-action')!
+    const password = form.querySelector<HTMLInputElement>('#password')!
+    const submit = button('save-profile')
+    const labels: Record<string, string> = {
+        create: 'Profil erstellen',
+        register: 'Konto erstellen',
+        login: 'Einloggen',
+        logout: 'Abmelden',
+    }
+    function update() {
+        const auth = action.value === 'register' || action.value === 'login'
+        name.disabled = dialog.querySelector<HTMLElement>('#user-name')!.hidden = action.value === 'logout'
+        password.disabled = dialog.querySelector<HTMLElement>('#secret')!.hidden = !auth
+        password.required = auth
+        password.value = ''
+        password.setAttribute('autocomplete', action.value === 'login' ? 'current-password' : 'new-password')
+        submit.textContent = labels[action.value]
+        dialog.querySelector('#hint')!.textContent = auth
+            ? 'Lokales Konto für diesen Server. Der Name ist in der Runde sichtbar. Aufnahmen werden mit Mitspielern geteilt.'
+            : name.disabled
+              ? 'Sitzung in diesem Tab beenden.'
+              : 'Gemeinsame Profile und deren Verlauf sind für alle am lokalen Server zugänglich.'
+        status.textContent = ''
+    }
+    action.onchange = update
+    dialog.onclose = () => {
+        password.value = ''
+    }
     void refresh()
     button('close').onclick = () => dialog.close()
     row.querySelector<HTMLButtonElement>('#new-profile')!.onclick = () => {
         log.hidden = true
         form.hidden = false
-        title.textContent = 'Neues Profil'
+        title.textContent = 'Profil und Konto'
+        const options = session() ? ['logout', 'create'] : ['create', 'register', 'login']
+        action.replaceChildren(
+            ...options.map((v) => new Option(v === 'create' ? 'Gemeinsames Profil erstellen' : labels[v], v))
+        )
+        update()
         status.textContent = ''
         dialog.showModal()
         name.focus()
@@ -113,9 +158,27 @@ export function profilePicker(controls: HTMLElement, key: string) {
         e.preventDefault()
         button('save-profile').disabled = true
         try {
-            const profile = await request<Profile>('create', { name: name.value })
-            select.add(new Option(profile.name, profile.id))
-            select.value = profile.id
+            const mode = action.value
+            if (mode === 'logout') {
+                await request('logout')
+                sessionStorage.removeItem(accountKey)
+                select.value = ''
+                choose()
+                await refresh()
+            } else {
+                let profile: Profile
+                if (mode === 'create') profile = await request<Profile>('create', { name: name.value })
+                else {
+                    const result = await request<{ profile: Profile; token: string }>(mode, {
+                        name: name.value,
+                        password: password.value,
+                    })
+                    sessionStorage.setItem(accountKey, result.token)
+                    profile = result.profile
+                }
+                select.add(new Option(profile.name, profile.id))
+                select.value = profile.id
+            }
             choose()
             name.value = ''
             dialog.close()

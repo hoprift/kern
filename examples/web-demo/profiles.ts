@@ -1,9 +1,11 @@
+import { Accounts } from './accounts.ts'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Match, Trial } from '../../packages/engine-runtime/src/network.ts'
 
 export type Profile = { id: string; name: string }
 export class Profiles {
+    readonly accounts: Accounts
     private db: DatabaseSync
     constructor(db: DatabaseSync) {
         this.db = db
@@ -25,6 +27,7 @@ export class Profiles {
  ) STRICT;
  CREATE INDEX IF NOT EXISTS profile_games ON results(profile,game);
  `)
+        this.accounts = new Accounts(db)
     }
     get(id: unknown): Profile | undefined {
         if (typeof id !== 'string') return
@@ -41,8 +44,12 @@ export class Profiles {
         if (!inserted.changes) throw Error('Dieser Name ist bereits vergeben.')
         return { id, name }
     }
-    list() {
-        return this.db.prepare('SELECT id,name FROM profiles ORDER BY folded').all()
+    list(token?: unknown) {
+        return this.db
+            .prepare(
+                'SELECT id,name FROM profiles LEFT JOIN accounts ON profile=id WHERE profile IS NULL OR id=? ORDER BY folded'
+            )
+            .all(this.accounts.identify(token) ?? null)
     }
     completed(id: string) {
         return !!this.db.prepare('SELECT 1 FROM games WHERE id=?').get(id)
@@ -56,19 +63,17 @@ export class Profiles {
             .run(id, scene, round, Date.now(), game.tickRate, game.tick, game.hash)
         if (!inserted.changes) return
         if (players.some(Boolean))
-            this.db
-                .prepare('INSERT INTO films VALUES(?,?)')
-                .run(
-                    id,
-                    JSON.stringify({
-                        version: 1,
-                        scene,
-                        hz: game.tickRate,
-                        names: players.map((p, i) => this.get(p)?.name ?? 'P' + (i + 1)),
-                        hash: game.hash,
-                        words: Array.from(match.history.subarray(0, game.tick * players.length)),
-                    })
-                )
+            this.db.prepare('INSERT INTO films VALUES(?,?)').run(
+                id,
+                JSON.stringify({
+                    version: 1,
+                    scene,
+                    hz: game.tickRate,
+                    names: players.map((p, i) => this.get(p)?.name ?? 'P' + (i + 1)),
+                    hash: game.hash,
+                    words: Array.from(match.history.subarray(0, game.tick * players.length)),
+                })
+            )
         const result = this.db.prepare('INSERT INTO results VALUES(?,?,?,?,?,?,?)')
         for (const [index, row] of game.standings.entries())
             result.run(id, index, players[index], row.rank, row.phase, row.score, row.elapsed)

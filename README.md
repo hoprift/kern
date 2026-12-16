@@ -35,7 +35,7 @@ Für zwei bis vier Browserfenster wähle **Lokaler Server** in [Sprint](http://1
 
 Für einen eigenständigen lokalen Spielserver in `examples/web-demo` erst `npm run build` und dann `npm run server` ausführen. [Sprint](http://127.0.0.1:5190/sprint.html?net) und [Parcours](http://127.0.0.1:5190/parcours.html?net) laufen dann ohne Vite auf Port 5190. Nach einem Neuladen im selben Tab stellt Kern den Platz wieder her, solange der Raum und der Sitzungszugang bestehen.
 
-Im Netzwerkmodus kannst du mit **Neu** ein [lokales Profil](docs/profiles.md) erstellen oder als Gast spielen. Wähle das Profil vor dem Erstellen oder Betreten eines Raums aus. Unter **Verlauf** findest du die gespeicherten Ergebnisse und Statistiken nach Spielmodus und Zeitraum. Alle Nutzer desselben lokalen Servers können die Profile auswählen und einsehen.
+Im Netzwerkmodus wählst du unter **Profil / Konto** zwischen einem gemeinsamen Profil und einem lokalen Konto mit Passwort. Gastspiel bleibt möglich. **Schnellspiel** bringt Spieler mit gleichem Modus und gleichen Frequenzen zusammen. Alternativ kannst du einen privaten Raum erstellen oder mit einem Raumcode zusehen. Unter **Verlauf** findest du Ergebnisse und Aufnahmen. [Profile, Konten und Replays](docs/profiles.md)
 
 Der eigenständige Server speichert Räume automatisch in SQLite unter `.engine/rooms-5190.sqlite`. Nach einem Neustart am selben Port verbinden sich offene Tabs erneut. Alle bestätigen **Bereit**, dann wählt die Raumleitung **Runde fortsetzen**. Bei einem Absturz kann ungefähr die letzte Spielsekunde fehlen. Die Vite-Server halten Räume nur im Speicher. [Sicherung und Wiederherstellung](docs/network.md)
 

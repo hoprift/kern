@@ -105,7 +105,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
         })
         room.saveAt = now + (room.match && !room.match.done && !room.paused ? 1000 : 30000)
     }
-    const server = new WebSocketServer({ noServer: true, maxPayload: 512, perMessageDeflate: false })
+    const server = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false })
     http.on('upgrade', (req, socket, head) => {
         if (req.url !== '/kern-room') return
         const host = req.headers.host ?? ''
@@ -193,7 +193,9 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             lobby(room)
         })
         const reject = (error: string) => ws.send(JSON.stringify({ type: 'error', error }))
-        ws.on('message', (raw, binary) => {
+        let rpc = false
+        ws.on('message', async (raw, binary) => {
+            if (rpc || stopped) return
             if (observing) return ws.close(1008)
 
             if (binary) {
@@ -329,10 +331,26 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                 return
             }
             if (msg.type === 'profiles') {
+                rpc = true
                 try {
                     const profiles = store.profiles
                     let data
-                    if (msg.action === 'status') {
+                    const auth = profiles.accounts
+                    if (
+                        ['history', 'film', 'erase'].includes(msg.action) &&
+                        !auth.allows(msg.id, msg.session)
+                    )
+                        throw Error('Anmeldung erforderlich')
+                    if (msg.action === 'register' || msg.action === 'login')
+                        data = await auth.signIn(
+                            msg.action === 'register',
+                            msg.name,
+                            msg.password,
+                            (n) => profiles.create(n),
+                            () => !stopped && ws.readyState === WebSocket.OPEN
+                        )
+                    else if (msg.action === 'logout') data = auth.logout(msg.session)
+                    else if (msg.action === 'status') {
                         const all = [...rooms.values()]
                         data = {
                             rooms: all.length,
@@ -342,7 +360,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                             watchers: all.reduce((n, r) => n + r.observers.size, 0),
                             open: all.filter(available).length,
                         }
-                    } else if (msg.action === 'list') data = profiles.list()
+                    } else if (msg.action === 'list') data = profiles.list(msg.session)
                     else if (msg.action === 'create') data = profiles.create(msg.name)
                     else if (msg.action === 'film' || msg.action === 'erase')
                         data = profiles.film(msg.id, msg.game, msg.action === 'erase')
@@ -362,6 +380,8 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             }
             const profile = msg.type === 'resume' ? undefined : store.profiles.get(msg.profile)
             if (msg.type !== 'resume' && msg.profile && !profile) return reject('Profil nicht gefunden')
+            if (profile && !store.profiles.accounts.allows(profile.id, msg.session))
+                return reject('Anmeldung erforderlich')
             const scene = msg.scene
             if (scene !== 'character' && scene !== 'racing') return ws.close(1008)
             let code = msg.code
@@ -412,7 +432,11 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             if (msg.type === 'resume') {
                 const key = typeof msg.token === 'string' ? credential(msg.token) : ''
                 seat = target.seats.find((s) => s.key && s.key === key)
-                if (!seat || seat.socket) {
+                if (
+                    !seat ||
+                    seat.socket ||
+                    (seat.profile && !store.profiles.accounts.allows(seat.profile.id, msg.session))
+                ) {
                     seat = undefined
                     return reject('Platz nicht verfügbar')
                 }

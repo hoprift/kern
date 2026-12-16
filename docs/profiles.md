@@ -1,12 +1,28 @@
-# Phase 12 · Lokale Profile und Spielverlauf
+# Lokale Profile, Konten und Spielverlauf
 
 ## Ausprobieren
 
 1. Im Ordner `examples/web-demo` den aktuellen Build mit `npm run build` erstellen. Anschließend `npm run server` starten.
-2. [Sprint](http://127.0.0.1:5190/sprint.html?net) oder [Parcours](http://127.0.0.1:5190/parcours.html?net) öffnen. Mit **Neu** einen Namen mit 1 bis 24 Zeichen vergeben. Die Auswahl gilt für das Erstellen und Betreten eines Raums. Für Gäste bleiben die Platzbezeichnungen P1 bis P4 erhalten.
+2. [Sprint](http://127.0.0.1:5190/sprint.html?net) oder [Parcours](http://127.0.0.1:5190/parcours.html?net) öffnen. Mit **Profil / Konto** einen Namen mit 1 bis 24 Zeichen vergeben. Die Auswahl gilt für das Erstellen und Betreten eines Raums. Für Gäste bleiben die Platzbezeichnungen P1 bis P4 erhalten.
 3. Im zweiten Fenster ein anderes Profil oder Gast wählen. Nach der Runde über **Verlassen** in die Lobby zurückkehren. Dort das Profil wählen und **Verlauf** öffnen.
 
-Die Profile gelten für alle Nutzer desselben lokalen Servers. Sie haben kein Passwort. Jeder mit Zugriff auf diesen Server kann ein Profil auswählen und dessen Verlauf einsehen. Dieselbe Profil-ID kann innerhalb eines Raums nur einen Platz belegen. Die Zuordnung bleibt bei einer Revanche und bei der Wiederherstellung erhalten.
+Gemeinsame Profile gelten für alle Nutzer desselben lokalen Servers. Sie haben kein Passwort. Jeder mit Zugriff auf diesen Server kann ein Profil auswählen und dessen Verlauf einsehen. Dieselbe Profil-ID kann innerhalb eines Raums nur einen Platz belegen. Die Zuordnung bleibt bei einer Revanche und bei der Wiederherstellung erhalten.
+
+## Lokales Konto (M105–M107)
+
+Unter **Profil / Konto** die Aktion **Konto erstellen** wählen, einen neuen Namen und ein eigenes Testpasswort eingeben. Ein belegter Name kann nicht übernommen werden. **Einloggen** nutzt dasselbe Konto für Sprint und Parcours. Über **Abmelden** die Sitzung beenden. Gäste benötigen keine Registrierung.
+
+- **M105** · SQLite speichert einen zufälligen Salt und einen mit scrypt abgeleiteten Prüfwert pro Konto. Der lokale Server begrenzt die Berechnung auf zwei parallele Anfragen und insgesamt 20 Versuche pro Minute.
+- **M106** · Die Sitzungskennung bleibt im Sitzungsspeicher des Browsers. SQLite enthält ihren SHA-256-Hash und den Ablaufzeitpunkt nach zwölf Stunden. Abmelden widerruft diese Sitzung. Ein Serverneustart mit derselben Datei erhält die Sitzung.
+- **M107** · Auswahl, Beitritt, Wiederverbindung, Verlauf und Aufnahmezugriff prüfen die Sitzung bei geschützten Profilen. Laufende Verbindungen bleiben bis zur Trennung spielbar. Namen und gemeinsame Aufnahmen sind für Mitspieler sichtbar. Mitspieler mit gemeinsamen Profilen teilen deren Zugriff mit allen lokalen Nutzern.
+
+Nur für den lokalen Betrieb auf der Loopback-Adresse. Wer direkten Zugriff auf die Datenbank hat, kann die Ergebnisdaten lesen. Es gibt keine Passwortwiederherstellung und keinen öffentlichen Anmeldedienst.
+
+## Räume und Wiedergabe (M81–M89, M102–M104)
+
+**Schnellspiel** sucht eine wartende Lobby mit Platz, verbundener Leitung und gleichem Modus, gleicher Tickrate und gleicher Senderate. Gibt es keine, öffnet der Server eine neue Lobby. Alle melden sich bereit und die Leitung startet. **Raum erstellen** nimmt den Raum von der Suche aus. Mit dem Code können bis zu acht Personen über **Zusehen** den Spieler und die Kamera wechseln. **Serverstatus** zeigt die aktuelle Belegung ohne Namen und Codes. Die Leitung kann den Raum vor dem Start oder nach dem Ziel für alle schließen.
+
+Nach einer Runde mit mindestens einem Profil speichert der Server die Eingaben in `films`. **Verlauf → Ansehen** startet die Wiedergabe. Die Zeitleiste, Pause, Tempo und Perspektive steuern die lokale Simulation. Am Ende prüft sie den Zustands-Hash. **Export** speichert Eingaben, Anzeigenamen und Konfiguration als JSON. **Löschen** entfernt die gemeinsame Aufnahme für alle Teilnehmer. Ergebnisse und Punkte bleiben erhalten.
 
 ## M75–M76 · Zuordnung
 

@@ -172,6 +172,29 @@ test(
                 },
             }
         }
+        const rpc = async (action, fields = {}, expected = undefined) => {
+            const client = await connect()
+            client.send({ type: 'profiles', action, ...fields })
+            return client.read(expected)
+        }
+        const { profile, token: session } = (
+            await rpc('register', { name: 'Ada', password: crypto.randomUUID() })
+        ).data
+        for (const action of ['history', 'film', 'erase'])
+            assert.match((await rpc(action, { id: profile.id }, 'error')).error, /Anmeldung/)
+        assert.deepEqual((await rpc('history', { id: profile.id, session })).data.rows, [])
+        const secured = await connect()
+        for (const type of ['create', 'quick']) {
+            secured.send({ type, profile: profile.id })
+            assert.match((await secured.read('error')).error, /Anmeldung/)
+        }
+        secured.send({ type: 'create', profile: profile.id, session })
+        const loginSeat = await secured.read('seat')
+        secured.send({ type: 'closeRoom' })
+        await secured.read('closed')
+        assert.ok(loginSeat.token)
+        await rpc('logout', { session })
+        await rpc('history', { id: profile.id, session }, 'error')
         const privateRoom = await connect()
         privateRoom.send({ type: 'create' })
         const hidden = await privateRoom.read('seat')

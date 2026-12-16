@@ -13,7 +13,10 @@
     min-width:0; width:100%; padding:10px; border:1px solid #ffffff44; border-radius:9px;
     background:#20394b; color:white; color-scheme:dark; font:inherit;
 }
-.picker button { padding:9px 13px; }
+.picker button { padding:9px 10px; white-space:nowrap; }
+.picker select { flex:1; }
+.rooms #create { margin-top:10px; }
+.profiles form label:not([hidden]) { display:block; margin-top:12px; }
 dialog.profiles {
     width:min(580px,95vw); max-height:90vh; overflow:auto; background:#0e1c29;
     border:1px solid #ffffff44; border-radius:20px; color:white; padding:24px;

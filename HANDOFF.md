@@ -1,8 +1,15 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 19 (M102–M104) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 20 (M105–M107) in Kern umgesetzt
 
 ## Zustand
+
+Abschlussprüfung für Phase 13–20 am 16.12.2026 · 137 Rust-Tests, 96 Node-Tests, 27 Validierungen und 10 Browserfälle erfolgreich. Produktionsbuild, Typprüfung, Formatprüfung für Rust, Clippy nativ und für WASM, vier parallele Räume und kurzer Qualitätstest erfolgreich. Der Browserfall mit Neustart prüft Konto, Schnellspiel, Zuschauer und Replay. Die Hörprobe steht aus.
+
+## Phase 20 · Lokale Konten und Sitzungen
+
+Optionale Konten mit Passwort und zwölfstündigen Sitzungen schützen die Profilwahl, den Verlauf und die Wiederverbindung. Gemeinsame Profile und Gastplätze bleiben verfügbar. Details zu geteilten Aufnahmen stehen in der [Anleitung](docs/profiles.md).
+
 
 ## Phase 19 · Schnellspiel und Raumverwaltung
 
@@ -39,7 +46,7 @@ Bis zu acht Zuschauer je Raum können ohne Spielplatz oder Eingaberecht live bei
 Serverrunden mit Profil im Verlauf prüfen, abspielen, spulen, aus anderen Perspektiven ansehen, als JSON exportieren und unabhängig von der Wertung löschen.
 
 
-- [Phase 12](docs/profiles.md) · Lokale Profile, Ranglisten und filterbarer Verlauf in Sprint und Parcours. Der eigenständige Server auf Port 5190 nutzt dieselbe SQLite-Datei für Sicherungen und das dauerhafte Archiv. Die Vite-Variante ist flüchtig. Profile sind lokal frei auswählbar und haben keine Anmeldung.
+- [Phase 12](docs/profiles.md) · Lokale Profile, Ranglisten und filterbarer Verlauf in Sprint und Parcours. Der eigenständige Server auf Port 5190 nutzt dieselbe SQLite-Datei für Sicherungen und das dauerhafte Archiv. Die Vite-Variante ist flüchtig. Gemeinsame Profile sind lokal frei auswählbar. Phase 20 ergänzt getrennte Konten.
 - Runden-ID und Besetzung überstehen Wiederherstellungen. Der Server schreibt die abschließende Sicherung und die Ergebnisse gemeinsam, bevor er den Endstand verschickt. Die Archivtabellen bleiben beim Entfernen von Räumen erhalten.
 - Rust 119 + 13 + 1, Node 92/92, game_validate 27/27 und zehn Browserprüfungen erfolgreich. Vier parallele Räume mit Revanchen lieferten jeweils zwei Wertungen. Prozessabbruch nach Rundenende, Format, Clippy, TypeScript, Build, Qualitätslauf und Modulgraph geprüft. Racing, Shooter und Forma bleiben unverändert.
 

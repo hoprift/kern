@@ -1,4 +1,4 @@
-import { profilePicker, request } from './profiles.ts'
+import { profilePicker, request, session } from './profiles.ts'
 import type { EngineRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts'
 import { Replica, type Trial } from '../../../packages/engine-runtime/src/network.ts'
 import type { Input } from '../../../packages/engine-runtime/src/session.ts'
@@ -111,6 +111,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     type,
                     scene,
                     profile: profile.value,
+                    session: session(),
                     ...(type === 'create' || type === 'quick'
                         ? {
                               hz: Number(panel.querySelector<HTMLSelectElement>('#hz')!.value),

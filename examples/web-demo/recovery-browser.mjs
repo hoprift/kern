@@ -30,6 +30,10 @@ async function exercise() {
         const [a, b] = clients
         await wait(() => clients.every((c) => c.querySelector('#create')), 'init')
         a.querySelector('#new-profile').click()
+        const action = a.querySelector('#account-action')
+        action.value = 'register'
+        action.dispatchEvent(new Event('change'))
+        a.querySelector('#password').value = crypto.randomUUID()
         a.querySelector('#nickname').value = 'Ada'
         a.querySelector('#save-profile').click()
         await wait(() => a.querySelector('#profile').value, 'profile')
@@ -80,7 +84,15 @@ async function exercise() {
             !a.querySelector('#start').disabled
         )
             throw Error('wrong restored lobby')
+        const observer = document.createElement('iframe')
+        observer.src = '/parcours.html?net&watch=' + title.split(' ')[1]
+        document.body.append(observer)
+        await wait(() => observer.contentDocument.querySelector('#pov')?.options.length === 2, 'spectator')
+        observer.contentDocument.querySelector('#pov').selectedIndex = 1
+        observer.contentDocument.querySelector('#speed').value = 'top'
         await start()
+        await wait(() => observer.contentDocument.querySelector('progress')?.value >= 1, 'live progress')
+        observer.remove()
         await wait(
             () =>
                 clients.every(
@@ -107,7 +119,7 @@ async function exercise() {
         page.querySelector('#history').click()
         await wait(() => page.querySelectorAll('tbody tr').length === 1, 'one saved result')
         if (!page.querySelector('#summary').textContent.includes('400 Punkte')) throw Error('points')
-        const replayUrl=page.querySelector('tbody a').href
+        const replayUrl = page.querySelector('tbody a').href
         const mode = page.querySelector('#filter-mode')
         mode.value = 'racing'
         mode.dispatchEvent(new Event('change'))
@@ -119,16 +131,28 @@ async function exercise() {
         from.value = '2099-01-01'
         from.dispatchEvent(new Event('change'))
         await wait(() => page.querySelector('[role=status]').textContent.includes('Keine Runden'), 'date')
-        w.location.href=replayUrl
-        await wait(()=>w.document.querySelector('#seek'),'open replay')
-        const doc=w.document
+        w.location.href = replayUrl
+        await wait(() => w.document.querySelector('#seek'), 'open replay')
+        const doc = w.document
         doc.querySelector('#toggle').click()
-        doc.querySelector('#pov').selectedIndex=1
-        const seek=doc.querySelector('#seek')
-        seek.value=seek.max
+        doc.querySelector('#pov').selectedIndex = 1
+        const seek = doc.querySelector('#seek')
+        seek.value = seek.max
         seek.dispatchEvent(new Event('input'))
-        await wait(()=>doc.querySelector('#toggle').textContent==='Nochmal'&&doc.querySelector('progress').value===4,'verified replay')
-        Object.assign(result, { ok: true, saved, profile: true, playback:true })
+        await wait(
+            () =>
+                doc.querySelector('#toggle').textContent === 'Nochmal' &&
+                doc.querySelector('progress').value === 4,
+            'verified replay'
+        )
+        Object.assign(result, {
+            ok: true,
+            saved,
+            spectator: true,
+            account: true,
+            profile: true,
+            playback: true,
+        })
     } catch (err) {
         result.error = String(err)
     }
