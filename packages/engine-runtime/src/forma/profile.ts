@@ -50,6 +50,9 @@ export async function sha(bytes: ArrayBuffer) {
         b.toString(16).padStart(2, '0')
     ).join('')
 }
+export function worldKey(map: { world: { id: string; revision: number }; manifestHash?: string }) {
+    return map.world.id + '@' + map.world.revision + (map.manifestHash ? '#' + map.manifestHash : '')
+}
 export function pins(map: {
     world: { id: string; revision: number }
     manifestHash?: string
@@ -91,7 +94,13 @@ export function header(m: FormaManifest, expect: WorldExpectation) {
     if (m.version === 2)
         for (const f of m.files)
             if (f !== 'manifest.json') check(/^[a-f0-9]{64}$/.test(m.hashes?.[f] ?? ''), 'HASH_MISSING', f)
+    if (m.version === 2)
+        check(
+            Object.keys(m.hashes ?? {}).every((f) => m.files!.includes(f) && f !== 'manifest.json'),
+            'HASH_UNLISTED'
+        )
     if (m.kern === undefined) return
+    check(m.colliders?.file === 'colliders.json', 'COLLIDER_FILE')
     check(m.kern?.version === 1 && m.version === 2, 'PROFILE_VERSION')
     check(m.units === 'm' && m.up === 'y' && m.export?.reproducible, 'PACK_UNITS')
     for (const f of [
@@ -204,7 +213,11 @@ export function profile(m: FormaManifest, files: Map<string, ArrayBuffer>): Prof
         cf
     )
     for (const c of colliders) {
-        if (c.shape === 'heightfield') continue
+        check(c.trigger === undefined || typeof c.trigger === 'boolean', 'TRIGGER_INVALID', cf, c.id)
+        if (c.shape === 'heightfield') {
+            check(!c.trigger && !('stride' in c), 'CHUNK_UNSUPPORTED', cf, c.id)
+            continue
+        }
         if (!c.trigger) solid.add(c.id)
         check(
             [c.yaw ?? 0, c.tilt ?? 0].every(finite) &&
@@ -360,6 +373,8 @@ export function profile(m: FormaManifest, files: Map<string, ArrayBuffer>): Prof
                 h.holes === (t.files.holes ? file('holes') : undefined) &&
                 nav.terrain?.walkable === file('walkable') &&
                 finite(nav.terrain.slopeLimit) &&
+                nav.terrain.slopeLimit >= 0 &&
+                nav.terrain.slopeLimit <= 90 &&
                 s.terrain?.file === file('materials') &&
                 materials.has(s.terrain.water),
             'TERRAIN_REFERENCE',
@@ -385,6 +400,16 @@ export function profile(m: FormaManifest, files: Map<string, ArrayBuffer>): Prof
         )
         check(walkable.every((x) => x <= 1) && (!holes || holes.every((x) => x <= 1)), 'MASK_INVALID', tf)
         check(Number.isSafeInteger(t.chunk) && t.chunk > 0 && t.chunk <= 4096, 'CHUNK_INVALID', tf)
+        const cols = Math.ceil((t.nx - 1) / t.chunk),
+            rows = Math.ceil((t.nz - 1) / t.chunk)
+        check(
+            t.grid?.[0] === cols && t.grid[1] === rows && Object.keys(t.chunks).length === cols * rows,
+            'CHUNK_GRID',
+            tf
+        )
+        for (let j = 0; j < rows; j++)
+            for (let i = 0; i < cols; i++)
+                check(typeof t.chunks[i + '_' + j] === 'string', 'CHUNK_MISSING', tf, i + '_' + j)
         for (const key of Object.keys(t.chunks))
             bytes('terrain/chunks/' + key + '.bin', 7 * (t.chunk + 1) ** 2 + t.chunk ** 2)
         p.terrain = {
@@ -418,11 +443,20 @@ export function profile(m: FormaManifest, files: Map<string, ArrayBuffer>): Prof
             )
     }
     const roads = index(p.roads, 'terrain/roads.json')
+    if (p.water) {
+        index(p.water.bodies, 'terrain/water.json')
+        for (const id of p.water.rivers) check(roads.has(id), 'WATER_REFERENCE', 'terrain/water.json', id)
+    }
+    check(!roads.size || nav.corridors, 'ROAD_REFERENCE', nf)
     if (nav.corridors) {
         check(
             nav.corridors.file === 'terrain/roads.json' &&
                 index(nav.corridors.roads, nf).size === roads.size &&
-                nav.corridors.roads.every((r) => roads.has(r.id)),
+                nav.corridors.roads.every(
+                    (r) =>
+                        roads.has(r.id) &&
+                        [r.walkable, r.drivable, r.obstacle].every((v) => typeof v === 'boolean')
+                ),
             'ROAD_REFERENCE',
             nf
         )

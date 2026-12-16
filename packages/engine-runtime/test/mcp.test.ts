@@ -62,6 +62,16 @@ test('handshake, tool list, schemas and annotations', async () => {
   assert.equal(((await send('ping')) as { result: object }).result && true, true);
 });
 
+test('game_validate runs pinned Forma checks through stdio',async()=>{
+  const response=await call('game_validate',{max:50,detail:true});
+  assert.equal(response.result?.structuredContent.ok,true,JSON.stringify(response.error));
+  const {items}=response.result.structuredContent.checks as {items:{id:string,detail?:{profile:number}}[]};
+  for(const name of ['kern-momiji','kern-frostwerk','kern-valley']){
+    assert.equal(items.find(r=>r.id==='forma.'+name+'.package')?.detail?.profile,1);
+    assert.ok(items.some(r=>r.id==='forma.'+name+'.replay.120'));
+  }
+});
+
 test('protocol errors: unknown method/tool, invalid arguments, parse error', async () => {
   const m = (await send('nope/method')) as { error: { code: number } };
   assert.equal(m.error.code, -32601);

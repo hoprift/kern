@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 23 (M114–M116) in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 24 (M117–M122) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -230,7 +230,9 @@ Der Befehl npm run build:sdk in examples/web-demo baut ein privates ESM-Archiv m
 
 npm run test:sdk prüft das Archiv, installiert es offline in einem leeren Testprojekt und kompiliert ein TypeScript-Beispiel. Node und Browser vergleichen Replays von Figur und Fahrzeug mit 60 und 120 Hz. Die Integration in die Spiele bleibt offen.
 
-## Phase 24 · Forma-Kompatibilität
+## Phase 24 · [Forma-Kompatibilität](docs/phase-24.md) · umgesetzt
+
+Der Stand umfasst die Kern-Profile für Momiji r4, Frostwerk r5 und Mediterranean Valley r1. Geprüft sind Node, gerenderter Playground, SDK, CLI und MCP. Die Integration in die beiden Spiele bleibt getrennt.
 
 | Schritt | Abnahme |
 |---|---|

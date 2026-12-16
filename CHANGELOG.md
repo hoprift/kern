@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## M122 · SDK, Werkzeuge und Drei-Welten-Abnahme
+
+Kern 0.2.0 lädt alle drei Profile im isoliert installierten SDK. Der Playground stimmt mit Node und Edge bei 60 und 120 Hz überein. 140 Rust- und 113 Node-Tests, 39 Validierungen und elf Browserfälle bestanden. Details in [Phase 24](docs/phase-24.md).
+
 ## M121 · Navigation und Bodeneigenschaften
 
 Profilaufbau 4 ergänzt Geländeproben, Raumgraph, lokale Rust-Wegsuche und eine gebündelte Materialtabelle. Tests unterscheiden Umwege und unpassierbare Ziele, Durchfahrtshöhen, Fahrbahnbreite, Nullwerte und fehlende Werte. Der Fahrzeugvergleich prüft die tatsächliche Wirkung des Rollwiderstands.

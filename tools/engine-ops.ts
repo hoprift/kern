@@ -21,7 +21,7 @@ import { benchCharacters, benchCollision, benchPhysics, benchStress, benchVehicl
 import { DRIVE_SCRIPTS, runAllDriveTests } from '../packages/engine-runtime/src/drive-tests.ts';
 import type { EngineRuntime } from '../packages/engine-runtime/src/engine-bridge.ts';
 import { EngineBridge } from '../packages/engine-runtime/src/engine-bridge.ts';
-import { pins } from '../packages/engine-runtime/src/forma/profile.ts';
+import { pins,worldKey } from '../packages/engine-runtime/src/forma/profile.ts';
 import { AssetCache, inspectFormaPackage, loadTerrainHeights } from '../packages/engine-runtime/src/forma/loader.ts';
 import { formaTrackLayout } from '../packages/engine-runtime/src/forma/track.ts';
 import { decodeMeta, encodeMeta, recordDriveScript, runReplay, type ReplayMeta } from '../packages/engine-runtime/src/replay.ts';
@@ -293,7 +293,7 @@ export function engine_diff(opts: CommonOptions & { save?: boolean } = {}): Prom
 const WEB = join(ROOT, 'examples/web-demo');
 
 interface FormaConfig {
-  maps: { id: string; world: { id: string; revision: number }; pack: string }[];
+  maps: { id: string; world: { id: string; revision: number }; pack: string;manifestHash?:string }[];
 }
 
 function readConfig(): FormaConfig {
@@ -303,18 +303,21 @@ function readConfig(): FormaConfig {
 
 /** Track layout of a Forma world (`id@revision`) incl. terrain, as recorded. */
 export async function formaTrackFor(world: string | undefined): Promise<TrackLayout | undefined> {
-  const map = readConfig().maps.find((m) => `${m.world.id}@${m.world.revision}` === world);
+  const [key, spawnId, extra] = (world ?? '').split(':spawn=');
+  if (extra !== undefined) return undefined;
+  const map = readConfig().maps.find((m) => worldKey(m) === key);
   if (!map) return undefined;
   const cache = new AssetCache(fsFetch(WEB));
   const base = `${map.pack}/`;
-  const r = await inspectFormaPackage(base, cache);
-  const terrain = r.conversion.terrain ? await loadTerrainHeights(base, r.conversion.terrain, cache) : null;
-  return formaTrackLayout(r.conversion, r.markers, 'spawn', terrain);
+  const r = await inspectFormaPackage(base, cache,pins(map));
+  if(!r.validation.ok)throw Error(r.validation.errors[0].message);
+  const terrain = r.profile?.terrain ?? (r.conversion.terrain ? await loadTerrainHeights(base, r.conversion.terrain, cache) : null);
+  return formaTrackLayout(r.conversion, r.markers, 'spawn', terrain, spawnId, r.profile);
 }
 
 /** Forma worlds known to forma.config.json (`id@revision`). */
 export function formaWorlds(): string[] {
-  return readConfig().maps.map((m) => `${m.world.id}@${m.world.revision}`);
+  return readConfig().maps.map(worldKey);
 }
 
 // --- game_validate ----------------------------------------------------------------
@@ -363,21 +366,28 @@ export function game_validate(opts: CommonOptions & { rust?: boolean } = {}): Pr
 
     // Forma packages: validation, Forma's own SHA-256 check, collision replay.
     for (const map of readConfig().maps) {
+      try{
       const base = `${map.pack}/`;
       const cache = new AssetCache(fsFetch(WEB));
       const pre = await inspectFormaPackage(base, cache, { ...pins(map), requiredMarkers: ['spawn'] });
+      const p=pre.profile;
       checks.push({
         id: `forma.${map.id}.package`,
-        ok: pre.validation.ok,
+        ok: pre.validation.ok&&!pre.conversion.skipped.length,
         summary: pre.validation.ok
           ? `${pre.conversion.statics.length} Collider${pre.conversion.terrain ? ` + Terrain ${pre.conversion.terrain.nx}×${pre.conversion.terrain.nz}` : ''}, ${pre.conversion.skipped.length} abgelehnt, ${pre.markers.length} Marker, Paket v${pre.validation.summary.packVersion}`
           : pre.validation.errors.map((e) => `${e.code}: ${e.message}`).join('; '),
-        ...(opts.detail ? { detail: { warnings: bounded(pre.validation.warnings, opts.max), approximated: bounded(pre.conversion.approximated, opts.max), skipped: bounded(pre.conversion.skipped, opts.max) } } : {}),
+        ...(opts.detail ? { detail: { ...(p?{profile:1,triggers:pre.conversion.triggers.length,rooms:p.nav.rooms.length,roads:p.roads.length,materials:p.surfaces.materials.length}:{}),warnings: bounded(pre.validation.warnings, opts.max), approximated: bounded(pre.conversion.approximated, opts.max), skipped: bounded(pre.conversion.skipped, opts.max) } } : {}),
       });
       checks.push(await formaHashCheck(map.id, base));
       if (pre.validation.ok) {
-        const terrain = pre.conversion.terrain ? await loadTerrainHeights(base, pre.conversion.terrain, cache) : null;
-        checks.push(formaReplayCheck(rt, map, formaTrackLayout(pre.conversion, pre.markers, 'spawn', terrain)));
+        const terrain = pre.profile?.terrain ?? (pre.conversion.terrain ? await loadTerrainHeights(base, pre.conversion.terrain, cache) : null);
+        const track=formaTrackLayout(pre.conversion,pre.markers,'spawn',terrain,undefined,pre.profile)
+        checks.push(formaReplayCheck(rt,map,track))
+        if(pre.profile)checks.push(formaReplayCheck(rt,map,track,120))
+      }
+      }catch(error){
+        checks.push({id:'forma.'+map.id+'.package',ok:false,summary:String(error)})
       }
     }
 
@@ -409,13 +419,13 @@ async function formaHashCheck(mapId: string, base: string): Promise<Check> {
   }
 }
 
-function formaReplayCheck(rt: EngineRuntime, map: FormaConfig['maps'][number], track: TrackLayout): Check {
-  const engine = new EngineBridge(rt, track.halfExtent, 60);
+function formaReplayCheck(rt: EngineRuntime, map: FormaConfig['maps'][number], track: TrackLayout,hz=60): Check {
+  const engine = new EngineBridge(rt, track.halfExtent, hz);
   let bytes: Uint8Array;
   let contacts = 0;
   try {
     setupRacing(engine, track);
-    const meta: ReplayMeta = { format: 'engine-replay', version: 1, scene: 'forma', setup: RACING_SETUP, tickRate: 60, world: `${map.world.id}@${map.world.revision}` };
+    const meta: ReplayMeta = { format: 'engine-replay', version: 1, scene: 'forma', setup:track.profile?4:RACING_SETUP,tickRate:hz,world:worldKey(map) };
     engine.raw.start_recording(encodeMeta(meta), 30);
     // Scripted lap: accelerate, steer both ways, handbrake – hits walls.
     for (let t = 0; t < 600; t++) {
@@ -430,7 +440,7 @@ function formaReplayCheck(rt: EngineRuntime, map: FormaConfig['maps'][number], t
   }
   const res = runReplay(rt, bytes, track);
   return {
-    id: `forma.${map.id}.replay`,
+    id: `forma.${map.id}.replay`+(hz===60?"":".120"),
     ok: res.ok && contacts > 0,
     summary: res.ok ? `600 Ticks, ${contacts} Kontakte, ${res.checkpointsChecked} Checkpoints identisch` : res.error ?? `Divergenz bei Tick ${res.divergence?.tick}`,
   };

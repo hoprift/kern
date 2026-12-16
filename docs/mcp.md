@@ -1,5 +1,9 @@
 # MCP-Server für Kern (M14)
 
+## Forma ab Phase 24
+
+Vor dem ersten Lauf im Projektstamm `node tools/prepare-forma.mjs` ausführen. `game_validate` mit `{"detail":true,"max":50,"rust":true}` prüft zusätzlich die drei Kern-Profile. Die Einträge `forma.kern-<karte>.package` enthalten Profilversion, Raum-, Straßen-, Material- und Triggeranzahl sowie Warnungen und abgelehnte Formen. `.hashes` nutzt Formas eigene Verifikation. `.replay` und `.replay.120` prüfen getrennte Tickraten. Die Ausgabe des stdio-Servers wird durch einen Integrationstest geprüft.
+
 Der Server meldet den Anzeigenamen **Kern** und die technische ID `gameengine`.
 
 `tools/engine-mcp.ts`: Model-Context-Protocol-Server über **stdio** (JSON-RPC 2.0, eine Nachricht pro Zeile).

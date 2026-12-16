@@ -375,6 +375,9 @@ requestAnimationFrame(frame);
 // Handle for automated browser checks and benchmarks.
 Object.assign(window, {
   playground: {
+    viewport,
+    runtime,
+    memory:runtime.memory,
     get scene() {
       return scene;
     },

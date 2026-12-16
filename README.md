@@ -12,6 +12,10 @@ Im **Kern Playground** startest du neben dem roten Auto auf dem Dorfplatz. Steig
 
 Mit `npm run test:sdk` im Ordner `examples/web-demo` baust du das [Kern-Paket](docs/sdk.md) und prüfst es in einem isolierten Testprojekt. Der Test vergleicht Node und einen Chromium-Browser. Details im [Prüfablauf](docs/integration.md#paketprüfung-vor-der-spielintegration).
 
+## Forma-Welten für Phase 24
+
+Für den vollständigen Kartensatz und die Tests vor dem Build im Projektstamm `node tools/prepare-forma.mjs` ausführen. Der Befehl benötigt Forma im benachbarten Verzeichnis `agent-threejs-os` mit installierten Abhängigkeiten und den gepinnten Welt- und Asset-Revisionen. Er erzeugt die drei Profilkopien und eine isolierte Testwelt in Kern. [Anleitung und Prüfbericht](docs/phase-24.md)
+
 ## Schnellstart
 
 Du brauchst Rust Stable mit Edition 2024, Node.js ab 22.18 und npm. Führe diese Befehle im Projektstamm aus. Die ersten beiden richten das WebAssembly-Ziel und das Build-Werkzeug einmalig ein.

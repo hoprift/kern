@@ -1,5 +1,30 @@
 # Benchmarks
 
+## Phase 24 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit wasm-opt. `node tools/forma-bench.mjs` lädt jedes geprüfte Profil neunmal über das lokale Dateisystem mit neuem Anwendungscache. Nach zwei Aufwärmdurchläufen folgt der Median aus sieben Läufen. Die Simulation verwendet 600 Ticks bei 60 Hz. Pro Lauf wird dieselbe Geometrie in wechselnder Reihenfolge mit Setup 3 (ohne Materialtabelle) und Setup 4 getestet. Die Tickzeit umfasst Eingabe und WASM-Schritt. Kein Rendern und kein Szenenaufbau im Zeitfenster.
+
+| Welt | Import ms | Setup 3 µs/Tick | Setup 4 µs/Tick | Differenz |
+|---|---:|---:|---:|---:|
+| Momiji | 76,53 | 1,598 | 1,235 | −22,7 % |
+| Frostwerk | 35,37 | 1,109 | 1,149 | +3,6 % |
+| Valley | 157,80 | 1,917 | 2,008 | +4,8 % |
+
+Die drei Pakete enthalten keine für den Fahrversuch wirksamen individuellen Fahrkoeffizienten. Rust überspringt deshalb die zusätzliche Kontaktsuche. Die kleinen absoluten Differenzen unter 0,4 µs pro Tick belegen keinen allgemeinen Vorteil. Die Tests der isolierten Forma-Welt messen die Wirkung der Koeffizienten getrennt. Der WASM-Speicher blieb nach dem Aufwärmen je Welt konstant.
+
+Edge 159 im Headless-Modus mit SwiftShader, 960 × 640 Fenster, Produktionsbuild. Zwei Besuche pro Karte mit derselben Sitzung, zuerst 60 Hz, dann 120 Hz. Die angegebene Ladezeit reicht vom Manifestabruf bis zur Rückgabe von Formas Lader. Sie schließt die erste GPU-Darstellung aus. Besuche mit bereits gefülltem Cache stehen in der zweiten Spalte der Zeitpaare. Die Heap-Stichproben hängen von der Speicherbereinigung ab.
+
+| Welt | Laden ms erster / zweiter Besuch | JS-Heap Bytes erster / zweiter Besuch | WASM Bytes erster / zweiter Besuch | sichtbare Meshes |
+|---|---:|---:|---:|---:|
+| Momiji | 252 / 25 | 31 673 287 / 84 122 487 | 1 179 648 / 4 653 056 | 19 / 19 |
+| Frostwerk | 274 / 88 | 30 012 935 / 101 587 429 | 1 179 648 / 4 653 056 | 19 / 19 |
+| Valley | 1152 / 551 | 105 422 332 / 109 105 670 | 4 653 056 / 4 653 056 | 59 / 63 |
+
+Der WASM-Speicher wuchs beim ersten Valley-Laden auf 4 653 056 Bytes und blieb anschließend konstant. Frühere Weltwurzeln waren beim Wechsel aus der Szene entfernt. Bei Valley meldete der Renderer jeweils 102 Geometrien und 3 Texturen einschließlich interner Renderer-Ressourcen. Das ist eine kurze Wechselprüfung. Eine Aussage über Langzeitlecks und Hardwareleistung erfordert längere Messungen mit Hardwarebeschleunigung.
+
+
+**Regressionsprüfung der bisherigen Demos.** In zwei erfolgreichen Gesamtläufen lag der CPU-Median des Parcours bei 1,92 und 1,69 ms. Im ersten Lauf liefen weitere Tests, der Wert war 30,2 % über dem gespeicherten Vergleich. Der zweite Lauf ohne parallele Prüfläufe verringerte diese Differenz, zugleich stieg das 95. Perzentil der Framezeit von 41,675 auf 58,34 ms. Der Frame-Median blieb bei rund 37,5 ms. Sprint lag bei 1,825 und 1,88 ms CPU-Median sowie rund 33,34 ms Frame-Median. Beide Demos verwenden weiterhin den Aufbau ohne Forma-Materialtabelle. Die Ursache der Frame-Ausreißer lässt sich aus zwei Software-Rendering-Läufen nicht ableiten. Zur Nachprüfung `npm run test:browser` isoliert wiederholen und ergänzend im sichtbaren Playground mit Hardwarebeschleunigung messen.
+
 Alle Werte sind echte Messungen. Sie gelten nur für die angegebene Umgebung.
 Neu messen mit `node tools/engine-cli.ts benchmark_run [--suite stress|vehicles|collision]` (Node) oder im Playground über **Werkzeuge → Stress-Bench / Fahrzeug-Bench** (Browser).
 

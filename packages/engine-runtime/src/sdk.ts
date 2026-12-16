@@ -6,9 +6,41 @@ export { RESPAWN, RESTART, type Role, type RoundRules, type Standing, type Round
 export type { Input, GameEvent, SceneOptions, Zone, WorldSource, GameSession } from './session.ts'
 export type { TrackLayout } from './track.ts'
 
-export {terrainMaterial,type Agent,type GroundQueries} from './forma/ground.ts'
-export type {Profile,Material} from './forma/profile.ts'
-export const KERN_VERSION = '0.1.0'
+export { terrainMaterial, type Agent, type GroundQueries } from './forma/ground.ts'
+export type { Profile, Material } from './forma/profile.ts'
+import { AssetCache, inspectFormaPackage } from './forma/loader.ts'
+import { pins, worldKey } from './forma/profile.ts'
+import { formaTrackLayout } from './forma/track.ts'
+export const KERN_VERSION = '0.2.0'
+
+export interface FormaPin {
+    world: { id: string; revision: number }
+    manifestHash: string
+    sourceHash?: string
+    assets?: Record<string, number>
+}
+/** Load verified simulation data without executing package scripts. */
+export async function loadForma(
+    base: string,
+    pin: FormaPin,
+    options: { fetch?: typeof fetch; spawnId?: string; signal?: AbortSignal } = {}
+): Promise<WorldSource> {
+    if (!pin.manifestHash) throw Error('MANIFEST_PIN_REQUIRED')
+    const data = await inspectFormaPackage(base, new AssetCache(options.fetch), pins(pin), options)
+    if (!data.validation.ok || !data.profile)
+        throw Error(data.validation.errors[0]?.message ?? 'PROFILE_REQUIRED')
+    return {
+        revision: worldKey(pin) + (options.spawnId ? ':spawn=' + options.spawnId : ''),
+        layout: formaTrackLayout(
+            data.conversion,
+            data.markers,
+            'spawn',
+            data.profile.terrain,
+            options.spawnId,
+            data.profile
+        ),
+    }
+}
 
 /** One shared WASM instance. Each successful open or replay owns an independent session. */
 export async function createKern(module: WasmModule, source?: BufferSource) {
@@ -35,6 +67,6 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
             game.dispose()
         }
     }
-    return Object.freeze({ version: KERN_VERSION, open, replay, verify })
+    return Object.freeze({ version: KERN_VERSION, open, replay, verify, loadForma })
 }
 export type Kern = Awaited<ReturnType<typeof createKern>>

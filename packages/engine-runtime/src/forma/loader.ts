@@ -86,7 +86,7 @@ export class AssetCache {
   constructor(baseFetch: typeof fetch = globalThis.fetch.bind(globalThis), budget = 96 * 1024 * 1024) {
     if (!Number.isSafeInteger(budget) || budget < 0) throw Error('Invalid cache budget');
     this.budget = budget;
-    this.baseFetch = baseFetch;
+    this.baseFetch = baseFetch.bind(globalThis);
   }
 
   readonly fetch = (input: RequestInfo | URL) => this.read(input);
@@ -298,6 +298,10 @@ export async function inspectFormaPackage(
     (await cache.json<{ markers: FormaMarker[] }>(join(base, 'markers.json')).catch(() => null))?.markers ??
     [];
   const validation = validateWorldPackage({ manifest, colliders, markers }, expect);
+  if(details){
+    for(const kind of ['spawn','checkpoint','goal','trigger'])if(!markers.some(x=>x.kind===kind))validation.warnings.push({code:'ROLE_ABSENT',ref:kind,message:'Keine Marker der Rolle '+kind})
+    if(!details.terrain&&!details.nav.walkable.length&&!details.nav.drivable.length)validation.warnings.push({code:'NAV_NO_GROUND',message:'Keine begehbaren oder befahrbaren Flächen ausgewiesen'})
+  }
   for (const f of missing) {
     validation.errors.push({ code: 'FILE_MISSING', message: `Datei fehlt: ${f}`, ref: f });
   }
@@ -345,6 +349,7 @@ export async function loadFormaWorld(
     const code: FormaErrorCode = /manifest\.hashes/.test(message) ? 'HASH_MISMATCH' : 'LOAD_FAILED';
     throw new FormaLoadError(code, message);
   }
+  if(opts.signal?.aborted){world.dispose();opts.signal.throwIfAborted()}
   // Use exactly what Forma returned (no parallel collider lists).
   return {
     world,

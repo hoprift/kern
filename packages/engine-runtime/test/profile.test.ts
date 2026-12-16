@@ -86,6 +86,15 @@ test('isolated export and rehashed corrupt data', async () => {
         { code: 'PALETTE_INDEX' }
     )
 })
+test('replay resolves alternate spawn independently of the legacy pack',async()=>{
+ const {loadForma}=await import('../src/sdk.ts')
+ const {formaTrackFor}=await import('../../../tools/engine-ops.ts')
+ const map=maps[0]
+ const data=await loadForma(map.pack,map,{fetch:fsFetch(web),spawnId:'spawn-b'})
+ assert.deepEqual((await formaTrackFor(data.revision))?.spawn,data.layout.spawn)
+ assert.equal((await formaTrackFor('sh-momiji@4'))?.profile,undefined)
+ assert.notDeepEqual((await formaTrackFor('sh-momiji@4'))?.spawn,data.layout.spawn)
+})
 test('pins, missing and damaged files', async () => {
     const get = (opts = {}, pin = {}) =>
         inspectFormaPackage(maps[0].pack, new AssetCache(fsFetch(web, opts)), pin)

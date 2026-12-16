@@ -1,6 +1,6 @@
 # TASKS
 
-Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
+Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 ## Erledigt
 - [x] README mit eigenem Kern-Banner, Playground-Screenshots und Schnellstart für Valley gestalten.
@@ -176,9 +176,11 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M121 · Navigation und Bodeneigenschaften
 
+- [x] M122 · SDK, Werkzeuge und Drei-Welten-Abnahme
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.
 1. Fahrzeuge sind planar (nur Terrainhöhe, keine Neigung in der Simulation, Rampen als Wand).
-2. Navigation über `nav.json` und `walkable.bin` ergänzen. Wasser hat noch keine Kollision.
+2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.
 3. Bildzeiten ergänzend auf einem Rechner mit Hardwarebeschleunigung messen.

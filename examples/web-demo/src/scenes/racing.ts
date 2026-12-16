@@ -66,7 +66,7 @@ export class RacingScene implements DemoScene {
     if (track.centerLine.length) ctx.viewport.root.add(trackLine(track.centerLine));
     if (opts.obstacleMeshes !== false) for (const o of track.obstacles) ctx.viewport.root.add(obstacleMesh(o));
 
-    this.vehicleId = setupRacing(this.engine, track, tunedParams ?? undefined);
+    try {this.vehicleId = setupRacing(this.engine, track, tunedParams ?? undefined);}catch(e){this.engine.dispose();throw e}
     this.car = new CarModel();
     ctx.viewport.root.add(this.car.root);
     ctx.viewport.debug.add(staticCollidersDebug(this.engine, ctx.runtime.memory), this.ring);

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { AssetCache, FormaLoadError, loadFormaWorld, type FormaWorld, type LoadWorldFn } from '../../../../packages/engine-runtime/src/forma/loader.ts';
 import { formaTrackLayout } from '../../../../packages/engine-runtime/src/forma/track.ts';
-import { pins } from '../../../../packages/engine-runtime/src/forma/profile.ts';
+import { pins,worldKey } from '../../../../packages/engine-runtime/src/forma/profile.ts';
+import type {TrackLayout} from '../../../../packages/engine-runtime/src/track.ts'
 import config from '../../forma.config.json';
 import { markerGizmo, TerrainDebug } from '../debug-draw.ts';
 import type { Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
-import { row, section } from '../ui.ts';
-import { RacingScene } from './racing.ts';
+import { checkbox,row, section } from '../ui.ts';
+import { RacingScene,obstacleMesh } from './racing.ts';
 import type { SceneContext, SceneDefinition } from './types.ts';
 
 // Forma's own runtime (forma-world.js) ships inside every world package.
@@ -33,7 +34,7 @@ export const formaScene: SceneDefinition = {
   async create(ctx) {
     const {map, loaded} = await loadMap(ctx, mapId);
     if (ctx.signal.aborted) { loaded.world.dispose(); ctx.signal.throwIfAborted(); }
-    return new FormaScene(ctx, map, loaded);
+    try{return new FormaScene(ctx,map,loaded)}catch(e){loaded.world.dispose();throw e}
   },
 };
 
@@ -65,6 +66,8 @@ export async function loadMap(ctx: SceneContext, id: string) {
 }
 
 class FormaScene extends RacingScene {
+  readonly source: {layout:TrackLayout,revision:string}
+  readonly loadMs:number
   private readonly world: FormaWorld;
   private readonly terrainDebug: TerrainDebug | null = null;
   private readonly up = new THREE.Vector3(0, 1, 0);
@@ -74,15 +77,20 @@ class FormaScene extends RacingScene {
   constructor(ctx: SceneContext, map: MapEntry, loaded: Awaited<ReturnType<typeof loadFormaWorld>>) {
     // Forma's TerrainData is the terrain source (no copy of the heights).
     const terrain = loaded.world.terrain ?? null;
-    const track = formaTrackLayout(loaded.conversion, loaded.world.markers, 'spawn', terrain);
+    const track = formaTrackLayout(loaded.conversion, loaded.world.markers, 'spawn', terrain,undefined,loaded.profile);
     super(ctx, track, { scene: 'forma', obstacleMeshes: false, ground: false, settings: false });
+    this.source={layout:track,revision:worldKey(map)}
+    this.loadMs=loaded.loadMs
     this.world = loaded.world;
     if (terrain) {
       this.terrainDebug = new TerrainDebug(this.engine);
       ctx.viewport.debug.add(this.terrainDebug.lines);
     }
-    this.replayExtra = { world: `${map.world.id}@${map.world.revision}` };
-    for (const m of loaded.world.markers) ctx.viewport.debug.add(markerGizmo(m.kind, m.position, m.yaw ?? 0));
+    this.replayExtra = { world: worldKey(map),...(loaded.profile?{setup:4}:{}) };
+    const markers=new THREE.Group()
+    for (const m of loaded.world.markers) markers.add(markerGizmo(m.kind, m.position, m.yaw ?? 0));
+    ctx.viewport.debug.add(markers)
+    if(loaded.profile)debugProfile(ctx,track,markers)
 
     const { conversion, validation } = loaded;
     const stats = cache.stats;
@@ -133,6 +141,60 @@ class FormaScene extends RacingScene {
   }
 }
 
+function debugProfile(ctx:SceneContext,track:TrackLayout,markers:THREE.Group){
+ const p=track.profile!
+ const nav=new THREE.Group(),zones=new THREE.Group(),materials=new THREE.Group()
+ for(const zone of track.zones??[]){
+    const mesh=obstacleMesh(zone)
+    const material=mesh.material as THREE.MeshStandardMaterial
+    material.wireframe=true
+    material.color.set(0xff4598)
+    zones.add(mesh)
+ }
+ const lines:number[]=[]
+ for(const road of p.roads)for(let i=1;i<road.points.length;i++){
+    for(const [x,y,z] of [road.points[i-1],road.points[i]])lines.push(x,y+0.2,z)
+ }
+ for(const edge of p.nav.edges)for(const id of [edge.a,edge.b]){
+    const room=p.nav.rooms.find(r=>r.id===id)
+    const [x,y,z]=edge.at
+    if(room)lines.push(x,y+0.4,z,room.min[0]+room.size[0]/2,room.y+0.4,room.min[1]+room.size[1]/2)
+ }
+ const geometry=new THREE.BufferGeometry()
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(lines,3))
+ nav.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x00fff0,depthTest:false})))
+ const pos:number[]=[],colors:number[]=[]
+ const bindings=new Map(p.surfaces.colliders.map(a=>[a.id,a.surface]))
+ const color=new THREE.Color()
+ function dot(x:number,y:number,z:number,id:string){
+    pos.push(x,y+0.15,z)
+    color.setHSL((p.surfaces.materials.findIndex(m=>m.id===id)*0.618)%1,0.95,0.6)
+    colors.push(color.r,color.g,color.b)
+ }
+ for(const c of p.colliders)if(c.c&&c.s&&!c.trigger)dot(c.c[0],c.c[1]+c.s[1]/2,c.c[2],bindings.get(c.id)!)
+ const t=p.terrain
+ if(t)for(let j=0;j<t.nz;j+=4)for(let i=0;i<t.nx;i+=4){
+    const n=t.nx*t.nz,k=j*t.nx+i
+    if(t.holes?.[j*(t.nx-1)+i])continue
+    dot(t.origin[0]+i*t.cell,t.heights[k],t.origin[1]+j*t.cell,p.surfaces.terrain!.palette[t.materials[k+(t.materials[k+2*n]>127?n:0)]])
+ }
+ const points=new THREE.BufferGeometry()
+ points.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
+ points.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
+ materials.add(new THREE.Points(points,new THREE.PointsMaterial({vertexColors:true,size:6,sizeAttenuation:false})))
+ ctx.viewport.debug.add(nav,zones,materials)
+ const layer=(name:string,group:THREE.Group)=>{
+    group.name=name
+    const input=checkbox(true,v=>group.visible=v)
+    input.dataset.layer=name
+    return row(name,input)
+ }
+ ctx.settings.append(section('Kern-Profil v1 · Collider-Ansicht',layer('Marker',markers),layer('Trigger',zones),layer('Navigation',nav),layer('Oberflächen',materials),
+ row('Wege',text(p.nav.edges.length+' Portale · '+p.roads.length+' Straßen')),
+ row('Freigaben',text(p.nav.walkable.length+' zu Fuß · '+p.nav.drivable.length+' fahrbar')),
+ row('Materialien',text(p.surfaces.materials.length+' Slots · Farbe pro Slot')),
+ row('Fehlende Rollen',text(['spawn','checkpoint','goal','trigger'].filter(k=>!p.markers.some(m=>m.kind===k)).join(', ')||'–'))))
+}
 function shapeCounts(statics: { kind: string }[]): string {
   const counts = new Map<string, number>();
   for (const s of statics) counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
@@ -147,6 +209,7 @@ function text(value: string): HTMLElement {
 
 function selectMap(ctx: SceneContext): HTMLElement {
   const select = document.createElement('select');
+  select.id='forma-map';
   for (const m of maps) select.append(new Option(`${m.id} (${m.world.id} r${m.world.revision})`, m.id));
   select.value = mapId;
   select.addEventListener('change', () => {

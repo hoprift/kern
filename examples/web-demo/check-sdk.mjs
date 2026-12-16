@@ -61,7 +61,9 @@ async function checkBrowser(files) {
     try{
         const {init}=await import('/index.js')
         const {exercise}=await import('/probe.js')
-        result=exercise(await init())
+        const {exerciseMaps}=await import('/forma-probe.mjs')
+        const kern=await init()
+        result={basic:exercise(kern),maps:await exerciseMaps(kern,await (await fetch('/maps.json')).json(),(url)=>fetch(url))}
     }catch(error){result={error:String(error)}}
     await fetch('/result',{method:'POST',headers:{'x-probe':'${token}'},body:JSON.stringify(result)})
     </script>`
@@ -71,7 +73,7 @@ async function checkBrowser(files) {
         if (req.url === '/result' && req.headers['x-probe'] === token) {
             let text = ''
             req.on('data', (chunk) => {
-                if (text.length < 4096) text += chunk
+                if (text.length < 65536) text += chunk
             })
             req.on('end', () => {
                 res.end()
@@ -161,17 +163,39 @@ try {
         throw err
     }
     files.set('/probe.js', readFileSync(join(dir, 'probe.js')))
+    const maps = JSON.parse(readFileSync('forma.config.json', 'utf8')).maps.filter((m) => m.manifestHash)
+    assert.equal(maps.length, 3)
+    const source = readFileSync('forma-probe.mjs')
+    write('forma-probe.mjs', source)
+    files.set('/forma-probe.mjs', source)
+    files.set('/maps.json', JSON.stringify(maps))
+    for (const map of maps) {
+        const manifest = JSON.parse(readFileSync(join(map.pack, 'manifest.json'), 'utf8'))
+        for (const file of manifest.files) {
+            const path = map.pack + '/' + file
+            assert.ok(!file.includes('..') && !file.includes('\\\\') && !file.startsWith('/'))
+            files.set('/' + path, readFileSync(path))
+        }
+    }
     write(
         'test.mjs',
         `import {init} from '@kern/runtime'
     import {readFileSync} from 'node:fs'
     import {exercise} from './probe.js'
     const kern=await init(readFileSync(new URL(import.meta.resolve('@kern/runtime/wasm'))))
-    console.log(JSON.stringify(exercise(kern)))`
+    import {exerciseMaps} from './forma-probe.mjs'
+    import {join} from 'node:path'
+    const maps=await exerciseMaps(kern,${JSON.stringify(maps)},async url=>new Response(readFileSync(join(${JSON.stringify(process.cwd())},url))))
+    console.log(JSON.stringify({basic:exercise(kern),maps}))`
     )
     const node = JSON.parse(run(['test.mjs']))
     const web = await checkBrowser(files)
-    assert.deepEqual(web, node)
+    if (web.error) throw Error(web.error)
+    const deterministic = (data) =>
+        JSON.parse(
+            JSON.stringify(data, (key, value) => (key === 'ms' || key === 'loadMs' ? undefined : value))
+        )
+    assert.deepEqual(deterministic(web), deterministic(node))
     const report = JSON.stringify({ ...latest, ok: true, abi: manifest.abi, node, web }, null, 2)
     writeFileSync(join(output, 'verified.json'), report + '\n')
     console.log(report)

@@ -1,8 +1,16 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 23 (M114–M116) in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 24 (M117–M122) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 24 · [Übergabe für die drei Forma-Welten](docs/phase-24.md)
+
+Vor Tests auf einem frischen Checkout zuerst `node tools/prepare-forma.mjs` ausführen. Die Kopien sind absichtlich lokal. Die bisherigen Pakete bleiben unverändert. Kein Schreibzugriff auf Forma, Racing oder Shooter und keine Veröffentlichung. Die beiden Online-Spiele sind nicht integriert.
+
+140 Rust-Tests, 113 Node-Tests inklusive stdio-MCP, 39 Validierungen, 11 Browserfälle sowie die separaten SDK- und Entwicklungsserverläufe bestanden. Clippy für beide Ziele, Format, Typprüfung, Build und kurzer Qualitätstest erfolgreich. Der Modulgraph ist azyklisch. [Grenzen und Diagnose](docs/forma-integration.md) · [SDK 0.2.0](docs/sdk.md) · [Messwerte](docs/benchmarks.md)
+
+## Frühere Abnahmen
 
 Abschlussprüfung für Phase 21–23 · 137 Rust-Tests, 98 Node-Tests, 27 Validierungen, 10 Browserfälle, vier parallele Räume, Produktionsbuild, Clippy und Typprüfung erfolgreich. Kein Modulzyklus. Das installierte Paket 0.1.0 mit ABI 1 liefert in Edge und Node vier übereinstimmende Endzustände. Archiv und Prüfbericht entstehen lokal in `.engine/sdk`. [Test wiederholen](docs/integration.md#paketprüfung-vor-der-spielintegration). Racing und Shooter bleiben bis zur Freigabe außen vor.
 
