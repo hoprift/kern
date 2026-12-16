@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 12 (M75–M80) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 13 (M81–M86) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 13 · Mehrspieler-Replays
+
+Serverrunden mit Profil im Verlauf prüfen, abspielen, spulen, aus anderen Perspektiven ansehen, als JSON exportieren und unabhängig von der Wertung löschen.
+
 
 - [Phase 12](docs/profiles.md) · Lokale Profile, Ranglisten und filterbarer Verlauf in Sprint und Parcours. Der eigenständige Server auf Port 5190 nutzt dieselbe SQLite-Datei für Sicherungen und das dauerhafte Archiv. Die Vite-Variante ist flüchtig. Profile sind lokal frei auswählbar und haben keine Anmeldung.
 - Runden-ID und Besetzung überstehen Wiederherstellungen. Der Server schreibt die abschließende Sicherung und die Ergebnisse gemeinsam, bevor er den Endstand verschickt. Die Archivtabellen bleiben beim Entfernen von Räumen erhalten.

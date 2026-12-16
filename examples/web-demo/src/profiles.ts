@@ -1,6 +1,8 @@
 type Profile = { id: string; name: string }
 type Summary = { scene: string; rounds: number; wins: number; points: number; seconds: number }
 type Entry = {
+    id: string
+    film: number
     scene: string
     round: number
     ended: number
@@ -11,7 +13,7 @@ type Entry = {
 }
 type History = { rows: Entry[]; summary: Summary[] }
 
-function request<T>(action: string, fields: object = {}): Promise<T> {
+export function request<T>(action: string, fields: object = {}): Promise<T> {
     return new Promise((resolve, reject) => {
         const socket = new WebSocket('ws://' + location.host + '/kern-room')
         const timeout = setTimeout(() => socket.close(), 6000)
@@ -53,7 +55,7 @@ export function profilePicker(controls: HTMLElement, key: string) {
  <div class="filters"><label>Modus<select id="filter-mode"><option value="">Alle</option><option value="racing">Sprint</option><option value="character">Parcours</option></select></label>
  <label>Von<input type="date" id="from"></label><label>Bis<input type="date" id="until"></label></div>
  <div id="summary"></div>
- <table><thead><tr><th>Datum</th><th>Modus</th><th>Platz</th><th>Punkte</th><th>Zeit</th></tr></thead><tbody></tbody></table>
+ <table><thead><tr><th>Datum</th><th>Modus</th><th>Platz</th><th>Punkte</th><th>Zeit</th><th>Replay</th></tr></thead><tbody></tbody></table>
  <div class="pages"><button id="prev">Zurück</button><span></span><button id="next">Weiter</button></div>
  </section><div role="status"></div>`
     document.body.append(dialog)
@@ -176,6 +178,32 @@ export function profilePicker(controls: HTMLElement, key: string) {
                     label,
                 ])
                     tr.insertCell().textContent = value
+                const cell = tr.insertCell()
+                if (!r.film) {
+                    cell.textContent = 'Fehlt'
+                    continue
+                }
+                const open = document.createElement('a')
+                open.textContent = 'Ansehen'
+                open.href =
+                    (r.scene === 'racing' ? '/sprint.html' : '/parcours.html') +
+                    '?net&film=' +
+                    r.id +
+                    '&player=' +
+                    select.value
+                const del = document.createElement('button')
+                del.textContent = 'Löschen'
+                del.onclick = async () => {
+                    if (!confirm('Diese Aufnahme für alle Teilnehmer löschen? Die Wertung bleibt erhalten.'))
+                        return
+                    try {
+                        await request('erase', { id: select.value, game: r.id })
+                        await show(index)
+                    } catch (err) {
+                        status.textContent = (err as Error).message
+                    }
+                }
+                cell.append(open, del)
             }
             status.textContent = total ? '' : 'Keine Runden in diesem Zeitraum.'
             log.querySelector('.pages span')!.textContent =

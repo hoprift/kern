@@ -1,3 +1,7 @@
+#seek{flex:1;min-width:80px;accent-color:var(--accent)}
+#pov,#speed{padding:9px;border-radius:10px;background:#0e1c29;color:white;max-width:145px}
+.profiles td a{color:var(--accent);padding:4px}
+.profiles td button{font-size:11px;padding:5px}
 .picker { display:flex; gap:6px; margin:0 0 14px; }
 .picker select, .profiles input, .profiles select {
     min-width:0; width:100%; padding:10px; border:1px solid #ffffff44; border-radius:9px;

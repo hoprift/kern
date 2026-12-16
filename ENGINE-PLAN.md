@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 12 (M75–M80) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 13 (M81–M86) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -177,7 +177,7 @@ Spieler können ihre Ergebnisse auch nach dem Schließen eines Raums wiederfinde
 | M79 | Gespielte Runden, Siege, Punkte und Spielzeit pro Profil und Modus auswerten |
 | M80 | Bei Revanchen, Abbrüchen und Neustarts prüfen, dass jede abgeschlossene Runde genau einmal zählt |
 
-## Phase 13 · Vorschlag
+## Phase 13 · Mehrspieler-Replays · umgesetzt
 
 Abgeschlossene Mehrspielerrunden direkt aus dem Profilverlauf erneut ansehen. Die Umsetzung bleibt im lokalen Kern-Server und den beiden Demos. Racing und Shooter bleiben unverändert.
 

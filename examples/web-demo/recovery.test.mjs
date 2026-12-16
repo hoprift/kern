@@ -1,3 +1,4 @@
+import { Playback } from '../../packages/engine-runtime/src/archive.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fork } from 'node:child_process'
@@ -294,6 +295,18 @@ test('four rooms survive clean shutdown and process loss at both rates', { timeo
             [2, 2]
         )
         assert.ok(history.summary.every((r) => r.points === 800))
+        for (const row of history.rows) {
+            const film = archive.profiles.film(player.id, row.id)
+            const replay = new Playback(runtime, film)
+            replay.seek(20)
+            replay.seek(4)
+            replay.seek(replay.length)
+            assert.equal(replay.match.game.hash, film.hash)
+            replay.dispose()
+            archive.profiles.film(player.id, row.id, true)
+            assert.throws(() => archive.profiles.film(player.id, row.id))
+        }
+        assert.equal(archive.profiles.history(player.id).rows.length, 4)
         archive.close()
     } finally {
         clearInterval(interval)

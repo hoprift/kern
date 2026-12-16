@@ -16,6 +16,7 @@ export class Profiles {
  id TEXT PRIMARY KEY, scene TEXT NOT NULL, round INTEGER NOT NULL,
  ended INTEGER NOT NULL, hz INTEGER NOT NULL, tick INTEGER NOT NULL, hash TEXT NOT NULL
  ) STRICT;
+ CREATE TABLE IF NOT EXISTS films(game TEXT PRIMARY KEY REFERENCES games(id),data TEXT NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS results (
  game TEXT NOT NULL REFERENCES games(id), seat INTEGER NOT NULL,
  profile TEXT REFERENCES profiles(id), rank INTEGER NOT NULL,
@@ -54,9 +55,38 @@ export class Profiles {
             .prepare('INSERT INTO games VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING')
             .run(id, scene, round, Date.now(), game.tickRate, game.tick, game.hash)
         if (!inserted.changes) return
+        if (players.some(Boolean))
+            this.db
+                .prepare('INSERT INTO films VALUES(?,?)')
+                .run(
+                    id,
+                    JSON.stringify({
+                        version: 1,
+                        scene,
+                        hz: game.tickRate,
+                        names: players.map((p, i) => this.get(p)?.name ?? 'P' + (i + 1)),
+                        hash: game.hash,
+                        words: Array.from(match.history.subarray(0, game.tick * players.length)),
+                    })
+                )
         const result = this.db.prepare('INSERT INTO results VALUES(?,?,?,?,?,?,?)')
         for (const [index, row] of game.standings.entries())
             result.run(id, index, players[index], row.rank, row.phase, row.score, row.elapsed)
+    }
+    film(id: string, game: string, remove = false) {
+        if (
+            typeof id !== 'string' ||
+            typeof game !== 'string' ||
+            !this.db.prepare('SELECT 1 FROM results WHERE profile=? AND game=?').get(id, game)
+        )
+            throw Error('Kein Zugriff')
+        if (remove) {
+            this.db.prepare('DELETE FROM films WHERE game=?').run(game)
+            return true
+        }
+        const row = this.db.prepare('SELECT data FROM films WHERE game=?').get(game)
+        if (!row) throw Error('Keine Aufnahme')
+        return JSON.parse(String(row.data))
     }
     history(id: string, scene: string = '', from = 0, until = 8640000000000000, page = 0) {
         if (
@@ -80,7 +110,7 @@ export class Profiles {
             .all(...args)
         const rows = this.db
             .prepare(
-                'SELECT g.id,scene,round,ended,hz,rank,phase,score,elapsed*1.0/hz seconds' +
+                'SELECT g.id,scene,round,ended,hz,rank,phase,score,elapsed*1.0/hz seconds, EXISTS(SELECT 1 FROM films WHERE game=g.id) film' +
                     filter +
                     ' ORDER BY ended DESC,g.id DESC LIMIT 10 OFFSET ?'
             )

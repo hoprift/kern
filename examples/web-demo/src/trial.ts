@@ -273,7 +273,16 @@ addEventListener('blur', () => {
     if (!probe && game.status === 'running') pause()
 })
 begin()
-const room = network ? lobby(runtime, scene) : null
+const watching = query.has('film')
+const room = network
+    ? watching
+        ? await (await import('./film.ts')).playFilm(runtime, query, scene).catch((err) => {
+              alert(err.message)
+              location.replace('?net')
+              return null
+          })
+        : lobby(runtime, scene)
+    : null
 if (room) {
     board.hidden = true
     note.hidden = true
@@ -348,7 +357,7 @@ function draw(dt: number, testing = false) {
         if (online) {
             line.hidden = i >= order.length
             if (line.hidden) continue
-            const label = (i ? '' : 'Du · ') + online.names[order[i]]
+            const label = (i || watching ? '' : 'Du · ') + online.names[order[i]]
             if (line.children[2].textContent !== label) line.children[2].textContent = label
             line.style.opacity = online.connected[order[i]] ? '1' : '0.5'
         }

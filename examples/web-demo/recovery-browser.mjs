@@ -107,6 +107,7 @@ async function exercise() {
         page.querySelector('#history').click()
         await wait(() => page.querySelectorAll('tbody tr').length === 1, 'one saved result')
         if (!page.querySelector('#summary').textContent.includes('400 Punkte')) throw Error('points')
+        const replayUrl=page.querySelector('tbody a').href
         const mode = page.querySelector('#filter-mode')
         mode.value = 'racing'
         mode.dispatchEvent(new Event('change'))
@@ -118,7 +119,16 @@ async function exercise() {
         from.value = '2099-01-01'
         from.dispatchEvent(new Event('change'))
         await wait(() => page.querySelector('[role=status]').textContent.includes('Keine Runden'), 'date')
-        Object.assign(result, { ok: true, saved, profile: true })
+        w.location.href=replayUrl
+        await wait(()=>w.document.querySelector('#seek'),'open replay')
+        const doc=w.document
+        doc.querySelector('#toggle').click()
+        doc.querySelector('#pov').selectedIndex=1
+        const seek=doc.querySelector('#seek')
+        seek.value=seek.max
+        seek.dispatchEvent(new Event('input'))
+        await wait(()=>doc.querySelector('#toggle').textContent==='Nochmal'&&doc.querySelector('progress').value===4,'verified replay')
+        Object.assign(result, { ok: true, saved, profile: true, playback:true })
     } catch (err) {
         result.error = String(err)
     }

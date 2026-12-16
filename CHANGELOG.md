@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 13 · Mehrspieler-Replays
+
+Serverrunden mit Profil im Verlauf prüfen, abspielen, spulen, aus anderen Perspektiven ansehen, als JSON exportieren und unabhängig von der Wertung löschen.
+
 ## Phase 12 · 16.12.2026
 
 - [Lokale Profile](docs/profiles.md) mit freier Namenswahl, Gastzugang und Namen in Ranglisten und Ergebnissen.

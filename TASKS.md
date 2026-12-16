@@ -120,6 +120,10 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M79 Runden, Siege, Punkte und Spielzeit nach Profil und Modus
 - [x] M80 Eindeutige Rundenwertung bei Revanche, Abbruch und Wiederherstellung
 
+## Phase 13 · Mehrspieler-Replays
+
+- [x] M81–M86 · Serverrunden mit Profil im Verlauf prüfen, abspielen, spulen, aus anderen Perspektiven ansehen, als JSON exportieren und unabhängig von der Wertung löschen.
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

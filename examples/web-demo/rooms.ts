@@ -286,6 +286,8 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                     let data
                     if (msg.action === 'list') data = profiles.list()
                     else if (msg.action === 'create') data = profiles.create(msg.name)
+                    else if (msg.action === 'film' || msg.action === 'erase')
+                        data = profiles.film(msg.id, msg.game, msg.action === 'erase')
                     else if (msg.action === 'history')
                         data = profiles.history(msg.id, msg.mode, msg.from, msg.until, msg.page)
                     else throw Error('Unbekannte Aktion')
