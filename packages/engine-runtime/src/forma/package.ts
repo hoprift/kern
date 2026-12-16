@@ -239,6 +239,7 @@ export interface ColliderConversion {
   terrain: TerrainRef | null;
   /** Trigger volumes: not solid, reported for gameplay code. */
   triggers: string[];
+  volumes?:FormaCollider[];
   /** Shapes we approximate, with the reason. */
   approximated: { id: string; reason: string }[];
   /** Rejected entries with a stable code (invalid data or unsupported shape). */
@@ -267,6 +268,7 @@ export function convertColliders(colliders: FormaCollider[]): ColliderConversion
   for (const c of colliders) {
     if (c.trigger) {
       out.triggers.push(c.id);
+      (out.volumes??=[]).push(c);
       continue;
     }
     const rotated = c.q !== undefined || (c.tilt ?? 0) !== 0;

@@ -42,6 +42,7 @@ export interface Input {
 }
 const kinds = ['invalid', 'enter', 'exit', 'contact', 'respawn', 'overflow', 'jump'] as const
 export interface GameEvent {
+    zoneId?: string
     tick: number
     type: (typeof kinds)[number]
     actor: number
@@ -49,8 +50,21 @@ export interface GameEvent {
     value: number
 }
 
+import { formaQuat, type EngineStaticCollider } from './forma/package.ts'
+function volumePacket(s: EngineStaticCollider) {
+    if (s.kind === 'convex') return { kind: 4, data: Float32Array.from(s.points.flat()) }
+    const q = s.kind === 'box' ? formaQuat(s.yaw, 0) : s.kind === 'sphere' ? [0, 0, 0, 1] : s.rotation
+    const dims =
+        'half' in s
+            ? s.half
+            : [s.radius, s.kind === 'capsule' ? s.segment : s.kind === 'cylinder' ? s.halfHeight : 0, 0]
+    const kind = { box: 2, obb: 2, cylinder: 3, sphere: 0, capsule: 5 }[s.kind]
+    return { kind, data: Float32Array.from([...s.center, ...dims, ...q]) }
+}
+
 /** One scene owns one WASM engine. Loading is synchronous after asset fetch. */
 export class GameSession {
+    private readonly zoneIds = new Map<number, string>()
     readonly actors: readonly number[]
     private readonly commands: Float32Array
     private readonly board: Uint32Array
@@ -131,6 +145,20 @@ export class GameSession {
         this.board = new Uint32Array(count * 11)
         this.actors = Object.freeze(meta.players ? this.standings.map((s) => s.actor) : [this.actor])
         engine.raw.enable_signals()
+        try {
+            if (meta.scene === 'forma')
+                for (const [i, s] of (world?.layout.zones ?? []).entries()) {
+                    const key = 0xffffffff - i
+                    this.zoneIds.set(key, s.source)
+                    const packet = volumePacket(s)
+                    for (const actor of this.actors)
+                        if (!engine.raw.watch_volume(actor, key, packet.kind, packet.data))
+                            throw Error('TRIGGER_INVALID ' + s.source)
+                }
+        } catch (e) {
+            this.dispose()
+            throw e
+        }
     }
 
     private readonly roundData = new Uint32Array(8)
@@ -259,6 +287,7 @@ export class GameSession {
                     type: kinds[batch[i + 1]],
                     actor: batch[i + 2],
                     value: batch[i + 3],
+                    zoneId: batch[i + 1] <= 2 ? this.zoneIds.get(batch[i + 3]) : undefined,
                 }
                 for (const fn of this.handlers) fn(event)
             }

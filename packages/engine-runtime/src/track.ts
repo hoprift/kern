@@ -13,6 +13,7 @@ export interface Pose {
 export type Obstacle = StaticShapeInput;
 
 export interface TrackLayout {
+  zones?:import('./forma/package.ts').EngineStaticCollider[];
   markers?:import('./forma/package.ts').FormaMarker[];
   halfExtent: number;
   spawn: Pose;

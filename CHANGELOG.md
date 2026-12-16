@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## M120 · Spawn-Auswahl und durchquerte Trigger
+
+Der Rust-Beobachter prüft Segmente und liefert bei vollständiger Durchquerung Eintritt und Austritt im selben Tick. Vier Zonen der isolierten Forma-Welt erzeugen acht Ereignisse, die nach Szenenneustart und Replay unverändert sind. Punkt-Checkpoints bleiben Marker bis zur expliziten Volumenbindung.
+
 ## M119 · Gedrehte Kapseln und Terrainabgleich
 
 32 Kollisions- und sieben Terrainprüfungen erfolgreich. Kapseln verwenden das lokale Achsensegment und Radius, Hash-Tag 5. Die Lochmaske ist separat von der Terrainhöhe abfragbar. Chunk-Heightfields mit stride und Trimeshes werden ausdrücklich abgelehnt.

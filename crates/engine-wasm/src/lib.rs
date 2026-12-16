@@ -279,6 +279,48 @@ impl WasmEngine {
             Vec3::from_slice(&bounds[3..]),
         )
     }
+    /// One registration at load time. Volumes never enter the solid collider set.
+    pub fn watch_volume(&mut self, actor: u32, key: u32, kind: u32, data: &[f32]) -> bool {
+        let id = EntityId::from_bits(actor);
+        if !self.engine.world().contains(id) || data.len() < 10 || data.len() > 192 {
+            return false;
+        }
+        let center = Vec3::from_slice(data);
+        let half = Vec3::from_slice(&data[3..]);
+        let rotation = normalize_quat(Quat::from_xyzw(data[6], data[7], data[8], data[9]));
+        let shape = match kind {
+            0 => StaticShape::Sphere {
+                center,
+                radius: half.x,
+            },
+            2 => StaticShape::OrientedBox {
+                center,
+                half,
+                rotation,
+            },
+            3 => StaticShape::Cylinder {
+                center,
+                radius: half.x,
+                half_height: half.y,
+                rotation,
+            },
+            4 if data.len().is_multiple_of(3) => {
+                let pts: Vec<_> = data.chunks_exact(3).map(Vec3::from_slice).collect();
+                let Ok(h) = ConvexHull::new(&pts) else {
+                    return false;
+                };
+                StaticShape::Convex(Arc::new(h))
+            }
+            5 => StaticShape::Capsule {
+                center,
+                radius: half.x,
+                segment: half.y,
+                rotation,
+            },
+            _ => return false,
+        };
+        self.engine.signals.watch(id, key, shape)
+    }
     pub fn drain_signals(&mut self) -> Vec<u32> {
         self.engine.signals.drain()
     }

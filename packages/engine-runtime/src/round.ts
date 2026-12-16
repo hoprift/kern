@@ -151,10 +151,15 @@ export function roundFromMarkers(
             spawns.push({ feet: [...m.position], yaw: m.yaw })
             continue
         }
-        const size = binding.size ?? m.size
+        const size =
+            binding.size ?? m.size ?? (m.kind === 'goal' || m.kind === 'trigger' ? [2, 2, 2] : undefined)
         if (!size || !valid(size)) throw Error('Missing zone size ' + id)
         const box: Box = {
-            center: [...m.position],
+            center: [
+                m.position[0],
+                m.position[1] + (['checkpoint', 'goal', 'trigger'].includes(m.kind) ? size[1] / 2 : 0),
+                m.position[2],
+            ],
             half: [size[0] / 2, size[1] / 2, size[2] / 2],
             yaw: m.yaw,
         }

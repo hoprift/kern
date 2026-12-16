@@ -99,8 +99,10 @@ function buildActors(runtime:EngineRuntime,meta:ReplayMeta,formaTrack?:TrackLayo
     if (meta.scene === 'forma' && !formaTrack) throw new Error('Forma-Replay braucht das Weltpaket (formaTrack)');
     const track = meta.scene === 'forma' ? formaTrack! : testTrack();
     const engine = new EngineBridge(runtime, track.halfExtent, meta.tickRate);
-    const vehicleId = setupRacing(engine, track, meta.vehicleParams, meta.setup ?? 1);
-    return { engine, vehicleId };
+    try {
+      const vehicleId = setupRacing(engine, track, meta.vehicleParams, meta.setup ?? 1);
+      return { engine, vehicleId };
+    } catch (e) { engine.dispose(); throw e; }
   }
   const engine = new EngineBridge(runtime, 0, meta.tickRate);
   const vehicleId = engine.raw.spawn_vehicle(0, 0.5, 0, 0);

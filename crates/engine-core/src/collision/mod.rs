@@ -1232,7 +1232,7 @@ fn aabb_vs_aabb(a: Aabb, b: Aabb) -> Option<Contact> {
     Some(Contact { normal, depth })
 }
 
-fn point_inside(p: Vec3, shape: &StaticShape) -> bool {
+pub(crate) fn point_inside(p: Vec3, shape: &StaticShape) -> bool {
     match shape {
         StaticShape::Sphere { center, radius } => p.distance_squared(*center) <= radius * radius,
         StaticShape::Box { center, half, yaw } => {
@@ -1271,7 +1271,7 @@ fn point_inside(p: Vec3, shape: &StaticShape) -> bool {
 }
 
 /// Distance along a normalised ray to the shape surface (0 if starting inside).
-fn ray_shape(origin: Vec3, dir: Vec3, shape: &StaticShape) -> Option<f32> {
+pub(crate) fn ray_shape(origin: Vec3, dir: Vec3, shape: &StaticShape) -> Option<f32> {
     match shape {
         StaticShape::Sphere { center, radius } => {
             let m = origin - *center;
