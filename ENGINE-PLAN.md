@@ -177,6 +177,19 @@ Spieler können ihre Ergebnisse auch nach dem Schließen eines Raums wiederfinde
 | M79 | Gespielte Runden, Siege, Punkte und Spielzeit pro Profil und Modus auswerten |
 | M80 | Bei Revanchen, Abbrüchen und Neustarts prüfen, dass jede abgeschlossene Runde genau einmal zählt |
 
+## Phase 13 · Vorschlag
+
+Abgeschlossene Mehrspielerrunden direkt aus dem Profilverlauf erneut ansehen. Die Umsetzung bleibt im lokalen Kern-Server und den beiden Demos. Racing und Shooter bleiben unverändert.
+
+| Schritt | Ziel |
+|---|---|
+| M81 | Bestätigte Eingaben aller Spieler und die Rundenkonfiguration als Replay in SQLite archivieren |
+| M82 | Replays aus dem Spielverlauf öffnen und fehlende Aufnahmen kennzeichnen |
+| M83 | Wiedergabe pausieren, auf der Zeitleiste springen und das Tempo ändern |
+| M84 | Während der Wiedergabe zwischen den Perspektiven der Spieler wechseln |
+| M85 | Replays exportieren und einzeln löschen, ohne Ergebnisse und Statistiken zu verändern |
+| M86 | Bei 60 und 120 Hz prüfen, dass Replays auch nach einem Serverneustart den ursprünglichen Endstand erreichen und keine zweite Wertung erzeugen |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
