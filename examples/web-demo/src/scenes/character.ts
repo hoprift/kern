@@ -243,7 +243,7 @@ export class Figure implements Avatar {
   }
 
   /** Crouch squash and a leg swing (real animation comes in M13). */
-  update(st: CharacterState, dt: number): void {
+  update(st: Pick<CharacterState, 'height' | 'speed' | 'grounded'>, dt: number): void {
     const { height, speed, grounded } = st;
     this.body.scale.y = height / 1.8;
     this.phase += dt * speed * 2.2;

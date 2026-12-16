@@ -1,8 +1,15 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 6 (M39–M44) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 7 (M45–M50) in Kern umgesetzt
 
 ## Zustand
+
+- [Phase 7](docs/multiplayer.md) · Zwei bis vier lokale Teilnehmer, Rangliste, gemeinsame Spawns und RPLY v3. Sprint und Parcours starten mit drei Bots. Zu zweit nutzt eine Tastatur und eine gemeinsame Kamera. Solo bleibt wählbar.
+- Rust 119 + 13 + 1, Node 79/79 und game_validate 27/27 bestanden. Format, Clippy nativ und WASM, TypeScript, Produktions-Build, kurzer Qualitätslauf und Modulgraph ohne Zyklen geprüft.
+- Fünf Edge-Prüfungen erfolgreich. Beide Strecken mit Bots, beide Duelle mit simulierten Eingaben und importierter Datei sowie Valley. CLI und Browser bestätigen dieselben Endstände. [Messwerte](docs/benchmarks.md)
+- Kein Netzwerkbetrieb. Keine Änderungen an den Online-Spielen oder Forma. Der vorübergehende Profilordner des Browsers wird mit Wiederholungen bei Windows-Dateisperren aufgeräumt.
+
+## Phase 6
 
 - [Phase 6](docs/rounds.md) · Gemeinsame Rundenlogik für eine Figur oder ein Fahrzeug. Die Erkundung mit Fahrzeugwechsel bleibt im bisherigen Modus. Die Online-Projekte und die Forma-Pakete blieben unverändert.
 - 117 + 13 + 1 Rust-Tests, 73 Node-Tests, 25/25 in game_validate --rust. Format, Clippy nativ und WASM, TypeScript, Produktions-Build, kurzer Qualitätslauf und Abhängigkeitsprüfung erfolgreich. Keine Modulzyklen.

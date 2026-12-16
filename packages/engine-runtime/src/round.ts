@@ -39,8 +39,41 @@ export interface RoundState {
 
 export function readRound(raw: WasmEngine, data = new Uint32Array(8)): RoundState | undefined {
     if (!raw.round_state(data)) return
+    return decodeRound(data)
+}
+function decodeRound(data: Uint32Array): RoundState {
     const [phase, countdown, elapsed, score, goals, spawn, maskLow, maskHigh] = data
     return { phase: phases[phase], countdown, elapsed, score, goals, spawn, maskLow, maskHigh }
+}
+export type Role = 'human' | 'bot'
+export interface Standing extends RoundState {
+    actor: number
+    role: Role
+    rank: number
+}
+export function addPlayers(raw: WasmEngine, roles: readonly Role[]) {
+    if (
+        !Array.isArray(roles) ||
+        roles.length < 2 ||
+        roles.length > 4 ||
+        roles[0] !== 'human' ||
+        roles.some((r) => r !== 'human' && r !== 'bot') ||
+        !raw.configure_players(Uint8Array.from(roles, (r) => Number(r === 'bot')))
+    )
+        throw Error('Invalid participants or insufficient free spawns')
+}
+export function standings(raw: WasmEngine, packet: Uint32Array): Standing[] {
+    if (!raw.standings(packet)) throw Error('Missing roster')
+    const result: Standing[] = []
+    for (let i = 0; i < packet.length; i += 11) {
+        result.push({
+            actor: packet[i],
+            role: packet[i + 1] ? 'bot' : 'human',
+            rank: packet[i + 2],
+            ...decodeRound(packet.subarray(i + 3, i + 11)),
+        })
+    }
+    return result
 }
 function valid(v: Vec3) {
     return Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)

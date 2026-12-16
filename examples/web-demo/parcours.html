@@ -18,13 +18,21 @@
             <div><time>30.00</time> s <span id="score">0 / 4 Tore</span></div>
             <progress max="4" value="0" aria-label="Tore"></progress>
         </section>
+        <ol id="ranking" aria-label="Rangliste"></ol>
         <aside aria-live="polite">Durchquere die vier Tore der Reihe nach.</aside>
         <footer>
             <div>
                 <b>F</b> Respawn · <b>WASD</b> Bewegen · <b>Leertaste</b> Springen · <b>Shift</b> Rennen
             </div>
             <div>
-                <button id="export" disabled>Export</button> <button id="reset">Neu starten · R</button>
+                <select id="mode" aria-label="Spielmodus">
+                    <option value="bots">3 Bots</option>
+                    <option value="duo">Zu zweit</option>
+                    <option value="solo">Solo</option>
+                </select>
+                <input id="file" type="file" accept=".rply" hidden />
+                <button id="load">Laden</button> <button id="export" disabled>Export</button>
+                <button id="reset">Neu starten · R</button>
                 <button id="replay" disabled>Replay</button>
             </div>
         </footer>

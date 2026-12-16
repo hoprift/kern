@@ -5,7 +5,7 @@ import { EngineBridge, type EngineRuntime } from './engine-bridge.ts';
 import { addCourse, buildCourse, characterArray, type CharacterConfig } from './character.ts';
 import { explorationLayout } from './forma/track.ts';
 import { touringParams } from './vehicle-params.ts';
-import { installRound, readRound, type RoundRules, type RoundState } from './round.ts';
+import { addPlayers, standings, type Standing,type Role, installRound, readRound, type RoundRules, type RoundState } from './round.ts';
 import { DRIVE_SCRIPTS } from './drive-tests.ts';
 import { RACING_SETUP, setupRacing, testTrack, type TrackLayout } from './track.ts';
 
@@ -16,6 +16,7 @@ export interface ReplayMeta {
   scene: 'racing' | 'drive' | 'forma' | 'character' | 'explore';
   character?: CharacterConfig;
   rules?:RoundRules;
+  players?:readonly Role[];
   /** Forma world (`id@revision`) for scene `forma`. */
   world?: string;
   tickRate: number;
@@ -63,11 +64,13 @@ export function buildReplayScene(
   /** Required for `forma` replays: the layout built from the same package. */
   formaTrack?: TrackLayout,
 ): { engine: EngineBridge; vehicleId: number; characterId?: number } {
+  if(meta.players!==undefined&&!meta.rules) throw Error('Participants require round rules');
   const scene=buildActors(runtime,meta,formaTrack);
   if(meta.rules!==undefined) {
     try {
-      if(!['racing','character','forma'].includes(meta.scene))throw Error('Rounds need a single actor');
+      if(!['racing','character','forma'].includes(meta.scene))throw Error('Unsupported round scene');
       installRound(scene.engine.raw,scene.characterId??scene.vehicleId,meta.rules);
+      if(meta.players!==undefined)addPlayers(scene.engine.raw,meta.players);
     } catch(e){scene.engine.dispose();throw e;}
   }
   return scene;
@@ -111,6 +114,7 @@ export interface ReplayRunResult {
   ticks: number;
   checkpointsChecked: number;
   round?:RoundState;
+  standings?:Standing[];
   divergence: { tick: number; expected: string; actual: string; field?:string } | null;
   finalHash: string;
   expectedFinalHash: string;
@@ -149,6 +153,7 @@ export function runReplay(runtime: EngineRuntime, bytes: Uint8Array, formaTrack?
       ticks: s[2],
       checkpointsChecked: s[4],
       ...(meta.rules ? {round:readRound(engine.raw)}:{}),
+      ...(meta.players?{standings:standings(engine.raw,new Uint32Array(11*meta.players.length))}:{}),
       divergence: div ? { tick: Number(tick), expected, actual,...(field?{field}:{}) } : null,
       finalHash,
       expectedFinalHash: summary.final_hash ?? '',

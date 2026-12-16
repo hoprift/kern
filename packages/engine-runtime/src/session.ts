@@ -3,7 +3,14 @@ import { buildReplayScene, decodeMeta, encodeMeta, VALLEY, type ReplayMeta } fro
 import { RACING_SETUP, type TrackLayout } from './track.ts'
 import { readCharacter } from './character.ts'
 
-import { readRound, roundFromMarkers, type MarkerBinding, type RoundRules } from './round.ts'
+import {
+    standings,
+    type Role,
+    readRound,
+    roundFromMarkers,
+    type MarkerBinding,
+    type RoundRules,
+} from './round.ts'
 type Scene = 'character' | 'racing' | 'explore' | 'forma'
 type Vec3 = [number, number, number]
 export interface WorldSource {
@@ -13,6 +20,7 @@ export interface WorldSource {
 export interface SceneOptions {
     scene: Scene
     rules?: RoundRules
+    players?: readonly Role[]
     markerRound?: Pick<RoundRules, 'countdownTicks' | 'limitTicks' | 'targetPoints' | 'ordered'> & {
         bindings: MarkerBinding[]
     }
@@ -43,6 +51,9 @@ export interface GameEvent {
 
 /** One scene owns one WASM engine. Loading is synchronous after asset fetch. */
 export class GameSession {
+    readonly actors: readonly number[]
+    private readonly commands: Float32Array
+    private readonly board: Uint32Array
     readonly actor: number
     readonly car: number
     readonly character: number
@@ -68,6 +79,7 @@ export class GameSession {
                 version: 1,
                 scene,
                 rules,
+                players: options.players,
                 tickRate,
                 setup: RACING_SETUP,
                 world: world?.revision,
@@ -114,12 +126,19 @@ export class GameSession {
         this.car = vehicleId
         this.character = characterId ?? 0
         this.actor = this.character || this.car
+        const count = meta.players?.length ?? 1
+        this.commands = new Float32Array(count * 3)
+        this.board = new Uint32Array(count * 11)
+        this.actors = Object.freeze(meta.players ? this.standings.map((s) => s.actor) : [this.actor])
         engine.raw.enable_signals()
     }
 
     private readonly roundData = new Uint32Array(8)
     get round() {
         return this.meta.rules ? readRound(this.raw, this.roundData) : undefined
+    }
+    get standings() {
+        return this.meta.rules ? standings(this.raw, this.board) : []
     }
     get status() {
         return this.mode
@@ -189,10 +208,31 @@ export class GameSession {
         return this.raw.stop_recording()
     }
     /** dt in seconds. The returned view is borrowed until the next WASM call. */
-    frame(dt: number, input: Input = { x: 0, y: 0, actions: 0 }): Snapshot {
+    frame(
+        dt: number,
+        input: Input = { x: 0, y: 0, actions: 0 },
+        others?: ReadonlyMap<number, Input>
+    ): Snapshot {
         const raw = this.raw
         if (this.mode === 'running') {
-            if (this.replayLength === null) raw.set_input(input.x, input.y, input.actions)
+            if (this.replayLength === null) {
+                if (others)
+                    for (const id of others.keys()) {
+                        if (this.meta.players?.[this.actors.indexOf(id)] !== 'human' || id === this.actor)
+                            throw Error('Not a secondary human')
+                    }
+                if (this.meta.players) {
+                    this.commands.fill(0)
+                    for (let i = 0; i < this.actors.length; i++) {
+                        const cmd = i === 0 ? input : others?.get(this.actors[i])
+                        if (!cmd) continue
+                        this.commands[i * 3] = cmd.x
+                        this.commands[i * 3 + 1] = cmd.y
+                        this.commands[i * 3 + 2] = cmd.actions
+                    }
+                    if (!raw.set_inputs(this.commands)) throw Error('Invalid input batch')
+                } else raw.set_input(input.x, input.y, input.actions)
+            }
             raw.update(dt)
             if (this.finished) this.pause()
             const batch = raw.drain_signals()

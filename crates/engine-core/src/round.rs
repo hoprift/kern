@@ -1,4 +1,4 @@
-//! Single-participant, tick-based rounds. The UI only reads the results.
+//! Per-participant tick-based rounds. The UI only reads the results.
 use crate::{
     Character, Entity, EntityId, InputState, Shape, StaticColliders, Vehicle, World, hash::Fnv1a,
 };
@@ -27,7 +27,7 @@ impl Zone {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Rules {
     pub countdown: u32,
     pub limit: u32,
@@ -178,6 +178,7 @@ impl Round {
         statics: &StaticColliders,
         arena: Option<f32>,
         s: Spawn,
+        departing: &[EntityId],
     ) -> Option<Vec3> {
         let entity = world.get(self.actor)?;
         let r = radius(entity)?;
@@ -221,7 +222,10 @@ impl Round {
         if self.excluded(p) {
             return None;
         }
-        for other in world.iter().filter(|e| e.id() != self.actor) {
+        for other in world
+            .iter()
+            .filter(|e| e.id() != self.actor && !departing.contains(&e.id()))
+        {
             let Some(other_r) = radius(other) else {
                 continue;
             };
@@ -239,8 +243,17 @@ impl Round {
         statics: &StaticColliders,
         arena: Option<f32>,
     ) -> bool {
+        self.place_except(world, statics, arena, &[])
+    }
+    fn place_except(
+        &mut self,
+        world: &mut World,
+        statics: &StaticColliders,
+        arena: Option<f32>,
+        departing: &[EntityId],
+    ) -> bool {
         for (index, &s) in self.rules.spawns.iter().enumerate() {
-            let Some(pos) = self.candidate(world, statics, arena, s) else {
+            let Some(pos) = self.candidate(world, statics, arena, s, departing) else {
                 continue;
             };
             let e = world.get_mut(self.actor).unwrap();
@@ -277,6 +290,7 @@ impl Round {
         world: &mut World,
         statics: &StaticColliders,
         arena: Option<f32>,
+        departing: &[EntityId],
     ) -> bool {
         let actions = input.actions & (InputState::ACTION_RESPAWN | InputState::ACTION_RESTART);
         let edge = actions & !self.held;
@@ -291,7 +305,7 @@ impl Round {
             } else {
                 Phase::Countdown
             };
-            self.place(world, statics, arena);
+            self.place_except(world, statics, arena, departing);
             return false;
         }
         if self.ended() {
@@ -306,7 +320,7 @@ impl Round {
         }
         self.elapsed += 1;
         if edge & InputState::ACTION_RESPAWN != 0 {
-            self.place(world, statics, arena);
+            self.place_except(world, statics, arena, departing);
             if self.elapsed == self.rules.limit && !self.ended() {
                 self.phase = Phase::Timeout;
             }
@@ -359,8 +373,270 @@ impl Round {
         }
         reset && self.phase != Phase::Blocked
     }
-    pub(crate) fn actor(&self) -> EntityId {
-        self.actor
+}
+
+pub const MAX_PLAYERS: usize = 4;
+pub(crate) type Inputs = [InputState; MAX_PLAYERS];
+
+#[derive(Debug)]
+struct Slot {
+    round: Round,
+    bot: bool,
+    input: InputState,
+    moving: bool,
+    fell: bool,
+}
+
+impl Slot {
+    fn new(round: Round, bot: bool) -> Self {
+        Self {
+            round,
+            bot,
+            input: InputState::default(),
+            moving: false,
+            fell: false,
+        }
+    }
+    fn key(&self) -> (bool, u32, u32) {
+        let r = &self.round;
+        let won = r.phase == Phase::Won;
+        (won, r.score, if won { u32::MAX - r.elapsed } else { 0 })
+    }
+    fn bot_input(&self, world: &World, index: usize) -> InputState {
+        let r = &self.round;
+        if r.phase != Phase::Running {
+            return InputState::default();
+        }
+        let Some(e) = world.get(r.actor) else {
+            return InputState::default();
+        };
+        let Some((_, goal)) = r
+            .rules
+            .zones
+            .iter()
+            .enumerate()
+            .find(|(i, z)| z.points > 0 && r.reached & (1 << i) == 0)
+        else {
+            return InputState::default();
+        };
+        let mut delta = goal.center - e.transform.position;
+        // Hold the starting lane through a wide gate. Narrow or offset gates require steering.
+        let lane = r.rules.spawns[r.spawn].feet.x;
+        if goal.yaw == 0. && (goal.center.x - lane).abs() < goal.half.x {
+            delta.x = lane - e.transform.position.x;
+        }
+        let d = Vec2::new(delta.x, delta.z);
+        if let Some(car) = e.vehicle {
+            // A gate is a through point, not a parking position. Look beyond it on straights.
+            let cruise = 13. + index as f32 * 5.;
+            let ahead = Vec2::new(car.state.yaw.sin(), car.state.yaw.cos());
+            let aim = if d.normalize_or_zero().dot(ahead) > 0.98 {
+                d + ahead * (cruise * cruise / 10.)
+            } else {
+                d
+            };
+            crate::navigation::drive_toward(aim, car.state.yaw, e.velocity.linear.length(), cruise)
+        } else {
+            let mut input = crate::navigation::walk_toward(d);
+            if index == 1 {
+                input.actions = InputState::ACTION_RUN;
+            }
+            if index == 3 {
+                input.move_axis *= 0.9;
+            }
+            input
+        }
+    }
+}
+
+/// One world, one clock, a stable slot order for commands and replay snapshots.
+#[derive(Debug)]
+pub(crate) struct Roster {
+    slots: Vec<Slot>,
+}
+impl Roster {
+    pub fn single(round: Round) -> Self {
+        Self {
+            slots: vec![Slot::new(round, false)],
+        }
+    }
+    pub fn len(&self) -> usize {
+        self.slots.len()
+    }
+    pub fn ended(&self) -> bool {
+        self.slots.iter().all(|s| s.round.ended())
+    }
+    pub fn states(&self) -> impl Iterator<Item = [u32; 8]> + '_ {
+        self.slots.iter().map(|s| s.round.state())
+    }
+    pub fn hash(&self, h: &mut Fnv1a) {
+        if self.len() > 1 {
+            h.write_u64(self.len() as u64);
+        }
+        for s in &self.slots {
+            if self.len() > 1 {
+                h.write_u64(s.bot as u64);
+            }
+            s.round.hash(h);
+        }
+    }
+    pub fn standings(&self, out: &mut [u32]) -> bool {
+        if out.len() != self.len() * 11 {
+            return false;
+        }
+        for (s, row) in self
+            .slots
+            .iter()
+            .zip(out.as_chunks_mut::<11>().0.iter_mut())
+        {
+            row[0] = s.round.actor.to_bits();
+            row[1] = s.bot as u32;
+            row[2] = 1 + self.slots.iter().filter(|o| o.key() > s.key()).count() as u32;
+            row[3..].copy_from_slice(&s.round.state());
+        }
+        true
+    }
+    pub fn expand(
+        &mut self,
+        roles: &[u8],
+        world: &mut World,
+        statics: &StaticColliders,
+        arena: Option<f32>,
+    ) -> bool {
+        if self.len() != 1
+            || !(2..=MAX_PLAYERS).contains(&roles.len())
+            || roles[0] != 0
+            || roles.iter().any(|&v| v > 1)
+        {
+            return false;
+        }
+        let first = &self.slots[0].round;
+        let Some(template) = world.get(first.actor) else {
+            return false;
+        };
+        let mut staged = world.clone();
+        let mut added = Vec::new();
+        for &role in &roles[1..] {
+            let id = staged.spawn(template.transform);
+            let e = staged.get_mut(id).unwrap();
+            e.character = template.character;
+            e.vehicle = template.vehicle;
+            e.collider = template.collider;
+            let mut r = Round::new(id, first.rules.clone()).unwrap();
+            if !r.place(&mut staged, statics, arena) {
+                return false;
+            }
+            added.push(Slot::new(r, role == 1));
+        }
+        *world = staged;
+        self.slots.extend(added);
+        true
+    }
+    pub fn set_inputs(&mut self, inputs: &[InputState]) -> bool {
+        if inputs.len() != self.len() {
+            return false;
+        }
+        for (s, &input) in self.slots.iter_mut().zip(inputs) {
+            s.input = input;
+        }
+        true
+    }
+    pub fn commands(&self, world: &World, primary: InputState) -> Inputs {
+        let mut result = Inputs::default();
+        result[0] = primary;
+        for (i, s) in self.slots.iter().enumerate().skip(1) {
+            let mut input = if s.bot {
+                s.bot_input(world, i)
+            } else {
+                s.input
+            };
+            // Restart belongs to the host. A respawn only affects its own actor.
+            input.actions = (input.actions & !InputState::ACTION_RESTART)
+                | (primary.actions & InputState::ACTION_RESTART);
+            result[i] = input;
+        }
+        result
+    }
+    pub fn before(
+        &mut self,
+        inputs: &Inputs,
+        world: &mut World,
+        statics: &StaticColliders,
+        arena: Option<f32>,
+        signals: &mut crate::signals::Signals,
+        tick: u64,
+    ) -> bool {
+        let mut pending = [EntityId::from_bits(0); MAX_PLAYERS];
+        let mut count = 0;
+        for (s, &input) in self.slots.iter().zip(inputs) {
+            if s.round.requests_placement(input) {
+                pending[count] = s.round.actor;
+                count += 1;
+            }
+        }
+        // Reserve in slot order. Ignore only actors that will vacate their position this tick.
+        let mut old_spawns = [0usize; MAX_PLAYERS];
+        for (old, slot) in old_spawns.iter_mut().zip(&self.slots) {
+            *old = slot.round.spawn;
+        }
+        let backup = (count > 1).then(|| world.clone());
+        let mut placed = 0;
+        let mut failed = false;
+        for (s, &input) in self.slots.iter_mut().zip(inputs) {
+            s.fell = false;
+            let place = s.round.requests_placement(input);
+            if place {
+                placed += 1;
+            }
+            s.moving = s
+                .round
+                .before(input, world, statics, arena, &pending[placed..count]);
+            failed |= place && s.round.blocked();
+        }
+        if failed {
+            if let Some(original) = backup {
+                *world = original;
+            }
+            for (s, old) in self.slots.iter_mut().zip(old_spawns) {
+                if pending[..count].contains(&s.round.actor) {
+                    s.round.spawn = old;
+                    s.round.phase = Phase::Blocked;
+                }
+            }
+        } else {
+            for id in &pending[..count] {
+                signals.emit(tick, 4, *id, 0);
+            }
+        }
+        self.slots.iter().any(|s| s.moving)
+    }
+    pub fn command(&self, id: EntityId, inputs: &Inputs) -> Option<InputState> {
+        let Some(i) = self.slots.iter().position(|s| s.round.actor == id) else {
+            // Uncontrolled bodies still integrate but never receive a player's input.
+            return Some(InputState::default());
+        };
+        self.slots[i].moving.then_some(inputs[i])
+    }
+    pub fn fall(&mut self, id: EntityId) -> bool {
+        let Some(slot) = self.slots.iter_mut().find(|s| s.round.actor == id) else {
+            return false;
+        };
+        slot.fell = true;
+        true
+    }
+    pub fn after(
+        &mut self,
+        world: &mut World,
+        statics: &StaticColliders,
+        arena: Option<f32>,
+        signals: &mut crate::signals::Signals,
+        tick: u64,
+    ) {
+        for s in &mut self.slots {
+            if s.moving && s.round.after(world, statics, arena, s.fell) {
+                signals.emit(tick, 4, s.round.actor, 0);
+            }
+        }
     }
 }
 
@@ -401,6 +677,67 @@ mod tests {
         c.planar = true;
         engine.world_mut().get_mut(id).unwrap().collider = Some(c);
         (engine, id)
+    }
+
+    #[test]
+    fn roster_setup_is_atomic_and_uses_stable_ids() {
+        let (mut game, id) = session();
+        assert!(game.configure_round(id, rules()));
+        let hash = game.state_hash();
+        assert!(!game.configure_players(&[0, 1, 1]));
+        assert_eq!(game.state_hash(), hash);
+        assert!(game.configure_players(&[0, 1]));
+        assert!(!game.configure_round(id, rules()));
+        let mut board = [0; 22];
+        assert!(game.standings(&mut board));
+        assert_eq!((board[0], board[1], board[2]), (1, 0, 1));
+        assert_eq!((board[11], board[12], board[13]), (2, 1, 1));
+        assert!(!game.set_inputs(&[InputState::default()]));
+        game.reset();
+        assert_eq!(game.player_count(), 1);
+    }
+
+    #[test]
+    fn simultaneous_respawn_releases_old_spots_and_rolls_back_if_blocked() {
+        let (mut game, id) = session();
+        assert!(game.configure_round(id, rules()));
+        assert!(game.configure_players(&[0, 0]));
+        game.step();
+        game.step();
+        let other = EntityId::from_bits(2);
+        game.world_mut().get_mut(id).unwrap().transform.position.x = 6.;
+        game.world_mut()
+            .get_mut(other)
+            .unwrap()
+            .transform
+            .position
+            .x = 0.;
+        let reset = InputState::with_actions(Vec2::ZERO, InputState::ACTION_RESPAWN);
+        assert!(game.set_inputs(&[reset; 2]));
+        game.step();
+        assert_eq!(game.world().get(id).unwrap().transform.position.x, 0.);
+        assert_eq!(game.world().get(other).unwrap().transform.position.x, 6.);
+        game.set_inputs(&[InputState::default(); 2]);
+        game.step();
+        game.world_mut().get_mut(id).unwrap().transform.position.x = 9.;
+        game.world_mut()
+            .get_mut(other)
+            .unwrap()
+            .transform
+            .position
+            .x = -6.;
+        game.add_static(StaticShape::Sphere {
+            center: Vec3::ZERO,
+            radius: 1.,
+        });
+        game.set_inputs(&[reset; 2]);
+        game.step();
+        assert_eq!(game.world().get(id).unwrap().transform.position.x, 9.);
+        assert_eq!(game.world().get(other).unwrap().transform.position.x, -6.);
+        let mut board = [0; 22];
+        game.standings(&mut board);
+        assert_eq!((board[3], board[14]), (4, 4));
+        assert_eq!((board[8], board[19]), (0, 1));
     }
 
     #[test]

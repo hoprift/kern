@@ -59,6 +59,7 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
   const play = (bytes: Uint8Array) => async () => {
     try {
       const meta = decodeMeta(deps.runtime, bytes);
+      if(meta.players) return say('Mehrspieler-Replay bitte in '+(meta.scene==='racing'?'Sprint':'Parcours')+' laden')
       if (meta.scene === 'drive') return say(`Szene „${meta.scene}“ hier nicht abspielbar`);
       if (meta.scene === 'character') setCourseProfile(meta.character);
       if (meta.scene === 'racing' || meta.scene === 'forma') setTunedParams(meta.vehicleParams);

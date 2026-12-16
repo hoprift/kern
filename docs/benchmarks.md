@@ -3,6 +3,17 @@
 Alle Werte sind echte Messungen. Sie gelten nur für die angegebene Umgebung.
 Neu messen mit `node tools/engine-cli.ts benchmark_run [--suite stress|vehicles|collision]` (Node) oder im Playground über **Werkzeuge → Stress-Bench / Fahrzeug-Bench** (Browser).
 
+## Phase 7 · Lokale Mehrspieler-Runden am 16.12.2026
+
+Windows, Node 25.8.1, Edge 159 headless, SwiftShader, 936 × 548 CSS-Pixel. Produktions-Build mit je einer menschlichen Steuerung und drei Bots. Die automatisierte Eingabe hält vorwärts gedrückt. Die Simulation läuft mit 60 Ticks pro Sekunde, davon 120 für den Countdown. 30, 60 und 144 vorgegebene Bildschritte pro Sekunde führten jeweils zu denselben Platzierungen, Tickzahlen und Endzuständen.
+
+| Demo | Ticks | Plätze in Teilnehmerreihenfolge | Prüfpunkte | Endzustand |
+|---|---:|---|---:|---|
+| Sprint | 428 | 1, 4, 3, 2 | 15 | `910f9e5cb0da8130` |
+| Parcours | 611 | 2, 1, 2, 4 | 21 | `ee7fd66b18bedcb8` |
+
+Alle vier Teilnehmer erzielten in beiden Läufen je 400 Punkte. Die CLI bestätigte beide Dateien. Die separate Messung über jeweils 40 echte Browserbilder nach zehn Aufwärmbildern ergab bei Sprint 37,50 ms Median und 37,51 ms p95, bei Parcours 37,505 ms und 41,675 ms. Der Software-Renderer erlaubt keine Aussage zur Bildrate auf einer Grafikkarte. [Testanleitung](multiplayer.md)
+
 ## Phase 5 · Browserlauf vom 16.12.2026
 
 Windows, Node 25.8.1, Edge 159 im Headless-Modus mit SwiftShader und 936 × 548 CSS-Pixeln. Lokaler Produktions-Build mit frischem Profil je Seite. [Testanleitung](integration.md). Pro Szene folgen auf zehn Aufwärmbilder 40 gemessene Abstände zwischen requestAnimationFrame-Aufrufen. Der Startwert reicht vom Navigationsbeginn bis zum ersten Callback nach dem initialen Render-Aufruf. Die CPU-Spalte enthält die Zeit in der Zeichenfunktion einschließlich Simulation und Übergabe an WebGL.

@@ -1,6 +1,8 @@
 // Run against the production build, in a disposable browser profile. No WebDriver dependency.
 import { preview } from 'vite'
-import { mkdirSync, existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, existsSync, readFileSync, writeFileSync, mkdtempSync, realpathSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
+import { setTimeout as delay } from 'node:timers/promises'
 import { spawn } from 'node:child_process'
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -122,12 +124,14 @@ const server = await preview({
 })
 const port = server.httpServer.address().port
 try {
-    for (const [page, scene] of [
+    for (const [page, scene, mode] of [
         ['sprint', 'racing'],
         ['parcours', 'character'],
+        ['sprint', 'racing', 'duo'],
+        ['parcours', 'character', 'duo'],
         ['valley-test', 'explore'],
     ]) {
-        const profile = mkdtempSync(join(tmpdir(), 'kern-trial-'))
+        const profile = mkdtempSync(join(realpathSync(tmpdir()), 'kern-trial-'))
         const output = new Promise((resolve) => {
             receive = resolve
         })
@@ -143,7 +147,15 @@ try {
                 '--enable-precise-memory-info',
                 '--window-size=960,640',
                 '--user-data-dir=' + profile,
-                'http://127.0.0.1:' + port + '/' + page + '.html?scene=' + scene + '&kern-test=' + token,
+                'http://127.0.0.1:' +
+                    port +
+                    '/' +
+                    page +
+                    '.html?scene=' +
+                    scene +
+                    (mode ? '&' + mode : '') +
+                    '&kern-test=' +
+                    token,
             ],
             { windowsHide: true, stdio: 'ignore' }
         )
@@ -160,8 +172,9 @@ try {
             ])
             const row = JSON.parse(data)
             if (row.scene !== scene || !row.ok) throw Error(data)
-            reports[scene] = row
-            const old = previous[scene]
+            const key = mode ? scene + '-' + mode : scene
+            reports[key] = row
+            const old = previous[key]
             const delta = {}
             if (old && old.browser === row.browser && String(old.viewport) === String(row.viewport)) {
                 for (const key of [
@@ -183,7 +196,17 @@ try {
                 child.kill()
                 await exited
             }
-            rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 })
+            // The browser exits before all Windows child processes release the profile.
+            for(let attempt=0;existsSync(profile);attempt++){
+                if (realpathSync(profile)!==profile) throw Error('Unexpected browser profile path')
+                try{
+                    await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:120})
+                    break
+                }catch(error){
+                    if(attempt>=9 || !['EPERM','EBUSY','ENOTEMPTY','EACCES'].includes(error.code))throw error
+                    await delay(500)
+                }
+            }
         }
     }
     writeFileSync(file, JSON.stringify(reports, null, 2))

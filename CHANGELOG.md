@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 7 · 16.12.2026
+
+- [Lokale Mehrspieler-Runden](docs/multiplayer.md) mit bis zu vier Teilnehmern in einem gemeinsamen Rust-Takt. Startplätze, Wiedereinstieg, Eingaben, Zielzeiten und Platzierungen werden pro Teilnehmer verwaltet.
+- Sprint und Parcours bieten drei Bots, einen Tastaturmodus für zwei Menschen mit gemeinsamer Kamera und weiterhin Solo.
+- RPLY v3 speichert alle Eingaben und Einzelstände. CLI und Browser prüfen Mehrspieler-Runden und ältere Formate. Die Browser-Tests prüfen zusätzlich getrennte Tastatureingaben und den Dateiimport.
+
 ## Phase 6 · 16.12.2026
 
 - [Runden in Rust](docs/rounds.md) mit Countdown, Zeitlimit, Neustart, Zielen, Punkteschwelle und Sperrzonen. Freie Startpunkte werden bei jedem Wiedereinstieg neu geprüft.

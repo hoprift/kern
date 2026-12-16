@@ -53,7 +53,7 @@ pub struct Engine {
     playback: Option<Playback>,
     statics: StaticColliders,
     last_contacts: u32,
-    round: Option<crate::round::Round>,
+    round: Option<crate::round::Roster>,
     pub signals: crate::signals::Signals,
     /// Reused broad-phase candidate buffer.
     scratch: Vec<u32>,
@@ -309,6 +309,7 @@ impl Engine {
     /// Install rules before the first tick. Failed installation leaves the actor unchanged.
     pub fn configure_round(&mut self, actor: EntityId, rules: crate::round::Rules) -> bool {
         if self.tick != 0
+            || self.player_count() > 1
             || self.explore.is_some()
             || self.recording.is_some()
             || self.playback.is_some()
@@ -325,11 +326,38 @@ impl Engine {
         ) {
             return false;
         }
-        self.round = Some(round);
+        self.round = Some(crate::round::Roster::single(round));
         true
     }
     pub fn round_state(&self) -> Option<[u32; 8]> {
-        self.round.as_ref().map(|r| r.state())
+        self.round.as_ref()?.states().next()
+    }
+    pub fn configure_players(&mut self, roles: &[u8]) -> bool {
+        if self.tick != 0 || self.recording.is_some() || self.playback.is_some() {
+            return false;
+        }
+        self.round.as_mut().is_some_and(|r| {
+            r.expand(
+                roles,
+                &mut self.world,
+                &self.statics,
+                self.config.arena_half_extent,
+            )
+        })
+    }
+    pub fn player_count(&self) -> usize {
+        self.round.as_ref().map_or(1, |r| r.len())
+    }
+    pub fn set_inputs(&mut self, inputs: &[InputState]) -> bool {
+        if self.round.as_mut().is_some_and(|r| r.set_inputs(inputs)) {
+            self.input = inputs[0];
+            true
+        } else {
+            false
+        }
+    }
+    pub fn standings(&self, out: &mut [u32]) -> bool {
+        self.round.as_ref().is_some_and(|r| r.standings(out))
     }
 
     /// Advances the simulation by a frame time in seconds and runs as many
@@ -348,7 +376,7 @@ impl Engine {
             if self
                 .playback
                 .as_ref()
-                .is_some_and(|pb| pb.cursor >= pb.replay.inputs.len())
+                .is_some_and(|pb| pb.cursor >= pb.replay.ticks())
             {
                 self.accumulator = 0.;
                 break;
@@ -373,31 +401,39 @@ impl Engine {
         if self
             .playback
             .as_ref()
-            .is_some_and(|pb| pb.cursor >= pb.replay.inputs.len())
+            .is_some_and(|pb| pb.cursor >= pb.replay.ticks())
         {
             return;
         }
         let dt = self.config.fixed_dt as f32;
-        let input = match &self.playback {
-            Some(pb) if pb.cursor < pb.replay.inputs.len() => pb.replay.inputs[pb.cursor],
-            _ => self.input,
-        };
+        let mut inputs = crate::round::Inputs::default();
+        if let Some(pb) = &self.playback {
+            let n = pb.replay.players;
+            inputs[..n].copy_from_slice(&pb.replay.inputs[pb.cursor * n..(pb.cursor + 1) * n]);
+        } else if let Some(r) = &self.round {
+            inputs = r.commands(&self.world, self.input);
+        } else {
+            inputs[0] = self.input;
+        }
+        let input = inputs[0];
         let arena = self.config.arena_half_extent;
         let mut contacts = 0;
         self.statics.update_index();
-        let mut fell = false;
-        if let Some(round) = &mut self.round {
-            let place = round.requests_placement(input);
-            if !round.before(input, &mut self.world, &self.statics, arena) {
-                self.last_contacts = 0;
-                self.tick += 1;
-                if place && !round.blocked() {
-                    self.signals.emit(self.tick, 4, round.actor(), 0);
-                }
-                self.signals.observe(&self.world, self.tick);
-                self.after_step(input);
-                return;
-            }
+        if let Some(round) = &mut self.round
+            && !round.before(
+                &inputs,
+                &mut self.world,
+                &self.statics,
+                arena,
+                &mut self.signals,
+                self.tick + 1,
+            )
+        {
+            self.last_contacts = 0;
+            self.tick += 1;
+            self.signals.observe(&self.world, self.tick);
+            self.after_step(inputs);
+            return;
         }
         let cfg = self.physics_config;
         if self.explore.as_ref().is_some_and(|x| {
@@ -415,7 +451,16 @@ impl Engine {
         let mut bodies = false;
         for entity in self.world.iter_mut() {
             entity.previous_transform = entity.transform;
-            let mut input = input;
+            let mut input = if let Some(r) = &self.round
+                && r.len() > 1
+            {
+                let Some(command) = r.command(entity.id(), &inputs) else {
+                    continue;
+                };
+                command
+            } else {
+                input
+            };
             if let Some(x) = &self.explore {
                 if entity.id() == x.driver && x.riding {
                     continue;
@@ -478,12 +523,8 @@ impl Engine {
                 if hit {
                     self.signals.emit(self.tick + 1, 3, id, 0);
                 }
-                if respawn {
-                    if self.round.as_ref().is_some_and(|r| r.actor() == id) {
-                        fell = true;
-                    } else {
-                        self.signals.emit(self.tick + 1, 4, id, 0);
-                    }
+                if respawn && !self.round.as_mut().is_some_and(|r| r.fall(id)) {
+                    self.signals.emit(self.tick + 1, 4, id, 0);
                 }
                 entity.transform.rotation = ch.rotation();
                 entity.velocity.linear = ch.state.velocity;
@@ -563,26 +604,30 @@ impl Engine {
         } else {
             self.physics.clear();
         }
-        if let Some(round) = &mut self.round
-            && round.after(&mut self.world, &self.statics, arena, fell)
-        {
-            self.signals.emit(self.tick + 1, 4, round.actor(), 0);
+        if let Some(round) = &mut self.round {
+            round.after(
+                &mut self.world,
+                &self.statics,
+                arena,
+                &mut self.signals,
+                self.tick + 1,
+            );
         }
         self.last_contacts = contacts;
         self.tick += 1;
         self.signals.observe(&self.world, self.tick);
-        self.after_step(input);
+        self.after_step(inputs);
     }
 
-    fn after_step(&mut self, input: InputState) {
+    fn after_step(&mut self, inputs: crate::round::Inputs) {
         if let Some(rec) = &mut self.recording {
-            rec.inputs.push(input);
+            rec.inputs.extend_from_slice(&inputs[..rec.players]);
             if (self.tick - rec.start_tick).is_multiple_of(u64::from(rec.checkpoint_interval)) {
                 let hash = self.state_hash();
                 if let Some(rec) = &mut self.recording {
                     rec.checkpoints.push((self.tick, hash));
                     if let Some(r) = &self.round {
-                        rec.rounds.push(r.state());
+                        rec.rounds.extend(r.states());
                     }
                 }
             }
@@ -590,7 +635,7 @@ impl Engine {
         let Some(pb) = &mut self.playback else {
             return;
         };
-        if pb.cursor >= pb.replay.inputs.len() {
+        if pb.cursor >= pb.replay.ticks() {
             return;
         }
         pb.cursor += 1;
@@ -601,22 +646,23 @@ impl Engine {
             .is_some_and(|&(tick, _)| tick == self.tick);
         if due {
             let expected = pb.replay.checkpoints[pb.next_checkpoint].1;
-            let snapshot = pb.replay.rounds.get(pb.next_checkpoint).copied();
+            let mismatch = self.round.as_ref().and_then(|r| {
+                r.states().enumerate().find_map(|(slot, actual)| {
+                    let expected = pb.replay.rounds[pb.next_checkpoint * r.len() + slot];
+                    let i = expected.iter().zip(actual).position(|(&x, y)| x != y)?;
+                    Some((slot, Some(i), u64::from(expected[i]), u64::from(actual[i])))
+                })
+            });
             pb.next_checkpoint += 1;
             let actual = self.state_hash();
-            let field = snapshot
-                .zip(self.round_state())
-                .and_then(|(a, b)| a.iter().zip(b).position(|(&x, y)| x != y));
-            let (expected, actual) = match (field, snapshot, self.round_state()) {
-                (Some(i), Some(a), Some(b)) => (u64::from(a[i]), u64::from(b[i])),
-                _ => (expected, actual),
-            };
+            let (slot, field, expected, actual) = mismatch.unwrap_or((0, None, expected, actual));
             let pb = self.playback.as_mut().expect("checked above");
             pb.checked += 1;
             if actual != expected && pb.divergence.is_none() {
                 pb.divergence = Some(Divergence {
                     tick: self.tick,
                     field,
+                    slot,
                     expected,
                     actual,
                 });
@@ -636,6 +682,7 @@ impl Engine {
             initial_hash: self.state_hash(),
             checkpoint_interval: checkpoint_interval.max(1),
             meta,
+            players: self.player_count(),
             inputs: Vec::new(),
             checkpoints: Vec::new(),
             rounds: Vec::new(),
@@ -651,8 +698,8 @@ impl Engine {
         let mut replay = self.recording.take()?;
         if replay.checkpoints.last().map(|c| c.0) != Some(self.tick) {
             replay.checkpoints.push((self.tick, self.state_hash()));
-            if let Some(s) = self.round_state() {
-                replay.rounds.push(s);
+            if let Some(r) = &self.round {
+                replay.rounds.extend(r.states());
             }
         }
         Some(replay)
@@ -662,10 +709,12 @@ impl Engine {
     /// must equal the recorded start state (rebuild the scene first).
     pub fn start_playback(&mut self, replay: Replay) -> Result<(), PlaybackError> {
         let actual = self.state_hash();
-        if self.round.is_some() == replay.rounds.is_empty()
+        if replay.players != self.player_count()
+            || !replay.inputs.len().is_multiple_of(replay.players)
+            || self.round.is_some() == replay.rounds.is_empty()
             || (self.round.is_some()
                 && (replay.fixed_dt != self.config.fixed_dt
-                    || replay.rounds.len() != replay.checkpoints.len()
+                    || replay.rounds.len() != replay.checkpoints.len() * replay.players
                     || replay.start_tick != self.tick
                     || replay.inputs.is_empty()))
         {
@@ -696,9 +745,9 @@ impl Engine {
 
     pub fn playback_status(&self) -> Option<PlaybackStatus> {
         self.playback.as_ref().map(|pb| PlaybackStatus {
-            active: pb.cursor < pb.replay.inputs.len(),
+            active: pb.cursor < pb.replay.ticks(),
             cursor: pb.cursor,
-            length: pb.replay.inputs.len(),
+            length: pb.replay.ticks(),
             checkpoints_checked: pb.checked,
             divergence: pb.divergence,
         })

@@ -24,12 +24,14 @@
 │ World (dichtes Vec + Index) · Entity {Transform, Velocity, Player, Vehicle,       │
 │ Collider, Body, Character} · vehicle · collision (Statics, Grid, Terrain, Queries)│
 │ physics (SAP, Impulse, Warm Start, Ereignisse) · controller (Kapsel, Slide/Step)  │
-│ round · replay (RPLY v1/v2, Checkpoints) · rng (SplitMix64) · FNV-State-Hash     │
+│ round · replay (RPLY v1–3, Checkpoints) · rng (SplitMix64) · FNV-State-Hash     │
 └───────────────────────────────────────────────────────────────────────────────────┘
 tools/engine-cli.ts · engine-mcp.ts → engine-ops.ts + engine-ops-ext.ts (Node, WASM)
 ```
 
 ## Simulationsschritt (`Engine::step`)
+
+Bei [mehreren Teilnehmern](multiplayer.md) bündelt die Engine alle Eingaben pro Tick. Die Reihenfolge der Teilnehmer bleibt während der Sitzung konstant. Physik und Ausgabe verwenden weiterhin dieselbe Welt.
 
 Bei aktivierten [Runden](rounds.md) verarbeitet Rust vor der Bewegung Countdown, Neustart und Respawn. Nach der Physik folgen Sperrzonen, Ziele und Zeitlimit. Erst danach berechnet die Engine den Prüfwert. Auch Ticks ohne Bewegung speichern die Eingabe.
 

@@ -67,8 +67,9 @@ pub fn replay_meta(bytes: &[u8]) -> Option<Vec<u8>> {
 pub fn replay_summary(bytes: &[u8]) -> String {
     match Replay::from_bytes(bytes) {
         Ok(r) => format!(
-            r#"{{"ok":true,"ticks":{},"fixed_dt":{},"checkpoints":{},"checkpoint_interval":{},"start_tick":{},"initial_hash":"{:016x}","final_hash":"{:016x}","bytes":{}}}"#,
-            r.inputs.len(),
+            r#"{{"ok":true,"ticks":{},"players":{},"fixed_dt":{},"checkpoints":{},"checkpoint_interval":{},"start_tick":{},"initial_hash":"{:016x}","final_hash":"{:016x}","bytes":{}}}"#,
+            r.ticks(),
+            r.players,
             r.fixed_dt,
             r.checkpoints.len(),
             r.checkpoint_interval,
@@ -220,6 +221,26 @@ impl WasmEngine {
                 zones,
             },
         )
+    }
+    pub fn configure_players(&mut self, roles: &[u8]) -> bool {
+        self.engine.configure_players(roles)
+    }
+    pub fn set_inputs(&mut self, packet: &[f32]) -> bool {
+        let n = self.engine.player_count();
+        if packet.len() != n * 3 {
+            return false;
+        }
+        let mut inputs = [InputState::default(); engine_core::round::MAX_PLAYERS];
+        for (input, cmd) in inputs.iter_mut().zip(packet.as_chunks::<3>().0) {
+            if !finite(cmd) || cmd[2].fract() != 0. || !(0.0..=255.).contains(&cmd[2]) {
+                return false;
+            }
+            *input = InputState::with_actions(Vec2::new(cmd[0], cmd[1]), cmd[2] as u32);
+        }
+        self.engine.set_inputs(&inputs[..n])
+    }
+    pub fn standings(&self, out: &mut [u32]) -> bool {
+        self.engine.standings(out)
     }
     pub fn round_state(&self, out: &mut [u32]) -> bool {
         let Some(state) = self.engine.round_state() else {
@@ -663,7 +684,18 @@ impl WasmEngine {
                     "maskHigh",
                 ];
                 if let Some(i) = d.field {
-                    format!("{} {} {} {}", d.tick, d.expected, d.actual, label[i])
+                    if self.engine.player_count() > 1 {
+                        format!(
+                            "{} {} {} player{}.{}",
+                            d.tick,
+                            d.expected,
+                            d.actual,
+                            d.slot + 1,
+                            label[i]
+                        )
+                    } else {
+                        format!("{} {} {} {}", d.tick, d.expected, d.actual, label[i])
+                    }
                 } else {
                     format!("{} {:016x} {:016x}", d.tick, d.expected, d.actual)
                 }

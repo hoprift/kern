@@ -2,7 +2,8 @@ import './trial.css'
 import * as T from 'three'
 import * as wasm from '@engine-wasm'
 import { loadRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts'
-import { trialCourse } from '../../../packages/engine-runtime/src/trials.ts'
+import { decodeMeta } from '../../../packages/engine-runtime/src/replay.ts'
+import { trialCourse, multiplayerCourse, lineup } from '../../../packages/engine-runtime/src/trials.ts'
 import { RESPAWN } from '../../../packages/engine-runtime/src/round.ts'
 import { GameSession } from '../../../packages/engine-runtime/src/session.ts'
 import { buildCourse } from '../../../packages/engine-runtime/src/character.ts'
@@ -57,7 +58,19 @@ function box(
     m.scale.set(w, h, l)
     parent.add(m)
 }
-const { gates, width, height, rules } = trialCourse(scene)
+const solo = query.has('solo') && !probe
+const duo = query.has('duo') && !solo
+const { gates, width, height, rules } = solo ? trialCourse(scene) : multiplayerCourse(scene)
+const players = solo ? undefined : duo ? (['human', 'human'] as const) : lineup
+const switcher = document.querySelector<HTMLSelectElement>('#mode')!
+switcher.value = solo ? 'solo' : duo ? 'duo' : 'bots'
+switcher.onchange = () => (location.search = switcher.value === 'bots' ? '' : '?' + switcher.value)
+if (solo || duo)
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('nav a')) link.search = switcher.value
+if (duo)
+    document.querySelector('footer div')!.textContent = car
+        ? 'P1 · WASD / Leertaste / F   ·   P2 · Pfeiltasten / Enter / M'
+        : 'P1 · WASD / Leertaste / Shift / F   ·   P2 · Pfeiltasten / Enter / Strg rechts / M'
 const danger = new T.MeshBasicMaterial({ color: 0xff755e })
 for (const zone of rules.forbidden!)
     box(zone.center[0], 0.025, zone.center[2], zone.half[0] * 2, 0.02, zone.half[2] * 2, danger)
@@ -108,6 +121,33 @@ const shadow = new T.Mesh(
 )
 shadow.rotation.x = -Math.PI / 2
 view.add(shadow)
+const board = document.querySelector<HTMLOListElement>('#ranking')!
+board.hidden = solo
+const colors = [car ? 0xe0483e : 0x3f7fd8, 0xffac37, 0x9667fb, 0x24cdaf].slice(0, players?.length ?? 1)
+const opponents = solo
+    ? []
+    : colors.slice(1).map((color) => {
+          const avatar = car ? new CarModel() : new Figure()
+          avatar.root.traverse((m) => {
+              if (m instanceof T.Mesh && m.material.color?.getHex() === colors[0])
+                  m.material.color.setHex(color)
+          })
+          const contact = shadow.clone()
+          view.add(avatar.root, contact)
+          return { avatar, contact }
+      })
+const lines = solo
+    ? []
+    : colors.map((color, i) => {
+          const line = document.createElement('li')
+          line.style.setProperty('--swatch', '#' + color.toString(16).padStart(6, '0'))
+          line.innerHTML =
+              '<strong></strong><i></i><span>' +
+              (duo ? 'P' + (i + 1) : i ? 'Bot ' + i : 'Du') +
+              '</span><b></b><small></small>'
+          board.append(line)
+          return line
+      })
 
 const $ = (id: string) => document.getElementById(id) as HTMLButtonElement
 const note = document.querySelector('aside')!
@@ -118,23 +158,28 @@ let game: GameSession,
     score = 0,
     finish = false,
     pendingRespawn = false,
+    secondRespawn = false,
     previousZ = 0,
     playing = false
 let best: Uint8Array | undefined
 let savedHash = ''
 let started = false
 function begin(bytes?: Uint8Array) {
+    const next = bytes
+        ? GameSession.replay(runtime, bytes)
+        : GameSession.load(runtime, { scene, rules, players })
     game?.dispose()
-    game = bytes ? GameSession.replay(runtime, bytes) : GameSession.load(runtime, { scene, rules })
+    game = next
     playing = !!bytes
     started = playing || probe
     score = previousZ = 0
     finish = false
     keys.clear()
-    pendingRespawn = false
+    pendingRespawn = secondRespawn = false
     arches.forEach((g) => (g.visible = true))
     game.onEvent((e) => {
-        if (e.type === 'respawn') pendingRespawn = false
+        if (e.type === 'respawn' && e.actor === game.actor) pendingRespawn = false
+        if (e.type === 'respawn' && e.actor === game.actors[1]) secondRespawn = false
     })
     if (!playing) game.record()
     if (started) game.start()
@@ -159,20 +204,54 @@ function pause() {
 $('pause').onclick = pause
 $('reset').onclick = () => begin()
 $('replay').onclick = () => begin(best)
+const file = document.querySelector<HTMLInputElement>('#file')!
+$('load').onclick = () => file.click()
+file.onchange = async () => {
+    const chosen = file.files?.[0]
+    file.value = ''
+    if (!chosen) return
+    if (game.status === 'running') pause()
+    try {
+        const bytes = new Uint8Array(await chosen.arrayBuffer())
+        const meta = decodeMeta(runtime, bytes)
+        if (
+            meta.scene !== scene ||
+            meta.tickRate !== 60 ||
+            JSON.stringify(meta.players) !== JSON.stringify(players) ||
+            JSON.stringify(meta.rules) !== JSON.stringify(rules)
+        )
+            throw Error('Bitte dieselbe Strecke und denselben Modus öffnen.')
+        const summary = JSON.parse(runtime.wasm.replay_summary(bytes))
+        if (!summary.ok || !summary.ticks) throw Error('Leere Aufnahme')
+        begin(bytes)
+        savedHash = summary.final_hash
+        best = bytes
+        $('export').disabled = false
+        $('replay').disabled = false
+    } catch (error) {
+        note.textContent = (error as Error).message
+    }
+}
 $('export').onclick = () => {
     if (!best) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([best as BlobPart], { type: 'application/octet-stream' }))
-    a.download = scene + '-round.rply'
+    a.download = scene + '-' + switcher.value + '-round.rply'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 addEventListener('keydown', (e) => {
-    if (e.code === 'Space') e.preventDefault()
+    if (e.target === switcher && ['ArrowDown', 'ArrowUp', 'Enter', 'Space'].includes(e.code)) return
+    if (e.code === 'Space' || (duo && e.code === 'Enter')) e.preventDefault()
+    if (duo && !e.repeat && e.code === 'KeyM' && !playing && game.standings[1].phase === 'running')
+        secondRespawn = true
     if (!e.repeat && e.code === 'KeyR') begin()
     if (!e.repeat && e.code === 'KeyF' && !playing && game.round?.phase === 'running') pendingRespawn = true
     if (!e.repeat && e.code === 'KeyP') pause()
-    if (!started && ['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) {
+    if (
+        !started &&
+        (['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code) || (duo && e.code.startsWith('Arrow')))
+    ) {
         started = true
         game.start()
         $('pause').textContent = 'Pause'
@@ -190,21 +269,70 @@ const follow = new T.Vector3(),
     look = new T.Vector3()
 function draw(dt: number, testing = false) {
     const active = game.status === 'running'
-    const snap = game.frame(dt, {
-        x: axis('KeyD', 'KeyA'),
-        y: testing ? 1 : axis('KeyW', 'KeyS'),
-        actions:
-            (pendingRespawn ? RESPAWN : 0) |
-            (keys.has('Space') ? (car ? 1 : 2) : 0) |
-            (!car && keys.has('ShiftLeft') ? 4 : 0),
-    })
+    const secondary = duo
+        ? new Map([
+              [
+                  game.actors[1],
+                  {
+                      x: axis('ArrowRight', 'ArrowLeft'),
+                      y: axis('ArrowUp', 'ArrowDown'),
+                      actions:
+                          (secondRespawn ? RESPAWN : 0) |
+                          (keys.has('Enter') ? (car ? 1 : 2) : 0) |
+                          (!car && keys.has('ControlRight') ? 4 : 0),
+                  },
+              ],
+          ])
+        : undefined
+    const snap = game.frame(
+        dt,
+        {
+            x: axis('KeyD', 'KeyA'),
+            y: testing ? 1 : axis('KeyW', 'KeyS'),
+            actions:
+                (pendingRespawn ? RESPAWN : 0) |
+                (keys.has('Space') ? (car ? 1 : 2) : 0) |
+                (!car && keys.has('ShiftLeft') ? 4 : 0),
+        },
+        secondary
+    )
     const o = snap.ids.indexOf(game.actor) * snap.stride
     model.position.fromArray(snap.data, o)
     model.quaternion.fromArray(snap.data, o + 3)
-    const round = game.round!
+    for (const [index, { avatar, contact }] of opponents.entries()) {
+        const offset = snap.ids.indexOf(game.actors[index + 1]) * snap.stride
+        const pos = avatar.root.position
+        const dz = snap.data[offset + 2] - pos.z
+        pos.fromArray(snap.data, offset)
+        avatar.root.quaternion.fromArray(snap.data, offset + 3)
+        contact.position.set(pos.x, Math.max(0.035, pos.y - (car ? 0.47 : 1.6)), pos.z)
+        const speed = Math.min(32, Math.abs(dz) / Math.max(dt, 0.001))
+        if (active && avatar instanceof Figure) avatar.update({ height: 1.8, speed, grounded: true }, dt)
+        else if (active && avatar instanceof CarModel) avatar.update(speed, 0, dt)
+    }
+    const standings = game.standings
+    const round = standings[0]
+    for (const [i, line] of lines.entries()) {
+        const row = standings[i]
+        const time =
+            row.phase === 'won'
+                ? (row.elapsed / 60).toFixed(2) + ' s'
+                : row.phase === 'timeout'
+                  ? 'Zeit aus'
+                  : row.phase === 'blocked'
+                    ? 'Blockiert'
+                    : row.goals + '/4'
+        const values = [String(row.rank), String(row.score), time]
+        const nodes = [line.children[0], line.children[3], line.children[4]]
+        nodes.forEach((node, j) => {
+            if (node.textContent !== values[j]) node.textContent = values[j]
+        })
+        line.style.order = String(row.rank)
+    }
     score = round.goals
-    finish = ['won', 'timeout', 'blocked'].includes(round.phase)
-    arches.forEach((g, i) => (g.visible = !(round.maskLow & (1 << i))))
+    finish = playing ? game.finished : standings.every((s) => ['won', 'timeout', 'blocked'].includes(s.phase))
+    const cleared = duo ? round.maskLow & standings[1].maskLow : round.maskLow
+    arches.forEach((g, i) => (g.visible = !(cleared & (1 << i))))
     const p = model.position
     if (active) {
         if (figure) figure.update(game.characterState()!, dt)
@@ -219,9 +347,27 @@ function draw(dt: number, testing = false) {
         follow.set(p.x, p.y + 3.1, p.z + 5.25)
         look.set(p.x, p.y + 1, p.z - 3)
     }
+    if (duo) {
+        const q = opponents[0].avatar.root.position
+        const scale = Math.max(
+            car ? 10 : 6,
+            (Math.abs(p.x - q.x) * 1.6) / camera.aspect,
+            Math.abs(p.z - q.z) * 1.5
+        )
+        look.copy(p).lerp(q, 0.5)
+        if (view.fog instanceof T.FogExp2) view.fog.density = Math.min(car ? 0.014 : 0.026, 0.48 / scale)
+        if (camera.far < scale * 3) {
+            camera.far = scale * 3
+            camera.updateProjectionMatrix()
+        }
+        follow.copy(look)
+        follow.y += scale
+        follow.z += (car ? -1 : 1) * scale * 0.46
+        look.z += (car ? 1 : -1) * scale * 0.18
+    }
     camera.position.copy(follow)
     camera.lookAt(look)
-    if (finish && (!playing || game.finished) && !$('pause').disabled) {
+    if (finish && !$('pause').disabled) {
         game.pause()
         if (!playing) {
             best = game.save()
@@ -234,19 +380,28 @@ function draw(dt: number, testing = false) {
             ? savedHash === game.hash && !game.divergence
                 ? 'Replay identisch'
                 : 'Replay weicht ab'
-            : round.phase === 'won'
-              ? 'Ziel erreicht · ' + round.score + ' Punkte'
-              : round.phase === 'timeout'
-                ? 'Zeit abgelaufen · R für Neustart'
-                : 'Kein freier Startpunkt'
+            : duo
+              ? standings[0].rank === standings[1].rank
+                  ? 'Gleichstand'
+                  : 'Platz 1 · P' + (standings[0].rank === 1 ? 1 : 2)
+              : round.phase === 'won'
+                ? (solo ? 'Ziel erreicht' : 'Platz ' + round.rank) + ' · ' + round.score + ' Punkte'
+                : round.phase === 'timeout'
+                  ? 'Zeit abgelaufen · R für Neustart'
+                  : 'Kein freier Startpunkt'
     } else if (active && !finish) {
         note.textContent =
             (playing ? 'Replay · ' : '') +
             (round.countdown
                 ? 'Start in ' + Math.ceil(round.countdown / 60)
-                : 'Tor ' + (score + 1) + ' von 4')
+                : round.phase === 'won'
+                  ? 'Im Ziel · Warte auf die anderen'
+                  : 'Tor ' + (score + 1) + ' von 4')
     }
-    timer.textContent = ((rules.limitTicks - round.elapsed) / 60).toFixed(2)
+    timer.textContent = (
+        (rules.limitTicks - (duo ? Math.max(round.elapsed, standings[1].elapsed) : round.elapsed)) /
+        60
+    ).toFixed(2)
     bar.value = score
     $('score').textContent = score + ' / 4 · ' + round.score + ' Pkt.'
     renderer.render(view, camera)
@@ -257,8 +412,17 @@ if (probe) {
         runtime,
         scene,
         draw,
-        () => ({ tick: game.tick, score, hash: game.hash, done: $('pause').disabled, round: game.round! }),
-        () => begin(best)
+        () => ({
+            tick: game.tick,
+            score,
+            hash: game.hash,
+            done: $('pause').disabled,
+            round: game.round!,
+            standings: game.standings,
+        }),
+        () => begin(best),
+        duo,
+        () => best!
     )
 } else {
     let last = performance.now()

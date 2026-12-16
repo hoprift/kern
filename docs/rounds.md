@@ -32,7 +32,7 @@ console.log(game.round)
 
 Die Imports sind relativ zum Runtime-Ordner. Für die Demo siehe [trial.ts](../examples/web-demo/src/trial.ts). Für einen manuellen Wiedereinstieg oder einen Neustart innerhalb derselben Aufnahme sende jeweils einmal RESPAWN (64) oder RESTART (128) als Aktionsbit und lasse es anschließend los. Bei 144 FPS die Eingabe bis zum nächsten Simulationstick puffern. Ein Neustart über das Aktionsbit setzt den Teilnehmer und die Runde zurück. Die fortlaufende Ticknummer bleibt für die Aufnahme bestehen.
 
-- Eine Runde steuert jeweils eine Figur oder ein Fahrzeug in `character`, `racing` oder `forma`. Der Mischmodus `explore` behält seine eigenen Wechselregeln. Ohne Rundenregeln bleibt die bisherige Simulation aktiv.
+- Das Einzelspielerprofil steuert jeweils eine Figur oder ein Fahrzeug in `character`, `racing` oder `forma`. Der Mischmodus `explore` behält seine eigenen Wechselregeln. Ohne Rundenregeln bleibt die bisherige Simulation aktiv.
 - Im Countdown ruht die Physik. Danach zählen nur aktive Ticks zur Spielzeit. Die Sitzung liefert die Phasen `countdown`, `running`, `won`, `timeout` und `blocked`. Die Restzeit in Sekunden ist (limitTicks − elapsed) geteilt durch die Tickrate. Ein Sieg im letzten Tick zählt.
 - Ohne positive `targetPoints` müssen alle Ziele erreicht werden. Eine positive Schwelle erlaubt einen früheren Sieg. Mit `ordered: false` ist die Reihenfolge frei. Rust prüft pro Tick den Ursprung des Objekts gegen die Boxen. Sehr dünne Zonen können bei hoher Geschwindigkeit übersprungen werden.
 - Einheiten sind Meter und Radiant um die Y-Achse. Bis zu 64 Startpunkte und insgesamt 64 Ziel- und Sperrzonen sind möglich. Startpunkte bezeichnen den Boden. Rust kontrolliert in Listenreihenfolge die Arena, Bodenhöhe, Geländelöcher, statische Hindernisse, Sperrzonen und andere Figuren oder Körper. Fahrzeuge verwenden ihren planaren Collider, Figuren mehrere Kugeln entlang der Körperhöhe. Bei der Belegung durch andere Körper gilt eine konservative Abstandsprüfung. Gibt es keine gültige Position, scheitert das Laden oder die laufende Runde meldet `blocked`.
@@ -57,7 +57,7 @@ const session = GameSession.load(runtime, {
 
 ## M43 und M44 · Replays und Tests
 
-Aufnahmen mit Rundenregeln verwenden RPLY v2. Die Metadaten enthalten die aufgelösten Regeln und gegebenenfalls die Weltrevision. Jeder Prüfpunkt enthält zusätzlich 32 Byte für Phase, Countdown, verstrichene Spielticks, Punktestand, Anzahl erreichter Ziele, Startindex und zwei 32-Bit-Masken der erreichten Ziele. Rust vergleicht diese Felder und den Zustands-Hash. Die CLI meldet beim ersten abweichenden Feld Tick, Feldname, Soll- und Istwert. Aufnahmen ohne Runde bleiben bei RPLY v1.
+Einzelaufnahmen mit Rundenregeln verwenden RPLY v2. [Mehrspieler-Runden](multiplayer.md) ergänzen RPLY v3. Die Metadaten enthalten die aufgelösten Regeln und gegebenenfalls die Weltrevision. Jeder Prüfpunkt enthält zusätzlich 32 Byte für Phase, Countdown, verstrichene Spielticks, Punktestand, Anzahl erreichter Ziele, Startindex und zwei 32-Bit-Masken der erreichten Ziele. Rust vergleicht diese Felder und den Zustands-Hash. Die CLI meldet beim ersten abweichenden Feld Tick, Feldname, Soll- und Istwert. Aufnahmen ohne Runde bleiben bei RPLY v1.
 
 - `node tools/engine-cli.ts replay_run --file datei.rply` prüft einen Export und zeigt den errechneten Endstand.
 - `node tools/engine-cli.ts game_validate --rust` prüft in beiden Demos zwei vollständige Durchläufe mit einem Neustart innerhalb derselben Aufnahme.

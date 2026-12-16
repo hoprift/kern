@@ -8,7 +8,7 @@ use crate::entity::{Entity, EntityId};
 /// Entities are stored densely, so iteration (simulation and the batched
 /// transform export) is a linear walk. Removal swaps the last entity into
 /// the hole, therefore the iteration order is not stable across removals.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct World {
     entities: Vec<Entity>,
     index: HashMap<EntityId, usize>,

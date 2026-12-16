@@ -37,3 +37,18 @@ export function trialCourse(scene: 'character' | 'racing') {
     }
     return { gates, width, height, rules }
 }
+
+export const lineup = ['human', 'bot', 'bot', 'bot'] as const
+export function multiplayerCourse(scene: 'character' | 'racing') {
+    const car = scene === 'racing'
+    const { rules, height } = trialCourse(scene)
+    const width = car ? 7.5 : 3.7
+    const lanes = car ? [60, 57, 63, 66] : [0, -1.2, 1.3, -2.5]
+    rules.spawns = lanes.map((x) => ({ feet: [x, 0, car ? 0 : 4], yaw: car ? 0 : Math.PI }))
+    const gates = rules.goals.map(({ center }) => [car ? 61.5 : -0.5, center[2]])
+    for (const [i, goal] of rules.goals.entries()) {
+        goal.half[0] = width
+        goal.center[0] = gates[i][0]
+    }
+    return { rules, gates, width, height }
+}

@@ -1,8 +1,43 @@
-import { trialCourse } from './trials.ts'
+import { lineup, multiplayerCourse, trialCourse } from './trials.ts'
 import { RESTART } from './round.ts'
 import type { EngineRuntime } from './engine-bridge.ts'
 import { GameSession, type GameEvent } from './session.ts'
 import { runReplay } from './replay.ts'
+
+/** Entire local match including the replayed commands of all bots. */
+export function checkMultiplayer(runtime: EngineRuntime, scene: 'character' | 'racing') {
+    const { rules } = multiplayerCourse(scene)
+    const runs = [30, 60, 144].map((fps) => {
+        const game = GameSession.load(runtime, { scene, players: lineup, rules })
+        try {
+            game.record()
+            game.start()
+            for (let f = 0; f < fps * 33; f++) {
+                game.frame(1 / fps, { x: 0, y: 1, actions: 0 })
+                if (game.standings.every((s) => s.phase === 'won')) break
+            }
+            const rows = game.standings
+            const check = runReplay(runtime, game.save())
+            return {
+                fps,
+                tick: game.tick,
+                hash: game.hash,
+                checkpoints: check.checkpointsChecked,
+                ok:
+                    check.ok &&
+                    check.ticks === game.tick &&
+                    rows.length === 4 &&
+                    rows.every((s) => s.phase === 'won' && s.score === 400) &&
+                    JSON.stringify(check.standings) === JSON.stringify(rows),
+                ranks: rows.map((s) => s.rank),
+                times: rows.map((s) => s.elapsed),
+            }
+        } finally {
+            game.dispose()
+        }
+    })
+    return { ok: runs.every((r) => r.ok && r.hash === runs[0].hash && r.tick === runs[0].tick), runs }
+}
 
 /** Exercise the same courses as the two browser entry points. */
 export function checkRound(runtime: EngineRuntime, scene: 'character' | 'racing') {

@@ -66,6 +66,15 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M43 Rundenstatus in Replay-Prüfpunkten
 - [x] M44 Zwei Durchläufe samt Neustart in beiden Demos
 
+## Phase 7 · [Lokale Mehrspieler-Runden](docs/multiplayer.md)
+
+- [x] M45 Eigene IDs und unabhängige Eingaben für bis zu vier Teilnehmer
+- [x] M46 Startplätze reservieren und gleichzeitige Respawns prüfen
+- [x] M47 Ziele und Punktestand je Spieler mit Rang und Gleichständen
+- [x] M48 Figuren und Fahrzeuge mit Bot-Eingaben steuern
+- [x] M49 RPLY v3 mit allen Eingaben und Einzelständen
+- [x] M50 Drei Bots und ein Spieler in Sprint und Parcours bei 30, 60 und 144 FPS
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

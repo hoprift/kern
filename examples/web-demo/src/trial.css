@@ -130,7 +130,67 @@ aside {
 b {
     color: var(--accent);
 }
-@media (max-width: 850px), (max-height: 520px) {
+#ranking:not([hidden]) {
+    position: fixed;
+    right: 3vw;
+    top: 106px;
+    display: flex;
+    flex-direction: column;
+    padding: 9px 14px;
+    margin: 0;
+    background: #0e1c29eb;
+    border-radius: 14px;
+    border: 1px solid #ffffff30;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+#ranking li {
+    display: grid;
+    grid-template-columns: 16px 10px 49px 32px 57px;
+    align-items: center;
+    gap: 7px;
+    line-height: 30px;
+}
+#ranking li:first-child {
+    color: var(--accent);
+}
+#ranking i {
+    background: var(--swatch);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+#ranking b,
+#ranking small {
+    text-align: right;
+}
+#ranking small {
+    color: #dae4ee;
+    display: inline;
+    font-weight: 500;
+    letter-spacing: 0;
+    font-size: 12px;
+}
+#mode {
+    cursor: pointer;
+    color: white;
+    border: 1px solid #ffffff30;
+    font: 600 14px system-ui;
+    background: #0e1c29eb;
+    border-radius: 12px;
+    padding: 10px;
+}
+@media (max-width: 1100px) {
+    footer {
+        font-size: 13px;
+    }
+    footer button,
+    #mode {
+        padding: 8px;
+        font-size: 13px;
+    }
+}
+@media (max-width: 950px), (max-height: 520px) {
     header,
     footer {
         padding: 10px;
@@ -141,6 +201,24 @@ b {
         text-align: center;
         flex-direction: column;
         background: #0e1c29cc;
+    }
+    #ranking:not([hidden]) {
+        top: 68px;
+        padding: 5px 8px;
+        right: 10px;
+        font-size: 12px;
+    }
+    #ranking li {
+        grid-template-columns: 10px 8px 36px 26px 49px;
+        gap: 4px;
+        line-height: 20px;
+    }
+    #ranking i {
+        width: 8px;
+        height: 8px;
+    }
+    #ranking small {
+        font-size: 11px;
     }
     section {
         top: 68px;
@@ -159,9 +237,23 @@ b {
     a {
         padding: 8px;
     }
+    footer button,
+    #mode {
+        padding: 7px 5px;
+    }
+    section {
+        font-size: 12px;
+        left: 10px;
+    }
+    time {
+        font-size: 15px;
+    }
+    #score {
+        margin-left: 3px;
+    }
     aside {
         font-size: 13px;
-        bottom: 100px;
+        bottom: max(115px, 20%);
     }
     progress {
         margin: 0;

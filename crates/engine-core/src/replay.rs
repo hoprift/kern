@@ -8,6 +8,8 @@
 //! need to rebuild it (scene id, seed, parameters) into the opaque `meta`
 //! bytes, and the `initial_hash` verifies that the rebuilt scene matches.
 //!
+//! Version 3 puts participant count in the reserved u16. Each tick contains
+//! one input per slot, and each checkpoint stores one round state per slot.
 //! Version 2 appends eight little-endian u32 round fields to each checkpoint.
 //! Sessions without rules keep the original version 1 format:
 //! ```text
@@ -23,7 +25,7 @@ use glam::Vec2;
 use crate::input::InputState;
 
 const MAGIC: &[u8; 4] = b"RPLY";
-pub const REPLAY_VERSION: u16 = 2;
+pub const REPLAY_VERSION: u16 = 3;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Replay {
@@ -35,6 +37,7 @@ pub struct Replay {
     pub checkpoint_interval: u32,
     /// Opaque frontend data (scene, seed, parameters …).
     pub meta: Vec<u8>,
+    pub players: usize,
     pub inputs: Vec<InputState>,
     /// `(tick, state hash after that tick)`; the last entry is the end state.
     pub checkpoints: Vec<(u64, u64)>,
@@ -65,8 +68,11 @@ impl std::fmt::Display for ReplayError {
 impl std::error::Error for ReplayError {}
 
 impl Replay {
+    pub fn ticks(&self) -> usize {
+        self.inputs.len() / self.players.max(1)
+    }
     pub fn duration_ticks(&self) -> u64 {
-        self.inputs.len() as u64
+        self.ticks() as u64
     }
 
     pub fn final_hash(&self) -> Option<u64> {
@@ -78,20 +84,22 @@ impl Replay {
             48 + self.meta.len() + self.inputs.len() * 12 + self.checkpoints.len() * 16,
         );
         out.extend_from_slice(MAGIC);
-        let version = if self.rounds.is_empty() {
+        let version = if self.players > 1 {
+            REPLAY_VERSION
+        } else if self.rounds.is_empty() {
             1
         } else {
-            REPLAY_VERSION
+            2
         };
         out.extend_from_slice(&version.to_le_bytes());
-        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&(if version == 3 { self.players as u16 } else { 0 }).to_le_bytes());
         out.extend_from_slice(&self.fixed_dt.to_le_bytes());
         out.extend_from_slice(&self.start_tick.to_le_bytes());
         out.extend_from_slice(&self.initial_hash.to_le_bytes());
         out.extend_from_slice(&self.checkpoint_interval.to_le_bytes());
         out.extend_from_slice(&(self.meta.len() as u32).to_le_bytes());
         out.extend_from_slice(&self.meta);
-        out.extend_from_slice(&(self.inputs.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(self.ticks() as u32).to_le_bytes());
         for input in &self.inputs {
             out.extend_from_slice(&input.move_axis.x.to_le_bytes());
             out.extend_from_slice(&input.move_axis.y.to_le_bytes());
@@ -101,7 +109,7 @@ impl Replay {
         for (i, (tick, hash)) in self.checkpoints.iter().enumerate() {
             out.extend_from_slice(&tick.to_le_bytes());
             out.extend_from_slice(&hash.to_le_bytes());
-            if let Some(state) = self.rounds.get(i) {
+            for state in self.rounds.iter().skip(i * self.players).take(self.players) {
                 for n in state {
                     out.extend_from_slice(&n.to_le_bytes());
                 }
@@ -116,10 +124,18 @@ impl Replay {
             return Err(ReplayError::BadMagic);
         }
         let version = r.u16()?;
-        if version != 1 && version != REPLAY_VERSION {
+        if !(1..=REPLAY_VERSION).contains(&version) {
             return Err(ReplayError::UnsupportedVersion(version));
         }
-        r.u16()?;
+        let reserved = r.u16()? as usize;
+        let players = if version == 3 {
+            if !(2..=crate::round::MAX_PLAYERS).contains(&reserved) {
+                return Err(ReplayError::InvalidValue("players"));
+            }
+            reserved
+        } else {
+            1
+        };
         let fixed_dt = r.f64()?;
         if !(fixed_dt.is_finite() && fixed_dt > 0.0) {
             return Err(ReplayError::InvalidValue("fixed_dt"));
@@ -131,20 +147,32 @@ impl Replay {
         let meta = r.take(meta_len)?.to_vec();
         let input_count = r.u32()? as usize;
         // Bound the allocation by the actual data length (untrusted input).
-        if input_count > r.remaining() / 12 {
+        if input_count > r.remaining() / (12 * players) {
             return Err(ReplayError::Truncated);
         }
-        let mut inputs = Vec::with_capacity(input_count);
-        for _ in 0..input_count {
+        let mut inputs = Vec::with_capacity(input_count * players);
+        for _ in 0..input_count * players {
             let (x, y, actions) = (r.f32()?, r.f32()?, r.u32()?);
             if !(x.is_finite() && y.is_finite()) {
                 return Err(ReplayError::InvalidValue("input"));
             }
-            inputs.push(InputState::with_actions(Vec2::new(x, y), actions));
+            let axis = Vec2::new(x, y);
+            if version == 3 {
+                // Already clamped at input time. A second normalization can change the last bit.
+                if axis.length_squared() > 1.00001 {
+                    return Err(ReplayError::InvalidValue("axis"));
+                }
+                inputs.push(InputState {
+                    move_axis: axis,
+                    actions,
+                });
+            } else {
+                inputs.push(InputState::with_actions(axis, actions));
+            }
         }
         let checkpoint_count = r.u32()? as usize;
-        let with_round = version == 2;
-        if checkpoint_count > r.remaining() / (if with_round { 48 } else { 16 }) {
+        let with_round = version >= 2;
+        if checkpoint_count > r.remaining() / (if with_round { 16 + 32 * players } else { 16 }) {
             return Err(ReplayError::Truncated);
         }
         let mut checkpoints = Vec::with_capacity(checkpoint_count);
@@ -161,11 +189,13 @@ impl Replay {
                 if tick != expected || checkpoint_interval == 0 {
                     return Err(ReplayError::InvalidValue("round tick"));
                 }
-                let mut state = [0; 8];
-                for n in &mut state {
-                    *n = r.u32()?;
+                for _ in 0..players {
+                    let mut state = [0; 8];
+                    for n in &mut state {
+                        *n = r.u32()?;
+                    }
+                    rounds.push(state);
                 }
-                rounds.push(state);
             }
         }
         if with_round
@@ -187,6 +217,7 @@ impl Replay {
             initial_hash,
             checkpoint_interval,
             meta,
+            players,
             inputs,
             checkpoints,
             rounds,
@@ -246,6 +277,7 @@ pub struct Divergence {
     pub expected: u64,
     pub actual: u64,
     pub field: Option<usize>,
+    pub slot: usize,
 }
 
 /// Progress of a running or finished playback.
@@ -269,6 +301,7 @@ mod tests {
             initial_hash: 0xABCD,
             checkpoint_interval: 30,
             meta: br#"{"scene":"racing"}"#.to_vec(),
+            players: 1,
             inputs: vec![
                 InputState::new(Vec2::new(0.5, 1.0)),
                 InputState::with_actions(Vec2::new(-1.0, 0.0), InputState::ACTION_HANDBRAKE),

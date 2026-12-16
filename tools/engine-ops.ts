@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { cpus, platform, release, totalmem } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import {checkRound} from '../packages/engine-runtime/src/session-check.ts';
+import {checkRound,checkMultiplayer} from '../packages/engine-runtime/src/session-check.ts';
 import { courseCheck, padCheck, catalog } from './shared-check.ts';
 import { benchCharacters, benchCollision, benchPhysics, benchStress, benchVehicles } from '../packages/engine-runtime/src/bench.ts';
 import { DRIVE_SCRIPTS, runAllDriveTests } from '../packages/engine-runtime/src/drive-tests.ts';
@@ -335,6 +335,8 @@ export function game_validate(opts: CommonOptions & { rust?: boolean } = {}): Pr
     const checks: Check[] = [];
 
     for (const scene of ['character','racing'] as const) {
+      const multi=checkMultiplayer(rt,scene);
+      checks.push({id:'multiplayer.'+scene,ok:multi.ok,summary:'4 Teilnehmer, 30/60/144 FPS, '+multi.runs[0].tick+' Ticks',...(opts.detail?{detail:multi}:{})});
       const result=checkRound(rt,scene);
       checks.push({id:'round.'+scene,ok:result.ok,summary:result.second.score+' Punkte, '+result.checkpoints+' Replay-Prüfpunkte',...(opts.detail?{detail:result}:{})});
     }
