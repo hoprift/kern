@@ -1,3 +1,6 @@
+#results { text-align:left; font-variant-numeric:tabular-nums; line-height:1.9; margin:15px 0; }
+#results div:first-child { color:var(--accent); font-weight:700; }
+.rooms #ready,.rooms #rematch { margin-top:14px; width:100%; border-color:var(--accent); }
 .rates { display:flex; gap:14px; margin-bottom:16px; }
 .rates label { flex:1; text-align:left; font-size:13px; color:#c1d9e8; }
 .rates select { display:block; width:100%; margin-top:5px; background:#243948; color:white; padding:9px; border:1px solid #ffffff44; border-radius:9px; }

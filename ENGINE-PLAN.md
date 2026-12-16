@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 9 (M57–M62) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 10 (M63–M68) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -138,9 +138,9 @@ Kern unterstützt 60 und 120 Hz pro Raum und passt die Darstellung an schwankend
 | M61 | Die Glättung fremder Bewegungen automatisch an schwankende Verzögerungen anpassen |
 | M62 | Beide Demos mit vier Clients bei 60 und 120 Hz vergleichen und Wiederverbindungen unter Last prüfen |
 
-## Phase 10 · Vorschlag
+## Phase 10 · [Mehrere Runden pro Raum](docs/network.md) · umgesetzt
 
-Mehrere Runden im selben Raum spielen und nach Unterbrechungen weitermachen. Die Umsetzung bleibt in Kern und den beiden lokalen Demos. Racing und Shooter bleiben unverändert.
+Spieler können im selben Raum mehrere Runden spielen und nach Unterbrechungen weitermachen. Die Umsetzung bleibt in Kern und den beiden lokalen Demos. Racing und Shooter bleiben unverändert.
 
 | Schritt | Ziel |
 |---|---|

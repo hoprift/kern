@@ -91,6 +91,19 @@ export async function checkNetwork() {
             guest.doc.querySelector('#join').click()
             await wait(() => guest.seats.length, 'join')
         }
+        async function confirm(group) {
+            await wait(
+                () =>
+                    group.every((c) => {
+                        const btn = c.doc.querySelector('#ready')
+                        return btn && !btn.hidden && !btn.disabled
+                    }),
+                'loaded'
+            )
+            for (const c of group) c.doc.querySelector('#ready').click()
+        }
+        if (!a.doc.querySelector('#start').disabled) throw Error('premature start')
+        await confirm(clients)
         await wait(
             () =>
                 !a.doc.querySelector('#start').disabled &&
@@ -124,11 +137,47 @@ export async function checkNetwork() {
                     !Number.isFinite(c.load) ||
                     !c.doc.querySelector('#netstats').textContent.includes(hz + ' Hz') ||
                     c.errors.length ||
-                    !c.doc.querySelector('.rooms').hidden
+                    c.doc.querySelector('#results').children.length !== 4
             )
         )
             throw Error('final state')
+        const endTick = a.tick,
+            endHash = a.hash
+        const originalCode = a.seats[0][0]
+        // A permanent departure must transfer control without restarting the server.
+        a.doc.querySelector('#pause').click()
+        await wait(() => !b.doc.querySelector('#rematch').hidden, 'host transfer')
+        b.doc.querySelector('#rematch').click()
+        await wait(
+            () =>
+                b.doc.querySelector('output').textContent.includes('3/4') &&
+                b.doc.querySelector('output').textContent.includes('Runde 2'),
+            'next lobby'
+        )
+        await confirm(clients.slice(1))
+        await wait(() => !b.doc.querySelector('#start').disabled, 'new host start')
+        b.doc.querySelector('#start').click()
+        await wait(() => b.tick > 0 && b.tick < endTick && b.doc.querySelector('.rooms').hidden, 'rematch')
+        const guest = clients[2]
+        await wait(() => guest.doc.querySelector('.rooms').hidden, 'guest rematch')
+        const oldDoc = guest.doc
+        guest.w.location.reload()
+        await wait(
+            () => guest.w.document !== oldDoc && guest.w.document.querySelector('.rooms')?.hidden,
+            'reload'
+        )
+        guest.doc = guest.w.document
+        await wait(
+            () =>
+                guest.doc.querySelector('output').textContent.includes('Du bist P2') &&
+                guest.doc.querySelector('h2').textContent.includes(originalCode) &&
+                guest.doc.querySelector('aside').textContent.includes('Tor'),
+            'restore seat and game'
+        )
         Object.assign(result, {
+            rematch: true,
+            hostTransfer: true,
+            reload: true,
             ok: true,
             clients: clients.length,
             outboundMs: 60,
@@ -136,8 +185,8 @@ export async function checkNetwork() {
             stats: a.doc.querySelector('#netstats').textContent,
             before,
             resumed: b.seats[1][1] + 1,
-            tick: a.tick,
-            hash: a.hash,
+            tick: endTick,
+            hash: endHash,
         })
     } catch (err) {
         result.error = String(err)

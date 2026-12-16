@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 10 · 16.12.2026
+
+- [Eigenständiger Spielserver](docs/network.md) für die beiden lokalen Demos mit `npm run server`.
+- Ladebestätigung und Bereitschaft pro Runde, Rangliste mit Ergebniszeiten, Revanche unter demselben Code, Übergabe der Raumleitung und Rückkehr nach Neuladen.
+- Parallele Raumtests mit `npm run test:rooms` und erweiterte Mehrspielerprüfungen im Browser.
+
 ## Phase 9 · 16.12.2026
 
 - [Netzwerkmodus](docs/network.md) mit 60 oder 120 Hz und unabhängig wählbarer Übertragung von 10 bis 60 Spielständen pro Sekunde. Die Standardwerte bleiben bei 60 Hz und 20 Spielständen pro Sekunde.

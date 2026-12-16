@@ -93,6 +93,15 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M61 Bewegungen anderer Teilnehmer abhängig vom Jitter glätten
 - [x] M62 Vier Clients mit Wiederverbindung je Strecke und Tickrate sowie Lastvergleich
 
+## Phase 10 · [Mehrere Runden pro Raum](docs/network.md)
+
+- [x] M63 Eigenständiger lokaler Spielserver
+- [x] M64 Ladebestätigung und Bereitschaft vor dem Start
+- [x] M65 Ergebnisanzeige und Revanche mit gleichem Code
+- [x] M66 Übergabe der Raumleitung bei dauerhaftem Ausstieg
+- [x] M67 Rückkehr nach Neuladen im selben Tab
+- [x] M68 Parallele Räume bei 60 und 120 Hz mit Abbrüchen und Rundenwechseln
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

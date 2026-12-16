@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 9 (M57–M62) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 10 (M63–M68) in Kern umgesetzt
 
 ## Zustand
+
+- [Phase 10](docs/network.md) · `npm run build` und `npm run server` in examples/web-demo starten die beiden lokalen Demos auf Port 5190. Mehrere Runden pro Raum mit Bereitschaft, Revanche, Leitungswechsel und Wiedereinstieg nach Neuladen. Kein öffentliches Deployment. Racing, Shooter und Forma bleiben unverändert.
+- `npm run test:rooms` prüft vier parallele Räume bei 60 und 120 Hz über je zwei Runden und eine zusätzliche Lobby für den Ablauf der Rückkehrfrist. Die Edge-Prüfungen testen auch die Rückkehr nach Neuladen in der zweiten Runde.
+- Rust 119 + 13 + 1, Node 89/89, game_validate 27/27 und neun Browserprüfungen bestanden. Format, Clippy, TypeScript, Build, Qualitätslauf und Modulgraph geprüft.
+
+## Phase 9
 
 - [Phase 9](docs/network.md) · Tickrate und Übertragung sind pro Raum wählbar. Voreinstellung 60 Hz und 20 Spielstände pro Sekunde. Automatischer Puffer für andere Teilnehmer und Live-Anzeige der Verbindung sowie des verbrauchten Tickbudgets.
 - Rust 119 + 13 + 1, Node 89/89, game_validate 27/27 und neun Edge-Prüfungen bestanden. Format, Clippy, TypeScript, Build, Qualitätslauf und Modulgraph geprüft.

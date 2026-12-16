@@ -144,7 +144,9 @@ test(
             return {
                 send: (msg) =>
                     ws.send(
-                        typeof msg.type === 'string' ? JSON.stringify({ scene: 'character', ...msg }) : msg
+                        typeof msg.type === 'string'
+                            ? JSON.stringify({ scene: 'character', round: 1, ...msg })
+                            : msg
                     ),
                 close: () => ws.close(),
                 async read(type) {
@@ -166,12 +168,14 @@ test(
         const { code } = await hostClient.read('seat')
         hostClient.send({ type: 'start' })
         await hostClient.read('error')
+        const players = [hostClient]
         let guest, token
         for (let i = 1; i < 4; i++) {
             guest = await connect()
             guest.send({ type: 'join', code })
             const seat = await guest.read('seat')
             assert.equal(seat.index, i)
+            players.push(guest)
             token = seat.token
         }
         const extra = await connect()
@@ -183,6 +187,16 @@ test(
             extra.send(msg)
             await extra.read('error')
         }
+        guest.send({ type: 'ready', ready: true })
+        await guest.read('error')
+        for (const client of players) client.send({ type: 'loaded' })
+        hostClient.send({ type: 'start' })
+        await hostClient.read('error')
+        for (const client of players) client.send({ type: 'ready', ready: true })
+        let roster
+        do {
+            roster = await hostClient.read('lobby')
+        } while (!roster.ready.every(Boolean))
         guest.send({ type: 'start' })
         await guest.read('error')
         hostClient.send({ type: 'start' })

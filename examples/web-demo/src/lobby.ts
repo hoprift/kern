@@ -14,7 +14,10 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
  <p>Oder denselben Modus in einem zweiten Fenster öffnen und den Code eingeben.</p>
  <input aria-label="Raumcode" maxlength="6" placeholder="Raumcode" required pattern="[a-fA-F0-9]{6}" autocomplete="off">
  <button id="join">Beitreten</button></div>
- <output></output><button type="button" id="start" hidden>Alle starten</button>`
+ <output></output>
+ <div id="results" hidden></div>
+ <button type="button" id="ready" hidden>Bereit</button>
+ <button type="button" id="rematch" hidden>Revanche</button><button type="button" id="start" hidden>Alle starten</button>`
     document.body.append(panel)
     const stats = document.createElement('div')
     stats.id = 'netstats'
@@ -37,7 +40,30 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
     const exit = document.querySelector<HTMLButtonElement>('#pause')!
     exit.textContent = 'Zurück'
     exit.disabled = false
-    exit.onclick = () => location.reload()
+    const ready = panel.querySelector<HTMLButtonElement>('#ready')!
+    const rematch = panel.querySelector<HTMLButtonElement>('#rematch')!
+    const results = panel.querySelector<HTMLDivElement>('#results')!
+    // Separate same-origin frames share sessionStorage. Each history entry gets its own key.
+    const key = history.state?.kernSeat ?? 'kern:' + scene + ':' + crypto.randomUUID()
+    history.replaceState({ ...history.state, kernSeat: key }, '')
+    let round = 0,
+        received = false,
+        isReady = false
+    function remember() {
+        try {
+            if (ticket) sessionStorage.setItem(key, JSON.stringify(ticket))
+            else sessionStorage.removeItem(key)
+        } catch {
+            /* storage disabled */
+        }
+    }
+    exit.onclick = () => {
+        stopped = true
+        ticket = undefined
+        remember()
+        socket?.close(4000)
+        location.reload()
+    }
     for (const b of document.querySelectorAll<HTMLButtonElement>('footer button')) b.hidden = true
     const title = panel.querySelector('h2')!
     let socket: WebSocket | undefined, replica: Replica | undefined
@@ -48,6 +74,9 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
     let retry: number | undefined
     function reset(error: string) {
         ticket = undefined
+        remember()
+        received = false
+        ready.hidden = rematch.hidden = results.hidden = true
         socket?.close()
         socket = undefined
         replica?.dispose()
@@ -63,6 +92,8 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
         controls.hidden = true
         status.textContent = type === 'resume' ? 'Verbindung wird wiederhergestellt …' : 'Verbinde …'
         const ws = new WebSocket('ws://' + location.host + '/kern-room')
+        let accepted = false,
+            loadRound = 0
         socket = ws
         ws.binaryType = 'arraybuffer'
         ws.onopen = () =>
@@ -82,6 +113,8 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
             )
         ws.onclose = () => {
             if (stopped || socket !== ws) return
+            received = false
+            ready.hidden = rematch.hidden = results.hidden = true
             replica?.dispose()
             replica = undefined
             stats.hidden = true
@@ -104,13 +137,49 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                         return
                     }
                     replica!.receive(e.data, now)
-                    panel.hidden = true
+                    received = true
+                    panel.hidden = !replica!.done
+                    if (replica!.done) {
+                        results.hidden = false
+                        results.replaceChildren(
+                            ...replica!.confirmed.standings
+                                .sort((a, b) => a.rank - b.rank)
+                                .map((row) => {
+                                    const line = document.createElement('div')
+                                    const index = replica!.confirmed.actors.indexOf(row.actor)
+                                    const time =
+                                        row.phase === 'won'
+                                            ? (row.elapsed / hz).toFixed(2) + ' s'
+                                            : row.phase === 'timeout'
+                                              ? 'Zeit aus'
+                                              : 'Blockiert'
+                                    line.textContent =
+                                        row.rank +
+                                        '. P' +
+                                        (index + 1) +
+                                        (index === ticket!.index ? ' (Du)' : '') +
+                                        ' · ' +
+                                        row.score +
+                                        ' Pkt. · ' +
+                                        time
+                                    return line
+                                })
+                        )
+                    }
                     return
                 }
                 const msg = JSON.parse(e.data)
-                if (msg.type === 'error') return reset(msg.error)
+                if (msg.type === 'error') {
+                    if (accepted) {
+                        status.textContent = msg.error
+                        return
+                    }
+                    return reset(msg.error)
+                }
                 if (msg.type === 'seat') {
+                    accepted = true
                     ticket = msg
+                    remember()
                     retries = 0
                     title.textContent = 'Raum ' + msg.code
                     exit.textContent = 'Verlassen'
@@ -121,8 +190,29 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 updates = msg.updates
                 connected = msg.connected
                 const n = connected.filter(Boolean).length
-                start.hidden = msg.started || ticket.index !== 0
-                start.disabled = n < 2 || n !== connected.length
+                round = msg.round
+                const host = ticket.index === msg.host
+                start.hidden = msg.started || !host
+                start.disabled = n < 2 || n !== connected.length || !msg.ready.every(Boolean)
+                rematch.hidden = !msg.done || !host
+                ready.hidden = msg.started
+                ready.disabled = !msg.loaded[ticket.index]
+                isReady = msg.ready[ticket.index]
+                ready.textContent = isReady ? 'Bereit ✓ · Zurücknehmen' : 'Bereit'
+                if (!msg.started) {
+                    if (replica) {
+                        replica.dispose()
+                        replica = undefined
+                        received = false
+                        stats.hidden = true
+                    }
+                    panel.hidden = false
+                    results.hidden = true
+                    if (!msg.loaded[ticket.index] && loadRound !== round) {
+                        loadRound = round
+                        ws.send(JSON.stringify({ type: 'loaded', scene, round }))
+                    }
+                }
                 status.textContent =
                     'Du bist P' +
                     (ticket.index + 1) +
@@ -133,7 +223,12 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     ' Hz · ' +
                     updates +
                     '/s' +
-                    (ticket.index ? ' · Warte auf P1' : '')
+                    ' · Runde ' +
+                    round +
+                    (host ? ' · Du leitest' : ' · Leitung P' + (msg.host + 1)) +
+                    (msg.started
+                        ? ''
+                        : ' · ' + msg.ready.filter(Boolean).length + '/' + connected.length + ' bereit')
                 if (msg.started && !replica) {
                     stamp = performance.now()
                     bytes = ping = load = traffic = 0
@@ -149,9 +244,23 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
         e.preventDefault()
         connect('join')
     }
+    ready.onclick = () => {
+        ready.disabled = true
+        socket?.send(JSON.stringify({ type: 'ready', round, ready: !isReady }))
+    }
+    rematch.onclick = () => socket?.send(JSON.stringify({ type: 'rematch', round }))
     start.onclick = () => {
         start.disabled = true
-        socket?.send(JSON.stringify({ type: 'start' }))
+        socket?.send(JSON.stringify({ type: 'start', round }))
+    }
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+        if (saved?.code && saved?.token) {
+            ticket = saved
+            connect('resume')
+        }
+    } catch {
+        /* fresh lobby */
     }
     addEventListener('pagehide', (e) => {
         if (e.persisted) return
@@ -162,7 +271,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
     })
     return {
         get ready() {
-            return panel.hidden && !!replica
+            return received && !!replica
         },
         get seat() {
             return ticket!.index

@@ -9,6 +9,8 @@
     "dev": "npm run build:wasm && vite",
     "build": "npm run build:wasm && tsc --noEmit && vite build",
     "preview": "vite preview",
+    "server": "node server.mjs",
+    "test:rooms": "node room-load.mjs",
     "test:browser": "node browser-test.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test rooms.test.mjs \"../../packages/engine-runtime/test/*.test.ts\"",

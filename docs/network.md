@@ -1,11 +1,11 @@
-# Phasen 8 und 9 · Sprint und Parcours über lokale WebSockets
+# Phasen 8 bis 10 · Sprint und Parcours über lokale WebSockets
 
 ## Eine Runde starten
 
 1. Aus dem Projektordner `cd examples/web-demo`, nach dem Update einmal `npm ci`, dann `npm run dev -- --host 127.0.0.1` ausführen. Für den Produktionsbuild funktionieren `npm run build` und danach `npm run preview -- --host 127.0.0.1`.
 2. Im selben lokalen Server zwei bis vier Fenster mit `/sprint.html?net` oder `/parcours.html?net` öffnen. Alternativ im Spiel **Lokaler Server** wählen. Alle müssen dieselbe Strecke und denselben Port verwenden.
-3. Als Gastgeber die Simulation mit 60 oder 120 Hz und unabhängig davon 10, 20, 30 oder 60 Spielstände pro Sekunde auswählen. Die Vorgabe ist 60 Hz mit 20 Spielständen pro Sekunde. In einem Fenster **Raum erstellen** wählen, den sechsstelligen Raumcode in den anderen Fenstern eingeben und **Beitreten** wählen. P1 startet alle gemeinsam. Nach dem Countdown bleiben 30 Sekunden für die vier Tore.
-4. WASD steuert das aktive Fenster. Die Leertaste bremst im Sprint und springt im Parcours. Shift beschleunigt die Figur, F setzt den eigenen Teilnehmer zurück. Die Rangliste markiert getrennte Teilnehmer blasser. Für die nächste Runde **Verlassen** wählen und einen neuen Raum erstellen.
+3. Als Gastgeber die Simulation mit 60 oder 120 Hz und unabhängig davon 10, 20, 30 oder 60 Spielstände pro Sekunde auswählen. Die Vorgabe ist 60 Hz mit 20 Spielständen pro Sekunde. In einem Fenster **Raum erstellen** wählen, den sechsstelligen Raumcode in den anderen Fenstern eingeben und **Beitreten** wählen. Alle wählen nach dem Laden **Bereit**. Die Raumleitung wählt **Alle starten**. Nach dem Countdown bleiben 30 Sekunden für die vier Tore.
+4. WASD steuert das aktive Fenster. Die Leertaste bremst im Sprint und springt im Parcours. Shift beschleunigt die Figur, F setzt den eigenen Teilnehmer zurück. Die Rangliste markiert getrennte Teilnehmer blasser. Für die nächste Runde wählt die Raumleitung **Revanche**. Alle bestätigen erneut ihre Bereitschaft.
 
 Nur der aktive Tab bekommt Tastatureingaben. Mehrere Fenster auf einem Rechner dienen vor allem zum Testen. Die lokale WebSocket-Verbindung akzeptiert ausschließlich Loopback und denselben HTTP-Ursprung. Eine reine statische Kopie von dist enthält keinen Server. Racing, Shooter und Forma bleiben eigenständig.
 
@@ -19,7 +19,7 @@ Nur der aktive Tab bekommt Tastatureingaben. Mehrere Fenster auf einem Rechner d
 
 Die [Replica](../packages/engine-runtime/src/network.ts) spielt bestätigte Eingaben in Rust nach und prüft den Hash jedes Pakets. Nur dieser bestätigte Stand liefert die Rangliste. Für die eigene Bewegung übernimmt eine zweite Rust-Instanz bei jedem Abgleich den bestätigten Zustand und simuliert noch offene Eingaben für höchstens eine halbe Sekunde voraus. Fremde Bewegungen werden zwischen zwei Serverständen interpoliert. Große Positionssprünge und der Endstand erscheinen direkt.
 
-Der private Platzschlüssel bleibt im offenen Tab. Nach einem Socket-Abbruch versucht der Client bis zu achtmal, denselben Platz zu übernehmen. Der Server liefert dann den vollständigen Verlauf ab Tick null. In der Lobby wird ein getrennter Platz nach 15 Sekunden freigegeben. In einer laufenden Runde bleibt die Zuordnung erhalten. Sind alle getrennt, verfällt die Runde nach 60 Sekunden. Ein Neuladen der Seite, ein Serverneustart oder ein geschlossener Tab beendet die Möglichkeit zur automatischen Rückkehr. Räume liegen nur im Arbeitsspeicher. Lokale Pause und Replay-Export stehen im Netzwerkmodus nicht zur Verfügung.
+Der private Platzschlüssel bleibt im offenen Tab. Nach einem Socket-Abbruch versucht der Client bis zu achtmal, denselben Platz zu übernehmen. Der Server liefert dann den vollständigen Verlauf ab Tick null. In der Lobby wird ein getrennter Platz nach 15 Sekunden freigegeben. In einer laufenden Runde bleibt die Zuordnung erhalten. Sind alle getrennt, verfällt die Runde nach 60 Sekunden. Neuladen im selben Tab wird unterstützt. Nach einem Serverneustart oder beim Öffnen eines neuen Tabs ist keine automatische Rückkehr vorgesehen. Räume liegen nur im Arbeitsspeicher. Lokale Pause und Replay-Export stehen im Netzwerkmodus nicht zur Verfügung.
 
 ## M56 · Wiederholbare Tests
 
@@ -41,3 +41,18 @@ Der Server prüft beide Werte beim Erstellen. Alle Teilnehmer erhalten die Raumk
 ## M62 · Lastvergleich
 
 `node examples/web-demo/network-bench.mjs` aus dem Projektordner misst Simulation und Paketbildung mit vier Plätzen. Die Browserprüfung ergänzt diesen Vergleich um echte WebSockets mit vier Clients pro Strecke und Tickrate, variabler Verzögerung und erneutem Beitritt. [Messwerte und Grenzen](benchmarks.md)
+
+## M63 · Spielserver ohne Vite
+
+In `examples/web-demo` zunächst `npm run build` und dann `npm run server` ausführen. [server.mjs](../examples/web-demo/server.mjs) bindet ausschließlich an 127.0.0.1 und liefert die beiden fertigen Demoseiten, deren Assets und den WebSocket-Endpunkt auf Port 5190 aus. Mit `npm run server -- 5191` lässt sich ein anderer Port wählen. Für die Entwicklung mit dem gesamten Playground bleibt Vite verfügbar. Beide Server verwenden dieselbe Raumverwaltung, haben aber getrennte Räume. Nach Codeänderungen neu bauen und den eigenständigen Server neu starten.
+
+## M64–M67 · Start, Ergebnis und Rückkehr
+
+- Nach dem Aufbau der Strecke und der WASM-Instanz meldet der Browser die geladene Szene. Die Bereitschaft lässt sich bis zum Start zurücknehmen. Nur die Raumleitung kann starten, wenn alle zwei bis vier Plätze verbunden, geladen und bereit sind.
+- Nach dem Ende zeigt jeder Client Rang, Punkte und Zeit oder Ausfallgrund. **Revanche** verwirft den bisherigen Spielstand, behält Code, Strecke und Frequenzen bei und erhöht die Rundennummer. Die Lobby fordert erneut Lade- und Bereitschaftsbestätigungen an. Befehle zur Raumverwaltung beziehen sich auf die aktuelle Runde.
+- **Verlassen** verwirft den eigenen Zugang und übergibt die Leitung an den ersten verbundenen Teilnehmer. Bei Verbindungsverlust bleibt der Leitung 15 Sekunden Zeit für die Rückkehr. In laufenden Runden bleiben auch verwaiste Plätze bis zum Ende reserviert. Erst in der Lobby können sich Platznummern ändern.
+- Eine zufällige Kennung im Verlauf des Tabs verweist auf den privaten Zugang in sessionStorage. Bei deaktiviertem Speicher bleibt nur der automatische Wiedereinstieg ohne Neuladen verfügbar. Nach dem Neuladen wird der Spielstand vom Server ab Tick null rekonstruiert. Eine unterbrochene Bereitschaft in der Lobby muss neu bestätigt werden.
+
+## M68 · Parallele Räume
+
+Nach dem Build startet `npm run test:rooms` einen temporären eigenständigen Server. Je eine Sprint- und Parcoursrunde bei 60 und 120 Hz läuft parallel mit vier WebSocket-Clients. Jeder Raum durchläuft zwei vollständige Runden mit Wiederverbindung, Übergabe der Leitung und Prüfung aller Endstände. Eine weitere Lobby prüft den Ablauf der 15 Sekunden. Der Test `npm run test:browser` prüft zusätzlich in Edge den Wechsel in die zweite Runde und echtes Neuladen eines Teilnehmerfensters während der Revanche.

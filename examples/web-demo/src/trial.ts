@@ -283,7 +283,12 @@ const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
 const follow = new T.Vector3(),
     look = new T.Vector3()
 function draw(dt: number, testing = false) {
-    if (room && !room.ready && dt > 0) return
+    if (room && !room.ready && dt > 0) {
+        board.hidden = note.hidden = true
+        keys.clear()
+        pendingRespawn = false
+        return
+    }
     const online = room?.ready ? room : null
     const session = online?.game ?? game
     const active = session.status === 'running'
