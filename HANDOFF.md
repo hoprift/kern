@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 15 (M90–M92) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 16 (M93–M95) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 16 · Asset-Streaming und Ladezeiten
+
+Der gemeinsame Weltlader liest Dateien in Blöcken, priorisiert Metadaten und lädt höchstens vier Dateien parallel. Er zeigt Fortschritt, stoppt wartende Aufträge beim Szenenwechsel und begrenzt den Cache auf 96 MiB. Bereits gestartete Downloads bleiben für andere Szenen nutzbar.
+
 
 ## Phase 15 · Räumlicher Ton und Partikel
 

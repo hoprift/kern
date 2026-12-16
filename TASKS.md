@@ -132,6 +132,10 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M90–M92 · Sprint und Parcours nutzen die räumliche Audiowiedergabe für Motor, Schritte und Rundensignale. Lautstärke, drei Klangprofile und abschaltbare Partikel sind verfügbar. Ton startet stumm, reduzierte Bewegung wird berücksichtigt.
 
+## Phase 16 · Asset-Streaming und Ladezeiten
+
+- [x] M93–M95 · Der gemeinsame Weltlader liest Dateien in Blöcken, priorisiert Metadaten und lädt höchstens vier Dateien parallel. Er zeigt Fortschritt, stoppt wartende Aufträge beim Szenenwechsel und begrenzt den Cache auf 96 MiB. Bereits gestartete Downloads bleiben für andere Szenen nutzbar.
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

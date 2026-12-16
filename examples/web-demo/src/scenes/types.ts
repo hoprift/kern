@@ -17,6 +17,7 @@ export interface SceneContext {
    * after every await and not touch the viewport once it is aborted.
    */
   signal: AbortSignal;
+  progress?:(loaded:number,total:number,bytes:number)=>void;
 }
 
 export type { CameraTarget } from '../viewport.ts';

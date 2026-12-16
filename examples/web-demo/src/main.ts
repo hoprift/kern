@@ -95,6 +95,9 @@ async function loadScene(id: string): Promise<void> {
       tickRate,
       rebuild: () => void loadScene(sceneId),
       signal: load.signal,
+      progress:(done,total,bytes)=>{
+        if(!load.signal.aborted)ui.status.textContent='Welt · '+done+'/'+total+' · '+(bytes/1048576).toFixed(1)+' MiB'
+      },
     });
   } catch (e) {
     if (load.signal.aborted) return; // superseded by a newer load

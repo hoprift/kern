@@ -48,6 +48,8 @@ export async function loadMap(ctx: SceneContext, id: string) {
     const loaded = await loadFormaWorld(ctx.viewport.root, base, {
       loadWorld,
       cache,
+      signal:ctx.signal,
+      progress:ctx.progress,
       expect: { worldId: map.world.id, revision: map.world.revision, requiredMarkers: ['spawn'] },
       verify: true,
       // The playground keeps its own lighting/background; authored lights stay.
