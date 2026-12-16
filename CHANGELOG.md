@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Phase 6 · 16.12.2026
+
+- [Runden in Rust](docs/rounds.md) mit Countdown, Zeitlimit, Neustart, Zielen, Punkteschwelle und Sperrzonen. Freie Startpunkte werden bei jedem Wiedereinstieg neu geprüft.
+- Forma-Marker lassen sich über ihre ID einer Spielrolle zuordnen. Sprint und Parcours zeigen Zeit und Punkte an und exportieren den letzten abgeschlossenen Lauf.
+- RPLY v2 ergänzt acht Zustandsfelder pro Prüfpunkt für Runden. Aufnahmen ohne Regeln verwenden weiterhin v1.
+- Browser und game_validate prüfen vollständige Runden in beiden Demos einschließlich Neustart.
+
 ## Phase 5 · 16.12.2026
 
 - [GameSession](docs/integration.md) mit Start, Pause, Ereignissen, Triggerzonen und Replays. Sprint und Parcours verwenden dieselbe API.

@@ -4,6 +4,8 @@ Im Ordner `examples/web-demo` startet `npm run dev` den Playground. Hänge an di
 
 W startet die Uhr, WASD steuert, die Leertaste bremst oder springt. Links-Shift lässt die Figur rennen. P pausiert und R startet neu. Nach vier Toren spielt Replay den letzten abgeschlossenen Lauf ab und vergleicht den Endzustand.
 
+Ab Phase 6 verwenden beide Seiten die [Rundenregeln](rounds.md). F setzt die Spielfigur oder das Fahrzeug zurück. Export speichert die letzte abgeschlossene Runde als .rply.
+
 ## M33 und M34 · Eine Szene einbinden
 
 Das folgende Beispiel gehört in ein Modul unter `examples/web-demo/src`. Die Vite-Konfiguration löst den Alias für das gebaute WASM-Paket auf.

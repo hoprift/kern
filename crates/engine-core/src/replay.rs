@@ -8,7 +8,8 @@
 //! need to rebuild it (scene id, seed, parameters) into the opaque `meta`
 //! bytes, and the `initial_hash` verifies that the rebuilt scene matches.
 //!
-//! Binary format (little endian), version 1:
+//! Version 2 appends eight little-endian u32 round fields to each checkpoint.
+//! Sessions without rules keep the original version 1 format:
 //! ```text
 //! "RPLY" u16 version  u16 reserved
 //! f64 fixed_dt  u64 start_tick  u64 initial_hash  u32 checkpoint_interval
@@ -22,7 +23,7 @@ use glam::Vec2;
 use crate::input::InputState;
 
 const MAGIC: &[u8; 4] = b"RPLY";
-pub const REPLAY_VERSION: u16 = 1;
+pub const REPLAY_VERSION: u16 = 2;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Replay {
@@ -37,6 +38,7 @@ pub struct Replay {
     pub inputs: Vec<InputState>,
     /// `(tick, state hash after that tick)`; the last entry is the end state.
     pub checkpoints: Vec<(u64, u64)>,
+    pub rounds: Vec<[u32; 8]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,7 +78,12 @@ impl Replay {
             48 + self.meta.len() + self.inputs.len() * 12 + self.checkpoints.len() * 16,
         );
         out.extend_from_slice(MAGIC);
-        out.extend_from_slice(&REPLAY_VERSION.to_le_bytes());
+        let version = if self.rounds.is_empty() {
+            1
+        } else {
+            REPLAY_VERSION
+        };
+        out.extend_from_slice(&version.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
         out.extend_from_slice(&self.fixed_dt.to_le_bytes());
         out.extend_from_slice(&self.start_tick.to_le_bytes());
@@ -91,9 +98,14 @@ impl Replay {
             out.extend_from_slice(&input.actions.to_le_bytes());
         }
         out.extend_from_slice(&(self.checkpoints.len() as u32).to_le_bytes());
-        for (tick, hash) in &self.checkpoints {
+        for (i, (tick, hash)) in self.checkpoints.iter().enumerate() {
             out.extend_from_slice(&tick.to_le_bytes());
             out.extend_from_slice(&hash.to_le_bytes());
+            if let Some(state) = self.rounds.get(i) {
+                for n in state {
+                    out.extend_from_slice(&n.to_le_bytes());
+                }
+            }
         }
         out
     }
@@ -104,7 +116,7 @@ impl Replay {
             return Err(ReplayError::BadMagic);
         }
         let version = r.u16()?;
-        if version != REPLAY_VERSION {
+        if version != 1 && version != REPLAY_VERSION {
             return Err(ReplayError::UnsupportedVersion(version));
         }
         r.u16()?;
@@ -131,12 +143,40 @@ impl Replay {
             inputs.push(InputState::with_actions(Vec2::new(x, y), actions));
         }
         let checkpoint_count = r.u32()? as usize;
-        if checkpoint_count > r.remaining() / 16 {
+        let with_round = version == 2;
+        if checkpoint_count > r.remaining() / (if with_round { 48 } else { 16 }) {
             return Err(ReplayError::Truncated);
         }
         let mut checkpoints = Vec::with_capacity(checkpoint_count);
+        let mut rounds = Vec::new();
+        let end = start_tick
+            .checked_add(input_count as u64)
+            .ok_or(ReplayError::InvalidValue("tick"))?;
+        let mut expected = start_tick;
         for _ in 0..checkpoint_count {
-            checkpoints.push((r.u64()?, r.u64()?));
+            let tick = r.u64()?;
+            checkpoints.push((tick, r.u64()?));
+            if with_round {
+                expected = expected.saturating_add(checkpoint_interval as u64).min(end);
+                if tick != expected || checkpoint_interval == 0 {
+                    return Err(ReplayError::InvalidValue("round tick"));
+                }
+                let mut state = [0; 8];
+                for n in &mut state {
+                    *n = r.u32()?;
+                }
+                rounds.push(state);
+            }
+        }
+        if with_round
+            && (checkpoint_interval == 0
+                || expected != end
+                || checkpoint_count
+                    != (input_count as u64)
+                        .div_ceil(checkpoint_interval as u64)
+                        .max(1) as usize)
+        {
+            return Err(ReplayError::InvalidValue("round checkpoints"));
         }
         if r.remaining() != 0 {
             return Err(ReplayError::TrailingBytes);
@@ -149,6 +189,7 @@ impl Replay {
             meta,
             inputs,
             checkpoints,
+            rounds,
         })
     }
 }
@@ -204,6 +245,7 @@ pub struct Divergence {
     pub tick: u64,
     pub expected: u64,
     pub actual: u64,
+    pub field: Option<usize>,
 }
 
 /// Progress of a running or finished playback.
@@ -232,6 +274,7 @@ mod tests {
                 InputState::with_actions(Vec2::new(-1.0, 0.0), InputState::ACTION_HANDBRAKE),
             ],
             checkpoints: vec![(35, 1), (36, 2)],
+            rounds: Vec::new(),
         }
     }
 

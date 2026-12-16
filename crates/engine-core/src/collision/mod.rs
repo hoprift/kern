@@ -629,6 +629,17 @@ impl StaticColliders {
             .unwrap_or_else(|| self.query_sphere(center, radius).next().is_some())
     }
 
+    /// A spawn must be clear even when the separating normal is vertical
+    /// and the planar motion solver cannot push the vehicle sideways.
+    pub(crate) fn blocks_spawn(&self, collider: &Collider, p: Vec3) -> bool {
+        let bounds = collider.bounds(p);
+        self.items.iter().any(|c| {
+            bounds.intersects(&c.bounds)
+                && collider.span.is_none_or(|span| span.blocks(p, &c.bounds))
+                && contact(collider.shape, p, &c.shape).is_some()
+        })
+    }
+
     pub fn query_sphere(&self, center: Vec3, radius: f32) -> impl Iterator<Item = ColliderId> + '_ {
         let area = Aabb::from_center_half(center, Vec3::splat(radius));
         self.items

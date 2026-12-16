@@ -3,6 +3,7 @@ import { buildReplayScene, decodeMeta, encodeMeta, VALLEY, type ReplayMeta } fro
 import { RACING_SETUP, type TrackLayout } from './track.ts'
 import { readCharacter } from './character.ts'
 
+import { readRound, roundFromMarkers, type MarkerBinding, type RoundRules } from './round.ts'
 type Scene = 'character' | 'racing' | 'explore' | 'forma'
 type Vec3 = [number, number, number]
 export interface WorldSource {
@@ -11,6 +12,10 @@ export interface WorldSource {
 }
 export interface SceneOptions {
     scene: Scene
+    rules?: RoundRules
+    markerRound?: Pick<RoundRules, 'countdownTicks' | 'limitTicks' | 'targetPoints' | 'ordered'> & {
+        bindings: MarkerBinding[]
+    }
     tickRate?: number
     world?: WorldSource
     character?: ReplayMeta['character']
@@ -49,12 +54,20 @@ export class GameSession {
 
     static load(runtime: EngineRuntime, options: SceneOptions) {
         const { scene, tickRate = 60, world, character, vehicleParams } = options
+        let rules = options.rules
+        if (options.markerRound) {
+            if (scene !== 'forma' || !world?.layout.markers || rules)
+                throw Error('Marker rules need a Forma layout and no separate rules')
+            const { bindings, ...timing } = options.markerRound
+            rules = roundFromMarkers(world.layout.markers, bindings, timing)
+        }
         return new GameSession(
             runtime,
             structuredClone({
                 format: 'engine-replay',
                 version: 1,
                 scene,
+                rules,
                 tickRate,
                 setup: RACING_SETUP,
                 world: world?.revision,
@@ -104,6 +117,10 @@ export class GameSession {
         engine.raw.enable_signals()
     }
 
+    private readonly roundData = new Uint32Array(8)
+    get round() {
+        return this.meta.rules ? readRound(this.raw, this.roundData) : undefined
+    }
     get status() {
         return this.mode
     }

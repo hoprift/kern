@@ -5,6 +5,7 @@ import { EngineBridge, type EngineRuntime } from './engine-bridge.ts';
 import { addCourse, buildCourse, characterArray, type CharacterConfig } from './character.ts';
 import { explorationLayout } from './forma/track.ts';
 import { touringParams } from './vehicle-params.ts';
+import { installRound, readRound, type RoundRules, type RoundState } from './round.ts';
 import { DRIVE_SCRIPTS } from './drive-tests.ts';
 import { RACING_SETUP, setupRacing, testTrack, type TrackLayout } from './track.ts';
 
@@ -14,6 +15,7 @@ export interface ReplayMeta {
   /** Scene that must be rebuilt before playback (see `buildReplayScene`). */
   scene: 'racing' | 'drive' | 'forma' | 'character' | 'explore';
   character?: CharacterConfig;
+  rules?:RoundRules;
   /** Forma world (`id@revision`) for scene `forma`. */
   world?: string;
   tickRate: number;
@@ -61,6 +63,17 @@ export function buildReplayScene(
   /** Required for `forma` replays: the layout built from the same package. */
   formaTrack?: TrackLayout,
 ): { engine: EngineBridge; vehicleId: number; characterId?: number } {
+  const scene=buildActors(runtime,meta,formaTrack);
+  if(meta.rules!==undefined) {
+    try {
+      if(!['racing','character','forma'].includes(meta.scene))throw Error('Rounds need a single actor');
+      installRound(scene.engine.raw,scene.characterId??scene.vehicleId,meta.rules);
+    } catch(e){scene.engine.dispose();throw e;}
+  }
+  return scene;
+}
+
+function buildActors(runtime:EngineRuntime,meta:ReplayMeta,formaTrack?:TrackLayout):{engine:EngineBridge;vehicleId:number;characterId?:number}{
   if (meta.scene === 'character') {
     const engine = new EngineBridge(runtime, 0, meta.tickRate);
     try {
@@ -97,7 +110,8 @@ export interface ReplayRunResult {
   error?: string;
   ticks: number;
   checkpointsChecked: number;
-  divergence: { tick: number; expected: string; actual: string } | null;
+  round?:RoundState;
+  divergence: { tick: number; expected: string; actual: string; field?:string } | null;
   finalHash: string;
   expectedFinalHash: string;
   ms: number;
@@ -128,13 +142,14 @@ export function runReplay(runtime: EngineRuntime, bytes: Uint8Array, formaTrack?
     const ms = performance.now() - t0;
     const s = engine.raw.playback_status();
     const div = engine.raw.playback_divergence();
-    const [tick, expected, actual] = div ? div.split(' ') : [];
+    const [tick, expected, actual,field] = div ? div.split(' ') : [];
     const finalHash = engine.raw.state_hash();
     return {
       ok: !div && finalHash === summary.final_hash,
       ticks: s[2],
       checkpointsChecked: s[4],
-      divergence: div ? { tick: Number(tick), expected, actual } : null,
+      ...(meta.rules ? {round:readRound(engine.raw)}:{}),
+      divergence: div ? { tick: Number(tick), expected, actual,...(field?{field}:{}) } : null,
       finalHash,
       expectedFinalHash: summary.final_hash ?? '',
       ms,

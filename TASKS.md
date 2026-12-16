@@ -57,9 +57,18 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M37 Messung und Vergleich mit dem letzten erfolgreichen Lauf
 - [x] M38 Sprint und Parcours als eigenständige Seiten
 
+## Phase 6 · [Gemeinsame Spielregeln](docs/rounds.md)
+
+- [x] M39 Countdown, Spielzeit, Ende und Neustart
+- [x] M40 Forma-Startpunkte und explizite Zuordnung von Zonen
+- [x] M41 Freie Startpunkte für Figuren und Fahrzeuge
+- [x] M42 Zielreihenfolge, Punkte und Siegbedingungen
+- [x] M43 Rundenstatus in Replay-Prüfpunkten
+- [x] M44 Zwei Durchläufe samt Neustart in beiden Demos
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.
 1. Fahrzeuge sind planar (nur Terrainhöhe, keine Neigung in der Simulation, Rampen als Wand).
-2. Marker-Logik: Trigger-Volumen, `nav.json` und `walkable.bin` nutzen; Wasser ohne Kollision.
+2. Navigation über `nav.json` und `walkable.bin` ergänzen. Wasser hat noch keine Kollision.
 3. Bildzeiten ergänzend auf einem Rechner mit Hardwarebeschleunigung messen.

@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 5 (M33–M38) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 6 (M39–M44) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -86,9 +86,9 @@ Racing, Shooter und Forma wurden nicht verändert.
 | M37 | Vollständige Framezeiten, Ladezeiten und Speicherverbrauch messen und mit dem letzten Stand vergleichen |
 | M38 | Zwei eigenständige Browser-Beispiele mit derselben API und einer kurzen Integrationsanleitung |
 
-## Phase 6 · Vorschlag
+## Phase 6 · Umgesetzt
 
-Gemeinsame Spielregeln in Rust für Racing und Shooter entwickeln und in den beiden Kern-Demos prüfen. Beide Online-Spiele bleiben unverändert.
+Die [gemeinsamen Rundenregeln](docs/rounds.md) laufen in Rust. Sprint und Parcours prüfen beide Steuerungsarten. Beide Online-Spiele bleiben unverändert.
 
 | Schritt | Ziel |
 |---|---|

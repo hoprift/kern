@@ -2,6 +2,8 @@ import './trial.css'
 import * as T from 'three'
 import * as wasm from '@engine-wasm'
 import { loadRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts'
+import { trialCourse } from '../../../packages/engine-runtime/src/trials.ts'
+import { RESPAWN } from '../../../packages/engine-runtime/src/round.ts'
 import { GameSession } from '../../../packages/engine-runtime/src/session.ts'
 import { buildCourse } from '../../../packages/engine-runtime/src/character.ts'
 import { testTrack } from '../../../packages/engine-runtime/src/track.ts'
@@ -55,21 +57,10 @@ function box(
     m.scale.set(w, h, l)
     parent.add(m)
 }
-const gates = car
-    ? [
-          [60, 12],
-          [58, 34],
-          [62, 56],
-          [60, 80],
-      ]
-    : [
-          [0, -1],
-          [-0.2, -7],
-          [0.2, -15],
-          [0, -26],
-      ]
-const width = car ? 4.4 : 1.65
-const height = car ? 4.5 : 3.4
+const { gates, width, height, rules } = trialCourse(scene)
+const danger = new T.MeshBasicMaterial({ color: 0xff755e })
+for (const zone of rules.forbidden!)
+    box(zone.center[0], 0.025, zone.center[2], zone.half[0] * 2, 0.02, zone.half[2] * 2, danger)
 if (car) {
     box(0, -0.11, 0, 220, 0.2, 220, new T.MeshStandardMaterial({ color: 0x568b83 }))
     box(60, -0.05, 0, 23, 0.1, 218, concrete)
@@ -125,7 +116,8 @@ const bar = document.querySelector('progress')!
 const keys = new Set<string>()
 let game: GameSession,
     score = 0,
-    finish = 0,
+    finish = false,
+    pendingRespawn = false,
     previousZ = 0,
     playing = false
 let best: Uint8Array | undefined
@@ -133,29 +125,21 @@ let savedHash = ''
 let started = false
 function begin(bytes?: Uint8Array) {
     game?.dispose()
-    game = bytes ? GameSession.replay(runtime, bytes) : GameSession.load(runtime, { scene })
+    game = bytes ? GameSession.replay(runtime, bytes) : GameSession.load(runtime, { scene, rules })
     playing = !!bytes
     started = playing || probe
-    score = finish = previousZ = 0
+    score = previousZ = 0
+    finish = false
     keys.clear()
-    arches.forEach((g, i) => {
-        g.visible = true
-        game.watch({
-            id: i + 1,
-            center: [g.position.x, height / 2, g.position.z],
-            half: [width, height / 2 + 0.1, 0.75],
-        })
-    })
+    pendingRespawn = false
+    arches.forEach((g) => (g.visible = true))
     game.onEvent((e) => {
-        if (e.type === 'enter' && e.value === score + 1) {
-            arches[score++].visible = false
-            if (score === gates.length) finish = e.tick
-        }
+        if (e.type === 'respawn') pendingRespawn = false
     })
     if (!playing) game.record()
     if (started) game.start()
     $('pause').disabled = false
-    $('pause').textContent = 'Pause'
+    $('pause').textContent = started ? 'Pause' : 'Start'
     $('replay').disabled = !best
     note.textContent = playing ? 'Replay läuft' : 'Mit W starten und alle vier Tore durchqueren'
 }
@@ -175,13 +159,23 @@ function pause() {
 $('pause').onclick = pause
 $('reset').onclick = () => begin()
 $('replay').onclick = () => begin(best)
+$('export').onclick = () => {
+    if (!best) return
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([best as BlobPart], { type: 'application/octet-stream' }))
+    a.download = scene + '-round.rply'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
 addEventListener('keydown', (e) => {
     if (e.code === 'Space') e.preventDefault()
     if (!e.repeat && e.code === 'KeyR') begin()
+    if (!e.repeat && e.code === 'KeyF' && !playing && game.round?.phase === 'running') pendingRespawn = true
     if (!e.repeat && e.code === 'KeyP') pause()
     if (!started && ['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) {
         started = true
         game.start()
+        $('pause').textContent = 'Pause'
     }
     keys.add(e.code)
 })
@@ -199,11 +193,18 @@ function draw(dt: number, testing = false) {
     const snap = game.frame(dt, {
         x: axis('KeyD', 'KeyA'),
         y: testing ? 1 : axis('KeyW', 'KeyS'),
-        actions: (keys.has('Space') ? (car ? 1 : 2) : 0) | (!car && keys.has('ShiftLeft') ? 4 : 0),
+        actions:
+            (pendingRespawn ? RESPAWN : 0) |
+            (keys.has('Space') ? (car ? 1 : 2) : 0) |
+            (!car && keys.has('ShiftLeft') ? 4 : 0),
     })
     const o = snap.ids.indexOf(game.actor) * snap.stride
     model.position.fromArray(snap.data, o)
     model.quaternion.fromArray(snap.data, o + 3)
+    const round = game.round!
+    score = round.goals
+    finish = ['won', 'timeout', 'blocked'].includes(round.phase)
+    arches.forEach((g, i) => (g.visible = !(round.maskLow & (1 << i))))
     const p = model.position
     if (active) {
         if (figure) figure.update(game.characterState()!, dt)
@@ -228,17 +229,26 @@ function draw(dt: number, testing = false) {
         }
         $('pause').disabled = true
         $('replay').disabled = false
+        $('export').disabled = false
         note.textContent = playing
             ? savedHash === game.hash && !game.divergence
                 ? 'Replay identisch'
                 : 'Replay weicht ab'
-            : 'Ziel erreicht · Alle vier Tore geschafft'
+            : round.phase === 'won'
+              ? 'Ziel erreicht · ' + round.score + ' Punkte'
+              : round.phase === 'timeout'
+                ? 'Zeit abgelaufen · R für Neustart'
+                : 'Kein freier Startpunkt'
     } else if (active && !finish) {
-        note.textContent = (playing ? 'Replay · ' : '') + 'Tor ' + (score + 1) + ' von 4'
+        note.textContent =
+            (playing ? 'Replay · ' : '') +
+            (round.countdown
+                ? 'Start in ' + Math.ceil(round.countdown / 60)
+                : 'Tor ' + (score + 1) + ' von 4')
     }
-    timer.textContent = ((finish || game.tick) / 60).toFixed(2)
+    timer.textContent = ((rules.limitTicks - round.elapsed) / 60).toFixed(2)
     bar.value = score
-    $('score').textContent = score + ' / 4 Tore'
+    $('score').textContent = score + ' / 4 · ' + round.score + ' Pkt.'
     renderer.render(view, camera)
 }
 if (probe) {
@@ -247,7 +257,7 @@ if (probe) {
         runtime,
         scene,
         draw,
-        () => ({ tick: game.tick, score, hash: game.hash, done: $('pause').disabled }),
+        () => ({ tick: game.tick, score, hash: game.hash, done: $('pause').disabled, round: game.round! }),
         () => begin(best)
     )
 } else {

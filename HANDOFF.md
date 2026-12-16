@@ -1,8 +1,15 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 5 (M33–M38) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 6 (M39–M44) in Kern umgesetzt
 
 ## Zustand
+
+- [Phase 6](docs/rounds.md) · Gemeinsame Rundenlogik für eine Figur oder ein Fahrzeug. Die Erkundung mit Fahrzeugwechsel bleibt im bisherigen Modus. Die Online-Projekte und die Forma-Pakete blieben unverändert.
+- 117 + 13 + 1 Rust-Tests, 73 Node-Tests, 25/25 in game_validate --rust. Format, Clippy nativ und WASM, TypeScript, Produktions-Build, kurzer Qualitätslauf und Abhängigkeitsprüfung erfolgreich. Keine Modulzyklen.
+- Browser-Test mit Edge 159 und Software-Rendering. Sprint und Parcours erreichten je 400 Punkte vor und nach Neustart. Die gespeicherten Runden wurden auch lokal mit replay_run geprüft. Valley läuft weiter mit sieben Prüfpunkten.
+- Die beiden Forma-Pakete enthalten keine ausgewiesenen Ziel- oder Sperrzonen. Kern kann vorhandene Marker über explizite Regeln zuordnen. Für die Zonenprüfung wurden auch Testdaten eingesetzt.
+
+## Phase 5
 
 - [Phase 5](docs/integration.md) · Gemeinsame GameSession, Ereignisse, Replays für Figur und Valley sowie zwei eigenständige Browser-Demos. Beide Online-Spiele blieben unangetastet.
 - Rust 114 + 13 + 1, Node 66/66, game_validate 23/23, Clippy nativ und WASM, Format, TypeScript, Produktions-Build und kurzer Qualitätslauf erfolgreich. Keine Modulzyklen.

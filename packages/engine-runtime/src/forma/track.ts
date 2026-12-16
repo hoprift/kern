@@ -33,6 +33,7 @@ export function formaTrackLayout(
   return {
     // Arena border a bit outside the outermost collider.
     halfExtent: Math.ceil(extent + 10),
+    markers,
     spawn: { ...pose, y: pose.y + VEHICLE_RIDE_HEIGHT },
     obstacles: conversion.statics,
     terrain,

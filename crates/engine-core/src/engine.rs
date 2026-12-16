@@ -53,6 +53,7 @@ pub struct Engine {
     playback: Option<Playback>,
     statics: StaticColliders,
     last_contacts: u32,
+    round: Option<crate::round::Round>,
     pub signals: crate::signals::Signals,
     /// Reused broad-phase candidate buffer.
     scratch: Vec<u32>,
@@ -73,13 +74,18 @@ struct Playback {
 /// Why a playback could not start.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlaybackError {
+    InvalidRound,
     /// The current state is not the state the replay was recorded from.
-    InitialStateMismatch { expected: u64, actual: u64 },
+    InitialStateMismatch {
+        expected: u64,
+        actual: u64,
+    },
 }
 
 impl std::fmt::Display for PlaybackError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::InvalidRound => write!(f, "round checkpoints or tick rate do not match"),
             Self::InitialStateMismatch { expected, actual } => write!(
                 f,
                 "scene does not match the replay start state (expected {expected:016x}, got {actual:016x})"
@@ -115,6 +121,7 @@ impl Engine {
             playback: None,
             statics: StaticColliders::default(),
             last_contacts: 0,
+            round: None,
             signals: Default::default(),
             scratch: Vec::new(),
             controller_scratch: Default::default(),
@@ -299,6 +306,32 @@ impl Engine {
         self.input = input;
     }
 
+    /// Install rules before the first tick. Failed installation leaves the actor unchanged.
+    pub fn configure_round(&mut self, actor: EntityId, rules: crate::round::Rules) -> bool {
+        if self.tick != 0
+            || self.explore.is_some()
+            || self.recording.is_some()
+            || self.playback.is_some()
+        {
+            return false;
+        }
+        let Some(mut round) = crate::round::Round::new(actor, rules) else {
+            return false;
+        };
+        if !round.place(
+            &mut self.world,
+            &self.statics,
+            self.config.arena_half_extent,
+        ) {
+            return false;
+        }
+        self.round = Some(round);
+        true
+    }
+    pub fn round_state(&self) -> Option<[u32; 8]> {
+        self.round.as_ref().map(|r| r.state())
+    }
+
     /// Advances the simulation by a frame time in seconds and runs as many
     /// fixed ticks as fit. Returns the number of ticks executed.
     pub fn update(&mut self, frame_dt: f64) -> u32 {
@@ -323,6 +356,10 @@ impl Engine {
             self.step();
             self.accumulator = (self.accumulator - fixed_dt).max(0.);
             steps += 1;
+            if self.playback.is_none() && self.round.as_ref().is_some_and(|r| r.ended()) {
+                self.accumulator = 0.;
+                break;
+            }
         }
         if self.accumulator >= fixed_dt {
             // Could not catch up: drop the backlog instead of piling it up.
@@ -348,6 +385,20 @@ impl Engine {
         let arena = self.config.arena_half_extent;
         let mut contacts = 0;
         self.statics.update_index();
+        let mut fell = false;
+        if let Some(round) = &mut self.round {
+            let place = round.requests_placement(input);
+            if !round.before(input, &mut self.world, &self.statics, arena) {
+                self.last_contacts = 0;
+                self.tick += 1;
+                if place && !round.blocked() {
+                    self.signals.emit(self.tick, 4, round.actor(), 0);
+                }
+                self.signals.observe(&self.world, self.tick);
+                self.after_step(input);
+                return;
+            }
+        }
         let cfg = self.physics_config;
         if self.explore.as_ref().is_some_and(|x| {
             [x.driver, x.car, x.npc]
@@ -377,7 +428,7 @@ impl Engine {
                 }
             }
             let id = entity.id();
-            if input.has(InputState::ACTION_RESPAWN) {
+            if self.round.is_none() && input.has(InputState::ACTION_RESPAWN) {
                 if let Some(ch) = entity.character.as_mut() {
                     ch.respawn(&mut entity.transform.position);
                     entity.transform.rotation = ch.rotation();
@@ -428,7 +479,11 @@ impl Engine {
                     self.signals.emit(self.tick + 1, 3, id, 0);
                 }
                 if respawn {
-                    self.signals.emit(self.tick + 1, 4, id, 0);
+                    if self.round.as_ref().is_some_and(|r| r.actor() == id) {
+                        fell = true;
+                    } else {
+                        self.signals.emit(self.tick + 1, 4, id, 0);
+                    }
                 }
                 entity.transform.rotation = ch.rotation();
                 entity.velocity.linear = ch.state.velocity;
@@ -508,6 +563,11 @@ impl Engine {
         } else {
             self.physics.clear();
         }
+        if let Some(round) = &mut self.round
+            && round.after(&mut self.world, &self.statics, arena, fell)
+        {
+            self.signals.emit(self.tick + 1, 4, round.actor(), 0);
+        }
         self.last_contacts = contacts;
         self.tick += 1;
         self.signals.observe(&self.world, self.tick);
@@ -521,6 +581,9 @@ impl Engine {
                 let hash = self.state_hash();
                 if let Some(rec) = &mut self.recording {
                     rec.checkpoints.push((self.tick, hash));
+                    if let Some(r) = &self.round {
+                        rec.rounds.push(r.state());
+                    }
                 }
             }
         }
@@ -538,13 +601,22 @@ impl Engine {
             .is_some_and(|&(tick, _)| tick == self.tick);
         if due {
             let expected = pb.replay.checkpoints[pb.next_checkpoint].1;
+            let snapshot = pb.replay.rounds.get(pb.next_checkpoint).copied();
             pb.next_checkpoint += 1;
             let actual = self.state_hash();
+            let field = snapshot
+                .zip(self.round_state())
+                .and_then(|(a, b)| a.iter().zip(b).position(|(&x, y)| x != y));
+            let (expected, actual) = match (field, snapshot, self.round_state()) {
+                (Some(i), Some(a), Some(b)) => (u64::from(a[i]), u64::from(b[i])),
+                _ => (expected, actual),
+            };
             let pb = self.playback.as_mut().expect("checked above");
             pb.checked += 1;
             if actual != expected && pb.divergence.is_none() {
                 pb.divergence = Some(Divergence {
                     tick: self.tick,
+                    field,
                     expected,
                     actual,
                 });
@@ -566,6 +638,7 @@ impl Engine {
             meta,
             inputs: Vec::new(),
             checkpoints: Vec::new(),
+            rounds: Vec::new(),
         });
     }
 
@@ -578,6 +651,9 @@ impl Engine {
         let mut replay = self.recording.take()?;
         if replay.checkpoints.last().map(|c| c.0) != Some(self.tick) {
             replay.checkpoints.push((self.tick, self.state_hash()));
+            if let Some(s) = self.round_state() {
+                replay.rounds.push(s);
+            }
         }
         Some(replay)
     }
@@ -586,6 +662,15 @@ impl Engine {
     /// must equal the recorded start state (rebuild the scene first).
     pub fn start_playback(&mut self, replay: Replay) -> Result<(), PlaybackError> {
         let actual = self.state_hash();
+        if self.round.is_some() == replay.rounds.is_empty()
+            || (self.round.is_some()
+                && (replay.fixed_dt != self.config.fixed_dt
+                    || replay.rounds.len() != replay.checkpoints.len()
+                    || replay.start_tick != self.tick
+                    || replay.inputs.is_empty()))
+        {
+            return Err(PlaybackError::InvalidRound);
+        }
         if actual != replay.initial_hash {
             return Err(PlaybackError::InitialStateMismatch {
                 expected: replay.initial_hash,
@@ -632,7 +717,7 @@ impl Engine {
     /// Returns `false` (and changes nothing) for invalid rates.
     pub fn set_tick_rate(&mut self, hz: f64) -> bool {
         // Replays depend on the tick length; keep it fixed while they run.
-        if self.recording.is_some() || self.playback.is_some() {
+        if self.round.is_some() || self.recording.is_some() || self.playback.is_some() {
             return false;
         }
         if !hz.is_finite() || !(1.0..=1000.0).contains(&hz) {
@@ -661,6 +746,9 @@ impl Engine {
         }
         if let Some(x) = &self.explore {
             x.hash(&mut hasher)
+        }
+        if let Some(r) = &self.round {
+            r.hash(&mut hasher);
         }
         hasher.finish()
     }
@@ -691,6 +779,7 @@ impl Engine {
 
     /// Removes all entities, clears input and restarts clock and ids.
     pub fn reset(&mut self) {
+        self.round = None;
         self.signals = Default::default();
         self.explore = None;
         self.route.clear();

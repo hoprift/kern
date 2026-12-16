@@ -169,6 +169,69 @@ impl WasmEngine {
         );
         true
     }
+    /// Setup-only packets: header, ground poses (xyz/yaw), boxes (xyz/half/yaw), points.
+    pub fn configure_round(
+        &mut self,
+        actor: u32,
+        header: &[u32],
+        poses: &[f32],
+        boxes: &[f32],
+        points: &[u32],
+    ) -> bool {
+        use engine_core::round::{Rules, Spawn, Zone};
+        if header.len() != 4
+            || header[3] > 1
+            || poses.len() > 256
+            || !poses.len().is_multiple_of(4)
+            || points.len() > 64
+            || boxes.len() != points.len() * 7
+        {
+            return false;
+        }
+        let spawns = poses
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|p| Spawn {
+                feet: Vec3::from_slice(p),
+                yaw: p[3],
+            })
+            .collect();
+        let zones = boxes
+            .as_chunks::<7>()
+            .0
+            .iter()
+            .zip(points)
+            .map(|(z, &points)| Zone {
+                center: Vec3::from_slice(z),
+                half: Vec3::from_slice(&z[3..]),
+                yaw: z[6],
+                points,
+            })
+            .collect();
+        self.engine.configure_round(
+            EntityId::from_bits(actor),
+            Rules {
+                countdown: header[0],
+                limit: header[1],
+                target: header[2],
+                ordered: header[3] != 0,
+                spawns,
+                zones,
+            },
+        )
+    }
+    pub fn round_state(&self, out: &mut [u32]) -> bool {
+        let Some(state) = self.engine.round_state() else {
+            return false;
+        };
+        if out.len() != state.len() {
+            return false;
+        }
+        out.copy_from_slice(&state);
+        true
+    }
+
     pub fn enable_signals(&mut self) {
         self.engine.signals.enable();
     }
@@ -589,7 +652,21 @@ impl WasmEngine {
             .playback_status()
             .and_then(|s| s.divergence)
             .map_or_else(String::new, |d| {
-                format!("{} {:016x} {:016x}", d.tick, d.expected, d.actual)
+                let label = [
+                    "phase",
+                    "countdown",
+                    "elapsed",
+                    "score",
+                    "goals",
+                    "spawn",
+                    "maskLow",
+                    "maskHigh",
+                ];
+                if let Some(i) = d.field {
+                    format!("{} {} {} {}", d.tick, d.expected, d.actual, label[i])
+                } else {
+                    format!("{} {:016x} {:016x}", d.tick, d.expected, d.actual)
+                }
             })
     }
 

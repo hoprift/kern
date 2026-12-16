@@ -1,5 +1,6 @@
 import type { EngineRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts';
 import { decodeMeta, encodeMeta } from '../../../packages/engine-runtime/src/replay.ts';
+import { installRound } from '../../../packages/engine-runtime/src/round.ts';
 import { setCourseProfile } from './scenes/character.ts';
 import { setTunedParams } from './scenes/racing.ts';
 import type { DemoScene } from './scenes/types.ts';
@@ -64,6 +65,10 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
       await deps.reload(meta.scene, meta.tickRate);
       const scene=deps.scene();
       if(!scene || deps.sceneId()!==meta.scene) return say('Wiedergabe abgebrochen');
+      if(meta.rules){
+        if(meta.scene==='explore') throw Error('Runden benötigen eine einzelne Figur oder ein Fahrzeug');
+        installRound(scene.engine.raw,scene.engine.syncTransforms().ids[0],meta.rules);
+      }
       const error = scene.engine.raw.start_playback(bytes);
       if (error) return say(`Fehler: ${error}`);
       deps.lockSetup(true);
@@ -107,7 +112,10 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
     // Freeze the end state so it can be inspected (live input would change it).
     if (wasActive && !active) deps.setRunning(false);
     wasActive = active === 1;
-    if (diverged) say(`⚠ Abweichung bei Tick ${divTick}`);
+    if (diverged) {
+      const field=raw.playback_divergence().split(' ')[3];
+      say('⚠ Abweichung bei Tick '+divTick+(field?' · '+field:''));
+    }
     else if (active) say(`▶ ${cursor}/${length}`);
     else say(`✓ identisch (${checked} Checkpoints)`);
   }, 250);

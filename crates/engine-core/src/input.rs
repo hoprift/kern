@@ -23,6 +23,7 @@ impl InputState {
     pub const ACTION_RUN: u32 = 1 << 2;
     /// Character: crouch (held).
     pub const ACTION_CROUCH: u32 = 1 << 3;
+    pub const ACTION_RESTART: u32 = 1 << 7;
     pub const ACTION_RESPAWN: u32 = 1 << 6;
     pub const ACTION_FOLLOW_ROUTE: u32 = 1 << 5;
 

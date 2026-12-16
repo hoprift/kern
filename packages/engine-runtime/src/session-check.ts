@@ -1,6 +1,46 @@
+import { trialCourse } from './trials.ts'
+import { RESTART } from './round.ts'
 import type { EngineRuntime } from './engine-bridge.ts'
 import { GameSession, type GameEvent } from './session.ts'
 import { runReplay } from './replay.ts'
+
+/** Exercise the same courses as the two browser entry points. */
+export function checkRound(runtime: EngineRuntime, scene: 'character' | 'racing') {
+    const { rules } = trialCourse(scene)
+    const game = GameSession.load(runtime, { scene, rules })
+    try {
+        game.record()
+        game.start()
+        const finish = (fps: number) => {
+            for (let f = 0; f < fps * 33; f++) {
+                game.frame(1 / fps, { x: 0, y: 1, actions: 0 })
+                if (game.round?.phase === 'won') break
+            }
+            return game.round!
+        }
+        const first = finish(30)
+        game.frame(1 / 60, { x: 0, y: 0, actions: RESTART })
+        const restarted = game.round!
+        const second = finish(144)
+        const check = runReplay(runtime, game.save())
+        return {
+            ok:
+                first.phase === 'won' &&
+                first.score === 400 &&
+                restarted.countdown === 120 &&
+                restarted.score === 0 &&
+                second.phase === 'won' &&
+                first.elapsed === second.elapsed &&
+                check.ok &&
+                check.round?.score === 400,
+            first,
+            second,
+            checkpoints: check.checkpointsChecked,
+        }
+    } finally {
+        game.dispose()
+    }
+}
 
 /** Use exact frame durations to exercise the accumulator, independent of display refresh. */
 export function checkCadence(runtime: EngineRuntime, scene: 'racing' | 'character') {

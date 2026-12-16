@@ -24,12 +24,14 @@
 │ World (dichtes Vec + Index) · Entity {Transform, Velocity, Player, Vehicle,       │
 │ Collider, Body, Character} · vehicle · collision (Statics, Grid, Terrain, Queries)│
 │ physics (SAP, Impulse, Warm Start, Ereignisse) · controller (Kapsel, Slide/Step)  │
-│ replay (Binärformat RPLY v1, Checkpoints) · rng (SplitMix64) · FNV-State-Hash     │
+│ round · replay (RPLY v1/v2, Checkpoints) · rng (SplitMix64) · FNV-State-Hash     │
 └───────────────────────────────────────────────────────────────────────────────────┘
 tools/engine-cli.ts · engine-mcp.ts → engine-ops.ts + engine-ops-ext.ts (Node, WASM)
 ```
 
 ## Simulationsschritt (`Engine::step`)
+
+Bei aktivierten [Runden](rounds.md) verarbeitet Rust vor der Bewegung Countdown, Neustart und Respawn. Nach der Physik folgen Sperrzonen, Ziele und Zeitlimit. Erst danach berechnet die Engine den Prüfwert. Auch Ticks ohne Bewegung speichern die Eingabe.
 
 1. Eingabe: im Playback aus dem Replay, sonst die aktuelle (`set_input`).
 2. `statics.update_index()`: Das Grid wird nur nach Änderungen neu aufgebaut.

@@ -130,7 +130,7 @@ aside {
 b {
     color: var(--accent);
 }
-@media (max-width: 720px), (max-height: 520px) {
+@media (max-width: 850px), (max-height: 520px) {
     header,
     footer {
         padding: 10px;
@@ -138,6 +138,7 @@ b {
         gap: 4px;
     }
     footer {
+        text-align: center;
         flex-direction: column;
         background: #0e1c29cc;
     }
@@ -160,7 +161,7 @@ b {
     }
     aside {
         font-size: 13px;
-        bottom: 88px;
+        bottom: 100px;
     }
     progress {
         margin: 0;
