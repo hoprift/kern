@@ -86,6 +86,19 @@ Racing, Shooter und Forma wurden nicht verändert.
 | M37 | Vollständige Framezeiten, Ladezeiten und Speicherverbrauch messen und mit dem letzten Stand vergleichen |
 | M38 | Zwei eigenständige Browser-Beispiele mit derselben API und einer kurzen Integrationsanleitung |
 
+## Phase 6 · Vorschlag
+
+Gemeinsame Spielregeln in Rust für Racing und Shooter entwickeln und in den beiden Kern-Demos prüfen. Beide Online-Spiele bleiben unverändert.
+
+| Schritt | Ziel |
+|---|---|
+| M39 | Spielablauf mit Countdown, Start, Zeitlimit, Ende und Neustart steuern |
+| M40 | Forma-Marker als Startpunkte, Zielbereiche und Sperrzonen einlesen und prüfen |
+| M41 | Bei einem Respawn einen freien, gültigen Einstiegspunkt für Figur oder Fahrzeug auswählen |
+| M42 | Ziele, Punkte und Siegbedingungen über dieselben Regeln konfigurieren |
+| M43 | Spielstände, Punkte und Timer in Replays erfassen und auf Abweichungen prüfen |
+| M44 | Vollständige Durchläufe samt Neustart in Sprint und Parcours automatisiert testen |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
