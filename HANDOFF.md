@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 20 (M105–M107) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 21 (M108–M110) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 21 · Versionierte Schnittstelle für Kern
+
+Die gemeinsame API öffnet unabhängige Sitzungen und prüft binäre Replays in einer eigenen Simulation. Die Laufzeit prüft ABI-Version und Transformformat des WASM-Moduls beim Laden.
+
 
 Abschlussprüfung für Phase 13–20 am 16.12.2026 · 137 Rust-Tests, 96 Node-Tests, 27 Validierungen und 10 Browserfälle erfolgreich. Produktionsbuild, Typprüfung, Formatprüfung für Rust, Clippy nativ und für WASM, vier parallele Räume und kurzer Qualitätstest erfolgreich. Der Browserfall mit Neustart prüft Konto, Schnellspiel, Zuschauer und Replay. Die Hörprobe steht aus.
 

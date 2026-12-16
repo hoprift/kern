@@ -37,6 +37,12 @@ pub const STATIC_STRIDE: usize = 12;
 /// exact up to 2^24).
 pub const EVENT_STRIDE: usize = 8;
 
+/// Bump when changing the bridge contract used by the public runtime.
+#[wasm_bindgen]
+pub fn kern_abi() -> u32 {
+    1
+}
+
 /// Exposes [`TRANSFORM_STRIDE`] so JavaScript does not hard-code it.
 #[wasm_bindgen]
 pub fn transform_stride() -> u32 {

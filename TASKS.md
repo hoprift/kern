@@ -152,6 +152,10 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M105–M107 · Optionale Konten mit Passwort und zwölfstündigen Sitzungen schützen die Profilwahl, den Verlauf und die Wiederverbindung. Gemeinsame Profile und Gastplätze bleiben verfügbar. Details zu geteilten Aufnahmen stehen in der [Anleitung](docs/profiles.md).
 
+## Phase 21 · Versionierte Schnittstelle für Kern
+
+- [x] M108–M110 · Die gemeinsame API öffnet unabhängige Sitzungen und prüft binäre Replays in einer eigenen Simulation. Die Laufzeit prüft ABI-Version und Transformformat des WASM-Moduls beim Laden.
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

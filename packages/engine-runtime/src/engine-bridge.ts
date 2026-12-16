@@ -5,6 +5,8 @@ import type * as Wasm from '@engine-wasm';
 export type WasmModule = typeof Wasm;
 export type WasmEngine = Wasm.WasmEngine;
 
+export const KERN_ABI = 1;
+
 /** A loaded wasm module plus its linear memory. */
 export interface EngineRuntime {
   wasm: WasmModule;
@@ -17,6 +19,8 @@ export interface EngineRuntime {
  */
 export async function loadRuntime(wasm: WasmModule, source?: BufferSource): Promise<EngineRuntime> {
   const out = await wasm.default(source ? { module_or_path: source } : undefined);
+  if (wasm.kern_abi?.() !== KERN_ABI || wasm.transform_stride?.() !== TRANSFORM_STRIDE)
+    throw Error('Incompatible Kern WASM module. Rebuild the runtime and WASM together.');
   return { wasm, memory: out.memory };
 }
 

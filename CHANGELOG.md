@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 21 · Versionierte Schnittstelle für Kern
+
+Die gemeinsame API öffnet unabhängige Sitzungen und prüft binäre Replays in einer eigenen Simulation. Die Laufzeit prüft ABI-Version und Transformformat des WASM-Moduls beim Laden.
+
 ## Phase 20 · Lokale Konten und Sitzungen
 
 Optionale Konten mit Passwort und zwölfstündigen Sitzungen schützen die Profilwahl, den Verlauf und die Wiederverbindung. Gemeinsame Profile und Gastplätze bleiben verfügbar. Details zu geteilten Aufnahmen stehen in der [Anleitung](docs/profiles.md).
