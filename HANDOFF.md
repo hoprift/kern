@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 18 (M99–M101) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 19 (M102–M104) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 19 · Schnellspiel und Raumverwaltung
+
+Das Schnellspiel findet offene Räume mit gleichem Modus, gleicher Tickrate und gleicher Senderate. Private Räume bleiben separat. Die Lobby zeigt auf Abruf die Serverbelegung. Die Leitung kann den Raum vor oder nach einer Runde schließen.
+
 
 ## Phase 18 · Navigation und Bot-Steuerung
 

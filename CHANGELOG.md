@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 19 · Schnellspiel und Raumverwaltung
+
+Das Schnellspiel findet offene Räume mit gleichem Modus, gleicher Tickrate und gleicher Senderate. Private Räume bleiben separat. Die Lobby zeigt auf Abruf die Serverbelegung. Die Leitung kann den Raum vor oder nach einer Runde schließen.
+
 ## Phase 18 · Navigation und Bot-Steuerung
 
 Fußgänger und Fahrzeuge reagieren auf Verkehr im Fahrweg. Die Wegsuche prüft auch schmale Hindernisse zwischen Rasterpunkten. Valley-NPCs planen bei Blockaden neu.

@@ -172,6 +172,31 @@ test(
                 },
             }
         }
+        const privateRoom = await connect()
+        privateRoom.send({ type: 'create' })
+        const hidden = await privateRoom.read('seat')
+        const quick = async (settings = {}) => {
+            const client = await connect()
+            client.send({ type: 'quick', ...settings })
+            return { ...client, ...(await client.read('seat')) }
+        }
+        const first = await quick(),
+            second = await quick()
+        assert.notEqual(hidden.code, first.code)
+        assert.equal(second.code, first.code)
+        assert.equal(second.index, 1)
+        for (const settings of [{ hz: 120 }, { updates: 30 }, { scene: 'racing' }])
+            assert.notEqual((await quick(settings)).code, first.code)
+        const status = await connect()
+        status.send({ type: 'profiles', action: 'status' })
+        assert.deepEqual((await status.read(undefined)).data, { rooms: 5, players: 6, watchers: 0, open: 4 })
+        second.send({ type: 'closeRoom' })
+        await second.read('error')
+        first.send({ type: 'closeRoom' })
+        await second.read('closed')
+        const late = await connect()
+        late.send({ type: 'join', code: first.code })
+        await late.read('error')
         const hostClient = await connect()
         hostClient.send({ type: 'create', hz: 61 })
         await hostClient.read('error')

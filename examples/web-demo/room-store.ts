@@ -14,6 +14,7 @@ import type { EngineRuntime } from '../../packages/engine-runtime/src/engine-bri
 
 export const credential = (token: string) => (token ? createHash('sha256').update(token).digest('hex') : '')
 export interface SavedRoom {
+    listed?: boolean
     gameId?: string
     players?: (string | null)[]
     code: string
@@ -166,6 +167,7 @@ export class SQLiteRooms implements RoomStore {
                     throw Error('Metadata')
                 const config = rates(m.config.hz, m.config.updates)
                 const item: SavedRoom = {
+                    listed: m.listed === true,
                     code,
                     expires,
                     config,

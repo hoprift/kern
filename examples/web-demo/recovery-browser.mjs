@@ -35,11 +35,11 @@ async function exercise() {
         await wait(() => a.querySelector('#profile').value, 'profile')
         const id = a.querySelector('#profile').value
         a.querySelector('#hz').value = '120'
-        a.querySelector('#create').click()
+        a.querySelector('#quick').click()
         await wait(() => a.querySelector('h2').textContent.startsWith('Raum '), 'create')
         const title = a.querySelector('h2').textContent
-        b.querySelector('.rooms input').value = title.split(' ')[1]
-        b.querySelector('#join').click()
+        b.querySelector('#hz').value = '120'
+        b.querySelector('#quick').click()
         async function start() {
             await wait(
                 () =>

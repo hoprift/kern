@@ -1,4 +1,4 @@
-import { profilePicker } from './profiles.ts'
+import { profilePicker, request } from './profiles.ts'
 import type { EngineRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts'
 import { Replica, type Trial } from '../../../packages/engine-runtime/src/network.ts'
 import type { Input } from '../../../packages/engine-runtime/src/session.ts'
@@ -11,12 +11,14 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
  <div><div class="rates">
  <label>Simulation<select id="hz"><option value="60">60 Hz</option><option value="120">120 Hz</option></select></label>
  <label>Spielstände<select id="updates"><option value="10">10/s</option><option value="20" selected>20/s</option><option value="30">30/s</option><option value="60">60/s</option></select></label></div>
+ <button type="button" id="quick">Schnellspiel</button> <button type="button" id="capacity">Serverstatus</button>
  <button type="button" id="create">Raum erstellen</button>
  <p>Oder denselben Modus in einem zweiten Fenster öffnen und den Code eingeben.</p>
  <input aria-label="Raumcode" maxlength="6" placeholder="Raumcode" required pattern="[a-fA-F0-9]{6}" autocomplete="off">
  <button id="join">Beitreten</button> <button type="button" id="watch">Zusehen</button></div>
  <output></output>
  <div id="results" hidden></div>
+ <button type="button" id="closeRoom" hidden>Raum schließen</button>
  <button type="button" id="ready" hidden>Bereit</button>
  <button type="button" id="rematch" hidden>Revanche</button><button type="button" id="start" hidden>Alle starten</button>`
     document.body.append(panel)
@@ -40,6 +42,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
     }
     const status = panel.querySelector('output')!
     const start = panel.querySelector<HTMLButtonElement>('#start')!
+    const closeRoom = panel.querySelector<HTMLButtonElement>('#closeRoom')!
     const create = panel.querySelector<HTMLButtonElement>('#create')!
     const exit = document.querySelector<HTMLButtonElement>('#pause')!
     exit.textContent = 'Zurück'
@@ -90,10 +93,10 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
         stats.hidden = true
         status.textContent = error
         panel.hidden = controls.hidden = false
-        start.hidden = true
+        closeRoom.hidden = start.hidden = true
         title.textContent = 'Gemeinsam starten'
     }
-    function connect(type: 'create' | 'join' | 'resume') {
+    function connect(type: 'quick' | 'create' | 'join' | 'resume') {
         if (stopped) return
         controls.hidden = true
         status.textContent = type === 'resume' ? 'Verbindung wird wiederhergestellt …' : 'Verbinde …'
@@ -108,7 +111,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     type,
                     scene,
                     profile: profile.value,
-                    ...(type === 'create'
+                    ...(type === 'create' || type === 'quick'
                         ? {
                               hz: Number(panel.querySelector<HTMLSelectElement>('#hz')!.value),
                               updates: Number(panel.querySelector<HTMLSelectElement>('#updates')!.value),
@@ -126,7 +129,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
             replica = undefined
             stats.hidden = true
             panel.hidden = false
-            start.hidden = true
+            closeRoom.hidden = start.hidden = true
             if (!ticket || retries >= 150) return reset('Lokaler Server nicht erreichbar')
             status.textContent = 'Verbindung unterbrochen · neuer Versuch …'
             retry = window.setTimeout(
@@ -179,6 +182,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     return
                 }
                 const msg = JSON.parse(e.data)
+                if (msg.type === 'closed') return reset('Raum geschlossen')
                 if (msg.type === 'error') {
                     if (accepted) {
                         status.textContent = msg.error
@@ -203,6 +207,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 const n = connected.filter(Boolean).length
                 round = msg.round
                 const host = ticket.index === msg.host
+                closeRoom.hidden = !host || msg.paused || (msg.started && !msg.done)
                 start.hidden = msg.started || !host
                 start.textContent = msg.paused ? 'Runde fortsetzen' : 'Alle starten'
                 start.disabled = msg.paused
@@ -241,6 +246,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     '/s' +
                     ' · Runde ' +
                     round +
+                    (msg.listed ? ' · Schnellspiel' : '') +
                     (host ? ' · Du leitest' : ' · Leitung P' + (msg.host + 1)) +
                     (msg.started
                         ? ''
@@ -258,6 +264,29 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 reset((err as Error).message)
             }
         }
+    }
+    panel.querySelector<HTMLButtonElement>('#quick')!.onclick = () => connect('quick')
+    panel.querySelector<HTMLButtonElement>('#capacity')!.onclick = async () => {
+        try {
+            const info = await request<{ rooms: number; players: number; watchers: number; open: number }>(
+                'status'
+            )
+            if (!controls.hidden)
+                status.textContent =
+                    info.rooms +
+                    '/16 Räume · ' +
+                    info.open +
+                    ' offen für Schnellspiel · ' +
+                    info.players +
+                    ' Spieler · ' +
+                    info.watchers +
+                    ' Zuschauer'
+        } catch {
+            if (!controls.hidden) status.textContent = 'Server nicht erreichbar'
+        }
+    }
+    closeRoom.onclick = () => {
+        if (confirm('Raum für alle schließen?')) socket?.send(JSON.stringify({ type: 'closeRoom', round }))
     }
     create.onclick = () => connect('create')
     panel.onsubmit = (e) => {

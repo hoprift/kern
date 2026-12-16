@@ -21,6 +21,7 @@ interface Seat {
     base: number
 }
 interface Room {
+    listed: boolean
     observers: Set<{ socket: WebSocket; base: number }>
     gameId?: string
     code: string
@@ -58,6 +59,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             last: start,
         }))
         rooms.set(saved.code, {
+            listed: saved.listed === true,
             observers: new Set(),
             code: saved.code,
             gameId: saved.gameId ?? (saved.match ? randomUUID() : undefined),
@@ -84,6 +86,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             return
         }
         store.save({
+            listed: room.listed,
             code: room.code,
             scene: room.scene,
             round: room.round,
@@ -117,6 +120,14 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
         }
         server.handleUpgrade(req, socket, head, (ws) => server.emit('connection', ws, req))
     })
+    function available(room: Room) {
+        return (
+            room.listed &&
+            !room.match &&
+            room.seats.length < 4 &&
+            room.host?.socket?.readyState === WebSocket.OPEN
+        )
+    }
     function canContinue(room: Room) {
         return (
             room.paused &&
@@ -132,6 +143,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
         const connected = room.seats.map((s) => s.socket?.readyState === WebSocket.OPEN)
         const message = JSON.stringify({
             type: 'lobby',
+            listed: room.listed,
             ...room.config,
             connected,
             names: room.seats.map((s, i) => s.profile?.name ?? 'P' + (i + 1)),
@@ -230,6 +242,20 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             if (seat && room) {
                 if (seat.socket !== ws) return
                 if (msg.round !== room.round) return reject('Runde nicht aktuell')
+                if (msg.type === 'closeRoom') {
+                    if (room.host !== seat || (room.match && !room.match.done))
+                        return reject('Schließen nicht möglich')
+                    store.remove(room.code)
+                    rooms.delete(room.code)
+                    room.match?.game.dispose()
+                    for (const member of [...room.seats, ...room.observers]) {
+                        const peer = member.socket
+                        if ('key' in member) member.socket = undefined
+                        peer?.send(JSON.stringify({ type: 'closed' }))
+                        peer?.close(1000)
+                    }
+                    return
+                }
                 if (msg.type === 'loaded' && (!room.match || room.paused) && msg.scene === room.scene) {
                     seat.loaded = true
                     lobby(room)
@@ -306,7 +332,17 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                 try {
                     const profiles = store.profiles
                     let data
-                    if (msg.action === 'list') data = profiles.list()
+                    if (msg.action === 'status') {
+                        const all = [...rooms.values()]
+                        data = {
+                            rooms: all.length,
+                            players: all
+                                .flatMap((r) => r.seats)
+                                .filter((s) => s.socket?.readyState === WebSocket.OPEN).length,
+                            watchers: all.reduce((n, r) => n + r.observers.size, 0),
+                            open: all.filter(available).length,
+                        }
+                    } else if (msg.action === 'list') data = profiles.list()
                     else if (msg.action === 'create') data = profiles.create(msg.name)
                     else if (msg.action === 'film' || msg.action === 'erase')
                         data = profiles.film(msg.id, msg.game, msg.action === 'erase')
@@ -329,18 +365,33 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             const scene = msg.scene
             if (scene !== 'character' && scene !== 'racing') return ws.close(1008)
             let code = msg.code
-            if (msg.type === 'create') {
-                if (rooms.size >= 16) return reject('Alle Räume belegt')
-                do {
-                    code = randomBytes(3).toString('hex').toUpperCase()
-                } while (rooms.has(code))
-                let config
+            const quick = msg.type === 'quick'
+            let config
+            if (msg.type === 'create' || quick) {
                 try {
                     config = rates(msg.hz, msg.updates)
                 } catch {
                     return reject('Ungültige Frequenz')
                 }
+                if (quick) {
+                    const { hz, updates } = config
+                    code = [...rooms.values()].find(
+                        (r) =>
+                            available(r) &&
+                            r.scene === scene &&
+                            r.config.hz === hz &&
+                            r.config.updates === updates &&
+                            (!profile || !r.seats.some((s) => s.profile?.id === profile.id))
+                    )?.code
+                }
+            }
+            if (config && (!quick || !code)) {
+                if (rooms.size >= 16) return reject('Alle Räume belegt')
+                do {
+                    code = randomBytes(3).toString('hex').toUpperCase()
+                } while (rooms.has(code))
                 rooms.set(code, {
+                    listed: quick,
                     observers: new Set(),
                     code,
                     paused: false,
@@ -355,7 +406,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                     next: 0,
                     expires: Infinity,
                 })
-            } else if (msg.type !== 'join' && msg.type !== 'resume') return ws.close(1008)
+            } else if (!quick && msg.type !== 'join' && msg.type !== 'resume') return ws.close(1008)
             const target = rooms.get(code)
             if (!target || target.scene !== scene) return reject('Raum oder Strecke stimmt nicht')
             if (msg.type === 'resume') {
