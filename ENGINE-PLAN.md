@@ -138,6 +138,19 @@ Kern unterstützt 60 und 120 Hz pro Raum und passt die Darstellung an schwankend
 | M61 | Die Glättung fremder Bewegungen automatisch an schwankende Verzögerungen anpassen |
 | M62 | Beide Demos mit vier Clients bei 60 und 120 Hz vergleichen und Wiederverbindungen unter Last prüfen |
 
+## Phase 10 · Vorschlag
+
+Mehrere Runden im selben Raum spielen und nach Unterbrechungen weitermachen. Die Umsetzung bleibt in Kern und den beiden lokalen Demos. Racing und Shooter bleiben unverändert.
+
+| Schritt | Ziel |
+|---|---|
+| M63 | Den lokalen Spielserver unabhängig von Vite starten können |
+| M64 | Vor dem Countdown prüfen, ob alle Spieler die Karte geladen und ihre Bereitschaft bestätigt haben |
+| M65 | Nach jeder Runde die Ergebnisse anzeigen und eine Revanche mit demselben Raumcode ermöglichen |
+| M66 | Bei dauerhaftem Ausstieg des Gastgebers die Raumleitung automatisch übergeben |
+| M67 | Nach einem Neuladen im selben Tab Platz und Spielstand wiederherstellen |
+| M68 | Mehrere Räume parallel bei 60 und 120 Hz mit Rundenwechseln und Verbindungsabbrüchen testen |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
