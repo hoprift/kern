@@ -125,6 +125,19 @@ Sprint und Parcours laufen mit zwei bis vier Browser-Clients auf einem lokalen S
 | M55 | Nach einem Verbindungsabbruch denselben Platz und den aktuellen Spielstand wiederherstellen |
 | M56 | Beide Demos mit mehreren Browser-Clients, künstlicher Verzögerung und Verbindungsabbrüchen testen |
 
+## Phase 9 · Vorschlag
+
+Die gemeinsame Netzwerklogik in Kern für unterschiedliche Tickraten und schwankende Verbindungen testen. Racing und Shooter bleiben unverändert.
+
+| Schritt | Ziel |
+|---|---|
+| M57 | Server-Tickrate pro Raum vor dem Start wählen, standardmäßig 60 Hz und optional 120 Hz |
+| M58 | Countdown, Rundendauer, Eingaben und Vorhersage an die gewählte Tickrate anpassen |
+| M59 | Häufigkeit der Spielstandsübertragung unabhängig von der Simulation einstellen |
+| M60 | Ping, Verzögerungsschwankungen, Datenverbrauch und Serverlast live anzeigen |
+| M61 | Die Glättung fremder Bewegungen automatisch an schwankende Verzögerungen anpassen |
+| M62 | Beide Demos mit vier Clients bei 60 und 120 Hz vergleichen und Wiederverbindungen unter Last prüfen |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
