@@ -3,3 +3,4 @@ crates/engine-wasm/pkg/
 node_modules/
 dist/
 /.engine/
+/examples/web-demo/worlds/kern-*/

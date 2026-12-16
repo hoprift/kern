@@ -15,6 +15,86 @@
         "revision": 1
       },
       "pack": "worlds/mediterranean-valley-r1"
+    },
+    {
+      "id": "kern-momiji",
+      "world": {
+        "id": "sh-momiji",
+        "revision": 4
+      },
+      "pack": "worlds/kern-momiji-r4",
+      "manifestHash": "caf68f63b9583e43f3af227c943177e457fb6bceb089f558f7dbb5733102b361",
+      "sourceHash": "c74a4eff3d286fb7e6c57994a23d8634811c6ba52bcf034d55a02f24f81f99a2",
+      "assets": {
+        "db304836-31aa-4d16-9037-c389a90bd83e": 1,
+        "0c027d9d-bbbc-4076-877d-46923b630c8c": 1,
+        "1f4da6f2-19ae-4c76-8418-3aeba7257be6": 1,
+        "3c135898-5f85-48fc-94d9-1941f5d4ab79": 1,
+        "178c9f24-8add-4970-9116-a28c5a71f6b5": 1,
+        "6a7a2707-49cb-4c42-a15c-869d0f447f1b": 1,
+        "bca6ed14-4b6f-4bfb-80a2-2ea0b21ed587": 2,
+        "695bc216-5544-4c3b-a8dc-855231c31380": 2,
+        "cea161cb-d37d-4776-a0ce-817fa141ac75": 2,
+        "e3d4ba90-8db5-4ec4-828a-603518e541fe": 1,
+        "29c3c593-cf5a-42d4-9c0d-3138e4c4211c": 1,
+        "c6c7c22d-bbb6-4bb8-8e26-5e5c52452fab": 1,
+        "9793b554-2dcc-4997-81c5-a8ad6cc5c391": 1,
+        "1964f243-02a7-4e96-8429-62bd1cd14278": 2,
+        "3c0dd03d-5914-4c4a-90aa-9ba1fb85ce49": 1,
+        "252c0bc5-95b2-43a9-b0e5-9d6bf434b839": 1,
+        "aefc7a3b-d6a0-415f-8e47-b0825e6beaab": 1,
+        "943533c6-ae23-4a7e-b32f-8d87e58faf8c": 2,
+        "a8516778-c199-4109-a86f-f0193dfbff90": 1
+      }
+    },
+    {
+      "id": "kern-frostwerk",
+      "world": {
+        "id": "sh-frostwerk",
+        "revision": 5
+      },
+      "pack": "worlds/kern-frostwerk-r5",
+      "manifestHash": "9843d18ed7829ac8984e02063cb93236ff6453d4231229da250b6574aafa7828",
+      "sourceHash": "2d35b04446a8f524dff6374d16a586e3fc78286a30948ed72977a34bfd90490a",
+      "assets": {
+        "d5336181-ce19-47d4-a891-71931947edd6": 1,
+        "bad32b6f-0b8a-4c09-8a8d-2d47f6abd580": 1,
+        "dff84d32-0a69-4fed-b52e-c394eb9d5b9b": 1,
+        "fe2d47ff-667e-47cd-adff-57e71a73ed46": 1,
+        "ad59ca09-2e82-47a4-981e-2ca098499820": 1,
+        "eb8294e1-c0c8-4c2d-8622-49c09b1933f4": 1,
+        "51b24112-90eb-40a0-9989-075e65c7004a": 1,
+        "3c1ccab1-8c82-4b11-8faf-38f8bb954c37": 1,
+        "573aa7f2-1806-40a3-82a3-38f022b0b709": 1,
+        "a712b12a-f9e9-4e82-b60b-f5824e96f6ab": 1,
+        "2e6afc15-8004-4c69-b6c7-3e471eb0b2d9": 1,
+        "8e6d6e06-0cfb-4bb9-843c-d2b278f83fd1": 1,
+        "fbbbef06-157b-4f43-99b5-2c2fbb37dd77": 1,
+        "1d71c17c-4335-41de-94c9-68b1787c2e08": 1,
+        "39035d3c-742a-4849-ac98-4b2f40f78cf4": 1,
+        "315322ad-b268-4206-b4e9-fc161b3a837c": 1,
+        "5101849b-9775-4986-9c9a-6ea8c8208795": 1
+      }
+    },
+    {
+      "id": "kern-valley",
+      "world": {
+        "id": "mediterranean-valley",
+        "revision": 1
+      },
+      "pack": "worlds/kern-valley-r1",
+      "manifestHash": "1d28febb992dcce69319a2b530ff08a850aa9762452aae05f88b6a61158cef2f",
+      "sourceHash": "90da56f191b807b78be9bbc05abcb5fc4f937f67f588fc71f8f6e9b26956b96c",
+      "assets": {
+        "7fe06ed5-d83e-4716-8eed-1605d0db4dd8": 1,
+        "4f4b8334-200d-4f80-8921-1b13aa6215a8": 1,
+        "f73cd7e2-54cc-4752-9d00-8baf575a32ec": 1,
+        "cfb123dc-833a-4d27-97f6-666fa3a45bf1": 1,
+        "6968503f-fb35-42ab-847b-80c670a6585e": 1,
+        "198721aa-8bb9-498e-8df7-8a3a2341cf57": 1,
+        "76e551ed-9a6f-4970-a6e5-4f8e9ed1596a": 1,
+        "124c0c1f-095b-4ba7-ac34-5daaa7c30b30": 1
+      }
     }
   ]
 }

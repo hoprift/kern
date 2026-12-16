@@ -2,6 +2,12 @@
 
 Forma (`agent-threejs-os`) ist die **einzige Quelle** für produktive statische Inhalte: Geometrie, Props, Collider, Marker und Licht. Die Engine verändert Forma nicht und erfindet weder APIs noch Exportformate. Sie konsumiert die Weltpakete (`forma.world.pack`), die Forma ohnehin exportiert, und nutzt dazu Formas eigenen Loader `loadWorld` aus `forma-world.js`, der in jedem Paket mitgeliefert wird.
 
+## Phase 24 · Vorbereitung
+
+Aus dem Kern-Stamm `node tools/prepare-forma.mjs` ausführen. Voraussetzung ist das benachbarte Forma mit installierten Abhängigkeiten, Bibliothek und Welten wie bei `661fc9b`. Bei der Prüfung auf `0fabfa2` kam nur der Auftrag hinzu. Das Skript ruft Formas CLI ohne TSX-Cache auf, prüft die Quellwelten, exportiert je zweimal mit `kern:true, reproducible:true, runtime:true`, ruft für jeden Ordner `world_verify_export` auf und vergleicht alle Dateihashes. Es akzeptiert vorhandene Zielordner nur bei identischem Inhalt. Temporäre Exporte und Prüfprotokolle liegen in `.engine/forma-*`. Eine isolierte Welt entsteht zusätzlich über Formas In-Memory-Exporter. Keine produktive Bibliothek wird beschrieben.
+
+Die unveränderten alten Kopien sind Momiji r4 (Pack v2) und Valley r1 (Pack v1), beide ohne Kern-Profil. Die neuen Kopien unter `examples/web-demo/worlds/kern-*` sind lokal generiert. [Konfiguration](../examples/web-demo/forma.config.json) enthält Manifest- und Quellhash sowie alle aufgelösten Asset-Revisionen. Die Paketdateien selbst bleiben außerhalb von Git.
+
 ## Analyse (nur lesend)
 
 Für die Analyse wurde `agent-threejs-os` nur gelesen. Relevant für die Engine:

@@ -230,6 +230,17 @@ Der Befehl npm run build:sdk in examples/web-demo baut ein privates ESM-Archiv m
 
 npm run test:sdk prüft das Archiv, installiert es offline in einem leeren Testprojekt und kompiliert ein TypeScript-Beispiel. Node und Browser vergleichen Replays von Figur und Fahrzeug mit 60 und 120 Hz. Die Integration in die Spiele bleibt offen.
 
+## Phase 24 · Forma-Kompatibilität
+
+| Schritt | Abnahme |
+|---|---|
+| M117 | Drei getrennte Kern-Profile zweimal reproduzierbar exportieren und pinnen |
+| M118 | Paketdaten und Prüfsummen vor dem Laden prüfen |
+| M119 | Kapseln und globales Terrain in Rust und WASM |
+| M120 | Marker und deterministische Zonenereignisse |
+| M121 | Navigation und Materialabfragen |
+| M122 | SDK, Werkzeuge, Playground und Vergleich der drei Welten |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.

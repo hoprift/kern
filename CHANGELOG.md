@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## M117 · Reproduzierbare Forma-Pakete
+
+Alle sechs Exporte wurden ohne Warnungen verifiziert und sind je Paar bytegleich. Momiji und Frostwerk liefern mit den Laufzeitmodulen je 11 Dateien, Valley 90. Die 19, 17 und 8 Bibliotheksrevisionen sind separat gepinnt. Valley enthält zusätzlich fünf Presets.
+
 ## Phase 23 · Paketprüfung vor der Spielintegration
 
 npm run test:sdk prüft das Archiv, installiert es offline in einem leeren Testprojekt und kompiliert ein TypeScript-Beispiel. Node und Browser vergleichen Replays von Figur und Fahrzeug mit 60 und 120 Hz. Die Integration in die Spiele bleibt offen.
