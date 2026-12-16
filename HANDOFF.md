@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 14 (M87–M89) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 15 (M90–M92) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 15 · Räumlicher Ton und Partikel
+
+Sprint und Parcours nutzen die räumliche Audiowiedergabe für Motor, Schritte und Rundensignale. Lautstärke, drei Klangprofile und abschaltbare Partikel sind verfügbar. Ton startet stumm, reduzierte Bewegung wird berücksichtigt.
+
 
 ## Phase 14 · Zuschauer und Kameras
 

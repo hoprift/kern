@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 14 (M87–M89) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 15 (M90–M92) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -193,6 +193,10 @@ Abgeschlossene Mehrspielerrunden direkt aus dem Profilverlauf erneut ansehen. Di
 ## Phase 14 · Zuschauer und Kameras
 
 Bis zu acht Zuschauer je Raum können ohne Spielplatz oder Eingaberecht live beitreten, die beobachtete Person wechseln und zwischen Verfolgung, Draufsicht und Seitenansicht wählen. Die Übertragung bleibt bei Revanchen aktiv.
+
+## Phase 15 · Räumlicher Ton und Partikel
+
+Sprint und Parcours nutzen die räumliche Audiowiedergabe für Motor, Schritte und Rundensignale. Lautstärke, drei Klangprofile und abschaltbare Partikel sind verfügbar. Ton startet stumm, reduzierte Bewegung wird berücksichtigt.
 
 ## Pflege
 

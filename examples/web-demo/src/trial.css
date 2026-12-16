@@ -1,3 +1,8 @@
+.feedback {position:fixed;left:3vw;bottom:100px;border-radius:12px;padding:9px 13px;background:#0e1c29eb;font-size:13px;z-index:2}
+.feedback summary{cursor:pointer;color:var(--accent)}
+.feedback label{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0}
+.feedback input{accent-color:var(--accent)}
+@media(max-width:600px){.feedback{bottom:135px;font-size:11px}}
 #watch { margin-top:8px; }
 #seek{flex:1;min-width:80px;accent-color:var(--accent)}
 #pov,#speed{padding:9px;border-radius:10px;background:#0e1c29;color:white;max-width:145px}

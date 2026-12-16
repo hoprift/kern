@@ -1,6 +1,10 @@
 import type { Mix, Weather } from './controls.ts';
 
 export const SOUNDS = {
+  countdown: { hz: 620, decay: 0.12, gain: 0.12 },
+  start: { hz: 980, decay: 0.28, gain: 0.16 },
+  gate: { hz: 1250, decay: 0.2, gain: 0.13 },
+  victory: { hz: 1700, decay: 0.52, gain: 0.17 },
   step: { hz: 145, decay: 0.09, gain: 0.09 },
   door: { hz: 85, decay: 0.18, gain: 0.15 },
   impact: { hz: 52, decay: 0.24, gain: 0.18 },

@@ -1,4 +1,5 @@
 import './trial.css'
+import { feedback } from './feedback.ts'
 import { lobby } from './lobby.ts'
 import * as T from 'three'
 import * as wasm from '@engine-wasm'
@@ -294,12 +295,14 @@ if (room) {
     note.hidden = true
     for (const entry of opponents) entry.avatar.root.visible = entry.contact.visible = false
 }
+const effects = probe ? null : feedback(view, camera, car)
 const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
 const follow = new T.Vector3(),
     look = new T.Vector3()
 function draw(dt: number, testing = false) {
     if (room && !room.ready && dt > 0) {
         board.hidden = note.hidden = true
+        effects?.quiet()
         keys.clear()
         pendingRespawn = false
         return
@@ -481,6 +484,7 @@ function draw(dt: number, testing = false) {
     ).toFixed(2)
     bar.value = score
     $('score').textContent = score + ' / 4 · ' + round.score + ' Pkt.'
+    effects?.update(p, round, session.tickRate, session.tick, dt, active)
     renderer.render(view, camera)
 }
 if (probe) {
@@ -514,6 +518,7 @@ if (probe) {
 addEventListener('pagehide', (e) => {
     if (!e.persisted) {
         game.dispose()
+        effects?.dispose()
         renderer.dispose()
     }
 })

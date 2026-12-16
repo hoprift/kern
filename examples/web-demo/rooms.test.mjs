@@ -1,3 +1,4 @@
+import { cue } from '../../packages/engine-runtime/src/cues.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -14,6 +15,19 @@ test('room rates validate independent simulation and snapshot choices', () => {
     for (const invalid of [0, null, '120', 75, Infinity]) {
         assert.throws(() => rates(invalid))
         assert.throws(() => rates(60, invalid))
+    }
+})
+test('audio cues fire once per transition at both rates', () => {
+    for (const hz of [60, 120]) {
+        const a = { phase: 'countdown', countdown: hz + 1, elapsed: 0, goals: 0 }
+        const b = { ...a, countdown: hz }
+        const c = { ...b, phase: 'running', countdown: 0 }
+        const d = { ...c, goals: 1, elapsed: 4 }
+        assert.equal(cue(a, b, hz), 'countdown')
+        assert.equal(cue(b, c, hz), 'start')
+        assert.equal(cue(c, d, hz), 'gate')
+        assert.equal(cue(d, d, hz), undefined)
+        assert.equal(cue(d, { ...d, phase: 'won' }, hz), 'victory')
     }
 })
 const runtime = await loadNodeRuntime()
