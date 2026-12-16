@@ -112,6 +112,19 @@ Die [gemeinsamen Rundenregeln](docs/rounds.md) laufen in Rust. Sprint und Parcou
 | M49 | Alle Eingaben und Einzelstände gemeinsam aufzeichnen und im Replay prüfen |
 | M50 | Sprint und Parcours mit einem Spieler und drei Bots bei 30, 60 und 144 FPS testen |
 
+## Phase 8 · Vorschlag
+
+Sprint und Parcours mit bis zu vier Browser-Clients auf einem lokalen Spielserver testen. Racing und Shooter bleiben unverändert. Ein öffentliches Deployment ist nicht vorgesehen.
+
+| Schritt | Ziel |
+|---|---|
+| M51 | Die Rust-Simulation auf dem Server ausführen und dort den verbindlichen Spielstand berechnen |
+| M52 | Räume für bis zu vier Spieler erstellen, per Code beitreten und gemeinsam starten |
+| M53 | Eingaben und Spielstände mit Ticknummern über WebSockets übertragen |
+| M54 | Eigene Bewegungen sofort anzeigen, mit dem Server abgleichen und fremde Bewegungen glätten |
+| M55 | Nach einem Verbindungsabbruch denselben Platz und den aktuellen Spielstand wiederherstellen |
+| M56 | Beide Demos mit mehreren Browser-Clients, künstlicher Verzögerung und Verbindungsabbrüchen testen |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
