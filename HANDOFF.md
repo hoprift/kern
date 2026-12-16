@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 11 (M69–M74) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 12 (M75–M80) in Kern umgesetzt
 
 ## Zustand
+
+- [Phase 12](docs/profiles.md) · Lokale Profile, Ranglisten und filterbarer Verlauf in Sprint und Parcours. Der eigenständige Server auf Port 5190 nutzt dieselbe SQLite-Datei für Sicherungen und das dauerhafte Archiv. Die Vite-Variante ist flüchtig. Profile sind lokal frei auswählbar und haben keine Anmeldung.
+- Runden-ID und Besetzung überstehen Wiederherstellungen. Der Server schreibt die abschließende Sicherung und die Ergebnisse gemeinsam, bevor er den Endstand verschickt. Die Archivtabellen bleiben beim Entfernen von Räumen erhalten.
+- Rust 119 + 13 + 1, Node 92/92, game_validate 27/27 und zehn Browserprüfungen erfolgreich. Vier parallele Räume mit Revanchen lieferten jeweils zwei Wertungen. Prozessabbruch nach Rundenende, Format, Clippy, TypeScript, Build, Qualitätslauf und Modulgraph geprüft. Racing, Shooter und Forma bleiben unverändert.
+
+## Phase 11
 
 - [Phase 11](docs/network.md) · Der eigenständige Server speichert die Räume über node:sqlite in `.engine/rooms-<Port>.sqlite`. Die lokale Vite-Variante bleibt flüchtig. Nach einem Neustart finden offene Tabs ihren Platz wieder und die Raumleitung kann nach erneuter Bereitschaft fortsetzen.
 - Etwa eine Sicherung pro Spielsekunde, bis zu drei kompatible Stände, Ablauf nach zehn Minuten bei Serverausfall. Fehlerhafte Einträge werden geprüft und übersprungen. Die SQLite-Datei selbst benötigt bei einem Defekt eine separate Sicherung.

@@ -348,7 +348,7 @@ function draw(dt: number, testing = false) {
         if (online) {
             line.hidden = i >= order.length
             if (line.hidden) continue
-            const label = (i ? '' : 'Du · ') + 'P' + (order[i] + 1)
+            const label = (i ? '' : 'Du · ') + online.names[order[i]]
             if (line.children[2].textContent !== label) line.children[2].textContent = label
             line.style.opacity = online.connected[order[i]] ? '1' : '0.5'
         }

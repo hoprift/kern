@@ -111,6 +111,15 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M73 Fehlerhafte Sicherungen überspringen und abgelaufene Räume entfernen
 - [x] M74 Parallele Neustart- und Abbruchtests gegen durchgehende Läufe bei 60 und 120 Hz
 
+## Phase 12 · [Profile und Spielverlauf](docs/profiles.md)
+
+- [x] M75 Lokale Profile mit stabiler ID und Anzeigename
+- [x] M76 Auswahl beim Raumbeitritt und Namen in beiden Ranglisten
+- [x] M77 Bestätigte Ergebnisse dauerhaft im SQLite-Archiv
+- [x] M78 Spielverlauf mit Modus- und Datumsfilter
+- [x] M79 Runden, Siege, Punkte und Spielzeit nach Profil und Modus
+- [x] M80 Eindeutige Rundenwertung bei Revanche, Abbruch und Wiederherstellung
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

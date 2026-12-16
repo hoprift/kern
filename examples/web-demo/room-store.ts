@@ -1,3 +1,4 @@
+import { Profiles } from './profiles.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
@@ -13,6 +14,8 @@ import type { EngineRuntime } from '../../packages/engine-runtime/src/engine-bri
 
 export const credential = (token: string) => (token ? createHash('sha256').update(token).digest('hex') : '')
 export interface SavedRoom {
+    gameId?: string
+    players?: (string | null)[]
     code: string
     scene: Trial
     config: ReturnType<typeof rates>
@@ -23,6 +26,7 @@ export interface SavedRoom {
     expires: number
 }
 export interface RoomStore {
+    readonly profiles: Profiles
     save(room: SavedRoom): void
     restore(runtime: EngineRuntime): SavedRoom[]
     remove(code: string): void
@@ -71,10 +75,12 @@ function reconstruct(runtime: EngineRuntime, metadata: SavedRoom, data: Uint8Arr
 }
 
 export class SQLiteRooms implements RoomStore {
+    readonly profiles: Profiles
     private db: DatabaseSync
     constructor(path: string) {
         mkdirSync(dirname(path), { recursive: true })
         this.db = new DatabaseSync(path)
+        this.profiles = new Profiles(this.db)
         this.db.exec(`PRAGMA journal_mode=WAL;
  PRAGMA synchronous=FULL;
  CREATE TABLE IF NOT EXISTS snapshots(
@@ -100,6 +106,8 @@ export class SQLiteRooms implements RoomStore {
                     'DELETE FROM snapshots WHERE code=? AND id NOT IN (SELECT id FROM snapshots WHERE code=? ORDER BY id DESC LIMIT 3)'
                 )
                 .run(code, code)
+            if (match?.done && room.gameId && room.players)
+                this.profiles.record(room.gameId, room.scene, room.round, room.players, match)
             this.db.exec('COMMIT')
         } catch (error) {
             this.db.exec('ROLLBACK')
@@ -166,7 +174,24 @@ export class SQLiteRooms implements RoomStore {
                     host: m.host,
                     keys: m.keys,
                 }
-                if (m.started) item.match = reconstruct(runtime, item, packet)
+                if (m.players !== undefined) {
+                    if (
+                        !Array.isArray(m.players) ||
+                        m.players.length !== m.keys.length ||
+                        m.players.some((id: unknown) => id !== null && !this.profiles.get(id)) ||
+                        (m.started && typeof m.gameId !== 'string')
+                    )
+                        throw Error('Profile metadata')
+                    item.players = m.players
+                    item.gameId = m.gameId
+                }
+                if (m.started) {
+                    item.match = reconstruct(runtime, item, packet)
+                    if (item.gameId && !item.match.done && this.profiles.completed(item.gameId)) {
+                        item.match.game.dispose()
+                        throw Error('Round already archived')
+                    }
+                }
                 rooms.set(code, item)
             } catch {
                 console.warn('Ungültiger Kern-Sicherungsstand übersprungen', row.id)

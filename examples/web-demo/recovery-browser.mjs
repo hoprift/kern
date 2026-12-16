@@ -29,6 +29,11 @@ async function exercise() {
         }
         const [a, b] = clients
         await wait(() => clients.every((c) => c.querySelector('#create')), 'init')
+        a.querySelector('#new-profile').click()
+        a.querySelector('#nickname').value = 'Ada'
+        a.querySelector('#save-profile').click()
+        await wait(() => a.querySelector('#profile').value, 'profile')
+        const id = a.querySelector('#profile').value
         a.querySelector('#hz').value = '120'
         a.querySelector('#create').click()
         await wait(() => a.querySelector('h2').textContent.startsWith('Raum '), 'create')
@@ -90,7 +95,30 @@ async function exercise() {
                 row.textContent.replace(' (Du)', '')
             ).join('|')
         if (clients.some((c) => standings(c) !== standings(a))) throw Error('different standings')
-        Object.assign(result, { ok: true, saved })
+        if (!a.querySelector('#ranking').textContent.includes('Ada') || !standings(b).includes('Ada'))
+            throw Error('name lost')
+        const w = a.defaultView
+        a.querySelector('#pause').click()
+        await wait(
+            () => w.document !== a && w.document.querySelector('#profile')?.value === id,
+            'selected profile'
+        )
+        const page = w.document
+        page.querySelector('#history').click()
+        await wait(() => page.querySelectorAll('tbody tr').length === 1, 'one saved result')
+        if (!page.querySelector('#summary').textContent.includes('400 Punkte')) throw Error('points')
+        const mode = page.querySelector('#filter-mode')
+        mode.value = 'racing'
+        mode.dispatchEvent(new Event('change'))
+        await wait(() => page.querySelector('[role=status]').textContent.includes('Keine Runden'), 'mode')
+        mode.value = 'character'
+        mode.dispatchEvent(new Event('change'))
+        await wait(() => page.querySelectorAll('tbody tr').length === 1, 'history')
+        const from = page.querySelector('#from')
+        from.value = '2099-01-01'
+        from.dispatchEvent(new Event('change'))
+        await wait(() => page.querySelector('[role=status]').textContent.includes('Keine Runden'), 'date')
+        Object.assign(result, { ok: true, saved, profile: true })
     } catch (err) {
         result.error = String(err)
     }

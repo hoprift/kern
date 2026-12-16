@@ -68,8 +68,70 @@ test('SQLite: expiry, corrupt checkpoint fallback, seat revocation and no plaint
     db.close()
 })
 
+test('local history: names, cancelled rounds, atomic scoring, filters and pagination', (t) => {
+    const path = temporary(t)
+    const db = new SQLiteRooms(path)
+    const p = db.profiles
+    const alice = p.create('  Alice  ')
+    const bob = p.create('Bob')
+    assert.equal(alice.name, 'Alice')
+    assert.throws(() => p.create('ALICE'))
+    for (const invalid of ['', '  ', 'x'.repeat(25), 'A\nB', null]) assert.throws(() => p.create(invalid))
+    assert.equal(p.list().length, 2)
+    const meta = {
+        code: 'AA1100',
+        scene: 'racing',
+        config: { hz: 60, updates: 20 },
+        keys: [credential('a'), credential('b')],
+        players: [alice.id, bob.id],
+        gameId: 'first',
+        host: 0,
+        round: 1,
+        expires: Date.now() + 10000,
+    }
+    const match = new Match(runtime, 'racing', 2)
+    db.save({ ...meta, match })
+    db.remove(meta.code)
+    assert.equal(p.history(alice.id).rows.length, 0)
+    const seq = new Uint32Array(2)
+    const inputs = Uint16Array.of(forward, forward)
+    while (!match.done) match.advance(inputs, seq)
+    assert.throws(() => db.save({ ...meta, players: [alice.id, alice.id], match }))
+    assert.equal(p.completed('first'), false)
+    for (let i = 1; i <= 11; i++) {
+        const save = { ...meta, match, gameId: 'game-' + i, round: i }
+        db.save(save)
+        db.save(save)
+    }
+    db.remove(meta.code)
+    const history = p.history(alice.id)
+    assert.equal(history.rows.length, 10)
+    assert.equal(p.history(alice.id, '', 0, Date.now() + 1, 1).rows.length, 1)
+    assert.equal(history.summary[0].rounds, 11)
+    assert.equal(history.summary[0].wins, 11)
+    assert.equal(history.summary[0].points, 4400)
+    assert.ok(Math.abs(history.summary[0].seconds - (11 * match.game.standings[0].elapsed) / 60) < 1e-6)
+    const ended = history.rows[0].ended
+    assert.ok(p.history(bob.id, 'racing', ended, ended + 1).rows.length)
+    assert.equal(
+        p
+            .history(bob.id, 'racing', 0, history.rows[9].ended)
+            .rows.every((r) => r.ended < history.rows[9].ended),
+        true
+    )
+    assert.equal(p.history(alice.id, 'character').rows.length, 0)
+    assert.throws(() => p.history(alice.id, 'other'))
+    assert.throws(() => p.history(alice.id, '', 10, 5))
+    assert.throws(() => p.history('not-found'))
+    match.game.dispose()
+    db.close()
+})
+
 test('four rooms survive clean shutdown and process loss at both rates', { timeout: 50000 }, async (t) => {
     const database = temporary(t)
+    const setup = new SQLiteRooms(database)
+    const player = setup.profiles.create('Noa')
+    setup.close()
     let processHandle, origin, failure
     const sessions = []
     const clients = new Set()
@@ -150,12 +212,13 @@ test('four rooms survive clean shutdown and process loss at both rates', { timeo
         })
         await once(socket, 'open')
         if (previous) c.send('resume', { code: previous.seat.code, token: previous.seat.token })
-        else if (!index) c.send('create', { hz: room.hz })
+        else if (!index) c.send('create', { hz: room.hz, profile: player.id })
         else c.send('join', { code: room.players[0].seat.code })
         await wait(() => c.seat && c.lobby, 'join')
         assert.equal(c.seat.index, index)
         assert.equal(c.lobby.host, 0)
         assert.equal(c.lobby.hz, room.hz)
+        assert.equal(c.lobby.names[0], player.name)
         if (previous) {
             assert.equal(c.seat.code, previous.seat.code)
             assert.ok(c.lobby.paused)
@@ -218,7 +281,20 @@ test('four rooms survive clean shutdown and process loss at both rates', { timeo
             }
             ref.game.dispose()
         }
+        // Crash immediately after all four final broadcasts. The scores must already be durable.
+        await stop(true)
+        await start()
         await stop(false)
+        const archive = new SQLiteRooms(database)
+        const history = archive.profiles.history(player.id)
+        assert.equal(history.rows.length, 4)
+        assert.equal(new Set(history.rows.map((r) => r.id)).size, 4)
+        assert.deepEqual(
+            history.summary.map((r) => r.rounds),
+            [2, 2]
+        )
+        assert.ok(history.summary.every((r) => r.points === 800))
+        archive.close()
     } finally {
         clearInterval(interval)
         for (const c of clients) c.socket.terminate()

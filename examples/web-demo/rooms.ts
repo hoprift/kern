@@ -1,4 +1,5 @@
-import { credential, type RoomStore } from './room-store.ts'
+import type { Profile } from './profiles.ts'
+import { SQLiteRooms, credential, type RoomStore } from './room-store.ts'
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { Server } from 'node:http'
 import { WebSocketServer, WebSocket } from 'ws'
@@ -7,6 +8,7 @@ import { Match, neutral, validCommand, rates, type Trial } from '../../packages/
 
 const graceMs = 15000
 interface Seat {
+    profile?: Profile
     loaded: boolean
     ready: boolean
     key: string
@@ -19,6 +21,7 @@ interface Seat {
     base: number
 }
 interface Room {
+    gameId?: string
     code: string
     saveAt: number
     paused: boolean
@@ -35,7 +38,7 @@ interface Room {
     expires: number
 }
 
-export async function attachRooms(http: Server, store?: RoomStore) {
+export async function attachRooms(http: Server, store: RoomStore = new SQLiteRooms(':memory:')) {
     const runtime = await loadNodeRuntime()
     const rooms = new Map<string, Room>()
     let stopped = false
@@ -43,6 +46,7 @@ export async function attachRooms(http: Server, store?: RoomStore) {
     for (const saved of store?.restore(runtime) ?? []) {
         const seats: Seat[] = saved.keys.map((key, i) => ({
             key,
+            profile: store.profiles.get(saved.players?.[i]),
             token: '',
             word: neutral,
             seq: saved.match?.ack[i] ?? 0,
@@ -54,6 +58,7 @@ export async function attachRooms(http: Server, store?: RoomStore) {
         }))
         rooms.set(saved.code, {
             code: saved.code,
+            gameId: saved.gameId ?? (saved.match ? randomUUID() : undefined),
             config: saved.config,
             round: saved.round,
             scene: saved.scene,
@@ -85,6 +90,8 @@ export async function attachRooms(http: Server, store?: RoomStore) {
                 0,
                 room.seats.findIndex((s) => s === room.host)
             ),
+            gameId: room.gameId,
+            players: room.seats.map((s) => s.profile?.id ?? null),
             keys: room.seats.map((s) => s.key),
             match: room.match,
             expires: Math.ceil(
@@ -125,6 +132,7 @@ export async function attachRooms(http: Server, store?: RoomStore) {
             type: 'lobby',
             ...room.config,
             connected,
+            names: room.seats.map((s, i) => s.profile?.name ?? 'P' + (i + 1)),
             started: !!room.match && !room.paused,
             paused: room.paused,
             checkpoint: room.paused ? room.match?.game.tick : undefined,
@@ -244,6 +252,7 @@ export async function attachRooms(http: Server, store?: RoomStore) {
                     room.match.game.dispose()
                     room.match = undefined
                     room.round++
+                    room.gameId = undefined
                     room.samples = room.load = 0
                     for (const s of room.seats) {
                         s.loaded = s.ready = false
@@ -263,6 +272,7 @@ export async function attachRooms(http: Server, store?: RoomStore) {
                     room.seats.some((s) => !s.loaded || !s.ready || s.socket?.readyState !== WebSocket.OPEN)
                 )
                     return reject('Start nicht möglich')
+                room.gameId = randomUUID()
                 room.match = new Match(runtime, room.scene, room.seats.length, room.config.hz)
                 room.next = performance.now() + 1000 / room.config.hz
                 save(room)
@@ -270,6 +280,28 @@ export async function attachRooms(http: Server, store?: RoomStore) {
                 publish(room)
                 return
             }
+            if (msg.type === 'profiles') {
+                try {
+                    const profiles = store.profiles
+                    let data
+                    if (msg.action === 'list') data = profiles.list()
+                    else if (msg.action === 'create') data = profiles.create(msg.name)
+                    else if (msg.action === 'history')
+                        data = profiles.history(msg.id, msg.mode, msg.from, msg.until, msg.page)
+                    else throw Error('Unbekannte Aktion')
+                    ws.send(JSON.stringify({ data }))
+                } catch (error) {
+                    reject(
+                        error instanceof Error && !('code' in error)
+                            ? error.message
+                            : 'Profil nicht verfügbar'
+                    )
+                }
+                ws.close()
+                return
+            }
+            const profile = msg.type === 'resume' ? undefined : store.profiles.get(msg.profile)
+            if (msg.type !== 'resume' && msg.profile && !profile) return reject('Profil nicht gefunden')
             const scene = msg.scene
             if (scene !== 'character' && scene !== 'racing') return ws.close(1008)
             let code = msg.code
@@ -314,8 +346,11 @@ export async function attachRooms(http: Server, store?: RoomStore) {
             } else {
                 if (target.match || target.seats.length >= 4)
                     return reject('Raum voll oder bereits gestartet')
+                if (profile && target.seats.some((s) => s.profile?.id === profile.id))
+                    return reject('Profil spielt bereits in diesem Raum')
                 const token = randomUUID()
                 seat = {
+                    profile,
                     key: credential(token),
                     ready: false,
                     loaded: false,
@@ -399,12 +434,10 @@ export async function attachRooms(http: Server, store?: RoomStore) {
                     Uint32Array.from(room.seats, (s) => s.seq)
                 )
                 for (const s of room.seats) s.pulse = 0
+                if (match.done) save(room)
                 if (match.done || match.game.tick % (room.config.hz / room.config.updates) === 0)
                     publish(room)
-                if (match.done) {
-                    save(room)
-                    lobby(room)
-                }
+                if (match.done) lobby(room)
                 // Wall time spent in this room relative to the available tick budget.
                 const usage = ((performance.now() - begin) * room.config.hz) / 10
                 room.load += (usage - room.load) / Math.min(++room.samples, room.config.hz)

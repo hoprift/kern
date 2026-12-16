@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 11 (M69–M74) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 12 (M75–M80) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -164,9 +164,9 @@ Der eigenständige lokale Kern-Server stellt Räume und laufende Runden nach ein
 | M73 | Beschädigte Sicherungen erkennen, auf den letzten gültigen Stand zurückgreifen und abgelaufene Räume löschen |
 | M74 | Neustarts und Abstürze in parallelen Räumen bei 60 und 120 Hz testen und Endstände mit ununterbrochenen Läufen vergleichen |
 
-## Phase 12 · Vorschlag
+## Phase 12 · [Profile und Spielverlauf](docs/profiles.md) · umgesetzt
 
-Spieler sollen ihre Ergebnisse auch nach dem Schließen eines Raums wiederfinden. Die Umsetzung bleibt im lokalen Kern-Server und den beiden Demos. Racing und Shooter bleiben unverändert.
+Spieler können ihre Ergebnisse auch nach dem Schließen eines Raums wiederfinden. Die Umsetzung bleibt im lokalen Kern-Server und den beiden Demos. Racing und Shooter bleiben unverändert.
 
 | Schritt | Ziel |
 |---|---|

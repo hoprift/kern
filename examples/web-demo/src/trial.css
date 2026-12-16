@@ -1,3 +1,29 @@
+.picker { display:flex; gap:6px; margin:0 0 14px; }
+.picker select, .profiles input, .profiles select {
+    min-width:0; width:100%; padding:10px; border:1px solid #ffffff44; border-radius:9px;
+    background:#20394b; color:white; color-scheme:dark; font:inherit;
+}
+.picker button { padding:9px 13px; }
+dialog.profiles {
+    width:min(580px,95vw); max-height:90vh; overflow:auto; background:#0e1c29;
+    border:1px solid #ffffff44; border-radius:20px; color:white; padding:24px;
+}
+.profiles::backdrop { background:#04101ed9; }
+.profiles #close { float:right; font-size:22px; padding:4px 11px; }
+.profiles h2, #results div, .rooms output { overflow-wrap:anywhere; }
+.profiles .log { position:static; padding:0; min-width:0; border:none; overflow:auto; }
+.profiles .filters,.profiles .pages { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.profiles .filters { flex-wrap:wrap; }
+.profiles label { color:#bcd3de; font-size:14px; flex:1; min-width:120px; }
+.profiles input,.profiles select { display:block; margin-top:5px; }
+.profiles p, .profiles [role=status] { color:#c1d9e8; font-size:14px; }
+.profiles #summary p { background:#1a3244; border-radius:9px; padding:11px; }
+.profiles #save-profile { background:var(--accent); color:#102533; }
+.profiles table { width:100%; font-size:13px; border-collapse:collapse; margin:16px 0; }
+.profiles th,.profiles td { text-align:left; padding:8px 4px; border-bottom:1px solid #ffffff22; }
+.profiles th { color:var(--accent); }
+.profiles [role=status]:not(:empty) { margin-top:12px; }
+#ranking li span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #results { text-align:left; font-variant-numeric:tabular-nums; line-height:1.9; margin:15px 0; }
 #results div:first-child { color:var(--accent); font-weight:700; }
 .rooms #ready,.rooms #rematch { margin-top:14px; width:100%; border-color:var(--accent); }
@@ -9,7 +35,9 @@
 @media(max-width:720px){#netstats {top:auto;bottom:95px;font-size:10px;}}
 .rooms {
     position: fixed;
-    top: 46%;
+    top: 50%;
+    max-height:88vh;
+    overflow:auto;
     left: 50%;
     transform: translate(-50%,-50%);
     width: min(390px,94vw);
@@ -175,7 +203,7 @@ b {
 }
 #ranking li {
     display: grid;
-    grid-template-columns: 16px 10px 49px 32px 57px;
+    grid-template-columns: 16px 10px 116px 32px 57px;
     align-items: center;
     gap: 7px;
     line-height: 30px;
@@ -238,7 +266,7 @@ b {
         font-size: 12px;
     }
     #ranking li {
-        grid-template-columns: 10px 8px 36px 26px 49px;
+        grid-template-columns: 10px 8px 68px 26px 49px;
         gap: 4px;
         line-height: 20px;
     }

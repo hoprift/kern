@@ -1,3 +1,4 @@
+import { profilePicker } from './profiles.ts'
 import type { EngineRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts'
 import { Replica, type Trial } from '../../../packages/engine-runtime/src/network.ts'
 import type { Input } from '../../../packages/engine-runtime/src/session.ts'
@@ -45,6 +46,8 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
     const results = panel.querySelector<HTMLDivElement>('#results')!
     // Separate same-origin frames share sessionStorage. Each history entry gets its own key.
     const key = history.state?.kernSeat ?? 'kern:' + scene + ':' + crypto.randomUUID()
+    const profile = profilePicker(controls, key + ':profile')
+    let names: string[] = []
     history.replaceState({ ...history.state, kernSeat: key }, '')
     let round = 0,
         received = false,
@@ -101,6 +104,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 JSON.stringify({
                     type,
                     scene,
+                    profile: profile.value,
                     ...(type === 'create'
                         ? {
                               hz: Number(panel.querySelector<HTMLSelectElement>('#hz')!.value),
@@ -158,8 +162,8 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                                               : 'Blockiert'
                                     line.textContent =
                                         row.rank +
-                                        '. P' +
-                                        (index + 1) +
+                                        '. ' +
+                                        names[index] +
                                         (index === ticket!.index ? ' (Du)' : '') +
                                         ' · ' +
                                         row.score +
@@ -192,6 +196,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 hz = msg.hz
                 updates = msg.updates
                 connected = msg.connected
+                names = msg.names
                 const n = connected.filter(Boolean).length
                 round = msg.round
                 const host = ticket.index === msg.host
@@ -223,6 +228,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     (msg.paused ? 'Wiederhergestellt · Pause bei Tick ' + msg.checkpoint + ' · ' : '') +
                     'Du bist P' +
                     (ticket.index + 1) +
+                    (names[ticket.index] === 'P' + (ticket.index + 1) ? '' : ' · ' + names[ticket.index]) +
                     ' · ' +
                     n +
                     '/4 verbunden · ' +
@@ -286,6 +292,9 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
         },
         get seat() {
             return ticket!.index
+        },
+        get names() {
+            return names
         },
         get connected() {
             return connected

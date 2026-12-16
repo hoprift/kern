@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 12 · 16.12.2026
+
+- [Lokale Profile](docs/profiles.md) mit freier Namenswahl, Gastzugang und Namen in Ranglisten und Ergebnissen.
+- Dauerhafter Spielverlauf im eigenständigen SQLite-Server mit Datums- und Modusfilter sowie Runden, Siegen, Punkten und Spielzeit.
+- Eindeutige Runden-IDs und gemeinsame Transaktion für letzten Spielstand und Wertung. Tests für Revanchen, Abbrüche, Neustarts und Filter im Browser.
+
 ## Phase 11 · 16.12.2026
 
 - [SQLite-Sicherungen](docs/network.md) für den eigenständigen lokalen Spielserver über das eingebaute Node-Modul. Gespeichert werden Raumdaten, gehashte Platzschlüssel und der bestätigte Spielverlauf.

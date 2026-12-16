@@ -1,4 +1,6 @@
-# Phasen 8 bis 11 · Sprint und Parcours über lokale WebSockets
+# Phasen 8 bis 12 · Sprint und Parcours über lokale WebSockets
+
+[Lokale Profile, Spielverlauf und Wertung](profiles.md) stehen in beiden Netzwerkdemos zur Verfügung.
 
 ## Eine Runde starten
 
@@ -71,7 +73,7 @@ Der eigenständige Server verwendet den [SQLite-Speicher](../examples/web-demo/r
 1. `npm run server` mit demselben Port, Datenbankpfad und kompatiblen Build neu starten. Die bisherigen Fenster geöffnet lassen.
 2. Beim Start prüft Kern die SHA-256-Prüfsumme, Struktur und Grenzen jeder Sicherung. Rust führt die gespeicherten Befehle ab Tick null aus. Der vollständige rekonstruierte Zustandspuffer muss bytegenau passen. Bei Fehlern entfernt Kern den ungültigen Eintrag und versucht den nächstälteren Stand. Ohne gültigen Stand entfällt dieser Raum. Eine insgesamt unlesbare SQLite-Datei wird dadurch nicht repariert.
 3. Die Clients verbinden sich automatisch. Eine laufende Runde bleibt am angezeigten Tick pausiert. Alle verbundenen Spieler bestätigen **Bereit**, die Raumleitung wählt **Runde fortsetzen**. Für fehlende Plätze wartet Kern nach der ersten Rückkehr 15 Sekunden. Danach dürfen die Anwesenden ohne sie fortsetzen. Fehlende Plätze erhalten neutrale Eingaben. Beendete Runden zeigen direkt das Ergebnis.
-4. Eine Sicherung mit verbundenen Spielern verfällt zehn Minuten nach dem letzten Speichern, wenn der Server ausbleibt. Waren bereits alle getrennt, gilt die kürzere Restfrist des Raums. Der Server räumt abgelaufene Räume beim Laden und im Betrieb auf. Bei **Verlassen** des letzten berechtigten Platzes löscht er die Sicherungen.
+4. Eine Sicherung mit verbundenen Spielern verfällt zehn Minuten nach dem letzten Speichern, wenn der Server ausbleibt. Waren bereits alle getrennt, gilt die kürzere Restfrist des Raums. Der Server räumt abgelaufene Räume beim Laden und im Betrieb auf. Bei **Verlassen** des letzten berechtigten Platzes löscht er die Sicherungen. Abgeschlossene Ergebnisse und Profile bleiben im getrennten Archiv erhalten.
 
 ## M74 · Prüfungen
 

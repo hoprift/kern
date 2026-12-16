@@ -83,13 +83,26 @@ async function checkGrace() {
     assert.ok(performance.now() - start >= 15000)
     console.log('Lobby host transferred after grace period')
 }
+async function profileRequest(action, fields) {
+    const ws = new WebSocket(origin.replace('http:', 'ws:') + '/kern-room', { origin })
+    await once(ws, 'open')
+    ws.send(JSON.stringify({ type: 'profiles', action, ...fields }))
+    const [raw] = await once(ws, 'message')
+    const msg = JSON.parse(raw)
+    assert.ok(!msg.error, msg.error)
+    return msg.data
+}
 async function run(scene, hz) {
+    const profile = await profileRequest('create', { name: scene + ' ' + hz })
     const host = await connect(scene, hz, { type: 'create', hz })
     const code = host.seat.code
     assert.ok(!codes.has(code))
     codes.add(code)
     const group = [host]
-    for (let i = 1; i < 4; i++) group.push(await connect(scene, hz, { type: 'join', code }))
+    for (let i = 1; i < 4; i++)
+        group.push(
+            await connect(scene, hz, { type: 'join', code, profile: i === 1 ? profile.id : undefined })
+        )
     const ticks = []
     for (const round of [1, 2]) {
         await wait(
@@ -133,7 +146,14 @@ async function run(scene, hz) {
             group[0].send('rematch')
         }
     }
-    console.log({ scene, hz, ticks })
+    const history = await profileRequest('history', { id: profile.id })
+    assert.deepEqual(
+        history.rows.map((row) => row.round),
+        [2, 1]
+    )
+    assert.equal(history.summary[0].rounds, 2)
+    assert.equal(history.summary[0].points, 800)
+    console.log({ scene, hz, ticks, scored: history.rows.length })
 }
 try {
     for (const page of ['sprint', 'parcours']) {
