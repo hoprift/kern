@@ -184,6 +184,7 @@ export async function loadTerrainHeights(
     .json<{ files?: { holes?: string } }>(join(base, dir + 'manifest.json'))
     .catch(() => null);
   if (tm?.files?.holes) {
+    check(/^[\w-]+\.bin$/.test(tm.files.holes),'PACK_PATH','terrain/manifest.json')
     const h = await cache.fetch(join(base, dir + tm.files.holes));
     if (!h.ok)
       throw new FormaLoadError('FILE_MISSING', `Terrain-Löcher fehlen: ${tm.files.holes}`, [tm.files.holes]);
@@ -193,18 +194,20 @@ export async function loadTerrainHeights(
 }
 
 export interface LoadedFormaWorld {
+  profile?:Profile;
   world: FormaWorld;
   validation: ValidationResult;
   conversion: ColliderConversion;
   loadMs: number;
 }
 
+import {check,header,profile,PackError,sha,type Profile} from './profile.ts'
 export interface StreamOptions {
   signal?: AbortSignal;
   progress?: (loaded: number, total: number, bytes: number) => void;
   concurrency?: number;
 }
-export async function streamPackage(files: string[], cache: AssetCache, opts: StreamOptions = {}) {
+export async function streamPackage(files: string[], cache: AssetCache, opts: StreamOptions = {}, accept?:(url:string,res:Response)=>Promise<void>) {
   const limit = opts.concurrency ?? 4;
   if (!Number.isInteger(limit) || limit < 1 || limit > 16) throw Error('Invalid concurrency');
   const missing: string[] = [];
@@ -226,7 +229,7 @@ export async function streamPackage(files: string[], cache: AssetCache, opts: St
         .catch(() => null);
       opts.signal?.throwIfAborted();
       if (!res?.ok) missing.push(url);
-      else bytes += Number(res.headers.get('content-length')) - streamed;
+      else {bytes += Number(res.headers.get('content-length')) - streamed;await accept?.(url,res)}
       opts.signal?.throwIfAborted();
       opts.progress?.(++loaded, queue.length, bytes);
     }
@@ -255,26 +258,43 @@ export async function inspectFormaPackage(
 ): Promise<{
   validation: ValidationResult;
   conversion: ColliderConversion;
+  profile?:Profile;
   missing: string[];
   manifest: FormaManifest;
   markers: FormaMarker[];
 }> {
-  const manifest = await cache.json<FormaManifest>(join(base, 'manifest.json')).catch(() => null);
+  const response=await cache.fetch(join(base,'manifest.json')).catch(()=>null)
+  const data=response?.ok?await response.arrayBuffer():null
+  if(expect.manifestHash&&data)check(await sha(data)===expect.manifestHash,'MANIFEST_HASH')
+  let manifest:FormaManifest
+  try {manifest=data?JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data)):null}catch{throw new PackError('JSON_INVALID','manifest.json')}
   if (!manifest) throw new FormaLoadError('MANIFEST_MISSING', `manifest.json fehlt unter ${base}`);
+  header(manifest,expect)
+  const verified=new Map<string,ArrayBuffer>()
   const files = (manifest.files ?? []).filter((f) => f !== 'manifest.json');
   const prefix = join(base, '');
   const missing = (
     await streamPackage(
       files.map((f) => join(base, f)),
       cache,
-      options
+      options,async(url,res)=>{
+        if(manifest.version===2){
+          const f=url.slice(prefix.length),b=await res.arrayBuffer()
+          check(await sha(b)===manifest.hashes?.[f],'HASH_MISMATCH',f)
+          if(manifest.kern)verified.set(f,b)
+        }
+      }
     )
   ).map((url) => url.slice(prefix.length));
   options.signal?.throwIfAborted();
-  const colliders =
+  let details:Profile|undefined
+  if(manifest.kern&&!missing.length){
+    try{details=profile(manifest,verified)}catch(e){if(e instanceof PackError)throw e;throw new PackError('PROFILE_INVALID','manifest.json')}
+  }
+  const colliders =details?.colliders??
     (await cache.json<{ colliders: FormaCollider[] }>(join(base, 'colliders.json')).catch(() => null))
       ?.colliders ?? [];
-  const markers =
+  const markers =details?.markers??
     (await cache.json<{ markers: FormaMarker[] }>(join(base, 'markers.json')).catch(() => null))?.markers ??
     [];
   const validation = validateWorldPackage({ manifest, colliders, markers }, expect);
@@ -282,7 +302,8 @@ export async function inspectFormaPackage(
     validation.errors.push({ code: 'FILE_MISSING', message: `Datei fehlt: ${f}`, ref: f });
   }
   validation.ok = validation.errors.length === 0;
-  return { validation, conversion: convertColliders(colliders), missing, manifest, markers };
+  check(colliders.every(c=>!c.file||manifest.files?.includes(c.file)),'COLLIDER_FILE','colliders.json')
+  return { profile:details,validation, conversion: convertColliders(colliders), missing, manifest, markers };
 }
 
 /**
@@ -327,6 +348,7 @@ export async function loadFormaWorld(
   // Use exactly what Forma returned (no parallel collider lists).
   return {
     world,
+    profile:pre.profile,
     validation: pre.validation,
     conversion: convertColliders(world.colliders),
     loadMs: performance.now() - t0,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AssetCache, FormaLoadError, loadFormaWorld, type FormaWorld, type LoadWorldFn } from '../../../../packages/engine-runtime/src/forma/loader.ts';
 import { formaTrackLayout } from '../../../../packages/engine-runtime/src/forma/track.ts';
+import { pins } from '../../../../packages/engine-runtime/src/forma/profile.ts';
 import config from '../../forma.config.json';
 import { markerGizmo, TerrainDebug } from '../debug-draw.ts';
 import type { Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
@@ -50,7 +51,7 @@ export async function loadMap(ctx: SceneContext, id: string) {
       cache,
       signal:ctx.signal,
       progress:ctx.progress,
-      expect: { worldId: map.world.id, revision: map.world.revision, requiredMarkers: ['spawn'] },
+      expect: { ...pins(map), requiredMarkers: ['spawn'] },
       verify: true,
       // The playground keeps its own lighting/background; authored lights stay.
       worldOptions: { environment: false },

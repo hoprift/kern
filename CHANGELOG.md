@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## M118 · Profil- und Integritätsprüfung
+
+17 Prüfungen zu Import und Terrain bestanden. Kern prüft externe Pins und originale V2-Bytes vor der Szene und liefert für Profilfehler PackError mit code, file und id. Negativtests erneuern die betroffenen Dateihashes.
+
 ## M117 · Reproduzierbare Forma-Pakete
 
 Alle sechs Exporte wurden ohne Warnungen verifiziert und sind je Paar bytegleich. Momiji und Frostwerk liefern mit den Laufzeitmodulen je 11 Dateien, Valley 90. Die 19, 17 und 8 Bibliotheksrevisionen sind separat gepinnt. Valley enthält zusätzlich fünf Presets.

@@ -18,6 +18,8 @@ export interface FormaAssetDependency {
 }
 
 export interface FormaManifest {
+  kern?: {version:number};
+  units?:string; up?:string; export?:{reproducible:boolean}; terrain?:{manifest:string;patch?:unknown};
   format: string;
   version: number;
   world: { id: string; name?: string; revision: number };
@@ -26,7 +28,7 @@ export interface FormaManifest {
   hashes?: Record<string, string>;
   dependencies?: { runtime?: string[]; assets?: FormaAssetDependency[] };
   /** Pack version 2: collider file and count. */
-  colliders?: { file: string; count: number };
+  colliders?: { file: string; count: number; total?:number; manual?:number; auto?:number };
   source?: { world: string; revision: number; worldHash?: string };
   target?: { project: string; map: string };
   bounds?: { min: Vec3; max: Vec3 };
@@ -50,6 +52,7 @@ export interface FormaCollider {
   level?: number;
   src?: string;
   points?: Vec3[];
+  holes?:string;
   file?: string;
   nx?: number;
   nz?: number;
@@ -59,6 +62,7 @@ export interface FormaCollider {
 
 export interface FormaMarker {
   id: string;
+  room?:string;
   kind: string;
   name?: string;
   position: Vec3;
@@ -76,6 +80,8 @@ export interface WorldPackageData {
 
 /** What the game has pinned (e.g. from forma.config.json `maps[].world`). */
 export interface WorldExpectation {
+  manifestHash?:string;
+  sourceHash?:string;
   worldId?: string;
   revision?: number;
   /** Expected asset pins `{id, revision}`; others are reported as warnings. */
@@ -161,7 +167,9 @@ export function validateWorldPackage(pkg: WorldPackageData, expect: WorldExpecta
   }
 
   // Colliders.
-  if (m?.colliders && m.colliders.count !== colliders.filter((c) => c.shape !== 'heightfield').length) {
+  if(m?.kern!==undefined && (m?.kern?.version!==1||m.version!==2))errors.push({code:'PROFILE_VERSION',message:'Unbekanntes Kern-Profil'});
+  if(m?.kern && m.colliders?.total!==colliders.length)errors.push({code:'COLLIDER_TOTAL',message:'Falsche Gesamtzahl'});
+  if (m?.colliders && m.colliders.count !== (m.version===2&&!m.kern?colliders.length:colliders.filter((c) => c.shape !== 'heightfield').length)) {
     errors.push({ code: 'COLLIDER_COUNT_MISMATCH', message: `manifest.colliders.count ${m.colliders.count} ≠ ${colliders.length} Einträge` });
   }
   const ids = new Set<string>();

@@ -21,6 +21,7 @@ import { benchCharacters, benchCollision, benchPhysics, benchStress, benchVehicl
 import { DRIVE_SCRIPTS, runAllDriveTests } from '../packages/engine-runtime/src/drive-tests.ts';
 import type { EngineRuntime } from '../packages/engine-runtime/src/engine-bridge.ts';
 import { EngineBridge } from '../packages/engine-runtime/src/engine-bridge.ts';
+import { pins } from '../packages/engine-runtime/src/forma/profile.ts';
 import { AssetCache, inspectFormaPackage, loadTerrainHeights } from '../packages/engine-runtime/src/forma/loader.ts';
 import { formaTrackLayout } from '../packages/engine-runtime/src/forma/track.ts';
 import { decodeMeta, encodeMeta, recordDriveScript, runReplay, type ReplayMeta } from '../packages/engine-runtime/src/replay.ts';
@@ -364,7 +365,7 @@ export function game_validate(opts: CommonOptions & { rust?: boolean } = {}): Pr
     for (const map of readConfig().maps) {
       const base = `${map.pack}/`;
       const cache = new AssetCache(fsFetch(WEB));
-      const pre = await inspectFormaPackage(base, cache, { worldId: map.world.id, revision: map.world.revision, requiredMarkers: ['spawn'] });
+      const pre = await inspectFormaPackage(base, cache, { ...pins(map), requiredMarkers: ['spawn'] });
       checks.push({
         id: `forma.${map.id}.package`,
         ok: pre.validation.ok,

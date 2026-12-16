@@ -168,6 +168,8 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M117 · Reproduzierbare Forma-Pakete
 
+- [x] M118 · Profil- und Integritätsprüfung
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.
