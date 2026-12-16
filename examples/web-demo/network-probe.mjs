@@ -3,7 +3,9 @@
 export async function checkNetwork() {
     const query = new URLSearchParams(location.search)
     const scene = query.get('scene')
-    const result = { scene, ok: false }
+    const hz = query.has('network120') ? 120 : 60
+    const updates = 20
+    const result = { scene, hz, updates, ok: false }
     const clients = []
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
     const wait = async (test, label, ms = 12000) => {
@@ -48,25 +50,40 @@ export async function checkNetwork() {
                     }, 60)
                 }
                 set onmessage(handler) {
-                    super.onmessage = (e) =>
-                        setTimeout(() => {
-                            if (this !== c.ws || this.readyState !== 1) return
-                            if (typeof e.data === 'string') {
-                                const msg = JSON.parse(e.data)
-                                if (msg.type === 'seat') c.seats.push([msg.code, msg.index])
-                            } else {
-                                const data = new DataView(e.data)
-                                c.tick = data.getUint32(0, true)
-                                c.hash = data.getBigUint64(8, true).toString(16)
-                                c.z = data.getFloat32(16 + 16 + 28 + 8, true)
-                            }
-                            handler(e)
-                        }, 60)
+                    let queue = Promise.resolve(),
+                        index = 0
+                    super.onmessage = (e) => {
+                        // WebSocket preserves message order, including packets due together.
+                        const ready = sleep([40, 80, 60][index++ % 3])
+                        queue = queue
+                            .then(() => ready)
+                            .then(() => {
+                                if (this !== c.ws || this.readyState !== 1) return
+                                if (typeof e.data === 'string') {
+                                    const msg = JSON.parse(e.data)
+                                    if (msg.type === 'lobby' && (msg.hz !== hz || msg.updates !== updates))
+                                        c.errors.push('rate')
+                                    if (msg.type === 'seat') c.seats.push([msg.code, msg.index])
+                                } else {
+                                    const data = new DataView(e.data)
+                                    if (data.byteLength === 13) {
+                                        c.load = data.getFloat32(9, true)
+                                        return handler(e)
+                                    }
+                                    c.tick = data.getUint32(0, true)
+                                    c.hash = data.getBigUint64(8, true).toString(16)
+                                    c.z = data.getFloat32(16 + 16 + 28 + 8, true)
+                                }
+                                handler(e)
+                            })
+                    }
                 }
             }
             await wait(() => c.doc.querySelector('#create'), 'lobby')
         }
         const [a, b] = clients
+        a.doc.querySelector('#hz').value = String(hz)
+        a.doc.querySelector('#updates').value = String(updates)
         a.doc.querySelector('#create').click()
         await wait(() => a.seats.length, 'create')
         for (const guest of clients.slice(1)) {
@@ -81,7 +98,7 @@ export async function checkNetwork() {
             'full room'
         )
         a.doc.querySelector('#start').click()
-        await wait(() => clients.every((c) => c.tick >= 123), 'countdown')
+        await wait(() => clients.every((c) => c.tick >= 2 * hz + 3), 'countdown')
         const initial = a.z
         for (const c of clients) c.w.dispatchEvent(new c.w.KeyboardEvent('keydown', { code: 'KeyW' }))
         await wait(() => Math.abs(a.z - initial) > 0.3, 'movement')
@@ -104,6 +121,8 @@ export async function checkNetwork() {
                 (c) =>
                     a.hash !== c.hash ||
                     a.tick !== c.tick ||
+                    !Number.isFinite(c.load) ||
+                    !c.doc.querySelector('#netstats').textContent.includes(hz + ' Hz') ||
                     c.errors.length ||
                     !c.doc.querySelector('.rooms').hidden
             )
@@ -112,7 +131,9 @@ export async function checkNetwork() {
         Object.assign(result, {
             ok: true,
             clients: clients.length,
-            delayEachWayMs: 60,
+            outboundMs: 60,
+            inboundMs: [40, 80, 60],
+            stats: a.doc.querySelector('#netstats').textContent,
             before,
             resumed: b.seats[1][1] + 1,
             tick: a.tick,

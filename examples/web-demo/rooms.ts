@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import type { Server } from 'node:http'
 import { WebSocketServer, WebSocket } from 'ws'
 import { loadNodeRuntime } from '../../tools/node-runtime.ts'
-import { Match, neutral, validCommand, HZ, type Trial } from '../../packages/engine-runtime/src/network.ts'
+import { Match, neutral, validCommand, rates, type Trial } from '../../packages/engine-runtime/src/network.ts'
 
 interface Seat {
     token: string
@@ -14,6 +14,9 @@ interface Seat {
     base: number
 }
 interface Room {
+    config: ReturnType<typeof rates>
+    load: number
+    samples: number
     scene: Trial
     seats: Seat[]
     match?: Match
@@ -41,7 +44,7 @@ export async function attachRooms(http: Server) {
     })
     function lobby(room: Room) {
         const connected = room.seats.map((s) => s.socket?.readyState === WebSocket.OPEN)
-        const message = JSON.stringify({ type: 'lobby', connected, started: !!room.match })
+        const message = JSON.stringify({ type: 'lobby', ...room.config, connected, started: !!room.match })
         for (const seat of room.seats) seat.socket?.send(message)
     }
     function publish(room: Room) {
@@ -76,6 +79,19 @@ export async function attachRooms(http: Server) {
         const reject = (error: string) => ws.send(JSON.stringify({ type: 'error', error }))
         ws.on('message', (raw, binary) => {
             if (binary) {
+                if (
+                    room?.match &&
+                    seat?.socket === ws &&
+                    Buffer.isBuffer(raw) &&
+                    raw.length === 9 &&
+                    raw[0] === 1
+                ) {
+                    const reply = Buffer.alloc(13)
+                    raw.copy(reply)
+                    reply.writeFloatLE(room.load, 9)
+                    ws.send(reply)
+                    return
+                }
                 if (!room?.match || !seat || seat.socket !== ws || !Buffer.isBuffer(raw) || raw.length !== 10)
                     return ws.close(1008)
                 const seq = raw.readUInt32LE(0),
@@ -86,7 +102,7 @@ export async function attachRooms(http: Server) {
                     room.match.done ||
                     seq <= seat.seq ||
                     tick > current ||
-                    current - tick > 120 ||
+                    current - tick > room.config.hz * 2 ||
                     !validCommand(word)
                 )
                     return
@@ -113,8 +129,8 @@ export async function attachRooms(http: Server) {
                     room.seats.some((s) => s.socket?.readyState !== WebSocket.OPEN)
                 )
                     return reject('Start nicht möglich')
-                room.match = new Match(runtime, room.scene, room.seats.length)
-                room.next = performance.now() + 1000 / HZ
+                room.match = new Match(runtime, room.scene, room.seats.length, room.config.hz)
+                room.next = performance.now() + 1000 / room.config.hz
                 lobby(room)
                 publish(room)
                 return
@@ -127,7 +143,13 @@ export async function attachRooms(http: Server) {
                 do {
                     code = randomBytes(3).toString('hex').toUpperCase()
                 } while (rooms.has(code))
-                rooms.set(code, { scene, seats: [], next: 0, expires: Infinity })
+                let config
+                try {
+                    config = rates(msg.hz, msg.updates)
+                } catch {
+                    return reject('Ungültige Frequenz')
+                }
+                rooms.set(code, { config, load: 0, samples: 0, scene, seats: [], next: 0, expires: Infinity })
             } else if (msg.type !== 'join' && msg.type !== 'resume') return ws.close(1008)
             const target = rooms.get(code)
             if (!target || target.scene !== scene) return reject('Raum oder Strecke stimmt nicht')
@@ -187,13 +209,18 @@ export async function attachRooms(http: Server) {
             if (match.done) continue
             if (now - room.next > 250) room.next = now - 250
             while (now >= room.next && !match.done) {
-                room.next += 1000 / HZ
+                const begin = performance.now()
+                room.next += 1000 / room.config.hz
                 match.advance(
                     Uint16Array.from(room.seats, (s) => (now - s.last > 500 ? neutral : s.word | s.pulse)),
                     Uint32Array.from(room.seats, (s) => s.seq)
                 )
                 for (const s of room.seats) s.pulse = 0
-                if (match.done || match.game.tick % 3 === 0) publish(room)
+                if (match.done || match.game.tick % (room.config.hz / room.config.updates) === 0)
+                    publish(room)
+                // Wall time spent in this room relative to the available tick budget.
+                const usage = ((performance.now() - begin) * room.config.hz) / 10
+                room.load += (usage - room.load) / Math.min(++room.samples, room.config.hz)
             }
         }
     }, 8)

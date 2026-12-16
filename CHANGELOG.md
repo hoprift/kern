@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 9 · 16.12.2026
+
+- [Netzwerkmodus](docs/network.md) mit 60 oder 120 Hz und unabhängig wählbarer Übertragung von 10 bis 60 Spielständen pro Sekunde. Die Standardwerte bleiben bei 60 Hz und 20 Spielständen pro Sekunde.
+- Live-Anzeige für Ping, Jitter, Pufferdauer, Datenrate und Serverlast pro Raum. Bewegungen der anderen Teilnehmer werden bei schwankenden Paketabständen länger gepuffert.
+- Vier-Client-Prüfungen mit Verbindungsabbruch und schwankender Verzögerung für beide Tickraten sowie [reproduzierbarer Lastvergleich](docs/benchmarks.md).
+
 ## Phase 8 · 16.12.2026
 
 - [Lokaler Spielserver](docs/network.md) für Sprint und Parcours. Zwei bis vier Browser-Clients treten per Raumcode bei. Rust berechnet den gemeinsamen Spielstand auf dem Server.

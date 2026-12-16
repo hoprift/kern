@@ -1,5 +1,6 @@
 import { Server } from 'node:http';
-import { pathToFileURL } from 'node:url';
+// Keep the room implementation in Vite's config graph so edits restart the server.
+import { attachRooms } from './rooms.ts';
 import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +29,6 @@ const worldsDir = fileURLToPath(new URL('./worlds', import.meta.url));
 
 async function setupRooms(http: unknown) {
   if (!(http instanceof Server)) return;
-  const { attachRooms } = await import(pathToFileURL(join(repoRoot, 'examples/web-demo/rooms.ts')).href) as typeof import('./rooms.ts');
   await attachRooms(http);
 }
 

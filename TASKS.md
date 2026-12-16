@@ -84,6 +84,15 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M55 Rückkehr auf denselben Platz mit bestätigtem Spielstand
 - [x] M56 Sprint und Parcours im Browser mit Verzögerung und Verbindungsabbruch
 
+## Phase 9 · [Tickraten und Netzwerkdiagnose](docs/network.md)
+
+- [x] M57 60 oder 120 Hz pro Raum
+- [x] M58 Zeitwerte, Eingaben und Vorhersage auf die gewählte Frequenz abstimmen
+- [x] M59 10, 20, 30 oder 60 Spielstände pro Sekunde
+- [x] M60 Ping, Jitter, Puffer, Datenrate und Last pro Raum anzeigen
+- [x] M61 Bewegungen anderer Teilnehmer abhängig vom Jitter glätten
+- [x] M62 Vier Clients mit Wiederverbindung je Strecke und Tickrate sowie Lastvergleich
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

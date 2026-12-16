@@ -350,7 +350,7 @@ function draw(dt: number, testing = false) {
         const row = standings[order[i]]
         const time =
             row.phase === 'won'
-                ? (row.elapsed / 60).toFixed(2) + ' s'
+                ? (row.elapsed / session.tickRate).toFixed(2) + ' s'
                 : row.phase === 'timeout'
                   ? 'Zeit aus'
                   : row.phase === 'blocked'
@@ -439,14 +439,14 @@ function draw(dt: number, testing = false) {
         note.textContent =
             (playing ? 'Replay · ' : '') +
             (round.countdown
-                ? 'Start in ' + Math.ceil(round.countdown / 60)
+                ? 'Start in ' + Math.ceil(round.countdown / session.tickRate)
                 : round.phase === 'won'
                   ? 'Im Ziel · Warte auf die anderen'
                   : 'Tor ' + (score + 1) + ' von 4')
     }
     timer.textContent = (
-        (rules.limitTicks - (duo ? Math.max(round.elapsed, standings[1].elapsed) : round.elapsed)) /
-        60
+        rules.limitTicks / 60 -
+        (duo ? Math.max(round.elapsed, standings[1].elapsed) : round.elapsed) / session.tickRate
     ).toFixed(2)
     bar.value = score
     $('score').textContent = score + ' / 4 · ' + round.score + ' Pkt.'

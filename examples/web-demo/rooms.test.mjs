@@ -5,12 +5,71 @@ import { createServer } from 'node:http'
 import { WebSocket } from 'ws'
 import { attachRooms } from './rooms.ts'
 import { loadNodeRuntime } from '../../tools/node-runtime.ts'
-import { Match, Replica, neutral, pack, command } from '../../packages/engine-runtime/src/network.ts'
+import { rates, Match, Replica, neutral, pack, command } from '../../packages/engine-runtime/src/network.ts'
 
+test('room rates validate independent simulation and snapshot choices', () => {
+    assert.deepEqual(rates(), { hz: 60, updates: 20 })
+    for (const hz of [60, 120])
+        for (const updates of [10, 20, 30, 60]) assert.deepEqual(rates(hz, updates), { hz, updates })
+    for (const invalid of [0, null, '120', 75, Infinity]) {
+        assert.throws(() => rates(invalid))
+        assert.throws(() => rates(60, invalid))
+    }
+})
 const runtime = await loadNodeRuntime()
 const move = { x: 0, y: 1, actions: 0 },
     idle = { ...move, y: 0 }
 for (const scene of ['character', 'racing']) {
+    test(scene + ' finish times stay within one 60 Hz tick across rates', () => {
+        const times = [60, 120].map((hz) => {
+            const match = new Match(runtime, scene, 4, hz)
+            const words = new Uint16Array(4).fill(pack(move))
+            const seq = new Uint32Array(4)
+            while (!match.done) match.advance(words, seq)
+            const rows = match.game.standings
+            match.game.dispose()
+            assert.ok(rows.every((row) => row.phase === 'won' && row.goals === 4))
+            return rows.map((row) => row.elapsed / hz)
+        })
+        assert.ok(times[0].every((time, i) => Math.abs(time - times[1][i]) <= 1 / 60))
+    })
+    for (const hz of [60, 120])
+        test(scene + ' ' + hz + ' Hz: time, jitter, reconnect and timeout', () => {
+            const match = new Match(runtime, scene, 4, hz)
+            const client = new Replica(runtime, scene, 4, 0, hz)
+            const words = new Uint16Array(4).fill(neutral),
+                seq = new Uint32Array(4)
+            let now = 0
+            client.receive(match.packet(0), 0)
+            const publish = (delay = 50) => {
+                const base = match.game.tick
+                for (let i = 0; i < hz / 20; i++) match.advance(words, seq)
+                client.receive(match.packet(base), (now += delay))
+                assert.equal(client.confirmed.hash, match.game.hash)
+            }
+            for (let i = 0; i < 20; i++) publish()
+            assert.equal(client.confirmed.round.countdown, hz)
+            assert.equal(client.bufferMs, 50)
+            for (let i = 0; i < 20; i++) publish(i % 2 ? 15 : 85)
+            assert.equal(match.game.tick, 2 * hz)
+            assert.equal(client.confirmed.round.countdown, 0)
+            const peak = client.bufferMs
+            assert.ok(peak > 50 && peak <= 200)
+            words[1] = pack(move)
+            for (let i = 0; i < 20; i++) publish()
+            assert.ok(client.bufferMs < peak)
+            assert.equal(client.confirmed.round.elapsed, hz)
+            assert.ok(Math.abs(match.positions[9] - (scene === 'character' ? 4 : 0)) > 0.5)
+            for (let i = 0; i < 580; i++) publish()
+            assert.equal(match.game.tick, 32 * hz)
+            assert.ok(client.done)
+            const restored = new Replica(runtime, scene, 4, 1, hz)
+            restored.receive(match.packet(0), now)
+            assert.deepEqual(restored.confirmed.standings, match.game.standings)
+            restored.dispose()
+            client.dispose()
+            match.game.dispose()
+        })
     test(scene + ' prediction, server correction, interpolation and full recovery', () => {
         const match = new Match(runtime, scene, 4)
         const client = new Replica(runtime, scene, 4, 1)
@@ -98,7 +157,12 @@ test(
             }
         }
         const hostClient = await connect()
-        hostClient.send({ type: 'create' })
+        hostClient.send({ type: 'create', hz: 61 })
+        await hostClient.read('error')
+        hostClient.send({ type: 'create', hz: 120, updates: 30 })
+        const config = await hostClient.read('lobby')
+        assert.equal(config.hz, 120)
+        assert.equal(config.updates, 30)
         const { code } = await hostClient.read('seat')
         hostClient.send({ type: 'start' })
         await hostClient.read('error')
@@ -131,6 +195,7 @@ test(
         do {
             state = (await guest.read('state')).data
         } while (state.readUInt32LE(0) < 9)
+        assert.equal(state.readUInt32LE(0) - state.readUInt32LE(4), 4)
         assert.equal(state.readUInt32LE(28), 2)
         assert.equal(state.readUInt16LE(state.length - 2), pack(move))
         guest.close()

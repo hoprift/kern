@@ -1,8 +1,15 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 8 (M51–M56) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 9 (M57–M62) in Kern umgesetzt
 
 ## Zustand
+
+- [Phase 9](docs/network.md) · Tickrate und Übertragung sind pro Raum wählbar. Voreinstellung 60 Hz und 20 Spielstände pro Sekunde. Automatischer Puffer für andere Teilnehmer und Live-Anzeige der Verbindung sowie des verbrauchten Tickbudgets.
+- Rust 119 + 13 + 1, Node 89/89, game_validate 27/27 und neun Edge-Prüfungen bestanden. Format, Clippy, TypeScript, Build, Qualitätslauf und Modulgraph geprüft.
+- Vier Browserkontexte pro Strecke bei 60 und 120 Hz, jeweils mit künstlichen Schwankungen und Wiederverbindung von P2. [Lastmessung](docs/benchmarks.md) über `node examples/web-demo/network-bench.mjs` wiederholen.
+- Der lokale Vite-Server lädt die Raumlogik über den Konfigurationsgraphen. Änderungen können einen Neustart auslösen und damit bestehende Räume beenden. Racing, Shooter und Forma bleiben unverändert.
+
+## Phase 8
 
 - [Phase 8](docs/network.md) · Lokaler WebSocket-Server in Vite für Sprint und Parcours. Rust/WASM simuliert pro Raum mit 60 Hz. Zwei bis vier Fenster auf demselben Rechner können mit Raumcode beitreten. Nach einem Socket-Abbruch stellt der offene Tab seinen Platz automatisch wieder her.
 - Nach dem Update in examples/web-demo einmal `npm ci` ausführen. `npm run dev -- --host 127.0.0.1` startet die Demos samt Server. In beiden Fenstern dieselbe Seite mit `?net` wählen. Kein öffentlicher Betrieb, keine Änderungen an Racing, Shooter oder Forma.

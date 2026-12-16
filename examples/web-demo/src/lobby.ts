@@ -7,12 +7,28 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
     panel.className = 'rooms'
     panel.innerHTML = `<small>LOKAL · 2–4 SPIELER</small>
  <h2>Gemeinsam starten</h2>
- <div><button type="button" id="create">Raum erstellen</button>
+ <div><div class="rates">
+ <label>Simulation<select id="hz"><option value="60">60 Hz</option><option value="120">120 Hz</option></select></label>
+ <label>Spielstände<select id="updates"><option value="10">10/s</option><option value="20" selected>20/s</option><option value="30">30/s</option><option value="60">60/s</option></select></label></div>
+ <button type="button" id="create">Raum erstellen</button>
  <p>Oder denselben Modus in einem zweiten Fenster öffnen und den Code eingeben.</p>
  <input aria-label="Raumcode" maxlength="6" placeholder="Raumcode" required pattern="[a-fA-F0-9]{6}" autocomplete="off">
  <button id="join">Beitreten</button></div>
  <output></output><button type="button" id="start" hidden>Alle starten</button>`
     document.body.append(panel)
+    const stats = document.createElement('div')
+    stats.id = 'netstats'
+    stats.hidden = true
+    stats.title =
+        'Spielstände pro Sekunde · Ping · Ankunftsschwankung · Puffer · Nutzdaten pro Sekunde · Anteil des Tickbudgets für diesen Raum'
+    document.body.append(stats)
+    let hz = 60,
+        updates = 20,
+        stamp = 0,
+        bytes = 0,
+        ping = 0,
+        load = 0,
+        traffic = 0
     const controls = panel.querySelector('div')!
     const code = panel.querySelector('input')!
     const status = panel.querySelector('output')!
@@ -36,6 +52,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
         socket = undefined
         replica?.dispose()
         replica = undefined
+        stats.hidden = true
         status.textContent = error
         panel.hidden = controls.hidden = false
         start.hidden = true
@@ -53,6 +70,12 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 JSON.stringify({
                     type,
                     scene,
+                    ...(type === 'create'
+                        ? {
+                              hz: Number(panel.querySelector<HTMLSelectElement>('#hz')!.value),
+                              updates: Number(panel.querySelector<HTMLSelectElement>('#updates')!.value),
+                          }
+                        : {}),
                     code: ticket?.code ?? code.value.toUpperCase(),
                     token: ticket?.token,
                 })
@@ -61,6 +84,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
             if (stopped || socket !== ws) return
             replica?.dispose()
             replica = undefined
+            stats.hidden = true
             panel.hidden = false
             start.hidden = true
             if (!ticket || retries >= 8) return reset('Lokaler Server nicht erreichbar')
@@ -71,7 +95,15 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
             if (ws !== socket) return
             try {
                 if (e.data instanceof ArrayBuffer) {
-                    replica!.receive(e.data, performance.now())
+                    const now = performance.now()
+                    bytes += e.data.byteLength
+                    if (e.data.byteLength === 13) {
+                        const reply = new DataView(e.data)
+                        ping = now - reply.getFloat64(1, true)
+                        load = reply.getFloat32(9, true)
+                        return
+                    }
+                    replica!.receive(e.data, now)
                     panel.hidden = true
                     return
                 }
@@ -85,6 +117,8 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     return
                 }
                 if (msg.type !== 'lobby' || !ticket) return
+                hz = msg.hz
+                updates = msg.updates
                 connected = msg.connected
                 const n = connected.filter(Boolean).length
                 start.hidden = msg.started || ticket.index !== 0
@@ -94,10 +128,17 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     (ticket.index + 1) +
                     ' · ' +
                     n +
-                    '/4 verbunden' +
+                    '/4 verbunden · ' +
+                    hz +
+                    ' Hz · ' +
+                    updates +
+                    '/s' +
                     (ticket.index ? ' · Warte auf P1' : '')
-                if (msg.started && !replica)
-                    replica = new Replica(runtime, scene, connected.length, ticket.index)
+                if (msg.started && !replica) {
+                    stamp = performance.now()
+                    bytes = ping = load = traffic = 0
+                    replica = new Replica(runtime, scene, connected.length, ticket.index, hz)
+                }
             } catch (err) {
                 reset((err as Error).message)
             }
@@ -133,8 +174,37 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
             return replica!.confirmed
         },
         sample(input: Input) {
-            return replica!.sample(input, performance.now(), (data) => {
-                if (socket?.readyState === WebSocket.OPEN) socket.send(data)
+            const now = performance.now()
+            if (now - stamp >= 500 && socket?.readyState === WebSocket.OPEN && !replica!.done) {
+                traffic = bytes / (now - stamp)
+                stamp = now
+                const echo = new DataView(new ArrayBuffer(9))
+                echo.setUint8(0, 1)
+                echo.setFloat64(1, now, true)
+                socket.send(echo.buffer)
+                bytes = 9
+                stats.hidden = false
+                stats.textContent =
+                    hz +
+                    ' Hz · ' +
+                    updates +
+                    '/s · Ping ' +
+                    Math.round(ping) +
+                    ' ms · Jitter ' +
+                    Math.round(replica!.jitter) +
+                    ' ms · Puffer ' +
+                    Math.round(replica!.bufferMs) +
+                    ' ms · ' +
+                    traffic.toFixed(1) +
+                    ' kB/s · Server ' +
+                    load.toFixed(2) +
+                    ' %'
+            }
+            return replica!.sample(input, now, (data) => {
+                if (socket?.readyState === WebSocket.OPEN) {
+                    socket.send(data)
+                    bytes += data.byteLength
+                }
             })
         },
     }

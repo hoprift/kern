@@ -4,7 +4,18 @@ import { multiplayerCourse } from './trials.ts'
 import { RESPAWN } from './round.ts'
 
 export type Trial = 'racing' | 'character'
-export const HZ = 60
+export function rates(hz: unknown = 60, updates: unknown = 20) {
+    if ((hz !== 60 && hz !== 120) || (updates !== 10 && updates !== 20 && updates !== 30 && updates !== 60))
+        throw Error('Invalid room rates')
+    return { hz, updates }
+}
+export function trialRules(scene: Trial, hz: number) {
+    rates(hz)
+    const { rules } = multiplayerCourse(scene)
+    rules.countdownTicks *= hz / 60
+    rules.limitTicks *= hz / 60
+    return rules
+}
 export const finished = (game: GameSession) =>
     game.standings.every((r) => r.phase !== 'countdown' && r.phase !== 'running')
 
@@ -27,12 +38,13 @@ export function command(seq: number, tick: number, word: number) {
     return data.buffer
 }
 
-export function trialSession(runtime: EngineRuntime, scene: Trial, count: number) {
+export function trialSession(runtime: EngineRuntime, scene: Trial, count: number, hz = 60) {
     if (!Number.isInteger(count) || count < 2 || count > 4) throw Error('Invalid seats')
     const game = GameSession.load(runtime, {
         scene,
         players: Array(count).fill('human'),
-        rules: multiplayerCourse(scene).rules,
+        tickRate: hz,
+        rules: trialRules(scene, hz),
     })
     game.start()
     return game
@@ -40,7 +52,7 @@ export function trialSession(runtime: EngineRuntime, scene: Trial, count: number
 export function step(game: GameSession, words: Uint16Array) {
     const others = new Map<number, Input>()
     for (let i = 1; i < words.length; i++) others.set(game.actors[i], unpack(words[i]))
-    return game.frame(1 / HZ, unpack(words[0]), others)
+    return game.frame(1 / game.tickRate, unpack(words[0]), others)
 }
 function poses(game: GameSession, s: Snapshot) {
     const out = new Float32Array(game.actors.length * 7)
@@ -59,9 +71,9 @@ export class Match {
     readonly ack: Uint32Array
     positions: Float32Array
     done = false
-    constructor(runtime: EngineRuntime, scene: Trial, count: number) {
-        this.game = trialSession(runtime, scene, count)
-        const rules = multiplayerCourse(scene).rules
+    constructor(runtime: EngineRuntime, scene: Trial, count: number, hz = 60) {
+        this.game = trialSession(runtime, scene, count, hz)
+        const rules = trialRules(scene, hz)
         this.history = new Uint16Array((rules.countdownTicks + rules.limitTicks + 2) * count)
         this.ack = new Uint32Array(count)
         this.positions = poses(this.game, this.game.frame(0))
@@ -93,7 +105,14 @@ export class Replica {
     readonly predicted: GameSession
     readonly seat: number
     private words: Uint16Array
-    private previous?: Float32Array
+    private frames: { ms: number; poses: Float32Array }[] = []
+    private cursor = 0
+    private lastDisplay = -Infinity
+    private readonly maxTicks: number
+    jitter = 0
+    get bufferMs() {
+        return this.interval + Math.min(150, 2 * this.jitter)
+    }
     private current?: Float32Array
     private arrival = 0
     private interval = 0
@@ -103,10 +122,13 @@ export class Replica {
     private last = neutral
     private lead = 3
     done = false
-    constructor(runtime: EngineRuntime, scene: Trial, count: number, seat: number) {
+    constructor(runtime: EngineRuntime, scene: Trial, count: number, seat: number, hz = 60) {
+        const rules = trialRules(scene, hz)
+        this.maxTicks = rules.countdownTicks + rules.limitTicks
+        this.lead = hz / 20
         this.seat = seat
-        this.confirmed = trialSession(runtime, scene, count)
-        this.predicted = trialSession(runtime, scene, count)
+        this.confirmed = trialSession(runtime, scene, count, hz)
+        this.predicted = trialSession(runtime, scene, count, hz)
         this.words = new Uint16Array(count).fill(neutral)
     }
     dispose() {
@@ -114,6 +136,7 @@ export class Replica {
         this.predicted.dispose()
     }
     receive(packet: ArrayBuffer, now: number) {
+        const hz = this.confirmed.tickRate
         const data = new DataView(packet),
             n = this.words.length
         const tick = data.getUint32(0, true),
@@ -121,7 +144,7 @@ export class Replica {
         if (
             base !== this.confirmed.tick ||
             tick < base ||
-            tick > 2000 ||
+            tick > this.maxTicks ||
             packet.byteLength !== 16 + n * 32 + 2 * n * (tick - base)
         )
             throw Error('Invalid state packet')
@@ -130,7 +153,7 @@ export class Replica {
         while (this.pending.length && this.pending[0].seq <= ack) {
             const cmd = this.pending.shift()!
             if (cmd.seq === ack)
-                this.lead = Math.min(24, Math.max(2, Math.round(((now - cmd.time) * HZ) / 1000)))
+                this.lead = Math.min(hz * 0.4, Math.max(hz / 30, Math.round(((now - cmd.time) * hz) / 1000)))
         }
         for (let t = base; t < tick; t++) {
             for (let i = 0; i < n; i++)
@@ -140,12 +163,20 @@ export class Replica {
         if (this.confirmed.hash !== data.getBigUint64(8, true).toString(16).padStart(16, '0'))
             throw Error('Simulation weicht vom Server ab')
         this.done = finished(this.confirmed)
-        this.previous = this.current
+
         this.current = Float32Array.from({ length: 7 * n }, (_, i) =>
             data.getFloat32(16 + n * 4 + i * 4, true)
         )
+        const ms = (tick * 1000) / hz
+        if (this.frames.length && tick > base) {
+            this.interval = ((tick - base) * 1000) / hz
+            const deviation = Math.min(200, Math.abs(now - this.arrival - this.interval))
+            this.jitter += (deviation - this.jitter) / 8
+        }
+        this.frames.push({ ms, poses: this.current })
+        if (this.frames.length > 20) this.frames.shift()
+        this.cursor = ms - this.bufferMs
         this.arrival = now
-        this.interval = ((tick - base) * 1000) / HZ
         this.predicted.restorePrediction(this.confirmed)
     }
     sample(input: Input, now: number, send: (buffer: ArrayBuffer) => void) {
@@ -159,7 +190,8 @@ export class Replica {
             send(command(this.seq, this.confirmed.tick, word))
         }
         const age = Math.max(0, now - this.arrival)
-        const ahead = Math.min(30, this.lead + Math.floor((age * HZ) / 1000))
+        const hz = this.confirmed.tickRate
+        const ahead = Math.min(hz / 2, this.lead + Math.floor((age * hz) / 1000))
         const result = this.current.slice()
         const own = 7 * this.seat
         let local: Float32Array | undefined
@@ -175,11 +207,19 @@ export class Replica {
         }
         local ??= poses(this.predicted, this.predicted.frame(0))
         result.set(local.subarray(own, own + 7), own)
-        if (this.previous && this.interval > 0) {
-            const f = Math.min(1, age / this.interval)
+        // Move monotonically through buffered server time, even when packets arrive in bursts.
+        this.lastDisplay = Math.max(
+            this.lastDisplay,
+            Math.min(this.frames[this.frames.length - 1].ms, this.cursor + age)
+        )
+        while (this.frames.length > 2 && this.frames[1].ms <= this.lastDisplay) this.frames.shift()
+        if (this.frames.length >= 2) {
+            const [left, right] = this.frames
+            const f = Math.min(1, Math.max(0, (this.lastDisplay - left.ms) / Math.max(1, right.ms - left.ms)))
             for (let j = 0; j < result.length; j += 7) {
                 if (j === own) continue
-                const a = this.previous
+                const a = left.poses
+                result.set(right.poses.subarray(j, j + 7), j)
                 if (Math.hypot(a[j] - result[j], a[j + 1] - result[j + 1], a[j + 2] - result[j + 2]) > 5)
                     continue
                 let dot = 0

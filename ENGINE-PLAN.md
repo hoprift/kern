@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 8 (M51–M56) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 9 (M57–M62) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -125,9 +125,9 @@ Sprint und Parcours laufen mit zwei bis vier Browser-Clients auf einem lokalen S
 | M55 | Nach einem Verbindungsabbruch denselben Platz und den aktuellen Spielstand wiederherstellen |
 | M56 | Beide Demos mit mehreren Browser-Clients, künstlicher Verzögerung und Verbindungsabbrüchen testen |
 
-## Phase 9 · Vorschlag
+## Phase 9 · [Tickraten und Netzwerkdiagnose](docs/network.md) · umgesetzt
 
-Die gemeinsame Netzwerklogik in Kern für unterschiedliche Tickraten und schwankende Verbindungen testen. Racing und Shooter bleiben unverändert.
+Kern unterstützt 60 und 120 Hz pro Raum und passt die Darstellung an schwankende Verbindungen an. Racing und Shooter bleiben unverändert.
 
 | Schritt | Ziel |
 |---|---|

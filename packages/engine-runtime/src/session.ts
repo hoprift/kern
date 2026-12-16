@@ -151,6 +151,7 @@ export class GameSession {
     restorePrediction(source: GameSession) {
         if (
             source === this ||
+            this.tickRate !== source.tickRate ||
             this.meta.scene !== source.meta.scene ||
             this.actors.length !== source.actors.length ||
             this.replayLength !== null ||
@@ -159,6 +160,9 @@ export class GameSession {
         )
             throw Error('Incompatible prediction')
         this.raw.restore_prediction(source.raw)
+    }
+    get tickRate() {
+        return this.meta.tickRate
     }
     get tick() {
         return this.raw.tick

@@ -3,6 +3,17 @@
 Alle Werte sind echte Messungen. Sie gelten nur für die angegebene Umgebung.
 Neu messen mit `node tools/engine-cli.ts benchmark_run [--suite stress|vehicles|collision]` (Node) oder im Playground über **Werkzeuge → Stress-Bench / Fahrzeug-Bench** (Browser).
 
+## Phase 9 · Vergleich der Server-Tickraten am 16.12.2026
+
+Windows, AMD Ryzen 7 5700X, Node 25.8.1, Rust/WASM im Release-Build. `node examples/web-demo/network-bench.mjs` simuliert vier Plätze, davon drei mit Vorwärtseingabe und ein ruhender Teilnehmer für die volle Dauer von 32 Sekunden. Median aus elf Läufen nach zwei Aufwärmläufen. Gemessen wird die Rechenzeit für Simulation und Erzeugung eines gemeinsamen Pakets bei 20 Spielständen pro Sekunde. Socket-Versand, Rendering und Betriebssystemplanung sind ausgeklammert.
+
+| Szene | 60 Hz · ms je simulierter Sekunde | 120 Hz · ms je simulierter Sekunde |
+|---|---:|---:|
+| Sprint | 0,666 | 1,135 |
+| Parcours | 0,909 | 1,597 |
+
+Pro Client stiegen die regelmäßigen Spielstandsdaten von 3.360 auf 3.840 Byte/s durch die zusätzlichen Eingaben im Verlauf. Die Werte enthalten weder Protokollheader noch Pings. In einem separaten Vergleich mit vier dauerhaft vorwärts gesteuerten Teilnehmern betrug die Zielzeit bei beiden Tickraten 4,15 s im Sprint und 7,367 s im Parcours. Die Zwischenpositionen können sich durch die Schrittweite geringfügig unterscheiden.
+
 ## Phase 7 · Lokale Mehrspieler-Runden am 16.12.2026
 
 Windows, Node 25.8.1, Edge 159 headless, SwiftShader, 936 × 548 CSS-Pixel. Produktions-Build mit je einer menschlichen Steuerung und drei Bots. Die automatisierte Eingabe hält vorwärts gedrückt. Die Simulation läuft mit 60 Ticks pro Sekunde, davon 120 für den Countdown. 30, 60 und 144 vorgegebene Bildschritte pro Sekunde führten jeweils zu denselben Platzierungen, Tickzahlen und Endzuständen.

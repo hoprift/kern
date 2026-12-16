@@ -132,6 +132,8 @@ try {
     for (const [page, scene, mode] of [
         ['network-test', 'racing', 'network'],
         ['network-test', 'character', 'network'],
+        ['network-test','racing','network120'],
+        ['network-test','character','network120'],
         ['sprint', 'racing'],
         ['parcours', 'character'],
         ['sprint', 'racing', 'duo'],
