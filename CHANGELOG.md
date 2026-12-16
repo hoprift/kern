@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## M119 · Gedrehte Kapseln und Terrainabgleich
+
+32 Kollisions- und sieben Terrainprüfungen erfolgreich. Kapseln verwenden das lokale Achsensegment und Radius, Hash-Tag 5. Die Lochmaske ist separat von der Terrainhöhe abfragbar. Chunk-Heightfields mit stride und Trimeshes werden ausdrücklich abgelehnt.
+
 ## M118 · Profil- und Integritätsprüfung
 
 17 Prüfungen zu Import und Terrain bestanden. Kern prüft externe Pins und originale V2-Bytes vor der Szene und liefert für Profilfehler PackError mit code, file und id. Negativtests erneuern die betroffenen Dateihashes.

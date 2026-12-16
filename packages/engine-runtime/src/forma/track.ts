@@ -19,6 +19,7 @@ export function formaTrackLayout(
   spawnKind = 'spawn',
   terrain: TerrainHeights | null = null,
 ): TrackLayout {
+  if(conversion.skipped.length)throw Error(conversion.skipped[0].code+' '+conversion.skipped[0].id);
   let extent = 20;
   for (const s of conversion.statics) {
     const e = shapeExtentXZ(s);

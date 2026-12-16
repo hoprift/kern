@@ -234,6 +234,13 @@ pub enum StaticShape {
         half_height: f32,
         rotation: Quat,
     },
+    /// Segment along local Y, plus a ball at every point of the segment.
+    Capsule {
+        center: Vec3,
+        radius: f32,
+        segment: f32,
+        rotation: Quat,
+    },
     /// Convex hull (Forma `convex`, points in world space).
     Convex(Arc<ConvexHull>),
 }
@@ -280,6 +287,15 @@ impl StaticShape {
                 *center,
                 rotated_half(*rotation, Vec3::new(*radius, *half_height, *radius)),
             ),
+            Self::Capsule {
+                center,
+                radius,
+                segment,
+                rotation,
+            } => Aabb::from_center_half(
+                *center,
+                (*rotation * Vec3::Y).abs() * *segment + Vec3::splat(*radius),
+            ),
             Self::Convex(hull) => hull.bounds(),
         }
     }
@@ -307,6 +323,17 @@ impl StaticShape {
                     && half_height.is_finite()
                     && rotation.is_finite()
             }
+            Self::Capsule {
+                center,
+                radius,
+                segment,
+                rotation,
+            } => {
+                center.is_finite()
+                    && radius.is_finite()
+                    && segment.is_finite()
+                    && rotation.is_finite()
+            }
             Self::Convex(_) => true,
         };
         if !finite {
@@ -324,6 +351,12 @@ impl StaticShape {
                 rotation,
                 ..
             } => *radius > 0.0 && *half_height > 0.0 && (rotation.length() - 1.0).abs() < 1e-3,
+            Self::Capsule {
+                radius,
+                segment,
+                rotation,
+                ..
+            } => *radius > 0.0 && *segment >= 0.0 && (rotation.length() - 1.0).abs() < 1e-3,
             Self::Convex(_) => true,
         };
         if sized {
@@ -364,6 +397,17 @@ impl StaticShape {
                 h.write_u64(3);
                 h.write_f32s(&center.to_array());
                 h.write_f32s(&[*radius, *half_height]);
+                h.write_f32s(&rotation.to_array());
+            }
+            Self::Capsule {
+                center,
+                radius,
+                segment,
+                rotation,
+            } => {
+                h.write_u64(5);
+                h.write_f32s(&center.to_array());
+                h.write_f32s(&[*radius, *segment]);
                 h.write_f32s(&rotation.to_array());
             }
             Self::Convex(hull) => {
@@ -967,6 +1011,24 @@ impl Response {
 /// Cylinders and hulls still use a sphere with the largest half extent.
 pub fn contact(shape: Shape, position: Vec3, obstacle: &StaticShape) -> Option<Contact> {
     match (shape, obstacle) {
+        (
+            Shape::Sphere { radius },
+            StaticShape::Capsule {
+                center,
+                radius: r,
+                segment,
+                rotation,
+            },
+        ) => {
+            let axis = *rotation * Vec3::Y;
+            let closest = *center + axis * (position - *center).dot(axis).clamp(-segment, *segment);
+            let d = position - closest;
+            let depth = radius + r - d.length();
+            (depth > 0.0).then(|| Contact {
+                normal: d.try_normalize().unwrap_or(*rotation * Vec3::X),
+                depth,
+            })
+        }
         (Shape::Sphere { radius }, StaticShape::Sphere { center, radius: r2 }) => {
             let d = position - *center;
             let dist = d.length();
@@ -1046,7 +1108,10 @@ pub fn contact(shape: Shape, position: Vec3, obstacle: &StaticShape) -> Option<C
                 rotation,
             },
         ) => box_contact(position - *center, half, *b, *rotation),
-        (Shape::Aabb { half }, StaticShape::Cylinder { .. } | StaticShape::Convex(_)) => contact(
+        (
+            Shape::Aabb { half },
+            StaticShape::Capsule { .. } | StaticShape::Cylinder { .. } | StaticShape::Convex(_),
+        ) => contact(
             Shape::Sphere {
                 radius: half.max_element(),
             },
@@ -1191,6 +1256,16 @@ fn point_inside(p: Vec3, shape: &StaticShape) -> bool {
             let l = rotation.inverse() * (p - *center);
             l.y.abs() <= *half_height && l.x * l.x + l.z * l.z <= radius * radius
         }
+        StaticShape::Capsule {
+            center,
+            radius,
+            segment,
+            rotation,
+        } => {
+            let mut l = rotation.inverse() * (p - *center);
+            l.y -= l.y.clamp(-segment, *segment);
+            l.length_squared() <= radius * radius
+        }
         StaticShape::Convex(hull) => hull.contains(p),
     }
 }
@@ -1231,6 +1306,29 @@ fn ray_shape(origin: Vec3, dir: Vec3, shape: &StaticShape) -> Option<f32> {
         } => {
             let inv = rotation.inverse();
             ray_local_cylinder(inv * (origin - *center), inv * dir, *radius, *half_height)
+        }
+        StaticShape::Capsule {
+            center,
+            radius,
+            segment,
+            rotation,
+        } => {
+            let inv = rotation.inverse();
+            let side = ray_local_cylinder(inv * (origin - *center), inv * dir, *radius, *segment);
+            let cap = |sign: f32| {
+                ray_shape(
+                    origin,
+                    dir,
+                    &StaticShape::Sphere {
+                        center: *center + (*rotation * Vec3::Y) * (*segment * sign),
+                        radius: *radius,
+                    },
+                )
+            };
+            [side, cap(-1.0), cap(1.0)]
+                .into_iter()
+                .flatten()
+                .min_by(f32::total_cmp)
         }
         StaticShape::Convex(hull) => hull.raycast(origin, dir),
     }
@@ -1681,6 +1779,23 @@ mod shape_tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn rotated_capsule_queries() {
+        let cap = StaticShape::Capsule {
+            center: Vec3::ZERO,
+            radius: 0.5,
+            segment: 1.5,
+            rotation: Quat::from_rotation_z(std::f32::consts::FRAC_PI_2),
+        };
+        assert!(point_inside(Vec3::X * 1.9, &cap));
+        assert!(!point_inside(Vec3::Y, &cap));
+        assert!((ray_shape(Vec3::X * 4.0, -Vec3::X, &cap).unwrap() - 2.0).abs() < 1e-5);
+        assert!((ray_shape(Vec3::Z * 2.0, -Vec3::Z, &cap).unwrap() - 1.5).abs() < 1e-5);
+        assert_eq!(ray_shape(Vec3::ZERO, Vec3::Y, &cap), Some(0.0));
+        let c = contact(Shape::Sphere { radius: 0.5 }, Vec3::X * 2.25, &cap).unwrap();
+        assert!((c.depth - 0.25).abs() < 1e-5 && c.normal.x > 0.99);
     }
 
     #[test]

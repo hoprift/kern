@@ -92,7 +92,8 @@ export function setupRacing(
   setup: number = RACING_SETUP,
 ): number {
   if (setup >= 3) engine.raw.set_route?.(Float32Array.from((track.botLine ?? track.centerLine).flat()));
-  addStatics(engine.raw, track.obstacles);
+  const {rejected}=addStatics(engine.raw, track.obstacles);
+  if(rejected.length)throw Error(rejected[0].code+' '+rejected[0].source);
   if (track.terrain) setTerrain(engine.raw, track.terrain);
   const { x, y, z, yaw } = track.spawn;
   const id = engine.raw.spawn_vehicle(x, y, z, yaw);

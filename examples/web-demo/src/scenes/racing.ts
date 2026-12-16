@@ -251,6 +251,9 @@ export function obstacleMesh(o: Obstacle): THREE.Mesh {
     case 'sphere':
       geometry = new THREE.SphereGeometry(o.radius, 20, 12);
       break;
+    case 'capsule':
+      geometry = new THREE.CapsuleGeometry(o.radius,2*o.segment);
+      break;
     case 'cylinder':
       geometry = new THREE.CylinderGeometry(o.radius, o.radius, o.halfHeight * 2, 24);
       break;
@@ -261,7 +264,7 @@ export function obstacleMesh(o: Obstacle): THREE.Mesh {
   const mesh = new THREE.Mesh(geometry, material);
   if (o.kind !== 'convex') mesh.position.set(...o.center);
   if (o.kind === 'box') mesh.rotation.y = o.yaw ?? 0;
-  if (o.kind === 'obb' || o.kind === 'cylinder') mesh.quaternion.set(...o.rotation);
+  if (o.kind === 'obb' || o.kind === 'capsule' || o.kind === 'cylinder') mesh.quaternion.set(...o.rotation);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }

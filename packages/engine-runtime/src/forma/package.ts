@@ -219,6 +219,7 @@ export type EngineStaticCollider =
   | { kind: 'box'; center: Vec3; half: Vec3; yaw: number; source: string }
   | { kind: 'obb'; center: Vec3; half: Vec3; rotation: Quat; source: string }
   | { kind: 'sphere'; center: Vec3; radius: number; source: string }
+  | { kind: 'capsule'; center: Vec3; radius: number; segment:number; rotation:Quat; source:string }
   | { kind: 'cylinder'; center: Vec3; radius: number; halfHeight: number; rotation: Quat; source: string }
   | { kind: 'convex'; points: Vec3[]; source: string };
 
@@ -269,6 +270,12 @@ export function convertColliders(colliders: FormaCollider[]): ColliderConversion
       continue;
     }
     const rotated = c.q !== undefined || (c.tilt ?? 0) !== 0;
+    if(c.shape==='capsule'&&c.s&&c.c){
+      const segment=c.s[1]/2-c.s[0],rotation=c.q??formaQuat(c.yaw??0,c.tilt??0)
+      if(!isVec3(c.c)||!isVec3(c.s)||segment<0||c.s[0]<=0||c.s[0]!==c.s[2]||!rotation.every(isNum)||Math.abs(Math.hypot(...rotation)-1)>0.001)skip(c.id,'COLLIDER_INVALID_SIZE','Ungültige Kapsel')
+      else out.statics.push({kind:'capsule',source:c.id,center:c.c,radius:c.s[0],segment,rotation})
+      continue
+    }
     if (c.shape === 'box' || c.shape === 'cylinder' || c.shape === 'sphere') {
       if (!isVec3(c.c) || !isVec3(c.s) || (c.yaw !== undefined && !isNum(c.yaw)) || (c.tilt !== undefined && !isNum(c.tilt))) {
         skip(c.id, 'COLLIDER_NON_FINITE', 'ungültige Zahlen');
@@ -309,6 +316,7 @@ export function convertColliders(colliders: FormaCollider[]): ColliderConversion
         typeof c.file === 'string' && Number.isInteger(c.nx) && Number.isInteger(c.nz) && c.nx! >= 2 && c.nz! >= 2 &&
         isNum(c.cell) && c.cell > 0 && Array.isArray(c.origin) && c.origin.length === 2 && c.origin.every(isNum);
       if (!ok) skip(c.id, 'COLLIDER_INVALID_SIZE', 'Heightfield ohne gültige Maße');
+      else if ('stride' in c) skip(c.id,'CHUNK_UNSUPPORTED','Chunk-Heightfield benötigt globales Kern-Profil');
       else if (out.terrain) skip(c.id, 'TERRAIN_DUPLICATE', 'nur ein Heightfield pro Welt');
       else out.terrain = { id: c.id, file: c.file!, nx: c.nx!, nz: c.nz!, cell: c.cell!, origin: [c.origin![0], c.origin![1]] };
     } else {

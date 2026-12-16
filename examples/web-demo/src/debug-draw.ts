@@ -27,6 +27,16 @@ export function staticCollidersDebug(engine: EngineBridge, memory: WebAssembly.M
     };
     if (kind === STATIC_KIND.box || kind === STATIC_KIND.obb) {
       for (const [p0, p1] of BOX_EDGES) pos.push(...world(p0[0] * a, p0[1] * b, p0[2] * c), ...world(p1[0] * a, p1[1] * b, p1[2] * c));
+    } else if(kind===STATIC_KIND.capsule){
+      for(let k=0;k<seg;k++){
+        const [x,z]=circle(k),[u,w]=circle(k+1);
+        for(const y of [-b,b])pos.push(...world(x*a,y,z*a),...world(u*a,y,w*a));
+        for(const sign of [-1,1]){
+          const y=sign*b;
+          if(k<seg/2)pos.push(...world(x*a,y+sign*z*a,0),...world(u*a,y+sign*w*a,0),...world(0,y+sign*z*a,x*a),...world(0,y+sign*w*a,u*a));
+        }
+        if(k%3===0)pos.push(...world(x*a,-b,z*a),...world(x*a,b,z*a))
+      }
     } else if (kind === STATIC_KIND.cylinder) {
       // Two cap circles and eight side lines (axis = local Y).
       for (let k = 0; k < seg; k++) {

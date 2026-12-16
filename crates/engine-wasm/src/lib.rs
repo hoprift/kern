@@ -778,6 +778,28 @@ impl WasmEngine {
         self.add_shape(shape)
     }
 
+    /// Radius and half length of the central segment, excluding the caps.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_static_capsule(
+        &mut self,
+        cx: f32,
+        cy: f32,
+        cz: f32,
+        radius: f32,
+        segment: f32,
+        qx: f32,
+        qy: f32,
+        qz: f32,
+        qw: f32,
+    ) -> u32 {
+        self.add_shape(StaticShape::Capsule {
+            center: Vec3::new(cx, cy, cz),
+            radius,
+            segment,
+            rotation: normalize_quat(Quat::from_xyzw(qx, qy, qz, qw)),
+        })
+    }
+
     /// Adds a cylinder (axis = local Y, rotated by the quaternion).
     #[allow(clippy::too_many_arguments)]
     pub fn add_static_cylinder(
@@ -878,6 +900,14 @@ impl WasmEngine {
     /// Terrain height at (x, z) or `NaN` without terrain / outside it.
     pub fn height_at(&self, x: f32, z: f32) -> f32 {
         self.engine.height_at(x, z).unwrap_or(f32::NAN)
+    }
+
+    /// Geometry samples exist even in holes. This mask controls collision.
+    pub fn terrain_hole(&self, x: f32, z: f32) -> bool {
+        self.engine
+            .statics()
+            .terrain()
+            .is_some_and(|t| t.inside(x, z) && t.is_hole(x, z))
     }
 
     /// Terrain normal `[x, y, z]` (empty without terrain / outside it).
@@ -1172,6 +1202,17 @@ impl WasmEngine {
                     3.0,
                     *center,
                     Vec3::new(*radius, *half_height, *radius),
+                    *rotation,
+                ),
+                StaticShape::Capsule {
+                    center,
+                    radius,
+                    segment,
+                    rotation,
+                } => (
+                    5.0,
+                    *center,
+                    Vec3::new(*radius, *segment, *radius),
                     *rotation,
                 ),
                 StaticShape::Convex(hull) => (

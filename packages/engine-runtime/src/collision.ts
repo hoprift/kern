@@ -5,7 +5,7 @@
 /** Floats per static in the debug export: id kind cx cy cz a b c qx qy qz qw. */
 export const STATIC_STRIDE = 12;
 /** Kinds in the debug export. */
-export const STATIC_KIND = { sphere: 0, box: 1, obb: 2, cylinder: 3, convex: 4 } as const;
+export const STATIC_KIND = { sphere: 0, box: 1, obb: 2, cylinder: 3, convex: 4, capsule:5 } as const;
 /** Collider id the engine reports for terrain raycast hits. */
 export const TERRAIN_COLLIDER_ID = 0xffffffff;
 
@@ -16,6 +16,7 @@ export type StaticShapeInput =
   | { kind: 'box'; center: V3; half: V3; yaw?: number; source?: string }
   | { kind: 'obb'; center: V3; half: V3; rotation: Q; source?: string }
   | { kind: 'sphere'; center: V3; radius: number; source?: string }
+  | { kind:'capsule';center:V3;radius:number;segment:number;rotation:Q;source?:string }
   | { kind: 'cylinder'; center: V3; radius: number; halfHeight: number; rotation: Q; source?: string }
   | { kind: 'convex'; points: readonly V3[]; source?: string };
 
@@ -33,6 +34,7 @@ export interface CollisionRaw {
   add_static_box(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, yaw: number): number;
   add_static_sphere(cx: number, cy: number, cz: number, r: number): number;
   add_static_obb(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, qx: number, qy: number, qz: number, qw: number): number;
+  add_static_capsule(cx:number,cy:number,cz:number,r:number,segment:number,qx:number,qy:number,qz:number,qw:number):number;
   add_static_cylinder(cx: number, cy: number, cz: number, r: number, hh: number, qx: number, qy: number, qz: number, qw: number): number;
   add_static_convex(points: Float32Array): number;
   readonly last_error: string;
@@ -66,6 +68,9 @@ export function addStatics(raw: CollisionRaw, shapes: readonly StaticShapeInput[
       case 'sphere':
         id = raw.add_static_sphere(s.center[0], s.center[1], s.center[2], s.radius);
         break;
+      case 'capsule':
+        id=raw.add_static_capsule(...s.center,s.radius,s.segment,...s.rotation)
+        break;
       case 'cylinder':
         id = raw.add_static_cylinder(s.center[0], s.center[1], s.center[2], s.radius, s.halfHeight, ...s.rotation);
         break;
@@ -84,6 +89,7 @@ export function shapeExtentXZ(s: StaticShapeInput): { x: number; z: number; r: n
   switch (s.kind) {
     case 'sphere':
       return { x: s.center[0], z: s.center[2], r: s.radius };
+    case 'capsule': return {x:s.center[0],z:s.center[2],r:s.segment+s.radius}
     case 'cylinder':
       return { x: s.center[0], z: s.center[2], r: Math.hypot(s.radius, s.halfHeight) };
     case 'box':

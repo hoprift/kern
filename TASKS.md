@@ -170,6 +170,8 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M118 · Profil- und Integritätsprüfung
 
+- [x] M119 · Gedrehte Kapseln und Terrainabgleich
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.
