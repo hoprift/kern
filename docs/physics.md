@@ -7,8 +7,8 @@ Stand: M10. Statische Kollision (M6/M9) und dynamische Körper (M10).
 | Form | Kontakt Kugel | Kontakt AABB (dynamisch) | Raycast | Punkt |
 |---|---|---|---|---|
 | `Sphere` | exakt | exakt | exakt | exakt |
-| `Box` (Yaw) | exakt | Welt-AABB der Box | exakt | exakt |
-| `OrientedBox` (Quaternion) | exakt | Welt-AABB der Box | exakt | exakt |
+| `Box` (Yaw) | exakt | exakt (SAT) | exakt | exakt |
+| `OrientedBox` (Quaternion) | exakt | exakt (SAT) | exakt | exakt |
 | `Cylinder` (Achse lokal Y) | exakt (Mantel, Deckel, Kante) | Kugel mit `max(half)` | exakt (Mantel + Deckel) | exakt |
 | `Convex` (Hülle ≤ 64 Punkte) | exakt (Fläche, Kante, Ecke, innen) | Kugel mit `max(half)` | exakt (Ebenen-Clipping) | exakt |
 | `Heightfield` (Terrain) | exakt (Dreiecke, „unter der Oberfläche“ → entlang der Normale hinaus) | Kugel mit `max(half)` | exakt (2D-DDA über Zellen + Dreieckstest) | – |
@@ -33,7 +33,7 @@ Pro Tick, pro Entity mit Collider, zwei Durchläufe:
 
 ## Grenzen (Stand M9)
 
-- Dynamisches AABB gegen rotierte Formen ist nur angenähert (siehe Tabelle); dynamische AABBs sind für einfache Props gedacht.
+- Dynamische AABBs gegen statische Boxen prüfen bis zu 15 Trennachsen. Nur bei Zylindern und konvexen Hüllen bleibt die Kugelnäherung. Die dynamische Box selbst bleibt achsenparallel.
 - Zylinder mit unterschiedlichen x/z-Durchmessern (Ellipse) werden auf den größeren Radius gerundet und gemeldet.
 - Keine Trimesh-Collider.
 

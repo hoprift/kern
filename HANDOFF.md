@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 16 (M93–M95) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 17 (M96–M98) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 17 · Präzisere Boxenkollisionen
+
+Der Rust-Kern prüft achsenparallele Körper gegen gedrehte und geneigte statische Boxen auf bis zu 15 Trennachsen. Tests prüfen freie Ecken, Kontaktnormalen und reproduzierbare Korrekturen.
+
 
 ## Phase 16 · Asset-Streaming und Ladezeiten
 

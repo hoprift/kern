@@ -963,9 +963,8 @@ impl Response {
 
 /// Contact of a dynamic shape at `position` with an obstacle, if penetrating.
 ///
-/// A dynamic AABB against rotated boxes, cylinders and hulls is
-/// approximated (world AABB of the obstacle, or a sphere with the box's
-/// largest half extent); dynamic AABBs are meant for simple props.
+/// A dynamic AABB uses a separating-axis test against rotated boxes.
+/// Cylinders and hulls still use a sphere with the largest half extent.
 pub fn contact(shape: Shape, position: Vec3, obstacle: &StaticShape) -> Option<Contact> {
     match (shape, obstacle) {
         (Shape::Sphere { radius }, StaticShape::Sphere { center, radius: r2 }) => {
@@ -1025,10 +1024,28 @@ pub fn contact(shape: Shape, position: Vec3, obstacle: &StaticShape) -> Option<C
                 depth: c.depth,
             })
         }
-        (Shape::Aabb { half }, StaticShape::Box { .. } | StaticShape::OrientedBox { .. }) => {
-            // Rotated boxes are approximated by their world AABB here.
-            aabb_vs_aabb(Aabb::from_center_half(position, half), obstacle.bounds())
+        (
+            Shape::Aabb { half },
+            StaticShape::Box {
+                center,
+                half: b,
+                yaw,
+            },
+        ) => {
+            if *yaw == 0.0 {
+                aabb_vs_aabb(Aabb::from_center_half(position, half), obstacle.bounds())
+            } else {
+                box_contact(position - *center, half, *b, Quat::from_rotation_y(*yaw))
+            }
         }
+        (
+            Shape::Aabb { half },
+            StaticShape::OrientedBox {
+                center,
+                half: b,
+                rotation,
+            },
+        ) => box_contact(position - *center, half, *b, *rotation),
         (Shape::Aabb { half }, StaticShape::Cylinder { .. } | StaticShape::Convex(_)) => contact(
             Shape::Sphere {
                 radius: half.max_element(),
@@ -1099,6 +1116,37 @@ fn sphere_vs_local_box(p: Vec3, radius: f32, half: Vec3) -> Option<Contact> {
         normal,
         depth: depth + radius,
     })
+}
+
+/// Test face normals and the nine possible edge pairs in fixed order.
+/// The shortest translation points from the obstacle to the moving box.
+fn box_contact(delta: Vec3, a: Vec3, b: Vec3, rotation: Quat) -> Option<Contact> {
+    let axes = [Vec3::X, Vec3::Y, Vec3::Z];
+    let other = axes.map(|v| rotation * v);
+    let mut best = Contact {
+        normal: Vec3::ZERO,
+        depth: f32::INFINITY,
+    };
+    let edges = axes.into_iter().flat_map(|u| other.map(|v| u.cross(v)));
+    for axis in axes.into_iter().chain(other).chain(edges) {
+        if axis.length_squared() < 1e-12 {
+            continue;
+        }
+        let n = axis.normalize();
+        let d = delta.dot(n);
+        let local = Vec3::new(other[0].dot(n), other[1].dot(n), other[2].dot(n));
+        let overlap = a.dot(n.abs()) + b.dot(local.abs()) - d.abs();
+        if overlap <= 0.0 {
+            return None;
+        }
+        if overlap < best.depth {
+            best = Contact {
+                normal: if d < 0.0 { -n } else { n },
+                depth: overlap,
+            };
+        }
+    }
+    Some(best)
 }
 
 fn aabb_vs_aabb(a: Aabb, b: Aabb) -> Option<Contact> {
@@ -1367,6 +1415,44 @@ mod tests {
         assert!(!a.intersects(&Aabb::from_center_half(Vec3::new(2.5, 0.0, 0.0), Vec3::ONE)));
         assert!(a.contains(Vec3::splat(0.99)));
         assert!(!a.contains(Vec3::new(1.01, 0.0, 0.0)));
+    }
+
+    #[test]
+    fn rotated_wall_rejects_empty_corners_and_separates_on_face() {
+        let wall = boxed(
+            Vec3::ZERO,
+            Vec3::new(4., 2., 0.1),
+            std::f32::consts::FRAC_PI_4,
+        );
+        let shape = Shape::Aabb {
+            half: Vec3::splat(0.25),
+        };
+        assert!(contact(shape, Vec3::new(2., 0., 2.), &wall).is_none());
+        let n = Vec3::new(1., 0., 1.).normalize();
+        let p = n * 0.4;
+        let hit = contact(shape, p, &wall).unwrap();
+        assert!(hit.normal.dot(n) > 0.999);
+        assert!(contact(shape, p + hit.normal * (hit.depth + 0.001), &wall).is_none());
+    }
+
+    #[test]
+    fn tilted_box_contacts_are_finite_and_repeatable() {
+        for i in 0..80 {
+            let rot = Quat::from_rotation_y(i as f32 * 0.17) * Quat::from_rotation_x(0.31);
+            let wall = StaticShape::OrientedBox {
+                center: Vec3::ZERO,
+                half: Vec3::new(3., 0.15, 1.),
+                rotation: rot,
+            };
+            let shape = Shape::Aabb {
+                half: Vec3::new(0.2, 0.3, 0.4),
+            };
+            let p = rot * Vec3::Y * 0.32;
+            let hit = contact(shape, p, &wall).unwrap();
+            assert!(hit.normal.is_normalized() && hit.depth > 0.);
+            assert_eq!(contact(shape, p, &wall).unwrap().normal, hit.normal);
+            assert!(contact(shape, p + hit.normal * (hit.depth + 0.001), &wall).is_none());
+        }
     }
 
     #[test]
