@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 11 · 16.12.2026
+
+- [SQLite-Sicherungen](docs/network.md) für den eigenständigen lokalen Spielserver über das eingebaute Node-Modul. Gespeichert werden Raumdaten, gehashte Platzschlüssel und der bestätigte Spielverlauf.
+- Pausierte Rückkehr nach Neustart mit erneuter Bereitschaft. Prüfung der Sicherungen über SHA-256 und erneute Rust-Simulation. Automatischer Rückgriff auf ältere gültige Stände derselben Raumkonfiguration.
+- Tests mit beschädigten Daten, Serverneustart und erzwungenem Prozessabbruch in vier parallelen Räumen sowie Wiederverbindung im Browser.
+
 ## Phase 10 · 16.12.2026
 
 - [Eigenständiger Spielserver](docs/network.md) für die beiden lokalen Demos mit `npm run server`.

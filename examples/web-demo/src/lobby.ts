@@ -120,9 +120,12 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
             stats.hidden = true
             panel.hidden = false
             start.hidden = true
-            if (!ticket || retries >= 8) return reset('Lokaler Server nicht erreichbar')
+            if (!ticket || retries >= 150) return reset('Lokaler Server nicht erreichbar')
             status.textContent = 'Verbindung unterbrochen · neuer Versuch …'
-            retry = window.setTimeout(() => connect('resume'), Math.min(4000, 400 * 2 ** retries++))
+            retry = window.setTimeout(
+                () => connect('resume'),
+                Math.min(4000, 400 * 2 ** Math.min(retries++, 4))
+            )
         }
         ws.onmessage = (e) => {
             if (ws !== socket) return
@@ -193,7 +196,10 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 round = msg.round
                 const host = ticket.index === msg.host
                 start.hidden = msg.started || !host
-                start.disabled = n < 2 || n !== connected.length || !msg.ready.every(Boolean)
+                start.textContent = msg.paused ? 'Runde fortsetzen' : 'Alle starten'
+                start.disabled = msg.paused
+                    ? !msg.canContinue
+                    : n < 2 || n !== connected.length || !msg.ready.every(Boolean)
                 rematch.hidden = !msg.done || !host
                 ready.hidden = msg.started
                 ready.disabled = !msg.loaded[ticket.index]
@@ -214,6 +220,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     }
                 }
                 status.textContent =
+                    (msg.paused ? 'Wiederhergestellt · Pause bei Tick ' + msg.checkpoint + ' · ' : '') +
                     'Du bist P' +
                     (ticket.index + 1) +
                     ' · ' +
@@ -228,7 +235,11 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     (host ? ' · Du leitest' : ' · Leitung P' + (msg.host + 1)) +
                     (msg.started
                         ? ''
-                        : ' · ' + msg.ready.filter(Boolean).length + '/' + connected.length + ' bereit')
+                        : ' · ' +
+                          msg.ready.filter(Boolean).length +
+                          '/' +
+                          (msg.paused ? n : connected.length) +
+                          ' bereit')
                 if (msg.started && !replica) {
                     stamp = performance.now()
                     bytes = ping = load = traffic = 0

@@ -1,4 +1,4 @@
-# Phasen 8 bis 10 · Sprint und Parcours über lokale WebSockets
+# Phasen 8 bis 11 · Sprint und Parcours über lokale WebSockets
 
 ## Eine Runde starten
 
@@ -19,7 +19,7 @@ Nur der aktive Tab bekommt Tastatureingaben. Mehrere Fenster auf einem Rechner d
 
 Die [Replica](../packages/engine-runtime/src/network.ts) spielt bestätigte Eingaben in Rust nach und prüft den Hash jedes Pakets. Nur dieser bestätigte Stand liefert die Rangliste. Für die eigene Bewegung übernimmt eine zweite Rust-Instanz bei jedem Abgleich den bestätigten Zustand und simuliert noch offene Eingaben für höchstens eine halbe Sekunde voraus. Fremde Bewegungen werden zwischen zwei Serverständen interpoliert. Große Positionssprünge und der Endstand erscheinen direkt.
 
-Der private Platzschlüssel bleibt im offenen Tab. Nach einem Socket-Abbruch versucht der Client bis zu achtmal, denselben Platz zu übernehmen. Der Server liefert dann den vollständigen Verlauf ab Tick null. In der Lobby wird ein getrennter Platz nach 15 Sekunden freigegeben. In einer laufenden Runde bleibt die Zuordnung erhalten. Sind alle getrennt, verfällt die Runde nach 60 Sekunden. Neuladen im selben Tab wird unterstützt. Nach einem Serverneustart oder beim Öffnen eines neuen Tabs ist keine automatische Rückkehr vorgesehen. Räume liegen nur im Arbeitsspeicher. Lokale Pause und Replay-Export stehen im Netzwerkmodus nicht zur Verfügung.
+Der private Platzschlüssel bleibt im offenen Tab. Nach einem Socket-Abbruch versucht der Client bis zu 150-mal mit maximal vier Sekunden Abstand, denselben Platz zu übernehmen. Der Server liefert dann den vollständigen Verlauf ab Tick null. In der Lobby wird ein getrennter Platz nach 15 Sekunden freigegeben. In einer laufenden Runde bleibt die Zuordnung erhalten. Sind alle getrennt, verfällt die Runde nach 60 Sekunden. Neuladen im selben Tab wird unterstützt. Nach einem Neustart des eigenständigen Servers ist eine Rückkehr mit dem bisherigen Zugang möglich. Ein neuer Tab ohne diesen Zugang kann keinen belegten Platz übernehmen. Lokale Pause und Replay-Export stehen im Netzwerkmodus nicht zur Verfügung.
 
 ## M56 · Wiederholbare Tests
 
@@ -56,3 +56,25 @@ In `examples/web-demo` zunächst `npm run build` und dann `npm run server` ausf�
 ## M68 · Parallele Räume
 
 Nach dem Build startet `npm run test:rooms` einen temporären eigenständigen Server. Je eine Sprint- und Parcoursrunde bei 60 und 120 Hz läuft parallel mit vier WebSocket-Clients. Jeder Raum durchläuft zwei vollständige Runden mit Wiederverbindung, Übergabe der Leitung und Prüfung aller Endstände. Eine weitere Lobby prüft den Ablauf der 15 Sekunden. Der Test `npm run test:browser` prüft zusätzlich in Edge den Wechsel in die zweite Runde und echtes Neuladen eines Teilnehmerfensters während der Revanche.
+
+## M69–M70 · Lokale SQLite-Sicherungen
+
+Der eigenständige Server verwendet den [SQLite-Speicher](../examples/web-demo/room-store.ts) über `node:sqlite`. Es ist kein separater Datenbankdienst erforderlich. Die Simulation läuft im Speicher. Für Vite-Entwicklung und Vorschau bleibt die Raumverwaltung flüchtig.
+
+- Standardpfad ist `.engine/rooms-<Port>.sqlite` im Projektordner. Die Variable `KERN_ROOM_DB` überschreibt ihn. Eine Datei ist für einen Serverprozess vorgesehen. SQLite nutzt WAL und synchrone Transaktionen. Datenbank und Begleitdateien im Standardordner sind von Git ausgeschlossen.
+- Gespeichert werden Version, Code, Strecke, Tick- und Senderate, Runde, Platzreihenfolge, Raumleitung, Ablaufzeit und SHA-256-Hashes der zufälligen Platzschlüssel. Der eigentliche Zugang bleibt beim Client. Bereitschaft, offene Sockets und Vorhersagen werden nicht wiederhergestellt.
+- Im Spiel wird etwa einmal pro Sekunde gesichert, in verbundenen Lobbys und am Rundenende zusätzlich zu Zustandswechseln alle 30 Sekunden. Auch ein kontrollierter Stopp über Strg+C löst eine Sicherung aus. Nach einem abrupten Abbruch fehlen gewöhnlich bis zu etwa einer Sekunde an Eingaben. Bei Überlast kann der Abstand größer sein.
+- Der vollständige Verlauf enthält Ticknummer, Rust-Zustandshash, bestätigte Eingabesequenzen, Positionen, Rotationen und den ausgeführten Eingabestrom. Es bleiben bis zu drei Sicherungen pro Raum mit gleicher Konfiguration und Besetzung erhalten. Nach Platzentzug, Leitungs- oder Rundenwechsel werden frühere, damit unvereinbare Stände entfernt.
+
+## M71–M73 · Rückkehr nach Neustart
+
+1. `npm run server` mit demselben Port, Datenbankpfad und kompatiblen Build neu starten. Die bisherigen Fenster geöffnet lassen.
+2. Beim Start prüft Kern die SHA-256-Prüfsumme, Struktur und Grenzen jeder Sicherung. Rust führt die gespeicherten Befehle ab Tick null aus. Der vollständige rekonstruierte Zustandspuffer muss bytegenau passen. Bei Fehlern entfernt Kern den ungültigen Eintrag und versucht den nächstälteren Stand. Ohne gültigen Stand entfällt dieser Raum. Eine insgesamt unlesbare SQLite-Datei wird dadurch nicht repariert.
+3. Die Clients verbinden sich automatisch. Eine laufende Runde bleibt am angezeigten Tick pausiert. Alle verbundenen Spieler bestätigen **Bereit**, die Raumleitung wählt **Runde fortsetzen**. Für fehlende Plätze wartet Kern nach der ersten Rückkehr 15 Sekunden. Danach dürfen die Anwesenden ohne sie fortsetzen. Fehlende Plätze erhalten neutrale Eingaben. Beendete Runden zeigen direkt das Ergebnis.
+4. Eine Sicherung mit verbundenen Spielern verfällt zehn Minuten nach dem letzten Speichern, wenn der Server ausbleibt. Waren bereits alle getrennt, gilt die kürzere Restfrist des Raums. Der Server räumt abgelaufene Räume beim Laden und im Betrieb auf. Bei **Verlassen** des letzten berechtigten Platzes löscht er die Sicherungen.
+
+## M74 · Prüfungen
+
+`npm test` startet unter anderem vier isolierte Räume für beide Strecken mit 60 und 120 Hz. Derselbe Test fährt den Server kontrolliert herunter und beendet anschließend den neuen Testprozess abrupt. Nach jeder Rückkehr prüft er die Pause, die bestätigten Eingaben und am Ende Hash und Tick gegen eine durchgehende Rust-Simulation mit dem tatsächlich ausgeführten Eingabestrom. Weitere Prüfungen beschädigen einzelne Sicherungen in einer temporären Datenbank und prüfen Ablauf und Platzentzug.
+
+`npm run test:browser` umfasst außerdem zwei eigenständige Browserkontexte im Parcours mit 120 Hz. Der Test startet den Server nach dem ersten Tor am selben Port neu und prüft das automatische Wiederverbinden, die Pause, die gemeinsame Freigabe und das Endergebnis.

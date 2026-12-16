@@ -35,6 +35,8 @@ Für zwei bis vier Browserfenster wähle **Lokaler Server** in [Sprint](http://1
 
 Für einen eigenständigen lokalen Spielserver in `examples/web-demo` erst `npm run build` und dann `npm run server` ausführen. [Sprint](http://127.0.0.1:5190/sprint.html?net) und [Parcours](http://127.0.0.1:5190/parcours.html?net) laufen dann ohne Vite auf Port 5190. Nach einem Neuladen im selben Tab stellt Kern den Platz wieder her, solange der Raum und der Sitzungszugang bestehen.
 
+Der eigenständige Server speichert Räume automatisch in SQLite unter `.engine/rooms-5190.sqlite`. Nach einem Neustart am selben Port verbinden sich offene Tabs erneut. Alle bestätigen **Bereit**, dann wählt die Raumleitung **Runde fortsetzen**. Bei einem Absturz kann ungefähr die letzte Spielsekunde fehlen. Die Vite-Server halten Räume nur im Speicher. [Sicherung und Wiederherstellung](docs/network.md)
+
 Starte [Sprint](http://127.0.0.1:5173/sprint.html) oder [Parcours](http://127.0.0.1:5173/parcours.html) bei laufendem Entwicklungsserver. Standardmäßig spielen drei Bots mit. Wähle **Zu zweit** für [lokale Duelle](docs/multiplayer.md) mit WASD und Pfeiltasten oder **Solo** für einen Einzellauf. Mit W startest du den Countdown. Passiere vier Tore in 30 Sekunden und spiele die Runde anschließend ab oder exportiere sie. F setzt dich zurück, R startet neu. [Rundenregeln und Forma-Marker](docs/rounds.md) [Einbindung und Browser-Tests](docs/integration.md)
 
 ## Playground

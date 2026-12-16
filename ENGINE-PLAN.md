@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 10 (M63–M68) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 11 (M69–M74) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -151,13 +151,13 @@ Spieler können im selben Raum mehrere Runden spielen und nach Unterbrechungen w
 | M67 | Nach einem Neuladen im selben Tab Platz und Spielstand wiederherstellen |
 | M68 | Mehrere Räume parallel bei 60 und 120 Hz mit Rundenwechseln und Verbindungsabbrüchen testen |
 
-## Phase 11 · Vorschlag
+## Phase 11 · [SQLite und Wiederherstellung](docs/network.md) · umgesetzt
 
-Räume und laufende Runden nach einem Neustart des lokalen Kern-Servers wiederherstellen. Racing und Shooter bleiben unverändert.
+Der eigenständige lokale Kern-Server stellt Räume und laufende Runden nach einem Neustart aus SQLite wieder her. Racing und Shooter bleiben unverändert.
 
 | Schritt | Ziel |
 |---|---|
-| M69 | Raumcode, Einstellungen, Spielerplätze und Raumleitung lokal speichern |
+| M69 | Raumcode, Einstellungen, Spielerplätze und Raumleitung lokal in SQLite speichern |
 | M70 | Laufende Runden regelmäßig mit Ticknummer, Eingabeverlauf und Prüfsumme sichern |
 | M71 | Nach einem Serverneustart den letzten gültigen Stand laden und die Runde pausiert halten |
 | M72 | Spieler automatisch wieder verbinden und nach Bereitschaft gemeinsam fortsetzen |

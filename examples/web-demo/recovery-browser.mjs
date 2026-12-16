@@ -1,0 +1,137 @@
+// This test-only HTTP wrapper is never registered in the production server.
+import { localServer } from './server.mjs'
+import { once } from 'node:events'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+async function exercise() {
+    const clients = []
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    const headers = { 'x-kern-test': new URLSearchParams(location.search).get('kern-test') }
+    const wait = async (test, label) => {
+        const until = performance.now() + 15000
+        while (!test()) {
+            if (performance.now() > until)
+                throw Error(label + ' ' + clients.map((c) => c.querySelector('output')?.textContent))
+            await sleep(50)
+        }
+    }
+    const result = { scene: 'character', ok: false }
+    try {
+        for (let i = 0; i < 2; i++) {
+            const frame = document.createElement('iframe')
+            frame.width = 435
+            frame.height = 460
+            frame.src = '/parcours.html?net'
+            document.body.append(frame)
+            await new Promise((resolve) => (frame.onload = resolve))
+            clients.push(frame.contentDocument)
+        }
+        const [a, b] = clients
+        await wait(() => clients.every((c) => c.querySelector('#create')), 'init')
+        a.querySelector('#hz').value = '120'
+        a.querySelector('#create').click()
+        await wait(() => a.querySelector('h2').textContent.startsWith('Raum '), 'create')
+        const title = a.querySelector('h2').textContent
+        b.querySelector('.rooms input').value = title.split(' ')[1]
+        b.querySelector('#join').click()
+        async function start() {
+            await wait(
+                () =>
+                    clients.every(
+                        (c) => !c.querySelector('#ready').hidden && !c.querySelector('#ready').disabled
+                    ),
+                'ready'
+            )
+            clients.forEach((c) => c.querySelector('#ready').click())
+            await wait(() => !a.querySelector('#start').disabled, 'start')
+            a.querySelector('#start').click()
+            await wait(
+                () =>
+                    clients.every(
+                        (c) =>
+                            c.querySelector('.rooms').hidden &&
+                            c.querySelector('aside').textContent.startsWith('Tor ')
+                    ),
+                'run'
+            )
+            clients.forEach((c) =>
+                c.defaultView.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+            )
+        }
+        await start()
+        await wait(() => clients.every((c) => c.querySelector('progress').value >= 1), 'goal')
+        await fetch('/restart', { method: 'POST', headers })
+        await wait(
+            () => clients.every((c) => c.querySelector('output').textContent.includes('Pause bei Tick')),
+            'auto resume'
+        )
+        const tick = (c) => Number(c.querySelector('output').textContent.match(/Tick (\d+)/)?.[1])
+        const saved = tick(a)
+        await sleep(600)
+        if (
+            !(saved > 240) ||
+            clients.some((c) => c.querySelector('h2').textContent !== title || tick(c) !== saved) ||
+            !a.querySelector('#start').disabled
+        )
+            throw Error('wrong restored lobby')
+        await start()
+        await wait(
+            () =>
+                clients.every(
+                    (c) =>
+                        c.querySelector('#results').children.length === 2 &&
+                        c.querySelector('progress').value === 4
+                ),
+            'finish'
+        )
+        const standings = (c) =>
+            Array.from(c.querySelector('#results').children, (row) =>
+                row.textContent.replace(' (Du)', '')
+            ).join('|')
+        if (clients.some((c) => standings(c) !== standings(a))) throw Error('different standings')
+        Object.assign(result, { ok: true, saved })
+    } catch (err) {
+        result.error = String(err)
+    }
+    await fetch('/result', { method: 'POST', headers, body: JSON.stringify(result) })
+}
+
+export async function recoveryBrowser(profile, token, receive) {
+    const path = join(profile, 'recovery.sqlite')
+    let server
+    async function launch(port) {
+        server = await localServer(port, path)
+        const [serve] = server.listeners('request')
+        server.removeListener('request', serve)
+        server.on('request', (req, res) => {
+            if (req.url.startsWith('/recovery.html?')) {
+                res.setHeader('Content-Type', 'text/html; charset=utf-8')
+                return res.end('<!doctype html><body><script>(' + exercise.toString() + ')()</script>')
+            }
+            if (!['/restart', '/result'].includes(req.url)) return serve(req, res)
+            if (req.method !== 'POST' || req.headers['x-kern-test'] !== token) return res.writeHead(403).end()
+            if (req.url === '/result') {
+                let body = ''
+                req.on('data', (data) => {
+                    if (body.length < 5000) body += data
+                })
+                req.on('end', () => {
+                    res.end('ok')
+                    receive(body)
+                })
+                return
+            }
+            const previousPort = server.address().port
+            res.end('ok')
+            const closed = once(server, 'close')
+            server.shutdown()
+            closed
+                .then(() => delay(750))
+                .then(() => launch(previousPort))
+                .catch((error) => receive(JSON.stringify({ error: String(error) })))
+        })
+    }
+    await launch(0)
+    return { port: server.address().port, stop: () => server.shutdown() }
+}

@@ -1,4 +1,5 @@
 // Run against the production build, in a disposable browser profile. No WebDriver dependency.
+import {recoveryBrowser} from './recovery-browser.mjs'
 import { checkNetwork } from './network-probe.mjs'
 import { preview } from 'vite'
 import { mkdirSync, existsSync, readFileSync, writeFileSync, mkdtempSync, realpathSync } from 'node:fs'
@@ -130,6 +131,7 @@ const server = await preview({
 const port = server.httpServer.address().port
 try {
     for (const [page, scene, mode] of [
+        ['recovery','character','restore'],
         ['network-test', 'racing', 'network'],
         ['network-test', 'character', 'network'],
         ['network-test','racing','network120'],
@@ -144,6 +146,7 @@ try {
         const output = new Promise((resolve) => {
             receive = resolve
         })
+        const recovery=page==='recovery'?await recoveryBrowser(profile,token,receive):null
         const child = spawn(
             browser,
             [
@@ -157,7 +160,7 @@ try {
                 '--window-size=960,640',
                 '--user-data-dir=' + profile,
                 'http://127.0.0.1:' +
-                    port +
+                    (recovery?.port??port) +
                     '/' +
                     page +
                     '.html?scene=' +
@@ -199,6 +202,7 @@ try {
             }
             console.log(JSON.stringify({ ...row, deltaPercent: delta }))
         } finally {
+            recovery?.stop()
             clearTimeout(timer)
             if (child.exitCode === null) {
                 const exited = once(child, 'exit')

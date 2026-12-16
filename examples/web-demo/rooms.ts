@@ -1,3 +1,4 @@
+import { credential, type RoomStore } from './room-store.ts'
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { Server } from 'node:http'
 import { WebSocketServer, WebSocket } from 'ws'
@@ -8,6 +9,7 @@ const graceMs = 15000
 interface Seat {
     loaded: boolean
     ready: boolean
+    key: string
     token: string
     socket?: WebSocket
     pulse: number
@@ -17,6 +19,10 @@ interface Seat {
     base: number
 }
 interface Room {
+    code: string
+    saveAt: number
+    paused: boolean
+    waitingUntil: number
     host?: Seat
     round: number
     config: ReturnType<typeof rates>
@@ -29,9 +35,64 @@ interface Room {
     expires: number
 }
 
-export async function attachRooms(http: Server) {
+export async function attachRooms(http: Server, store?: RoomStore) {
     const runtime = await loadNodeRuntime()
     const rooms = new Map<string, Room>()
+    let stopped = false
+    const start = performance.now()
+    for (const saved of store?.restore(runtime) ?? []) {
+        const seats: Seat[] = saved.keys.map((key, i) => ({
+            key,
+            token: '',
+            word: neutral,
+            seq: saved.match?.ack[i] ?? 0,
+            base: 0,
+            pulse: 0,
+            loaded: false,
+            ready: false,
+            last: start,
+        }))
+        rooms.set(saved.code, {
+            code: saved.code,
+            config: saved.config,
+            round: saved.round,
+            scene: saved.scene,
+            seats,
+            host: seats[saved.host],
+            match: saved.match,
+            paused: !!saved.match && !saved.match.done,
+            waitingUntil: start + graceMs,
+            expires: start + Math.max(0, saved.expires - Date.now()),
+            next: 0,
+            load: 0,
+            samples: 0,
+            saveAt: Infinity,
+        })
+    }
+    function save(room: Room) {
+        if (!store || stopped) return
+        const now = performance.now()
+        if (!room.seats.some((s) => s.key)) {
+            store.remove(room.code)
+            return
+        }
+        store.save({
+            code: room.code,
+            scene: room.scene,
+            round: room.round,
+            config: room.config,
+            host: Math.max(
+                0,
+                room.seats.findIndex((s) => s === room.host)
+            ),
+            keys: room.seats.map((s) => s.key),
+            match: room.match,
+            expires: Math.ceil(
+                Date.now() + (Number.isFinite(room.expires) ? Math.max(0, room.expires - now) : 600000)
+            ),
+        })
+        room.saveAt = now + (room.match && !room.match.done && !room.paused ? 1000 : 30000)
+    }
     const server = new WebSocketServer({ noServer: true, maxPayload: 512, perMessageDeflate: false })
     http.on('upgrade', (req, socket, head) => {
         if (req.url !== '/kern-room') return
@@ -47,13 +108,27 @@ export async function attachRooms(http: Server) {
         }
         server.handleUpgrade(req, socket, head, (ws) => server.emit('connection', ws, req))
     })
+    function canContinue(room: Room) {
+        return (
+            room.paused &&
+            room.seats.some((s) => s.socket?.readyState === WebSocket.OPEN) &&
+            room.seats.every((s) =>
+                s.socket?.readyState === WebSocket.OPEN
+                    ? s.ready && s.loaded
+                    : !s.key || performance.now() >= room.waitingUntil
+            )
+        )
+    }
     function lobby(room: Room) {
         const connected = room.seats.map((s) => s.socket?.readyState === WebSocket.OPEN)
         const message = JSON.stringify({
             type: 'lobby',
             ...room.config,
             connected,
-            started: !!room.match,
+            started: !!room.match && !room.paused,
+            paused: room.paused,
+            checkpoint: room.paused ? room.match?.game.tick : undefined,
+            canContinue: canContinue(room),
             done: !!room.match?.done,
             round: room.round,
             host: room.seats.findIndex((s) => s === room.host),
@@ -83,21 +158,22 @@ export async function attachRooms(http: Server) {
         ws.on('error', () => ws.terminate())
         ws.on('close', (code) => {
             clearTimeout(timeout)
-            if (!room || !seat || seat.socket !== ws) return
+            if (stopped || !room || !seat || seat.socket !== ws) return
             seat.socket = undefined
             seat.ready = seat.loaded = false
-            if (code === 4000) seat.token = ''
+            if (code === 4000) seat.token = seat.key = ''
             seat.pulse = 0
             seat.word = neutral
             seat.last = performance.now()
             if (room.seats.every((s) => !s.socket)) room.expires = seat.last + 60000
+            save(room)
             lobby(room)
         })
         const reject = (error: string) => ws.send(JSON.stringify({ type: 'error', error }))
         ws.on('message', (raw, binary) => {
             if (binary) {
                 // Ignore commands still in flight after returning to the lobby.
-                if (seat && room && !room.match) return
+                if (seat && room && (!room.match || room.paused)) return
                 if (
                     room?.match &&
                     seat?.socket === ws &&
@@ -141,14 +217,27 @@ export async function attachRooms(http: Server) {
             if (seat && room) {
                 if (seat.socket !== ws) return
                 if (msg.round !== room.round) return reject('Runde nicht aktuell')
-                if (msg.type === 'loaded' && !room.match && msg.scene === room.scene) {
+                if (msg.type === 'loaded' && (!room.match || room.paused) && msg.scene === room.scene) {
                     seat.loaded = true
                     lobby(room)
                     return
                 }
-                if (msg.type === 'ready' && !room.match && seat.loaded && typeof msg.ready === 'boolean') {
+                if (
+                    msg.type === 'ready' &&
+                    (!room.match || room.paused) &&
+                    seat.loaded &&
+                    typeof msg.ready === 'boolean'
+                ) {
                     seat.ready = msg.ready
                     lobby(room)
+                    return
+                }
+                if (msg.type === 'start' && seat === room.host && canContinue(room)) {
+                    room.paused = false
+                    room.next = performance.now() + 1000 / room.config.hz
+                    save(room)
+                    lobby(room)
+                    publish(room)
                     return
                 }
                 if (msg.type === 'rematch' && seat === room.host && room.match?.done) {
@@ -161,6 +250,7 @@ export async function attachRooms(http: Server) {
                         s.pulse = s.seq = s.base = 0
                         s.word = neutral
                     }
+                    save(room)
                     lobby(room)
                     return
                 }
@@ -175,6 +265,7 @@ export async function attachRooms(http: Server) {
                     return reject('Start nicht möglich')
                 room.match = new Match(runtime, room.scene, room.seats.length, room.config.hz)
                 room.next = performance.now() + 1000 / room.config.hz
+                save(room)
                 lobby(room)
                 publish(room)
                 return
@@ -194,6 +285,10 @@ export async function attachRooms(http: Server) {
                     return reject('Ungültige Frequenz')
                 }
                 rooms.set(code, {
+                    code,
+                    paused: false,
+                    saveAt: 0,
+                    waitingUntil: 0,
                     round: 1,
                     config,
                     load: 0,
@@ -207,20 +302,24 @@ export async function attachRooms(http: Server) {
             const target = rooms.get(code)
             if (!target || target.scene !== scene) return reject('Raum oder Strecke stimmt nicht')
             if (msg.type === 'resume') {
-                seat = target.seats.find((s) => s.token && s.token === msg.token)
+                const key = typeof msg.token === 'string' ? credential(msg.token) : ''
+                seat = target.seats.find((s) => s.key && s.key === key)
                 if (!seat || seat.socket) {
                     seat = undefined
                     return reject('Platz nicht verfügbar')
                 }
+                seat.token = msg.token
                 // Discard inputs that never reached a simulation tick.
                 seat.seq = target.match?.ack[target.seats.indexOf(seat)] ?? 0
             } else {
                 if (target.match || target.seats.length >= 4)
                     return reject('Raum voll oder bereits gestartet')
+                const token = randomUUID()
                 seat = {
+                    key: credential(token),
                     ready: false,
                     loaded: false,
-                    token: randomUUID(),
+                    token,
                     pulse: 0,
                     word: neutral,
                     seq: 0,
@@ -232,14 +331,17 @@ export async function attachRooms(http: Server) {
             clearTimeout(timeout)
             room = target
             room.host ??= seat
+            if (room.paused && Number.isFinite(room.expires)) room.waitingUntil = performance.now() + graceMs
+            if (room.saveAt === Infinity) for (const s of room.seats) s.last = performance.now()
             room.expires = Infinity
             seat.socket = ws
             seat.base = 0
+            save(room)
             ws.send(
                 JSON.stringify({ type: 'seat', code, token: seat.token, index: room.seats.indexOf(seat) })
             )
             lobby(room)
-            if (room.match) {
+            if (room.match && !room.paused) {
                 ws.send(room.match.packet(0))
                 seat.base = room.match.game.tick
             }
@@ -251,25 +353,35 @@ export async function attachRooms(http: Server) {
             const match = room.match
             if (now >= room.expires) {
                 match?.game.dispose()
+                store?.remove(code)
                 rooms.delete(code)
                 continue
             }
-            const departed = (s: Seat) => !s.socket && (!s.token || now - s.last > graceMs)
+            if (room.paused && room.waitingUntil && now >= room.waitingUntil) {
+                room.waitingUntil = 0
+                lobby(room)
+            }
+            if (now >= room.saveAt) save(room)
+            const departed = (s: Seat) => !s.socket && (!s.key || now - s.last > graceMs)
             if (!room.host || departed(room.host)) {
                 const next = room.seats.find((s) => s.socket?.readyState === WebSocket.OPEN)
                 if (next && next !== room.host) {
                     room.host = next
+                    save(room)
                     lobby(room)
                 }
             }
             if (!match) {
+                if (room.saveAt === Infinity) continue
                 // Reserve disconnected seats briefly in the lobby; never renumber a running match.
                 if (room.seats.some(departed)) {
                     room.seats = room.seats.filter((s) => !departed(s))
                     if (!room.seats.length) {
+                        store?.remove(code)
                         rooms.delete(code)
                         continue
                     }
+                    save(room)
                     room.seats.forEach((s, index) =>
                         s.socket?.send(JSON.stringify({ type: 'seat', code, token: s.token, index }))
                     )
@@ -277,7 +389,7 @@ export async function attachRooms(http: Server) {
                 }
                 continue
             }
-            if (match.done) continue
+            if (match.done || room.paused) continue
             if (now - room.next > 250) room.next = now - 250
             while (now >= room.next && !match.done) {
                 const begin = performance.now()
@@ -289,18 +401,27 @@ export async function attachRooms(http: Server) {
                 for (const s of room.seats) s.pulse = 0
                 if (match.done || match.game.tick % (room.config.hz / room.config.updates) === 0)
                     publish(room)
-                if (match.done) lobby(room)
+                if (match.done) {
+                    save(room)
+                    lobby(room)
+                }
                 // Wall time spent in this room relative to the available tick budget.
                 const usage = ((performance.now() - begin) * room.config.hz) / 10
                 room.load += (usage - room.load) / Math.min(++room.samples, room.config.hz)
             }
         }
     }, 8)
-    http.once('close', () => {
+    function stop() {
+        if (stopped) return
         clearInterval(timer)
+        for (const room of rooms.values()) save(room)
+        stopped = true
+        store?.close()
         for (const ws of server.clients) ws.terminate()
         server.close()
         for (const room of rooms.values()) room.match?.game.dispose()
         rooms.clear()
-    })
+    }
+    http.once('close', stop)
+    return stop
 }

@@ -1,8 +1,15 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 10 (M63–M68) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 11 (M69–M74) in Kern umgesetzt
 
 ## Zustand
+
+- [Phase 11](docs/network.md) · Der eigenständige Server speichert die Räume über node:sqlite in `.engine/rooms-<Port>.sqlite`. Die lokale Vite-Variante bleibt flüchtig. Nach einem Neustart finden offene Tabs ihren Platz wieder und die Raumleitung kann nach erneuter Bereitschaft fortsetzen.
+- Etwa eine Sicherung pro Spielsekunde, bis zu drei kompatible Stände, Ablauf nach zehn Minuten bei Serverausfall. Fehlerhafte Einträge werden geprüft und übersprungen. Die SQLite-Datei selbst benötigt bei einem Defekt eine separate Sicherung.
+- Geprüft mit Node 25.8.1. Rust 119 + 13 + 1, Node 91/91, game_validate 27/27 und zehn Browserprüfungen erfolgreich. Format, Clippy, TypeScript, Build, Qualitätslauf und Modulgraph geprüft. Die separaten Paralleltests mit `npm run test:rooms` bestanden ebenfalls.
+- Der Prozessabbruchtest verwendet temporäre SQLite-Dateien und eigene Kindprozesse. Vier parallele Räume durchliefen einen geordneten Neustart und einen abrupten Prozessabbruch. Die Endstände stimmten mit den ununterbrochenen Vergleichsläufen überein. Racing, Shooter und Forma bleiben unverändert.
+
+## Phase 10
 
 - [Phase 10](docs/network.md) · `npm run build` und `npm run server` in examples/web-demo starten die beiden lokalen Demos auf Port 5190. Mehrere Runden pro Raum mit Bereitschaft, Revanche, Leitungswechsel und Wiedereinstieg nach Neuladen. Kein öffentliches Deployment. Racing, Shooter und Forma bleiben unverändert.
 - `npm run test:rooms` prüft vier parallele Räume bei 60 und 120 Hz über je zwei Runden und eine zusätzliche Lobby für den Ablauf der Rückkehrfrist. Die Edge-Prüfungen testen auch die Rückkehr nach Neuladen in der zweiten Runde.

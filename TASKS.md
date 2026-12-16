@@ -102,6 +102,15 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M67 Rückkehr nach Neuladen im selben Tab
 - [x] M68 Parallele Räume bei 60 und 120 Hz mit Abbrüchen und Rundenwechseln
 
+## Phase 11 · [SQLite und Wiederherstellung](docs/network.md)
+
+- [x] M69 Raumdaten, Einstellungen und Platzzuordnung in SQLite speichern
+- [x] M70 Spielstände mit Tick, Befehlen und Prüfsumme sichern
+- [x] M71 Gesicherte Runden pausiert wiederherstellen
+- [x] M72 Nach Wiederverbindung und Bereitschaft gemeinsam fortsetzen
+- [x] M73 Fehlerhafte Sicherungen überspringen und abgelaufene Räume entfernen
+- [x] M74 Parallele Neustart- und Abbruchtests gegen durchgehende Läufe bei 60 und 120 Hz
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

@@ -13,7 +13,7 @@
     "test:rooms": "node room-load.mjs",
     "test:browser": "node browser-test.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test rooms.test.mjs \"../../packages/engine-runtime/test/*.test.ts\"",
+    "test": "node --test rooms.test.mjs recovery.test.mjs \"../../packages/engine-runtime/test/*.test.ts\"",
     "validate": "node ../../tools/engine-cli.ts game_validate",
     "engine": "node ../../tools/engine-cli.ts",
     "mcp": "node ../../tools/engine-mcp.ts"

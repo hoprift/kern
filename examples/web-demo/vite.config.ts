@@ -59,6 +59,9 @@ function formaPacks(): Plugin {
 export default defineConfig({
   plugins: [formaPacks(), {
     name: 'kern-local-rooms',
+    configResolved(config) {
+      config.server.fs.deny.push('**/*.sqlite', '**/*.sqlite-*')
+    },
     configureServer(s) { return setupRooms(s.httpServer) },
     configurePreviewServer(s) { return setupRooms(s.httpServer) },
   }],
