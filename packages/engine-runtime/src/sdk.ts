@@ -6,6 +6,8 @@ export { RESPAWN, RESTART, type Role, type RoundRules, type Standing, type Round
 export type { Input, GameEvent, SceneOptions, Zone, WorldSource, GameSession } from './session.ts'
 export type { TrackLayout } from './track.ts'
 
+export {terrainMaterial,type Agent,type GroundQueries} from './forma/ground.ts'
+export type {Profile,Material} from './forma/profile.ts'
 export const KERN_VERSION = '0.1.0'
 
 /** One shared WASM instance. Each successful open or replay owns an independent session. */

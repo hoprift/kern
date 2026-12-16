@@ -212,6 +212,16 @@ pub fn side(yaw: f32) -> Vec2 {
 /// Advances one vehicle by `dt`. `velocity` is the planar world velocity
 /// (x, z) and is updated in place; position integration happens in the engine.
 pub fn step_vehicle(vehicle: &mut Vehicle, velocity: &mut Vec2, input: InputState, dt: f32) {
+    step_on_surface(vehicle, velocity, input, dt, [-1.; 2])
+}
+
+pub(crate) fn step_on_surface(
+    vehicle: &mut Vehicle,
+    velocity: &mut Vec2,
+    input: InputState,
+    dt: f32,
+    coeff: [f32; 2],
+) {
     let p = vehicle.params;
     let s = &mut vehicle.state;
     let throttle = input.move_axis.y.max(0.0);
@@ -260,7 +270,11 @@ pub fn step_vehicle(vehicle: &mut Vehicle, velocity: &mut Vec2, input: InputStat
     if handbrake {
         braking += p.handbrake_decel;
     }
-    braking += p.rolling_resistance;
+    braking += if coeff[1] >= 0.0 {
+        9.81 * coeff[1]
+    } else {
+        p.rolling_resistance
+    };
     accel -= p.drag * v_f * v_f.abs();
     v_f += accel * dt;
     // Braking decelerates towards zero but never flips the direction.
@@ -283,6 +297,9 @@ pub fn step_vehicle(vehicle: &mut Vehicle, velocity: &mut Vec2, input: InputStat
     let sliding = handbrake || v_s.abs() > p.slip_threshold;
     if sliding && !handbrake {
         grip *= p.slide_grip_factor;
+    }
+    if coeff[0] >= 0.0 {
+        grip *= coeff[0];
     }
     v_s *= (-grip * dt).exp();
 
@@ -399,6 +416,20 @@ mod tests {
         fast.run(0.0, 1.0, 0, 4.0);
         fast.run(1.0, 0.0, 0, 1.0);
         assert!(fast.vehicle.state.steer < slow.vehicle.state.steer);
+    }
+
+    #[test]
+    fn material_coefficients_control_grip_and_rolling() {
+        let run = |coeff| {
+            let mut v = Vehicle::new(VehicleParams::default(), 0.);
+            let mut speed = Vec2::new(1., 10.);
+            step_on_surface(&mut v, &mut speed, InputState::default(), DT, coeff);
+            speed
+        };
+        let free = run([0., 0.]);
+        let drag = run([1., 0.2]);
+        let default = run([-1.; 2]);
+        assert!(free.x > drag.x && free.y > default.y && default.y > drag.y);
     }
 
     #[test]

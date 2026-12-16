@@ -34,6 +34,7 @@ mod rng;
 pub mod round;
 pub mod scenarios;
 mod signals;
+mod surface;
 pub mod vehicle;
 mod world;
 

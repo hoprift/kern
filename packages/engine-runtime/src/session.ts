@@ -1,6 +1,7 @@
 import type { EngineBridge, EngineRuntime, Snapshot } from './engine-bridge.ts'
 import { buildReplayScene, decodeMeta, encodeMeta, VALLEY, type ReplayMeta } from './replay.ts'
-import { RACING_SETUP, type TrackLayout } from './track.ts'
+import { GroundQueries } from './forma/ground.ts'
+import { PROFILE_SETUP, RACING_SETUP, type TrackLayout } from './track.ts'
 import { readCharacter } from './character.ts'
 
 import {
@@ -65,6 +66,7 @@ function volumePacket(s: EngineStaticCollider) {
 /** One scene owns one WASM engine. Loading is synchronous after asset fetch. */
 export class GameSession {
     private readonly zoneIds = new Map<number, string>()
+    readonly ground?: GroundQueries
     readonly actors: readonly number[]
     private readonly commands: Float32Array
     private readonly board: Uint32Array
@@ -95,7 +97,7 @@ export class GameSession {
                 rules,
                 players: options.players,
                 tickRate,
-                setup: RACING_SETUP,
+                setup: scene === 'forma' && world?.layout.profile ? PROFILE_SETUP : RACING_SETUP,
                 world: world?.revision,
                 character,
                 vehicleParams,
@@ -144,6 +146,8 @@ export class GameSession {
         this.commands = new Float32Array(count * 3)
         this.board = new Uint32Array(count * 11)
         this.actors = Object.freeze(meta.players ? this.standings.map((s) => s.actor) : [this.actor])
+        if (meta.scene === 'forma' && world?.layout.profile && meta.setup === PROFILE_SETUP)
+            this.ground = new GroundQueries(world.layout.profile, () => this.raw)
         engine.raw.enable_signals()
         try {
             if (meta.scene === 'forma')

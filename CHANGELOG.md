@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## M121 · Navigation und Bodeneigenschaften
+
+Profilaufbau 4 ergänzt Geländeproben, Raumgraph, lokale Rust-Wegsuche und eine gebündelte Materialtabelle. Tests unterscheiden Umwege und unpassierbare Ziele, Durchfahrtshöhen, Fahrbahnbreite, Nullwerte und fehlende Werte. Der Fahrzeugvergleich prüft die tatsächliche Wirkung des Rollwiderstands.
+
 ## M120 · Spawn-Auswahl und durchquerte Trigger
 
 Der Rust-Beobachter prüft Segmente und liefert bei vollständiger Durchquerung Eintritt und Austritt im selben Tick. Vier Zonen der isolierten Forma-Welt erzeugen acht Ereignisse, die nach Szenenneustart und Replay unverändert sind. Punkt-Checkpoints bleiben Marker bis zur expliziten Volumenbindung.

@@ -12,7 +12,10 @@ export interface Pose {
 
 export type Obstacle = StaticShapeInput;
 
+import {installGround,type GroundPacket} from './forma/ground.ts'
+export const PROFILE_SETUP=4
 export interface TrackLayout {
+  profile?:import('./forma/profile.ts').Profile;
   zones?:import('./forma/package.ts').EngineStaticCollider[];
   markers?:import('./forma/package.ts').FormaMarker[];
   halfExtent: number;
@@ -72,7 +75,7 @@ export function testTrack(): TrackLayout {
 // v3 adds an opt-in course controller. Manual driving keeps its old state hashes.
 export const RACING_SETUP = 3;
 
-export interface RacingRaw extends CollisionRaw, TerrainRaw {
+export interface RacingRaw extends CollisionRaw, TerrainRaw, GroundPacket {
   set_route?(points: Float32Array): boolean;
   set_collider_span(id: number, base: number, step: number, height: number): boolean;
   spawn_vehicle(x: number, y: number, z: number, yaw: number): number;
@@ -90,12 +93,13 @@ export function setupRacing(
   engine: { raw: RacingRaw },
   track: TrackLayout,
   vehicleParams?: ArrayLike<number>,
-  setup: number = RACING_SETUP,
+  setup: number = track.profile?PROFILE_SETUP:RACING_SETUP,
 ): number {
   if (setup >= 3) engine.raw.set_route?.(Float32Array.from((track.botLine ?? track.centerLine).flat()));
   const {rejected}=addStatics(engine.raw, track.obstacles);
   if(rejected.length)throw Error(rejected[0].code+' '+rejected[0].source);
   if (track.terrain) setTerrain(engine.raw, track.terrain);
+  if(track.profile&&setup>=PROFILE_SETUP)installGround(engine.raw,track.profile)
   const { x, y, z, yaw } = track.spawn;
   const id = engine.raw.spawn_vehicle(x, y, z, yaw);
   if (vehicleParams) engine.raw.set_vehicle_params(id, Float32Array.from(vehicleParams));

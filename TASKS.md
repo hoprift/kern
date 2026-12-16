@@ -174,6 +174,8 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M120 · Spawn-Auswahl und durchquerte Trigger
 
+- [x] M121 · Navigation und Bodeneigenschaften
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

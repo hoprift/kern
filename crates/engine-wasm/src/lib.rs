@@ -305,7 +305,12 @@ impl WasmEngine {
                 rotation,
             },
             4 if data.len().is_multiple_of(3) => {
-                let pts: Vec<_> = data.chunks_exact(3).map(Vec3::from_slice).collect();
+                let pts: Vec<_> = data
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|p| Vec3::from_array(*p))
+                    .collect();
                 let Ok(h) = ConvexHull::new(&pts) else {
                     return false;
                 };
@@ -945,6 +950,55 @@ impl WasmEngine {
     }
 
     /// Geometry samples exist even in holes. This mask controls collision.
+    pub fn set_ground(
+        &mut self,
+        solids: &[f32],
+        palette: &[f32],
+        layers: &[u8],
+        roads: &[f32],
+    ) -> bool {
+        self.engine.set_ground(solids, palette, layers, roads)
+    }
+    pub fn probe_ground(&self, xyz: &[f32], radius: f32, height: f32) -> Vec<f32> {
+        if !xyz.len().is_multiple_of(3) || xyz.len() > 300000 {
+            return vec![];
+        }
+        xyz.as_chunks::<3>()
+            .0
+            .iter()
+            .filter_map(|p| {
+                self.engine
+                    .probe_ground(Vec3::from_slice(p), radius, height)
+            })
+            .flatten()
+            .collect()
+    }
+    /// Grid includes half-step samples for edges. Reject the nearest-cell fallback.
+    pub fn ground_path(&self, values: &[f32], radius: u8, goal: &[f32]) -> Vec<f32> {
+        let width = 4 * usize::from(radius) + 1;
+        if radius == 0 || radius > 64 || values.len() != width * width || goal.len() != 2 {
+            return vec![];
+        }
+        let at = |x: f32, z: f32| {
+            let i = (x + f32::from(radius)) * 2.;
+            let j = (z + f32::from(radius)) * 2.;
+            if i < 0. || j < 0. || i >= width as f32 || j >= width as f32 {
+                return None;
+            }
+            let y = values[j.round() as usize * width + i.round() as usize];
+            y.is_finite().then_some(Vec3::new(x, y, z))
+        };
+        let (Some(a), Some(b)) = (at(0., 0.), at(goal[0], goal[1])) else {
+            return vec![];
+        };
+        let grid =
+            engine_core::navigation::Navigation::sample(Vec3::ZERO, radius, 1., |p| at(p.x, p.z));
+        let path = grid.path(a, Some(b), &[]);
+        if path.last() != Some(&b) {
+            return vec![];
+        }
+        path.into_iter().flat_map(|p| p.to_array()).collect()
+    }
     pub fn terrain_hole(&self, x: f32, z: f32) -> bool {
         self.engine
             .statics()

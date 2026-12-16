@@ -48,7 +48,7 @@ export class ReferenceVehicles {
   }
 
   /** One fixed tick for all vehicles with the same input. */
-  step(inX: number, inY: number, actions: number, dt: number): void {
+  step(inX: number, inY: number, actions: number, dt: number, surface?:{friction?:number;rollingResistance?:number}): void {
     // InputState::with_actions: clamp axis length to 1.
     const len = Math.hypot(inX, inY);
     if (len > 1) {
@@ -98,7 +98,7 @@ export class ReferenceVehicles {
         else if (vf > -maxReverse) accel -= reverseAccel * brake;
       }
       if (handbrake) braking += handbrakeDecel;
-      braking += rolling;
+      braking += surface?.rollingResistance===undefined?rolling:9.81*surface.rollingResistance;
       accel -= drag * vf * Math.abs(vf);
       vf += accel * dt;
       const dv = braking * dt;
@@ -110,6 +110,7 @@ export class ReferenceVehicles {
       let grip = handbrake ? driftGrip : grip0;
       const sliding = handbrake || Math.abs(vs) > slipThreshold;
       if (sliding && !handbrake) grip *= slideFactor;
+      grip *= surface?.friction??1;
       vs *= Math.exp(-grip * dt);
 
       vx = fx * vf + sx * vs;

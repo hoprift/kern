@@ -19,6 +19,7 @@ export function formaTrackLayout(
   spawnKind = 'spawn',
   terrain: TerrainHeights | null = null,
   spawnId?:string,
+  profile?:import("./profile.ts").Profile,
 ): TrackLayout {
   if(conversion.skipped.length)throw Error(conversion.skipped[0].code+' '+conversion.skipped[0].id);
   let extent = 20;
@@ -39,7 +40,7 @@ export function formaTrackLayout(
   return {
     // Arena border a bit outside the outermost collider.
     halfExtent: Math.ceil(extent + 10),
-    markers,zones:zones.statics,
+    profile,markers,zones:zones.statics,
     spawn: { ...pose, y: pose.y + VEHICLE_RIDE_HEIGHT },
     obstacles: conversion.statics,
     terrain,

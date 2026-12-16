@@ -9,7 +9,7 @@ use crate::hash::Fnv1a;
 use crate::input::InputState;
 use crate::physics::{BodyKind, CollisionEvent, PhysicsConfig, PhysicsState, ccd_substeps};
 use crate::replay::{Divergence, PlaybackStatus, Replay};
-use crate::vehicle::{Vehicle, VehicleParams, step_vehicle};
+use crate::vehicle::{Vehicle, VehicleParams, step_on_surface};
 use crate::world::World;
 
 /// Static engine settings, fixed at construction.
@@ -51,6 +51,7 @@ pub struct Engine {
     tick: u64,
     recording: Option<Replay>,
     playback: Option<Playback>,
+    ground: Option<crate::surface::Ground>,
     statics: StaticColliders,
     last_contacts: u32,
     round: Option<crate::round::Roster>,
@@ -119,6 +120,7 @@ impl Engine {
             tick: 0,
             recording: None,
             playback: None,
+            ground: None,
             statics: StaticColliders::default(),
             last_contacts: 0,
             round: None,
@@ -134,17 +136,20 @@ impl Engine {
 
     /// Adds a static obstacle. `None` for invalid shapes.
     pub fn add_static(&mut self, shape: StaticShape) -> Option<ColliderId> {
+        self.ground = None;
         self.statics.add(shape)
     }
 
     /// Like [`Self::add_static`] but tells why a shape was rejected.
     pub fn try_add_static(&mut self, shape: StaticShape) -> Result<ColliderId, ShapeError> {
+        self.ground = None;
         self.statics.try_add(shape)
     }
 
     /// Sets or removes the terrain. Vehicles then ride on its surface
     /// ([`VEHICLE_RIDE_HEIGHT`] above it); other colliders collide with it.
     pub fn set_terrain(&mut self, terrain: Option<Heightfield>) {
+        self.ground = None;
         self.statics.set_terrain(terrain);
     }
 
@@ -199,10 +204,31 @@ impl Engine {
     }
 
     pub fn remove_static(&mut self, id: ColliderId) -> bool {
+        self.ground = None;
         self.statics.remove(id)
     }
 
+    pub fn set_ground(
+        &mut self,
+        solids: &[f32],
+        palette: &[f32],
+        layers: &[u8],
+        roads: &[f32],
+    ) -> bool {
+        let Some(g) = crate::surface::Ground::new(&self.statics, solids, palette, layers, roads)
+        else {
+            return false;
+        };
+        self.ground = Some(g);
+        true
+    }
+    pub fn probe_ground(&self, p: Vec3, r: f32, h: f32) -> Option<[f32; 5]> {
+        self.ground
+            .as_ref()
+            .map(|g| g.probe(&self.statics, p, r, h))
+    }
     pub fn clear_statics(&mut self) {
+        self.ground = None;
         self.statics.clear();
     }
 
@@ -506,7 +532,15 @@ impl Engine {
                     entity.velocity.linear.length(),
                 );
             }
-            apply_vehicle(entity, input, dt);
+            if entity.vehicle.is_some() {
+                let coeff = self.ground.as_ref().map_or([-1.; 2], |g| {
+                    g.contact(
+                        &self.statics,
+                        entity.transform.position - Vec3::Y * VEHICLE_RIDE_HEIGHT,
+                    )
+                });
+                apply_vehicle(entity, input, dt, coeff);
+            }
             if let Some(mut ch) = entity.character {
                 chars += 1;
                 let (hit, respawn) = crate::controller::step_character(
@@ -788,6 +822,9 @@ impl Engine {
             entity.hash_into(&mut hasher);
         }
         self.statics.hash_into(&mut hasher);
+        if let Some(g) = &self.ground {
+            hasher.write_u64(g.digest());
+        }
         // Solver settings matter only once bodies exist (phase-1 hashes unchanged).
         if self.world.iter().any(|e| e.body.is_some()) {
             self.physics_config.hash_into(&mut hasher);
@@ -838,6 +875,7 @@ impl Engine {
         self.tick = 0;
         self.recording = None;
         self.playback = None;
+        self.ground = None;
         self.statics.clear();
         self.last_contacts = 0;
         self.physics = PhysicsState::default();
@@ -864,13 +902,13 @@ fn apply_player_input(entity: &mut Entity, input: InputState, dt: f32) {
     }
 }
 
-fn apply_vehicle(entity: &mut Entity, input: InputState, dt: f32) {
+fn apply_vehicle(entity: &mut Entity, input: InputState, dt: f32, coeff: [f32; 2]) {
     let Some(vehicle) = entity.vehicle.as_mut() else {
         return;
     };
     let linear = &mut entity.velocity.linear;
     let mut planar = Vec2::new(linear.x, linear.z);
-    step_vehicle(vehicle, &mut planar, input, dt);
+    step_on_surface(vehicle, &mut planar, input, dt, coeff);
     *linear = Vec3::new(planar.x, 0.0, planar.y);
     entity.velocity.angular = Vec3::ZERO;
     entity.transform.rotation = vehicle.rotation();
