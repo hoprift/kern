@@ -151,6 +151,19 @@ Spieler können im selben Raum mehrere Runden spielen und nach Unterbrechungen w
 | M67 | Nach einem Neuladen im selben Tab Platz und Spielstand wiederherstellen |
 | M68 | Mehrere Räume parallel bei 60 und 120 Hz mit Rundenwechseln und Verbindungsabbrüchen testen |
 
+## Phase 11 · Vorschlag
+
+Räume und laufende Runden nach einem Neustart des lokalen Kern-Servers wiederherstellen. Racing und Shooter bleiben unverändert.
+
+| Schritt | Ziel |
+|---|---|
+| M69 | Raumcode, Einstellungen, Spielerplätze und Raumleitung lokal speichern |
+| M70 | Laufende Runden regelmäßig mit Ticknummer, Eingabeverlauf und Prüfsumme sichern |
+| M71 | Nach einem Serverneustart den letzten gültigen Stand laden und die Runde pausiert halten |
+| M72 | Spieler automatisch wieder verbinden und nach Bereitschaft gemeinsam fortsetzen |
+| M73 | Beschädigte Sicherungen erkennen, auf den letzten gültigen Stand zurückgreifen und abgelaufene Räume löschen |
+| M74 | Neustarts und Abstürze in parallelen Räumen bei 60 und 120 Hz testen und Endstände mit ununterbrochenen Läufen vergleichen |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
