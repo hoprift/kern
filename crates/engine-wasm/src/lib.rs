@@ -140,7 +140,7 @@ fn finite(values: &[f32]) -> bool {
 
 /// The engine as seen from JavaScript.
 #[wasm_bindgen]
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct WasmEngine {
     engine: Engine,
     buffer: Vec<f32>,
@@ -153,6 +153,11 @@ pub struct WasmEngine {
 
 #[wasm_bindgen]
 impl WasmEngine {
+    /// Restore the confirmed simulation before replaying local inputs.
+    pub fn restore_prediction(&mut self, confirmed: &WasmEngine) {
+        self.engine.clone_from(&confirmed.engine);
+    }
+
     pub fn set_route(&mut self, points: &[f32]) -> bool {
         if points.len() > 8192
             || !points.len().is_multiple_of(2)

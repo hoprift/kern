@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 8 · 16.12.2026
+
+- [Lokaler Spielserver](docs/network.md) für Sprint und Parcours. Zwei bis vier Browser-Clients treten per Raumcode bei. Rust berechnet den gemeinsamen Spielstand auf dem Server.
+- Binäre Eingaben und Bestätigungen, lokale Vorhersage, geglättete Bewegungen anderer Teilnehmer und Wiederverbindung mit dem bisherigen Platz.
+- WebSocket-Transport über ws, neue Node- und Browserprüfungen mit künstlicher Verzögerung und unterbrochener Verbindung.
+
 ## Phase 7 · 16.12.2026
 
 - [Lokale Mehrspieler-Runden](docs/multiplayer.md) mit bis zu vier Teilnehmern in einem gemeinsamen Rust-Takt. Startplätze, Wiedereinstieg, Eingaben, Zielzeiten und Platzierungen werden pro Teilnehmer verwaltet.

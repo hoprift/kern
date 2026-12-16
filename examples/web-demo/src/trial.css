@@ -1,3 +1,23 @@
+.rooms {
+    position: fixed;
+    top: 46%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    width: min(390px,94vw);
+    padding: 26px;
+    background: #0e1c29fa;
+    border: 1px solid #ffffff30;
+    border-radius: 20px;
+    box-shadow: 0 16px 70px #05131f66;
+    text-align: center;
+}
+.rooms h2 { margin: 8px 0 18px; letter-spacing: 1px; }
+.rooms p, .rooms output { color: #c1d9e8; font-size: 14px; }
+.rooms input { width: 46%; border-radius: 10px; padding: 12px; border: 0; text-transform: uppercase; }
+.rooms #create, .rooms #start { width: 100%; background: var(--accent); color: #142227; }
+.rooms #start, .rooms output:not(:empty) { margin-top: 16px; }
+.rooms output { display: block; }
+#ranking li[hidden] { display: none; }
 * {
     box-sizing: border-box;
 }

@@ -40,7 +40,7 @@ impl Default for EngineConfig {
 }
 
 /// The simulation: world, input, fixed-timestep clock.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Engine {
     config: EngineConfig,
     pub(crate) explore: Option<crate::explore::Explore>,
@@ -62,7 +62,7 @@ pub struct Engine {
     physics: PhysicsState,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Playback {
     replay: Replay,
     cursor: usize,

@@ -3,7 +3,7 @@ use crate::navigation::{Blocker, Navigation, walk_toward};
 use crate::{Engine, EntityId, InputState, StaticColliders, World, hash::Fnv1a};
 use glam::{Vec3, Vec3Swizzles};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Explore {
     pub driver: EntityId,
     pub car: EntityId,

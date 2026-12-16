@@ -14,7 +14,7 @@ impl Blocker {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Navigation {
     cells: Vec<Option<Vec3>>,
     links: Vec<Vec<usize>>,

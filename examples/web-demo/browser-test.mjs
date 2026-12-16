@@ -1,4 +1,5 @@
 // Run against the production build, in a disposable browser profile. No WebDriver dependency.
+import { checkNetwork } from './network-probe.mjs'
 import { preview } from 'vite'
 import { mkdirSync, existsSync, readFileSync, writeFileSync, mkdtempSync, realpathSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
@@ -94,6 +95,10 @@ const server = await preview({
         {
             name: 'kern-probe',
             configurePreviewServer(s) {
+                s.middlewares.use('/network-test.html', (_,res)=>{
+                    res.setHeader('Content-Type','text/html; charset=utf-8')
+                    res.end('<!doctype html><body style="display:flex;flex-wrap:wrap"><script>('+checkNetwork.toString()+')()</script>')
+                })
                 s.middlewares.use('/valley-test.html', (_, res) => {
                     const html = readFileSync('dist/index.html', 'utf8')
                     res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -125,6 +130,8 @@ const server = await preview({
 const port = server.httpServer.address().port
 try {
     for (const [page, scene, mode] of [
+        ['network-test', 'racing', 'network'],
+        ['network-test', 'character', 'network'],
         ['sprint', 'racing'],
         ['parcours', 'character'],
         ['sprint', 'racing', 'duo'],

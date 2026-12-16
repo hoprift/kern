@@ -1,3 +1,5 @@
+import { Server } from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +26,12 @@ const isolation = {
 const PACKS_PREFIX = '/forma-packs/';
 const worldsDir = fileURLToPath(new URL('./worlds', import.meta.url));
 
+async function setupRooms(http: unknown) {
+  if (!(http instanceof Server)) return;
+  const { attachRooms } = await import(pathToFileURL(join(repoRoot, 'examples/web-demo/rooms.ts')).href) as typeof import('./rooms.ts');
+  await attachRooms(http);
+}
+
 function formaPacks(): Plugin {
   let outDir = 'dist';
   return {
@@ -49,7 +57,11 @@ function formaPacks(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [formaPacks()],
+  plugins: [formaPacks(), {
+    name: 'kern-local-rooms',
+    configureServer(s) { return setupRooms(s.httpServer) },
+    configurePreviewServer(s) { return setupRooms(s.httpServer) },
+  }],
   resolve: {
     alias: { '@engine-wasm': wasmPkg },
   },

@@ -11,17 +11,19 @@
     "preview": "vite preview",
     "test:browser": "node browser-test.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"../../packages/engine-runtime/test/*.test.ts\"",
+    "test": "node --test rooms.test.mjs \"../../packages/engine-runtime/test/*.test.ts\"",
     "validate": "node ../../tools/engine-cli.ts game_validate",
     "engine": "node ../../tools/engine-cli.ts",
     "mcp": "node ../../tools/engine-mcp.ts"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
   }

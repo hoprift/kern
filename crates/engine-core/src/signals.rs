@@ -2,7 +2,7 @@
 use crate::{EntityId, World};
 use glam::Vec3;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Zone {
     actor: EntityId,
     key: u32,
@@ -11,7 +11,7 @@ struct Zone {
     inside: bool,
 }
 
-#[derive(Default, Debug)]
+#[derive(Default, Debug, Clone)]
 pub struct Signals {
     enabled: bool,
     zones: Vec<Zone>,

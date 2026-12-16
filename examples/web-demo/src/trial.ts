@@ -1,4 +1,5 @@
 import './trial.css'
+import { lobby } from './lobby.ts'
 import * as T from 'three'
 import * as wasm from '@engine-wasm'
 import { loadRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts'
@@ -12,7 +13,8 @@ import { Figure, courseMeshes } from './scenes/character.ts'
 import { CarModel, obstacleMesh } from './scenes/racing.ts'
 
 const query = new URLSearchParams(location.search)
-const probe = query.has('kern-test')
+const network = query.has('net')
+const probe = !network && query.has('kern-test')
 const car = document.body.dataset.scene === 'racing'
 const scene = car ? 'racing' : 'character'
 const runtime = await loadRuntime(wasm)
@@ -58,14 +60,14 @@ function box(
     m.scale.set(w, h, l)
     parent.add(m)
 }
-const solo = query.has('solo') && !probe
-const duo = query.has('duo') && !solo
+const solo = query.has('solo') && !probe && !network
+const duo = query.has('duo') && !solo && !network
 const { gates, width, height, rules } = solo ? trialCourse(scene) : multiplayerCourse(scene)
 const players = solo ? undefined : duo ? (['human', 'human'] as const) : lineup
 const switcher = document.querySelector<HTMLSelectElement>('#mode')!
-switcher.value = solo ? 'solo' : duo ? 'duo' : 'bots'
+switcher.value = network ? 'net' : solo ? 'solo' : duo ? 'duo' : 'bots'
 switcher.onchange = () => (location.search = switcher.value === 'bots' ? '' : '?' + switcher.value)
-if (solo || duo)
+if (solo || duo || network)
     for (const link of document.querySelectorAll<HTMLAnchorElement>('nav a')) link.search = switcher.value
 if (duo)
     document.querySelector('footer div')!.textContent = car
@@ -181,7 +183,7 @@ function begin(bytes?: Uint8Array) {
         if (e.type === 'respawn' && e.actor === game.actor) pendingRespawn = false
         if (e.type === 'respawn' && e.actor === game.actors[1]) secondRespawn = false
     })
-    if (!playing) game.record()
+    if (!playing && !network) game.record()
     if (started) game.start()
     $('pause').disabled = false
     $('pause').textContent = started ? 'Pause' : 'Start'
@@ -241,6 +243,13 @@ $('export').onclick = () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 addEventListener('keydown', (e) => {
+    if (network) {
+        if (!room?.ready || e.target === switcher) return
+        if (e.code === 'Space') e.preventDefault()
+        if (!e.repeat && e.code === 'KeyF') pendingRespawn = true
+        keys.add(e.code)
+        return
+    }
     if (e.target === switcher && ['ArrowDown', 'ArrowUp', 'Enter', 'Space'].includes(e.code)) return
     if (e.code === 'Space' || (duo && e.code === 'Enter')) e.preventDefault()
     if (duo && !e.repeat && e.code === 'KeyM' && !playing && game.standings[1].phase === 'running')
@@ -264,11 +273,20 @@ addEventListener('blur', () => {
     if (!probe && game.status === 'running') pause()
 })
 begin()
+const room = network ? lobby(runtime, scene) : null
+if (room) {
+    board.hidden = true
+    note.hidden = true
+    for (const entry of opponents) entry.avatar.root.visible = entry.contact.visible = false
+}
 const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
 const follow = new T.Vector3(),
     look = new T.Vector3()
 function draw(dt: number, testing = false) {
-    const active = game.status === 'running'
+    if (room && !room.ready && dt > 0) return
+    const online = room?.ready ? room : null
+    const session = online?.game ?? game
+    const active = session.status === 'running'
     const secondary = duo
         ? new Map([
               [
@@ -284,23 +302,32 @@ function draw(dt: number, testing = false) {
               ],
           ])
         : undefined
-    const snap = game.frame(
-        dt,
-        {
-            x: axis('KeyD', 'KeyA'),
-            y: testing ? 1 : axis('KeyW', 'KeyS'),
-            actions:
-                (pendingRespawn ? RESPAWN : 0) |
-                (keys.has('Space') ? (car ? 1 : 2) : 0) |
-                (!car && keys.has('ShiftLeft') ? 4 : 0),
-        },
-        secondary
-    )
-    const o = snap.ids.indexOf(game.actor) * snap.stride
+    const input = {
+        x: axis('KeyD', 'KeyA'),
+        y: testing ? 1 : axis('KeyW', 'KeyS'),
+        actions:
+            (pendingRespawn ? RESPAWN : 0) |
+            (keys.has('Space') ? (car ? 1 : 2) : 0) |
+            (!car && keys.has('ShiftLeft') ? 4 : 0),
+    }
+    const seat = online?.seat ?? 0
+    const snap = online
+        ? { ids: session.actors, stride: 7, data: online.sample(input) }
+        : game.frame(dt, input, secondary)
+    if (online) {
+        board.hidden = note.hidden = false
+        pendingRespawn = false
+    }
+    const o = snap.ids.indexOf(session.actors[seat]) * snap.stride
     model.position.fromArray(snap.data, o)
     model.quaternion.fromArray(snap.data, o + 3)
+    const order = [seat, ...session.actors.map((_, i) => i).filter((i) => i !== seat)]
     for (const [index, { avatar, contact }] of opponents.entries()) {
-        const offset = snap.ids.indexOf(game.actors[index + 1]) * snap.stride
+        if (online) {
+            avatar.root.visible = contact.visible = index + 1 < order.length
+            if (!avatar.root.visible) continue
+        }
+        const offset = snap.ids.indexOf(session.actors[order[index + 1]]) * snap.stride
         const pos = avatar.root.position
         const dz = snap.data[offset + 2] - pos.z
         pos.fromArray(snap.data, offset)
@@ -310,10 +337,17 @@ function draw(dt: number, testing = false) {
         if (active && avatar instanceof Figure) avatar.update({ height: 1.8, speed, grounded: true }, dt)
         else if (active && avatar instanceof CarModel) avatar.update(speed, 0, dt)
     }
-    const standings = game.standings
-    const round = standings[0]
+    const standings = session.standings
+    const round = standings[seat]
     for (const [i, line] of lines.entries()) {
-        const row = standings[i]
+        if (online) {
+            line.hidden = i >= order.length
+            if (line.hidden) continue
+            const label = (i ? '' : 'Du · ') + 'P' + (order[i] + 1)
+            if (line.children[2].textContent !== label) line.children[2].textContent = label
+            line.style.opacity = online.connected[order[i]] ? '1' : '0.5'
+        }
+        const row = standings[order[i]]
         const time =
             row.phase === 'won'
                 ? (row.elapsed / 60).toFixed(2) + ' s'
@@ -335,7 +369,17 @@ function draw(dt: number, testing = false) {
     arches.forEach((g, i) => (g.visible = !(cleared & (1 << i))))
     const p = model.position
     if (active) {
-        if (figure) figure.update(game.characterState()!, dt)
+        if (figure)
+            figure.update(
+                online
+                    ? {
+                          height: 1.8,
+                          speed: Math.min(10, Math.abs(p.z - previousZ) / Math.max(dt, 0.001)),
+                          grounded: true,
+                      }
+                    : game.characterState()!,
+                dt
+            )
         if (vehicle) vehicle.update((p.z - previousZ) / Math.max(dt, 0.001), 0, dt)
         previousZ = p.z
     }
@@ -367,7 +411,9 @@ function draw(dt: number, testing = false) {
     }
     camera.position.copy(follow)
     camera.lookAt(look)
-    if (finish && !$('pause').disabled) {
+    if (online && finish) {
+        note.textContent = 'Platz ' + round.rank + ' · ' + round.score + ' Punkte'
+    } else if (finish && !$('pause').disabled) {
         game.pause()
         if (!playing) {
             best = game.save()
@@ -425,6 +471,7 @@ if (probe) {
         () => best!
     )
 } else {
+    if (room) draw(0)
     let last = performance.now()
     function frame(now: number) {
         draw(Math.max(0, (now - last) / 1000))

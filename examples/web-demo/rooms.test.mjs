@@ -1,0 +1,148 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import { WebSocket } from 'ws'
+import { attachRooms } from './rooms.ts'
+import { loadNodeRuntime } from '../../tools/node-runtime.ts'
+import { Match, Replica, neutral, pack, command } from '../../packages/engine-runtime/src/network.ts'
+
+const runtime = await loadNodeRuntime()
+const move = { x: 0, y: 1, actions: 0 },
+    idle = { ...move, y: 0 }
+for (const scene of ['character', 'racing']) {
+    test(scene + ' prediction, server correction, interpolation and full recovery', () => {
+        const match = new Match(runtime, scene, 4)
+        const client = new Replica(runtime, scene, 4, 1)
+        const seq = new Uint32Array(4)
+        const words = new Uint16Array(4).fill(neutral)
+        const advance = (n) => {
+            for (let i = 0; i < n; i++) match.advance(words, seq)
+        }
+        advance(125)
+        client.receive(match.packet(0), 0)
+        const z = match.positions[9]
+        let sent
+        client.sample(move, 0, (data) => (sent = data))
+        assert.equal(new DataView(sent).getUint32(4, true), 125)
+        assert.notEqual(client.sample(move, 80, () => {})[9], z)
+        assert.equal(match.positions[9], z)
+        // Ignore the speculative command. New authoritative commands move only P1.
+        words[0] = pack(move)
+        advance(9)
+        seq[1] = 2
+        client.receive(match.packet(125), 150)
+        const start = client.sample(idle, 150, () => {})[2]
+        const middle = client.sample(idle, 225, () => {})[2]
+        const end = client.sample(idle, 300, () => {})
+        assert.equal(end[9], z)
+        assert.notEqual(start, end[2])
+        assert.ok(Math.abs((start + end[2]) / 2 - middle) < 1e-5)
+        assert.equal(client.confirmed.hash, match.game.hash)
+        assert.throws(() => client.receive(match.packet(125), 300))
+        const base = match.game.tick
+        advance(2000)
+        assert.equal(match.game.tick, 1920)
+        client.receive(match.packet(base), 32000)
+        assert.ok(client.done)
+        assert.deepEqual(
+            client.sample(move, 32000, () => assert.fail()),
+            match.positions
+        )
+        const restored = new Replica(runtime, scene, 4, 1)
+        restored.receive(match.packet(0), 32000)
+        assert.equal(restored.confirmed.hash, match.game.hash)
+        assert.deepEqual(restored.confirmed.standings, match.game.standings)
+        restored.dispose()
+        client.dispose()
+        match.game.dispose()
+    })
+}
+test(
+    'real sockets: four slots, host start, invalid commands and private resume',
+    { timeout: 12000 },
+    async (t) => {
+        const http = createServer()
+        await attachRooms(http)
+        http.listen(0, '127.0.0.1')
+        await once(http, 'listening')
+        const host = '127.0.0.1:' + http.address().port
+        const sockets = []
+        t.after(() => {
+            for (const socket of sockets) socket.terminate()
+            http.close()
+        })
+        async function connect() {
+            const ws = new WebSocket('ws://' + host + '/kern-room', { origin: 'http://' + host })
+            sockets.push(ws)
+            await once(ws, 'open')
+            const inbox = []
+            const signal = new EventTarget()
+            ws.on('message', (data, binary) => {
+                inbox.push(binary ? { type: 'state', data } : JSON.parse(data))
+                signal.dispatchEvent(new Event('data'))
+            })
+            return {
+                send: (msg) =>
+                    ws.send(
+                        typeof msg.type === 'string' ? JSON.stringify({ scene: 'character', ...msg }) : msg
+                    ),
+                close: () => ws.close(),
+                async read(type) {
+                    while (!inbox.some((m) => m.type === type)) await once(signal, 'data')
+                    return inbox.splice(
+                        inbox.findIndex((m) => m.type === type),
+                        1
+                    )[0]
+                },
+            }
+        }
+        const hostClient = await connect()
+        hostClient.send({ type: 'create' })
+        const { code } = await hostClient.read('seat')
+        hostClient.send({ type: 'start' })
+        await hostClient.read('error')
+        let guest, token
+        for (let i = 1; i < 4; i++) {
+            guest = await connect()
+            guest.send({ type: 'join', code })
+            const seat = await guest.read('seat')
+            assert.equal(seat.index, i)
+            token = seat.token
+        }
+        const extra = await connect()
+        for (const msg of [
+            { type: 'join', code },
+            { type: 'resume', code, token },
+            { type: 'resume', code, token: 'wrong' },
+        ]) {
+            extra.send(msg)
+            await extra.read('error')
+        }
+        guest.send({ type: 'start' })
+        await guest.read('error')
+        hostClient.send({ type: 'start' })
+        await guest.read('state')
+        guest.send(command(2, 0, pack(move)))
+        guest.send(command(1, 0, neutral))
+        guest.send(command(3, 9999, neutral))
+        guest.send(command(4, 0, pack({ ...move, actions: 128 })))
+        let state
+        do {
+            state = (await guest.read('state')).data
+        } while (state.readUInt32LE(0) < 9)
+        assert.equal(state.readUInt32LE(28), 2)
+        assert.equal(state.readUInt16LE(state.length - 2), pack(move))
+        guest.close()
+        let lobby
+        do {
+            lobby = await hostClient.read('lobby')
+        } while (lobby.connected[3] !== false)
+        assert.ok(!JSON.stringify(lobby).includes(token))
+        extra.send({ type: 'resume', code, token })
+        assert.equal((await extra.read('seat')).index, 3)
+        const packet = (await extra.read('state')).data
+        assert.equal(packet.readUInt32LE(4), 0)
+        assert.ok(packet.readUInt32LE(0) >= 9)
+    }
+)

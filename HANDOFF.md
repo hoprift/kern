@@ -1,8 +1,15 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 7 (M45–M50) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 8 (M51–M56) in Kern umgesetzt
 
 ## Zustand
+
+- [Phase 8](docs/network.md) · Lokaler WebSocket-Server in Vite für Sprint und Parcours. Rust/WASM simuliert pro Raum mit 60 Hz. Zwei bis vier Fenster auf demselben Rechner können mit Raumcode beitreten. Nach einem Socket-Abbruch stellt der offene Tab seinen Platz automatisch wieder her.
+- Nach dem Update in examples/web-demo einmal `npm ci` ausführen. `npm run dev -- --host 127.0.0.1` startet die Demos samt Server. In beiden Fenstern dieselbe Seite mit `?net` wählen. Kein öffentlicher Betrieb, keine Änderungen an Racing, Shooter oder Forma.
+- Rust 119 + 13 + 1, Node 82/82, game_validate 27/27 und sieben Edge-Prüfungen bestanden. Format, Clippy nativ und WASM, TypeScript, Produktionsbuild, kurzer Qualitätslauf und Modulgraph ohne Zyklen geprüft.
+- Vier getrennte Browserkontexte pro Strecke in einem Edge-Profil mit 60 ms Verzögerung je Richtung. P2 kehrte nach dem Abbruch zurück. Alle vier Clients bestätigten pro Strecke denselben Endtick und Hash. Der Platzschlüssel überlebt kein Neuladen.
+
+## Phase 7
 
 - [Phase 7](docs/multiplayer.md) · Zwei bis vier lokale Teilnehmer, Rangliste, gemeinsame Spawns und RPLY v3. Sprint und Parcours starten mit drei Bots. Zu zweit nutzt eine Tastatur und eine gemeinsame Kamera. Solo bleibt wählbar.
 - Rust 119 + 13 + 1, Node 79/79 und game_validate 27/27 bestanden. Format, Clippy nativ und WASM, TypeScript, Produktions-Build, kurzer Qualitätslauf und Modulgraph ohne Zyklen geprüft.

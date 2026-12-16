@@ -31,6 +31,8 @@ Mit **P** läuft die Simulation wieder. **R** setzt die Szene zurück. Alle Tast
 
 ## Zwei kleine Spiele mit derselben API
 
+Für zwei bis vier Browserfenster wähle **Lokaler Server** in [Sprint](http://127.0.0.1:5173/sprint.html?net) oder [Parcours](http://127.0.0.1:5173/parcours.html?net). Erstelle einen Raum, tritt in weiteren Fenstern mit dem Code bei und starte als P1. [Netzwerkmodus und Tests](docs/network.md)
+
 Starte [Sprint](http://127.0.0.1:5173/sprint.html) oder [Parcours](http://127.0.0.1:5173/parcours.html) bei laufendem Entwicklungsserver. Standardmäßig spielen drei Bots mit. Wähle **Zu zweit** für [lokale Duelle](docs/multiplayer.md) mit WASD und Pfeiltasten oder **Solo** für einen Einzellauf. Mit W startest du den Countdown. Passiere vier Tore in 30 Sekunden und spiele die Runde anschließend ab oder exportiere sie. F setzt dich zurück, R startet neu. [Rundenregeln und Forma-Marker](docs/rounds.md) [Einbindung und Browser-Tests](docs/integration.md)
 
 ## Playground

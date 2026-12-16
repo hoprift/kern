@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 7 (M45–M50) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 8 (M51–M56) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -112,9 +112,9 @@ Die [gemeinsamen Rundenregeln](docs/rounds.md) laufen in Rust. Sprint und Parcou
 | M49 | Alle Eingaben und Einzelstände gemeinsam aufzeichnen und im Replay prüfen |
 | M50 | Sprint und Parcours mit einem Spieler und drei Bots bei 30, 60 und 144 FPS testen |
 
-## Phase 8 · Vorschlag
+## Phase 8 · [Lokaler Spielserver](docs/network.md) · umgesetzt
 
-Sprint und Parcours mit bis zu vier Browser-Clients auf einem lokalen Spielserver testen. Racing und Shooter bleiben unverändert. Ein öffentliches Deployment ist nicht vorgesehen.
+Sprint und Parcours laufen mit zwei bis vier Browser-Clients auf einem lokalen Spielserver. Racing und Shooter bleiben unverändert. Ein öffentliches Deployment ist nicht vorgesehen.
 
 | Schritt | Ziel |
 |---|---|

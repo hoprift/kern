@@ -48,7 +48,7 @@ pub enum Phase {
     Blocked,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Round {
     actor: EntityId,
     rules: Rules,
@@ -378,7 +378,7 @@ impl Round {
 pub const MAX_PLAYERS: usize = 4;
 pub(crate) type Inputs = [InputState; MAX_PLAYERS];
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Slot {
     round: Round,
     bot: bool,
@@ -450,7 +450,7 @@ impl Slot {
 }
 
 /// One world, one clock, a stable slot order for commands and replay snapshots.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Roster {
     slots: Vec<Slot>,
 }

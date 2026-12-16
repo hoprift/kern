@@ -75,6 +75,15 @@ Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M49 RPLY v3 mit allen Eingaben und Einzelständen
 - [x] M50 Drei Bots und ein Spieler in Sprint und Parcours bei 30, 60 und 144 FPS
 
+## Phase 8 · [Lokaler Spielserver](docs/network.md)
+
+- [x] M51 Verbindliche Rust-Simulation mit 60 Hz je Raum
+- [x] M52 Räume, Codebeitritt und gemeinsamer Start für zwei bis vier Plätze
+- [x] M53 Binäre WebSocket-Eingaben und Spielstände mit Ticknummern
+- [x] M54 Lokale Vorhersage, Abgleich und Interpolation anderer Teilnehmer
+- [x] M55 Rückkehr auf denselben Platz mit bestätigtem Spielstand
+- [x] M56 Sprint und Parcours im Browser mit Verzögerung und Verbindungsabbruch
+
 ## Offen
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.

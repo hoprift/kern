@@ -147,6 +147,19 @@ export class GameSession {
         if (this.mode === 'disposed') throw new Error('Session disposed')
         return this.engine.raw
     }
+    /** Only for a second live session built from the same trial setup. */
+    restorePrediction(source: GameSession) {
+        if (
+            source === this ||
+            this.meta.scene !== source.meta.scene ||
+            this.actors.length !== source.actors.length ||
+            this.replayLength !== null ||
+            source.replayLength !== null ||
+            !this.meta.players
+        )
+            throw Error('Incompatible prediction')
+        this.raw.restore_prediction(source.raw)
+    }
     get tick() {
         return this.raw.tick
     }
