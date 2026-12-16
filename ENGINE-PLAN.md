@@ -99,6 +99,19 @@ Die [gemeinsamen Rundenregeln](docs/rounds.md) laufen in Rust. Sprint und Parcou
 | M43 | Spielstände, Punkte und Timer in Replays erfassen und auf Abweichungen prüfen |
 | M44 | Vollständige Durchläufe samt Neustart in Sprint und Parcours automatisiert testen |
 
+## Phase 7 · Vorschlag
+
+Mehrere Teilnehmer pro Runde zunächst lokal in Kern simulieren. Racing und Shooter bleiben unverändert.
+
+| Schritt | Ziel |
+|---|---|
+| M45 | Spieler und Bots mit eigenen IDs und getrennten Eingaben verwalten |
+| M46 | Gleichzeitige Starts und Respawns ohne überlappende Positionen ermöglichen |
+| M47 | Ziele und Punkte pro Teilnehmer erfassen und Gleichstände auswerten |
+| M48 | Bots über dieselbe Eingabeschnittstelle wie menschliche Spieler steuern |
+| M49 | Alle Eingaben und Einzelstände gemeinsam aufzeichnen und im Replay prüfen |
+| M50 | Sprint und Parcours mit einem Spieler und drei Bots bei 30, 60 und 144 FPS testen |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
