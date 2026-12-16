@@ -214,7 +214,12 @@ impl Explore {
             .iter()
             .skip(self.next)
             .take(3)
-            .any(|q| blocks.iter().any(|b| q.xz().distance(b.center) < b.radius));
+            .scan(p.xz(), |previous, q| {
+                let segment = (*previous, q.xz());
+                *previous = q.xz();
+                Some(segment)
+            })
+            .any(|(a, b)| blocks.iter().any(|obstacle| obstacle.crosses(a, b)));
         if blocked || self.next >= self.route.len() {
             if self.cooldown > 0 {
                 return InputState::default();

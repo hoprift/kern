@@ -9,8 +9,15 @@ pub struct Blocker {
     pub radius: f32,
 }
 impl Blocker {
-    fn blocks(self, p: Vec3) -> bool {
-        self.center.distance_squared(p.xz()) < self.radius * self.radius
+    /// Segment clearance also catches small obstacles between two free cells.
+    pub fn crosses(self, from: Vec2, to: Vec2) -> bool {
+        let travel = to - from;
+        let delta = self.center - from;
+        if delta.length_squared() < self.radius * self.radius && delta.dot(travel) <= 0. {
+            return false;
+        }
+        let t = (delta.dot(travel) / travel.length_squared().max(1e-10)).clamp(0., 1.);
+        (delta - travel * t).length_squared() < self.radius * self.radius
     }
 }
 
@@ -86,10 +93,7 @@ impl Navigation {
                     continue;
                 }
                 let b = self.cells[j].unwrap();
-                if blockers.iter().any(|o| {
-                    o.blocks(b)
-                        && o.center.distance_squared(b.xz()) <= o.center.distance_squared(a.xz())
-                }) {
+                if blockers.iter().any(|o| o.crosses(a.xz(), b.xz())) {
                     continue;
                 }
                 prev[j] = i;
@@ -104,6 +108,30 @@ impl Navigation {
         route.reverse();
         route
     }
+}
+
+/// Choose the nearest obstruction in the forward corridor. Fixed slot order
+/// resolves exact ties, so a replay needs no extra steering state.
+pub fn avoid_traffic(
+    goal: Vec2,
+    traffic: impl Iterator<Item = Vec2>,
+    radius: f32,
+    reach: f32,
+) -> Vec2 {
+    let forward = goal.normalize_or_zero();
+    let right = Vec2::new(forward.y, -forward.x);
+    let mut limit = reach.min(goal.length());
+    let mut steering = None;
+    for obstacle in traffic {
+        let ahead = forward.dot(obstacle);
+        let side = right.dot(obstacle);
+        if ahead > 0.05 && ahead < limit && side.abs() < radius {
+            limit = ahead;
+            let sign = if side >= 0. { -1. } else { 1. };
+            steering = Some(forward * ahead + right * (radius * 1.25 - side.abs()) * sign);
+        }
+    }
+    steering.unwrap_or(goal)
 }
 
 /// Turn a waypoint into the same inputs as a human controller.
@@ -145,6 +173,32 @@ pub fn follow_route(route: &[Vec2], position: Vec2, yaw: f32, speed: f32) -> Inp
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn narrow_obstacles_between_nodes_and_escape() {
+        let map = Navigation::sample(Vec3::ZERO, 2, 1., Some);
+        let b = Blocker {
+            center: Vec2::X * 0.5,
+            radius: 0.1,
+        };
+        let path = map.path(Vec3::ZERO, Some(Vec3::X), &[b]);
+        assert_eq!(path.len(), 4);
+        assert!(path.windows(2).all(|p| !b.crosses(p[0].xz(), p[1].xz())));
+        assert!(!b.crosses(b.center, Vec2::X));
+    }
+    #[test]
+    fn both_agents_adjust_for_traffic_in_their_lane() {
+        let goal = Vec2::Y * 12.;
+        for radius in [0.75, 2.] {
+            let d = avoid_traffic(goal, [Vec2::Y * 2.].into_iter(), radius, 5.);
+            assert!(d.x < 0. && d.y > 0.);
+            assert_ne!(drive_toward(d, 0., 4., 10.).move_axis.x, 0.);
+            assert_ne!(walk_toward(d).move_axis.x, 0.);
+            assert_eq!(
+                avoid_traffic(goal, [Vec2::NEG_Y, Vec2::X * 5.].into_iter(), radius, 5.),
+                goal
+            );
+        }
+    }
     #[test]
     fn reroutes_and_preserves_endpoints() {
         let map = Navigation::sample(Vec3::ZERO, 3, 1., Some);

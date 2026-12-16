@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 18 · Navigation und Bot-Steuerung
+
+Fußgänger und Fahrzeuge reagieren auf Verkehr im Fahrweg. Die Wegsuche prüft auch schmale Hindernisse zwischen Rasterpunkten. Valley-NPCs planen bei Blockaden neu.
+
 ## Phase 17 · Präzisere Boxenkollisionen
 
 Der Rust-Kern prüft achsenparallele Körper gegen gedrehte und geneigte statische Boxen auf bis zu 15 Trennachsen. Tests prüfen freie Ecken, Kontaktnormalen und reproduzierbare Korrekturen.

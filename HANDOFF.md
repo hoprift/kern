@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 17 (M96–M98) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 18 (M99–M101) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 18 · Navigation und Bot-Steuerung
+
+Fußgänger und Fahrzeuge reagieren auf Verkehr im Fahrweg. Die Wegsuche prüft auch schmale Hindernisse zwischen Rasterpunkten. Valley-NPCs planen bei Blockaden neu.
+
 
 ## Phase 17 · Präzisere Boxenkollisionen
 

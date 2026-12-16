@@ -402,7 +402,7 @@ impl Slot {
         let won = r.phase == Phase::Won;
         (won, r.score, if won { u32::MAX - r.elapsed } else { 0 })
     }
-    fn bot_input(&self, world: &World, index: usize) -> InputState {
+    fn bot_input(&self, world: &World, index: usize, slots: &[Slot]) -> InputState {
         let r = &self.round;
         if r.phase != Phase::Running {
             return InputState::default();
@@ -425,7 +425,21 @@ impl Slot {
         if goal.yaw == 0. && (goal.center.x - lane).abs() < goal.half.x {
             delta.x = lane - e.transform.position.x;
         }
-        let d = Vec2::new(delta.x, delta.z);
+        let traffic = slots
+            .iter()
+            .filter(|s| s.round.actor != r.actor)
+            .filter_map(|s| {
+                let other = world.get(s.round.actor)?;
+                let relative = other.transform.position - e.transform.position;
+                (relative.y.abs() < 1.8).then_some(Vec2::new(relative.x, relative.z))
+            });
+        let (radius, reach) = if e.vehicle.is_some() {
+            (2.1, 5. + e.velocity.linear.length() * 0.32)
+        } else {
+            (0.75, 2.)
+        };
+        let d =
+            crate::navigation::avoid_traffic(Vec2::new(delta.x, delta.z), traffic, radius, reach);
         if let Some(car) = e.vehicle {
             // A gate is a through point, not a parking position. Look beyond it on straights.
             let cruise = 13. + index as f32 * 5.;
@@ -546,7 +560,7 @@ impl Roster {
         result[0] = primary;
         for (i, s) in self.slots.iter().enumerate().skip(1) {
             let mut input = if s.bot {
-                s.bot_input(world, i)
+                s.bot_input(world, i, &self.slots)
             } else {
                 s.input
             };
