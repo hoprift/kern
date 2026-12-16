@@ -164,6 +164,19 @@ Der eigenständige lokale Kern-Server stellt Räume und laufende Runden nach ein
 | M73 | Beschädigte Sicherungen erkennen, auf den letzten gültigen Stand zurückgreifen und abgelaufene Räume löschen |
 | M74 | Neustarts und Abstürze in parallelen Räumen bei 60 und 120 Hz testen und Endstände mit ununterbrochenen Läufen vergleichen |
 
+## Phase 12 · Vorschlag
+
+Spieler sollen ihre Ergebnisse auch nach dem Schließen eines Raums wiederfinden. Die Umsetzung bleibt im lokalen Kern-Server und den beiden Demos. Racing und Shooter bleiben unverändert.
+
+| Schritt | Ziel |
+|---|---|
+| M75 | Lokale Spielerprofile mit stabiler ID und frei wählbarem Anzeigenamen anlegen |
+| M76 | Profile in der Lobby auswählen und Namen in der Rangliste anzeigen |
+| M77 | Abgeschlossene Runden mit den vom Server bestätigten Ergebnissen dauerhaft in SQLite speichern |
+| M78 | Den persönlichen Spielverlauf nach Spielmodus und Datum filtern |
+| M79 | Gespielte Runden, Siege, Punkte und Spielzeit pro Profil und Modus auswerten |
+| M80 | Bei Revanchen, Abbrüchen und Neustarts prüfen, dass jede abgeschlossene Runde genau einmal zählt |
+
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
