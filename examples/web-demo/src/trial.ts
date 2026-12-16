@@ -273,16 +273,22 @@ addEventListener('blur', () => {
     if (!probe && game.status === 'running') pause()
 })
 begin()
-const watching = query.has('film')
-const room = network
-    ? watching
-        ? await (await import('./film.ts')).playFilm(runtime, query, scene).catch((err) => {
-              alert(err.message)
-              location.replace('?net')
-              return null
-          })
-        : lobby(runtime, scene)
-    : null
+const watching = query.has('film') || query.has('watch')
+const spectator =
+    query.has('watch') && network
+        ? (await import('./observer.ts')).observe(runtime, query.get('watch')!, scene)
+        : null
+const room =
+    spectator ??
+    (network
+        ? watching
+            ? await (await import('./film.ts')).playFilm(runtime, query, scene).catch((err) => {
+                  alert(err.message)
+                  location.replace('?net')
+                  return null
+              })
+            : lobby(runtime, scene)
+        : null)
 if (room) {
     board.hidden = true
     note.hidden = true
@@ -422,6 +428,17 @@ function draw(dt: number, testing = false) {
         follow.y += scale
         follow.z += (car ? -1 : 1) * scale * 0.46
         look.z += (car ? 1 : -1) * scale * 0.18
+    }
+    if (spectator?.camera === 'top') {
+        look.copy(p)
+        follow.copy(p)
+        follow.y += car ? 28 : 15
+        follow.z += 0.1
+    } else if (spectator?.camera === 'side') {
+        look.copy(p)
+        follow.copy(p)
+        follow.x += car ? 12 : 6
+        follow.y += 3
     }
     camera.position.copy(follow)
     camera.lookAt(look)

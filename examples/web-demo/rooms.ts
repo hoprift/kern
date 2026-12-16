@@ -21,6 +21,7 @@ interface Seat {
     base: number
 }
 interface Room {
+    observers: Set<{ socket: WebSocket; base: number }>
     gameId?: string
     code: string
     saveAt: number
@@ -57,6 +58,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             last: start,
         }))
         rooms.set(saved.code, {
+            observers: new Set(),
             code: saved.code,
             gameId: saved.gameId ?? (saved.match ? randomUUID() : undefined),
             config: saved.config,
@@ -143,12 +145,12 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             loaded: room.seats.map((s) => s.loaded),
             ready: room.seats.map((s) => s.ready),
         })
-        for (const seat of room.seats) seat.socket?.send(message)
+        for (const seat of [...room.seats, ...room.observers]) seat.socket?.send(message)
     }
     function publish(room: Room) {
         const match = room.match!
         const cache = new Map<number, ArrayBuffer>()
-        for (const seat of room.seats) {
+        for (const seat of [...room.seats, ...room.observers]) {
             const ws = seat.socket
             if (ws?.readyState !== WebSocket.OPEN) continue
             if (ws.bufferedAmount > 65536) {
@@ -162,6 +164,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
     }
     server.on('connection', (ws) => {
         let room: Room | undefined, seat: Seat | undefined
+        let observing = false
         const timeout = setTimeout(() => ws.terminate(), 5000)
         ws.on('error', () => ws.terminate())
         ws.on('close', (code) => {
@@ -179,6 +182,8 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
         })
         const reject = (error: string) => ws.send(JSON.stringify({ type: 'error', error }))
         ws.on('message', (raw, binary) => {
+            if (observing) return ws.close(1008)
+
             if (binary) {
                 // Ignore commands still in flight after returning to the lobby.
                 if (seat && room && (!room.match || room.paused)) return
@@ -251,6 +256,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                 if (msg.type === 'rematch' && seat === room.host && room.match?.done) {
                     room.match.game.dispose()
                     room.match = undefined
+                    for (const viewer of room.observers) viewer.base = 0
                     room.round++
                     room.gameId = undefined
                     room.samples = room.load = 0
@@ -278,6 +284,22 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                 save(room)
                 lobby(room)
                 publish(room)
+                return
+            }
+            if (msg.type === 'watch') {
+                const target = rooms.get(msg.code)
+                if (!target || target.scene !== msg.scene || target.observers.size >= 8)
+                    return reject('Raum nicht verfügbar')
+                clearTimeout(timeout)
+                observing = true
+                const viewer = { socket: ws, base: 0 }
+                target.observers.add(viewer)
+                ws.once('close', () => target.observers.delete(viewer))
+                lobby(target)
+                if (target.match && !target.paused) {
+                    ws.send(target.match.packet(0))
+                    viewer.base = target.match.game.tick
+                }
                 return
             }
             if (msg.type === 'profiles') {
@@ -319,6 +341,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                     return reject('Ungültige Frequenz')
                 }
                 rooms.set(code, {
+                    observers: new Set(),
                     code,
                     paused: false,
                     saveAt: 0,
@@ -391,6 +414,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             if (now >= room.expires) {
                 match?.game.dispose()
                 store?.remove(code)
+                for (const viewer of room.observers) viewer.socket.close(1000)
                 rooms.delete(code)
                 continue
             }
@@ -415,6 +439,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                     room.seats = room.seats.filter((s) => !departed(s))
                     if (!room.seats.length) {
                         store?.remove(code)
+                        for (const viewer of room.observers) viewer.socket.close(1000)
                         rooms.delete(code)
                         continue
                     }

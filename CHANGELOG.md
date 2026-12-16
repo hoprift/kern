@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 14 · Zuschauer und Kameras
+
+Bis zu acht Zuschauer je Raum können ohne Spielplatz oder Eingaberecht live beitreten, die beobachtete Person wechseln und zwischen Verfolgung, Draufsicht und Seitenansicht wählen. Die Übertragung bleibt bei Revanchen aktiv.
+
 ## Phase 13 · Mehrspieler-Replays
 
 Serverrunden mit Profil im Verlauf prüfen, abspielen, spulen, aus anderen Perspektiven ansehen, als JSON exportieren und unabhängig von der Wertung löschen.

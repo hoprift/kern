@@ -207,6 +207,15 @@ export class Replica {
         }
         local ??= poses(this.predicted, this.predicted.frame(0))
         result.set(local.subarray(own, own + 7), own)
+        return this.interpolate(result, own, age)
+    }
+    spectate(now: number) {
+        if (!this.current) throw Error('Missing initial state')
+        return this.done
+            ? this.current
+            : this.interpolate(this.current.slice(), -1, Math.max(0, now - this.arrival))
+    }
+    private interpolate(result: Float32Array, own: number, age: number) {
         // Move monotonically through buffered server time, even when packets arrive in bursts.
         this.lastDisplay = Math.max(
             this.lastDisplay,

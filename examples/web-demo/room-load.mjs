@@ -25,6 +25,8 @@ async function connect(scene, hz, request) {
     const socket = new WebSocket(origin.replace('http:', 'ws:') + '/kern-room', { origin })
     const c = {
         socket,
+        observing: request.type === 'watch',
+        seat: request.type === 'watch' ? { index: 0 } : undefined,
         seq: 0,
         tick: 0,
         send(type, fields = {}) {
@@ -68,7 +70,7 @@ async function connect(scene, hz, request) {
 }
 const inputs = setInterval(() => {
     for (const c of clients)
-        if (c.replica && !c.replica.done && c.socket.readyState === 1)
+        if (!c.observing && c.replica && !c.replica.done && c.socket.readyState === 1)
             c.socket.send(command(++c.seq, c.tick, forward))
 }, 80)
 async function checkGrace() {
@@ -103,6 +105,7 @@ async function run(scene, hz) {
         group.push(
             await connect(scene, hz, { type: 'join', code, profile: i === 1 ? profile.id : undefined })
         )
+    let viewer
     const ticks = []
     for (const round of [1, 2]) {
         await wait(
@@ -124,6 +127,7 @@ async function run(scene, hz) {
         assert.equal(lead.lobby.host, 0)
         lead.send('start')
         await wait(() => group.every((c) => c.tick >= hz * 2.5), 'countdown')
+        viewer ??= await connect(scene, hz, { type: 'watch', code })
         const old = group[round === 1 ? 0 : 1]
         const index = old.seat.index
         old.socket.close()
@@ -139,6 +143,8 @@ async function run(scene, hz) {
             assert.equal(c.replica.confirmed.hash, back.replica.confirmed.hash)
             assert.ok(c.replica.confirmed.standings.every((r) => r.phase === 'won'))
         }
+        await wait(() => viewer.replica?.done, 'spectator finish')
+        assert.equal(viewer.replica.confirmed.hash, back.replica.confirmed.hash)
         ticks.push(back.tick)
         if (round === 1) {
             group.shift().socket.close(4000)

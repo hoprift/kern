@@ -14,7 +14,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
  <button type="button" id="create">Raum erstellen</button>
  <p>Oder denselben Modus in einem zweiten Fenster öffnen und den Code eingeben.</p>
  <input aria-label="Raumcode" maxlength="6" placeholder="Raumcode" required pattern="[a-fA-F0-9]{6}" autocomplete="off">
- <button id="join">Beitreten</button></div>
+ <button id="join">Beitreten</button> <button type="button" id="watch">Zusehen</button></div>
  <output></output>
  <div id="results" hidden></div>
  <button type="button" id="ready" hidden>Bereit</button>
@@ -35,6 +35,9 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
         traffic = 0
     const controls = panel.querySelector('div')!
     const code = panel.querySelector('input')!
+    panel.querySelector<HTMLButtonElement>('#watch')!.onclick = () => {
+        if (code.reportValidity()) location.search = '?net&watch=' + code.value.toUpperCase()
+    }
     const status = panel.querySelector('output')!
     const start = panel.querySelector<HTMLButtonElement>('#start')!
     const create = panel.querySelector<HTMLButtonElement>('#create')!

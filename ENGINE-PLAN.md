@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 16.12.2026 · Phase 13 (M81–M86) in Kern umgesetzt**
+**Stand 16.12.2026 · Phase 14 (M87–M89) in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -189,6 +189,10 @@ Abgeschlossene Mehrspielerrunden direkt aus dem Profilverlauf erneut ansehen. Di
 | M84 | Während der Wiedergabe zwischen den Perspektiven der Spieler wechseln |
 | M85 | Replays exportieren und einzeln löschen, ohne Ergebnisse und Statistiken zu verändern |
 | M86 | Bei 60 und 120 Hz prüfen, dass Replays auch nach einem Serverneustart den ursprünglichen Endstand erreichen und keine zweite Wertung erzeugen |
+
+## Phase 14 · Zuschauer und Kameras
+
+Bis zu acht Zuschauer je Raum können ohne Spielplatz oder Eingaberecht live beitreten, die beobachtete Person wechseln und zwischen Verfolgung, Draufsicht und Seitenansicht wählen. Die Übertragung bleibt bei Revanchen aktiv.
 
 ## Pflege
 

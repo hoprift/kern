@@ -1,8 +1,13 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 16.12.2026 · Phase 13 (M81–M86) in Kern umgesetzt
+**Stand:** 16.12.2026 · Phase 14 (M87–M89) in Kern umgesetzt
 
 ## Zustand
+
+## Phase 14 · Zuschauer und Kameras
+
+Bis zu acht Zuschauer je Raum können ohne Spielplatz oder Eingaberecht live beitreten, die beobachtete Person wechseln und zwischen Verfolgung, Draufsicht und Seitenansicht wählen. Die Übertragung bleibt bei Revanchen aktiv.
+
 
 ## Phase 13 · Mehrspieler-Replays
 
