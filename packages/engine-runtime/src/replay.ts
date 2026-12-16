@@ -1,0 +1,130 @@
+// Replay helpers shared by the playground and the Node tools.
+// The binary format lives in Rust (engine_core::replay); here we only add
+// the frontend metadata needed to rebuild a scene before playback.
+import { EngineBridge, type EngineRuntime } from './engine-bridge.ts';
+import { DRIVE_SCRIPTS } from './drive-tests.ts';
+import { RACING_SETUP, setupRacing, testTrack, type TrackLayout } from './track.ts';
+
+export interface ReplayMeta {
+  format: 'engine-replay';
+  version: 1;
+  /** Scene that must be rebuilt before playback (see `buildReplayScene`). */
+  scene: 'racing' | 'drive' | 'forma';
+  /** Forma world (`id@revision`) for scene `forma`. */
+  world?: string;
+  tickRate: number;
+  /** Racing setup version (`RACING_SETUP`); missing = 1 (phase 1). */
+  setup?: number;
+  /** Vehicle parameters used during recording. */
+  vehicleParams?: number[];
+  note?: string;
+}
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+export function encodeMeta(meta: ReplayMeta): Uint8Array {
+  return encoder.encode(JSON.stringify(meta));
+}
+
+export function decodeMeta(runtime: EngineRuntime, bytes: Uint8Array): ReplayMeta {
+  const raw = runtime.wasm.replay_meta(bytes);
+  if (!raw) throw new Error('Keine gültige Replay-Datei');
+  const meta = JSON.parse(decoder.decode(raw)) as ReplayMeta;
+  if (meta.format !== 'engine-replay' || meta.version !== 1) throw new Error('Unbekanntes Replay-Format');
+  return meta;
+}
+
+/**
+ * Builds the world a replay was recorded in. Returns the engine (state
+ * equal to the recording start if the scene setup is unchanged).
+ */
+export function buildReplayScene(
+  runtime: EngineRuntime,
+  meta: ReplayMeta,
+  /** Required for `forma` replays: the layout built from the same package. */
+  formaTrack?: TrackLayout,
+): { engine: EngineBridge; vehicleId: number } {
+  if (meta.scene === 'racing' || meta.scene === 'forma') {
+    if (meta.scene === 'forma' && !formaTrack) throw new Error('Forma-Replay braucht das Weltpaket (formaTrack)');
+    const track = meta.scene === 'forma' ? formaTrack! : testTrack();
+    const engine = new EngineBridge(runtime, track.halfExtent, meta.tickRate);
+    const vehicleId = setupRacing(engine, track, meta.vehicleParams, meta.setup ?? 1);
+    return { engine, vehicleId };
+  }
+  const engine = new EngineBridge(runtime, 0, meta.tickRate);
+  const vehicleId = engine.raw.spawn_vehicle(0, 0.5, 0, 0);
+  if (meta.vehicleParams) engine.raw.set_vehicle_params(vehicleId, Float32Array.from(meta.vehicleParams));
+  return { engine, vehicleId };
+}
+
+export interface ReplayRunResult {
+  ok: boolean;
+  error?: string;
+  ticks: number;
+  checkpointsChecked: number;
+  divergence: { tick: number; expected: string; actual: string } | null;
+  finalHash: string;
+  expectedFinalHash: string;
+  ms: number;
+}
+
+/** Rebuilds the scene and plays the replay as fast as possible. */
+export function runReplay(runtime: EngineRuntime, bytes: Uint8Array, formaTrack?: TrackLayout): ReplayRunResult {
+  const summary = JSON.parse(runtime.wasm.replay_summary(bytes)) as { ok: boolean; error?: string; final_hash?: string; ticks?: number };
+  const empty = { ticks: 0, checkpointsChecked: 0, divergence: null, finalHash: '', expectedFinalHash: summary.final_hash ?? '', ms: 0 };
+  if (!summary.ok) return { ok: false, error: summary.error, ...empty };
+  let meta: ReplayMeta;
+  try {
+    meta = decodeMeta(runtime, bytes);
+  } catch (e) {
+    return { ok: false, error: String((e as Error).message), ...empty };
+  }
+  let engine: EngineBridge;
+  try {
+    engine = buildReplayScene(runtime, meta, formaTrack).engine;
+  } catch (e) {
+    return { ok: false, error: (e as Error).message, ...empty };
+  }
+  try {
+    const error = engine.raw.start_playback(bytes);
+    if (error) return { ok: false, error, ...empty };
+    const t0 = performance.now();
+    engine.raw.run_playback_to_end();
+    const ms = performance.now() - t0;
+    const s = engine.raw.playback_status();
+    const div = engine.raw.playback_divergence();
+    const [tick, expected, actual] = div ? div.split(' ') : [];
+    const finalHash = engine.raw.state_hash();
+    return {
+      ok: !div && finalHash === summary.final_hash,
+      ticks: s[2],
+      checkpointsChecked: s[4],
+      divergence: div ? { tick: Number(tick), expected, actual } : null,
+      finalHash,
+      expectedFinalHash: summary.final_hash ?? '',
+      ms,
+    };
+  } finally {
+    engine.dispose();
+  }
+}
+
+/** Records a drive script as replay (used by tests and `replay_run`). */
+export function recordDriveScript(runtime: EngineRuntime, scriptId: string, scene: ReplayMeta['scene'] = 'drive'): Uint8Array {
+  const script = DRIVE_SCRIPTS.find((s) => s.id === scriptId);
+  if (!script) throw new Error(`unknown drive script ${scriptId}`);
+  const meta: ReplayMeta = { format: 'engine-replay', version: 1, scene, setup: RACING_SETUP, tickRate: 60, note: `drive script ${scriptId}` };
+  const { engine } = buildReplayScene(runtime, meta);
+  try {
+    engine.raw.start_recording(encodeMeta(meta), 30);
+    for (let t = 0; t < script.ticks; t++) {
+      const [x, y, a] = script.input(t);
+      engine.raw.set_input(x, y, a);
+      engine.raw.step();
+    }
+    return engine.raw.stop_recording();
+  } finally {
+    engine.dispose();
+  }
+}

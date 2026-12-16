@@ -1,0 +1,217 @@
+# Benchmarks
+
+Alle Werte sind echte Messungen. Sie gelten nur für die angegebene Umgebung.
+Neu messen mit `node tools/engine-cli.ts benchmark_run [--suite stress|vehicles|collision]` (Node) oder im Playground über **Werkzeuge → Stress-Bench / Fahrzeug-Bench** (Browser).
+
+## Testumgebung
+
+| | |
+| --- | --- |
+| CPU | AMD Ryzen 7 5700X (8 Kerne) |
+| RAM | 32 GB |
+| GPU | NVIDIA GeForce RTX 4060 Ti (ANGLE / D3D11) |
+| OS | Windows 11 Pro 10.0.26300 |
+| Browser | Chromium 156 (Browser-Pane der Claude-Desktop-App), Viewport 1280×760, DPR 1, `crossOriginIsolated = true` |
+| Node | v25.8.1 |
+| Rust | 1.100.1, `wasm32-unknown-unknown`, Release + LTO, wasm-opt (wasm-pack 0.14) |
+| Datum | 16.12.2026 |
+
+## M2 – Entity-Stresstest
+
+Würfel prallen in einer Arena ab (Integration von Position und Rotation, Arena-Grenzen) und werden über **ein** `InstancedMesh` gezeichnet.
+Rust exportiert interpolierte 4×4-Matrizen (64 B + 4 B ID pro Entity), JavaScript kopiert den Block mit einem `Float32Array.set()`.
+
+### Pro Tick bzw. Frame (`benchStress`, 600 Ticks, 120 Warm-up, Batches à 10)
+
+Median / P95 / P99 in Millisekunden. **Neu gemessen in M16** (16.12.2026, aktueller Build mit `nlerp`, Browser cross-origin-isolated). Die alte Tabelle stammte aus der `slerp`-Zeit und ist ersetzt.
+
+| Entities | Simulation/Tick (Browser) | Transfer/Frame (Browser) | Simulation/Tick (Node) | Transfer/Frame (Node) |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 0.0055 / 0.0070 / 0.0105 | 0.0035 / 0.0060 / 0.0225 | 0.0038 / 0.0045 / 0.0059 | 0.0028 / 0.0042 / 0.0048 |
+| 1.000 | 0.0245 / 0.0325 / 0.0790 | 0.0245 / 0.0315 / 0.0345 | 0.0255 / 0.0428 / 0.0588 | 0.0250 / 0.0435 / 0.1379 |
+| 10.000 | 0.2475 / 0.2950 / 0.3210 | 0.2470 / 0.3030 / 0.3265 | 0.2562 / 0.2748 / 0.4471 | 0.2502 / 0.2729 / 0.2939 |
+
+Gegenüber Phase 1 ist der Transfer bei 10.000 Entities von 0,345 auf 0,247 ms (Browser, Median) gesunken (`nlerp`). Die Simulation ist unverändert.
+
+„Transfer“ = `sync_matrices()` in Rust (Interpolation – zum Messzeitpunkt `slerp`, seit QA `nlerp` – + Matrixaufbau + Pufferschreiben) plus Erzeugen der Typed-Array-Views in JS.
+Der Datentransfer selbst ist kopierfrei. Die Kosten entstehen fast vollständig beim Interpolieren und Matrixaufbau in Rust.
+
+State-Hashes nach dem Lauf sind in Browser und Node identisch (`9d43508a…`, `dfb85e72…`, `6a14ebab…` für Seed 1) und in M16 unverändert gegenüber Phase 1.
+
+### Gesamter Frame im Playground (300 Frames, 60 Frames Warm-up; Phase 1)
+
+In M16 nicht neu gemessen: Der Browser-Pane war während des Laufs verdeckt, `requestAnimationFrame` lief nicht. Werte aus einem verdeckten Fenster wären ungültig.
+
+Der Monitor läuft mit 240 Hz. Alle drei Varianten erreichen das vsync-Limit: **240 FPS, Frame-Median 4,2 ms, P95 4,3 ms**.
+Render-CPU-Zeit (Median) ≈ 0,1 ms. Diese Messung lief ohne Cross-Origin-Isolation (Timer-Auflösung 0,1 ms), daher stehen hier keine Teilwerte unter 0,1 ms.
+Schatten werden ab mehr als 1.000 Instanzen bewusst abgeschaltet.
+
+### Bewertung
+
+- 10.000 dynamische Entities kosten bei 60 Hz etwa 0,6 ms pro Frame in WASM. Das sind rund 3,5 % eines 16,7-ms-Budgets.
+- Der Export ist teurer als die Simulation. Optimierungsansatz: `nlerp` statt `slerp` bei der Interpolation (siehe QA-Abschnitt unten).
+
+## M4 – Fahrzeugmodell: Rust/WASM vs. TypeScript-Referenz
+
+Gleiches Fahrmodell, gleiche Eingabesequenz (Lenk-Sinus, Gas/Bremse, Handbremse). Methodik (`benchVehicles`):
+300 Ticks Warm-up, 600 gemessene Ticks, 5 Durchläufe mit abwechselnder Reihenfolge, Messung in Batches à 10 Ticks.
+Angegeben: Median / P95 in ms pro Tick über alle Batches.
+
+- **Rust**: `set_input` + `step` (2 WASM-Aufrufe pro Tick).
+- **Rust + Transfer**: zusätzlich `sync()` (Interpolation + Export, Stride 10) und Lesen aller Positionen in JS.
+- **JS**: TypeScript-Referenz (Struct-of-Arrays, `Float64Array`); der Zustand liegt bereits in JS, es gibt keinen Transfer.
+
+### Browser (Chromium 156, cross-origin-isolated, Timer 5 µs)
+
+| Fahrzeuge | Rust | Rust + Transfer | JS | JS / (Rust+Transfer) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.0000 / 0.0005 | 0.0005 / 0.0010 | 0.0010 / 0.0025 | 2.0 |
+| 10 | 0.0010 / 0.0015 | 0.0015 / 0.0025 | 0.0025 / 0.0035 | 1.7 |
+| 100 | 0.0060 / 0.0080 | 0.0095 / 0.0140 | 0.0140 / 0.0185 | 1.5 |
+| 1.000 | 0.0595 / 0.0685 | 0.0950 / 0.1200 | 0.1440 / 0.1770 | 1.5 |
+
+Bei 1 und 10 Fahrzeugen liegen die Werte nahe der Timer-Auflösung (Batch-Auflösung 0,5 µs). Sie taugen nur als grobe Größenordnung.
+
+### Node v25.8.1
+
+| Fahrzeuge | Rust | Rust + Transfer | JS | JS / (Rust+Transfer) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.0003 / 0.0008 | 0.0005 / 0.0018 | 0.0008 / 0.0037 | 1.53 |
+| 10 | 0.0011 / 0.0014 | 0.0019 / 0.0023 | 0.0026 / 0.0035 | 1.34 |
+| 100 | 0.0061 / 0.0091 | 0.0108 / 0.0231 | 0.0099 / 0.0153 | **0.92** |
+| 1.000 | 0.0613 / 0.0903 | 0.1051 / 0.1404 | 0.0903 / 0.1200 | **0.86** |
+
+### Bewertung (ehrlich)
+
+- Die reine Rust-Simulation ist überall schneller als die JS-Referenz, im Browser etwa 2,4× bei 1.000 Fahrzeugen.
+- **In Node ist JS ab ~100 Fahrzeugen schneller als Rust + Transfer.** V8 in Node optimiert die SoA-Schleife besser als Chromiums V8 in diesem Build. Der Export kostet hier etwa 40 % der WASM-Zeit.
+- Der Transfer enthält Arbeit, die JS nicht leistet: Render-Interpolation mit `slerp` und das Packen von Quaternionen. Ein Export ohne Interpolation oder nur mit Positionen wäre billiger. Er wird erst gebaut, wenn ein Spiel ihn braucht.
+- Für ein einzelnes Spielerfahrzeug (Racing-Pilot) sind beide Varianten mit < 1 µs pro Tick vernachlässigbar. Für die Entscheidung zählen Determinismus, gemeinsame Logik mit nativen Builds und Replays, nicht Geschwindigkeit.
+
+### Genauigkeit Rust ↔ JS (Fahrtests, identische Eingaben)
+
+Maximale Positionsabweichung über den ganzen Test: 0,00002–0,0031 m (größter Wert: 43 s Ausrollen).
+Rust rechnet in f32, JS in f64, und `sin/cos/tan/exp` unterscheiden sich in den letzten Bits. Bit-Gleichheit zwischen Rust und JS ist deshalb **nicht** das Ziel.
+Bit-Gleichheit gilt zwischen Rust-Läufen: Replays reproduzieren alle Checkpoint-Hashes exakt (Browser, Node, native Tests).
+
+### Replay-Kosten
+
+Slalom-Replay mit 600 Ticks: 7.665 Bytes (12 B pro Tick + Header + 20 Checkpoints). Die Wiedergabe im Schnelldurchlauf dauert 0,07–0,11 ms.
+
+## M6 – Kollision (statische Collider)
+
+`benchCollision` in Node v25.8.1 (Release-WASM): 300 Ticks, 60 Warm-up, Batches à 10, Median ms pro Tick. Szenario: zufällig verteilte, gedrehte Boxen und Kugeln als Statics. Die Dynamics sind planare Kugeln (r = 1,2 m), die mit bis zu 15 m/s fahren. „ohne“ ist dieselbe Welt ohne Statics.
+
+| Statics | Dynamics | Brute Force | mit Grid | ohne Statics | Kontakte/Tick |
+|--:|--:|--:|--:|--:|--:|
+| 135 | 1 | 0,0009 | 0,0013 | 0,0004 | 0,01 |
+| 135 | 100 | 0,018 | 0,030 | 0,004 | 4,3 |
+| 135 | 1000 | 0,269 | 0,283 | 0,011 | 61,9 |
+| 1000 | 1 | 0,0012 | 0,0003 | 0,0001 | 0,01 |
+| 1000 | 100 | 0,318 | 0,024 | 0,003 | 18,6 |
+| 1000 | 1000 | **3,35** | **0,30** | 0,019 | 91,4 |
+| 5000 | 100 | 1,95 | 0,019 | 0,001 | 6,5 |
+| 5000 | 1000 | **19,1** | **0,32** | 0,010 | 80,9 |
+
+**Bewertung**
+- Der reale Fall ist ein Fahrzeug in einer Forma-Welt mit 135 Collidern. Er kostet unter 2 µs pro Tick, egal ob mit oder ohne Grid.
+- Brute Force wird erst bei vielen dynamischen *und* vielen statischen Collidern zum Problem: 1000 × 5000 braucht 19 ms pro Tick und sprengt damit das 16,7-ms-Budget bei 60 Hz. Das ist der nachgewiesene Bedarf für die räumliche Unterteilung.
+- Das uniforme XZ-Grid greift ab 64 Statics und bringt in diesen Fällen Faktor 11 bis 60. Bei 135 Statics mit vielen Dynamics ist es leicht langsamer (Hash-Lookups); das ist bei 0,03 ms bedeutungslos.
+- Grid und Brute Force liefern **identische** Ergebnisse: gleiche Kontaktzahlen in der Tabelle, und der Test `grid_matches_brute_force` prüft 4.000 Zufallsfälle bitgenau. Replays bleiben daher unabhängig vom Index gültig.
+
+## QA – Interpolation `nlerp` statt `slerp`
+
+Die Render-Interpolation (`Transform::lerp`) nutzt für die Rotation jetzt normalisiertes lineares Lerp auf dem kürzesten Weg statt `slerp`. Zwischen zwei Ticks sind die Winkel klein. Ein Test sichert ab, dass die Abweichung zu `slerp` bei 0,25 rad pro Tick unter 0,001 rad bleibt. Die Simulation und die State-Hashes sind davon nicht betroffen.
+
+Messung mit `benchmark_run --suite stress` in Node, je zwei Läufe, Median des Transfers pro Frame:
+
+| Entities | vorher (`slerp`) | nachher (`nlerp`) |
+|--:|--:|--:|
+| 1.000 | 0,036–0,051 ms | 0,025–0,031 ms |
+| 10.000 | 0,376–0,382 ms | 0,264–0,266 ms |
+
+Das spart rund 30 % beim Export. Die Browser-Tabelle oben stammt noch aus der Messung vor dieser Änderung.
+
+## Phase 2 (M16): alle Suites neu gemessen
+
+Gemessen am 16.12.2026. Node: `benchmark_run --suite all`; Browser: Chromium 156, cross-origin-isolated, über `window.playground.bench*`. Werte in ms pro Tick als Median / P95 / P99. Der Browser-Timer löst 5 µs auf, deshalb stehen dort Vielfache von 0,005.
+
+### Physik (M10, eigene Engine; ab M16 mit Warm Start)
+
+| Szenario | Körper | Node | Browser | Kontakte/Tick |
+|---|--:|---|---|--:|
+| pit-10 | 11 | 0.0039 / 0.0040 / 0.0048 | 0.005 / 0.015 / 0.015 | 10,8 |
+| pit-100 | 101 | 0.0438 / 0.0479 / 0.0560 | 0.045 / 0.070 / 0.100 | 119,7 |
+| pit-1000 | 1001 | 0.368 / 0.401 / 0.471 | 0.385 / 0.420 / 0.505 | 994,7 |
+| pileup | 8 | 0.0013 / 0.0026 / 0.0030 | – | 2,0 |
+| resting | 10 | 0.0031 / 0.0032 / 0.0033 | – | 9,0 |
+
+Gegenüber M10 ohne Warm Start (pit-1000: 0,3875 / 0,5486 / 0,6836) ist der Wert gleich oder leicht besser. Warm Start kostet also keine messbare Zeit. Hashes sind in Browser und Node gleich.
+
+### Character-Controller (mehrere Figuren auf dem Testparcours)
+
+| Figuren | Node | Browser |
+|--:|---|---|
+| 1 | 0.0021 / 0.0032 / 0.0067 | 0.005 / 0.010 / 0.015 |
+| 10 | 0.0201 / 0.0257 / 0.0288 | 0.025 / 0.035 / 0.045 |
+| 100 | 0.2104 / 0.2711 / 0.2823 | 0.255 / 0.315 / 0.335 |
+
+Die Kosten wachsen linear mit etwa 2 µs pro Figur. Figuren kollidieren nicht untereinander (nur mit Statics).
+
+### Fahrzeuge (Rust vs. TS-Referenz)
+
+| Fahrzeuge | Rust (Node) | Rust+Transfer (Node) | JS (Node) | Rust+Transfer (Browser) | JS (Browser) |
+|--:|---|---|---|---|---|
+| 1 | 0.0002 / 0.0005 / 0.0012 | 0.0004 / 0.0010 / 0.0022 | 0.0006 / 0.0028 / 0.0050 | 0.0005 / 0.0010 / 0.0015 | 0.0005 / 0.0025 / 0.0040 |
+| 10 | 0.0007 / 0.0009 / 0.0013 | 0.0011 / 0.0015 / 0.0020 | 0.0015 / 0.0020 / 0.0024 | 0.0010 / 0.0020 / 0.0025 | 0.0020 / 0.0035 / 0.0100 |
+| 100 | 0.0060 / 0.0062 / 0.0065 | 0.0086 / 0.0092 / 0.0106 | 0.0079 / 0.0100 / 0.0141 | 0.0085 / 0.0125 / 0.0145 | 0.0155 / 0.0205 / 0.0255 |
+| 1000 | 0.0601 / 0.0625 / 0.0736 | 0.0851 / 0.0960 / 0.1020 | 0.0775 / 0.0975 / 0.1066 | 0.0850 / 0.0910 / 0.0960 | 0.1565 / 0.1640 / 0.1700 |
+
+Wie in Phase 1: Im Browser ist Rust+Transfer etwa 1,8× schneller als JS. In Node ist JS ab 100 Fahrzeugen gleichauf (V8 optimiert die Referenz dort besser).
+
+### Kollision (Node)
+
+| Statics | Dynamics | mit Statics | ohne | Kontakte/Tick |
+|--:|--:|---|---|--:|
+| 135 | 1 | 0.0009 / 0.0017 / 0.0019 | 0.0001 | 0,01 |
+| 1000 | 100 | 0.0219 / 0.0238 / 0.0240 | 0.0030 | 18,6 |
+| 1000 | 1000 | 0.269 / 0.277 / 0.277 | 0.016 | 91,4 |
+| 5000 | 1000 | 0.320 / 0.341 / 0.344 | 0.017 | 80,9 |
+
+### Langläufe (Node, `node --expose-gc tools/quality.ts`, je 100.000 Ticks)
+
+| Szene | Entities | ms/Tick Median / P95 / P99 (max) | deterministisch | WASM-Wachstum |
+|---|--:|---|---|--:|
+| Racing (Skript-Fahrt) | 1 | 0.0005 / 0.0009 / 0.0016 (1,68) | ja | 0 B |
+| Große Forma-Welt (mediterranean-valley) | 1 | 0.0016 / 0.0017 / 0.0024 (0,51) | ja | 0 B |
+| Physik pit-100 | 101 | 0.0462 / 0.0482 / 0.0622 (0,31) | ja | 0 B |
+| 10 Figuren | 10 | 0.0247 / 0.0330 / 0.0398 (0,26) | ja | 0 B |
+
+Die Maxima sind einzelne Ausreißer durch GC oder das Betriebssystem. Ein Szenenwechsel (aufbauen, 30 Ticks, abbauen) kostet 0,85 ms. Nach 800 Wechseln ist der WASM-Speicher nicht gewachsen; der JS-Heap wuchs um 162 KB (nach 160 Wechseln 92 KB, also nicht linear; kein Leck erkennbar).
+
+### Build und Laden
+
+| | Größe | gzip |
+|---|--:|--:|
+| WASM (Phase 1 / M11 / M16) | 179 KB / 192.033 B / 202.216 B | 79.063 → 83.390 B |
+| Playground `index.js` | 488 KB | 129 KB |
+| GLTFLoader (eigener Chunk, nur Character- und Animations-Szene) | 291 KB | 78 KB |
+| Kamera-Modul allein (esbuild) | 9,8 KB | 3,7 KB |
+
+- `WebAssembly.compile` in Node dauert 0,28 ms (Median über 20 Läufe; V8 kompiliert lazy).
+- Im Dev-Server ist `DOMContentLoaded` nach 85 ms erreicht (lokal, Cache warm). Das ist kein Produktionswert.
+- Der WASM-Zuwachs in M16 (+10 KB) kommt vom Warm-Start-Cache, vor allem vom Sortieren. Akzeptiert als Abwägung für ruhende Stapel ohne Restgeschwindigkeit.
+
+## Phase 4 · Kurze Sichtabfragen und Instanzen
+
+16.12.2026, Windows x64, Node 25.8.1, WASM-Release, `node tools/engine-cli.ts shared_bench`. Gleiche lokale Maschine, getrennte Messläufe mit schwankender Hintergrundlast. Angaben in Millisekunden je Durchlauf.
+
+| Messung | Median | P95 | P99 |
+| --- | ---: | ---: | ---: |
+| 256 Valley-Rays vor M25 | 12,891 | 19,443 | 19,760 |
+| 256 Valley-Rays nach M25 | 1,202 | 1,997 | 2,003 |
+| 10.000 Instanzen nach Sichtbarkeit und LOD sortieren | 0,224 | 0,240 | 0,247 |
+
+Bei den Strahlen gab es fünf Aufwärmrunden und 30 Messungen inklusive WASM-Aufruf und Ergebnisübertragung. Karte mediterranean-valley@1, Länge 12 m. Beide Läufe ergaben 256 Treffer mit ID-Summe 468151632511. Zusätzlich vergleicht der Rust-Test 1.500 Strahlen und Kugelabfragen mit der linearen Suche.
+
+Die Instanzmessung verwendet zehn Aufwärmrunden und 30 Messungen, Seed 1, Arena-Halbausdehnung 120 m und sechs feste Sichtflächen. 880 Instanzen lagen nah, 1.753 fern und 7.367 außerhalb. Die Messung erfasst ausschließlich die CPU-Klassifizierung. Upload, GPU, Gesamtframe und die Online-Spiele sind ausgenommen.

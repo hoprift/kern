@@ -1,0 +1,70 @@
+{
+ "units": "m",
+ "markers": [
+  {
+   "id": "spawn-a",
+   "kind": "spawn",
+   "name": "Spawn side A",
+   "position": [
+    0,
+    0,
+    17
+   ],
+   "yaw": 0,
+   "tags": [
+    "duel",
+    "side-a"
+   ]
+  },
+  {
+   "id": "spawn-b",
+   "kind": "spawn",
+   "name": "Spawn side B",
+   "position": [
+    0,
+    0,
+    -17
+   ],
+   "yaw": 3.1416,
+   "tags": [
+    "duel",
+    "side-b"
+   ]
+  },
+  {
+   "id": "leaves",
+   "kind": "emitter",
+   "name": "Falling leaves",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "size": [
+    28,
+    8,
+    40
+   ],
+   "tags": [
+    "runtime-effect"
+   ],
+   "data": {
+    "effect": "falling-leaves",
+    "asset": "a8516778-c199-4109-a86f-f0193dfbff90",
+    "revision": 1,
+    "count": 88,
+    "rng": "lcg16807",
+    "seed": 1035914890,
+    "cycle": 8,
+    "speedMin": 0.6,
+    "speedMax": 1.6,
+    "sway": 1,
+    "swayZ": 0.38,
+    "spinX": 3,
+    "spinY": 1.6,
+    "spinZ": 2
+   }
+  }
+ ]
+}

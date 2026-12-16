@@ -1,0 +1,324 @@
+{
+ "format": "forma.world.pack",
+ "version": 2,
+ "units": "m",
+ "up": "y",
+ "world": {
+  "id": "sh-momiji",
+  "name": "Momiji",
+  "revision": 4
+ },
+ "target": {
+  "project": "riptide-shooter",
+  "map": "momiji"
+ },
+ "source": {
+  "world": "sh-momiji",
+  "revision": 4,
+  "worldHash": "c74a4eff3d286fb7e6c57994a23d8634811c6ba52bcf034d55a02f24f81f99a2"
+ },
+ "export": {
+  "packVersion": 2,
+  "reproducible": true,
+  "props": "props.glb: LOD0, one instanced mesh per asset revision, exact matrices"
+ },
+ "bounds": {
+  "min": [
+   -127.59761810302734,
+   -150,
+   -127.59761810302734
+  ],
+  "max": [
+   127.59761810302734,
+   105.19523620605469,
+   127.59761810302734
+  ]
+ },
+ "levels": [],
+ "player": {
+  "height": 1.8,
+  "radius": 0.3,
+  "step": 0.3,
+  "slope": 40,
+  "eye": 1.65
+ },
+ "files": [
+  "world.json",
+  "world.glb",
+  "props.glb",
+  "forma-terrain.js",
+  "forma-world.js",
+  "colliders.json",
+  "markers.json",
+  "lights.json",
+  "nav.json",
+  "manifest.json"
+ ],
+ "hashes": {
+  "world.json": "c74a4eff3d286fb7e6c57994a23d8634811c6ba52bcf034d55a02f24f81f99a2",
+  "world.glb": "81bba73f27caba1d8a25e87d0304fb26bc29bb57e0705972f58c8f8636c78798",
+  "props.glb": "27ad4ca5cead3672842eb22ef6dd8d80432fa1993bf6e784f881e13115f810d7",
+  "forma-terrain.js": "8dffc4b22caf6103125137faa08a984d4a3ad1125c637039aa7497a32c353479",
+  "forma-world.js": "c5d6591d0b21b6678c4862771641c78cbfa22f9cc793247ac701a09d187f2315",
+  "colliders.json": "ef36af66ce16231d3428ee53c224bb6a625f02d2481daca6f658ad905fda7e12",
+  "markers.json": "de7471682737e4a2f1cd761bc6c38da81c25bbb6c95029ee989093663210811d",
+  "lights.json": "e3414bf85f9ef962fba6d6247a97b17129d29b48b67a96e4fa96196644d68fef",
+  "nav.json": "c8e7c25c6acdbb883f5dfa48bbafbc009b0c1ea2be10e7fb72c94b6616f63853"
+ },
+ "stats": {
+  "triangles": 143348,
+  "drawCalls": 19,
+  "solids": 0,
+  "colliders": 135,
+  "lights": 0,
+  "levels": [],
+  "materials": 0,
+  "libraryProps": 974
+ },
+ "dependencies": {
+  "runtime": [
+   "forma-terrain.js",
+   "forma-world.js"
+  ],
+  "assets": [
+   {
+    "id": "db304836-31aa-4d16-9037-c389a90bd83e",
+    "revision": 1,
+    "key": "db304836-31aa-4d16-9037-c389a90bd83e@1",
+    "name": "Momiji sky",
+    "instances": 1,
+    "lods": [
+     20,
+     20,
+     20
+    ]
+   },
+   {
+    "id": "0c027d9d-bbbc-4076-877d-46923b630c8c",
+    "revision": 1,
+    "key": "0c027d9d-bbbc-4076-877d-46923b630c8c@1",
+    "name": "Momiji peak",
+    "instances": 31,
+    "lods": [
+     288,
+     154,
+     62
+    ]
+   },
+   {
+    "id": "1f4da6f2-19ae-4c76-8418-3aeba7257be6",
+    "revision": 1,
+    "key": "1f4da6f2-19ae-4c76-8418-3aeba7257be6@1",
+    "name": "Momiji maple",
+    "instances": 45,
+    "lods": [
+     1816,
+     980,
+     398
+    ]
+   },
+   {
+    "id": "3c135898-5f85-48fc-94d9-1941f5d4ab79",
+    "revision": 1,
+    "key": "3c135898-5f85-48fc-94d9-1941f5d4ab79@1",
+    "name": "Momiji tile",
+    "instances": 178,
+    "lods": [
+     12,
+     12,
+     4
+    ]
+   },
+   {
+    "id": "178c9f24-8add-4970-9116-a28c5a71f6b5",
+    "revision": 1,
+    "key": "178c9f24-8add-4970-9116-a28c5a71f6b5@1",
+    "name": "Momiji paver",
+    "instances": 118,
+    "lods": [
+     24,
+     12,
+     8
+    ]
+   },
+   {
+    "id": "6a7a2707-49cb-4c42-a15c-869d0f447f1b",
+    "revision": 1,
+    "key": "6a7a2707-49cb-4c42-a15c-869d0f447f1b@1",
+    "name": "Momiji runner",
+    "instances": 42,
+    "lods": [
+     60,
+     32,
+     12
+    ]
+   },
+   {
+    "id": "bca6ed14-4b6f-4bfb-80a2-2ea0b21ed587",
+    "revision": 2,
+    "key": "bca6ed14-4b6f-4bfb-80a2-2ea0b21ed587@2",
+    "name": "Momiji wall",
+    "instances": 40,
+    "lods": [
+     96,
+     50,
+     20
+    ]
+   },
+   {
+    "id": "695bc216-5544-4c3b-a8dc-855231c31380",
+    "revision": 2,
+    "key": "695bc216-5544-4c3b-a8dc-855231c31380@2",
+    "name": "Momiji gate",
+    "instances": 2,
+    "lods": [
+     360,
+     194,
+     78
+    ]
+   },
+   {
+    "id": "cea161cb-d37d-4776-a0ce-817fa141ac75",
+    "revision": 2,
+    "key": "cea161cb-d37d-4776-a0ce-817fa141ac75@2",
+    "name": "Momiji light",
+    "instances": 16,
+    "lods": [
+     340,
+     183,
+     74
+    ]
+   },
+   {
+    "id": "e3d4ba90-8db5-4ec4-828a-603518e541fe",
+    "revision": 1,
+    "key": "e3d4ba90-8db5-4ec4-828a-603518e541fe@1",
+    "name": "Momiji stone",
+    "instances": 8,
+    "lods": [
+     60,
+     52,
+     28
+    ]
+   },
+   {
+    "id": "29c3c593-cf5a-42d4-9c0d-3138e4c4211c",
+    "revision": 1,
+    "key": "29c3c593-cf5a-42d4-9c0d-3138e4c4211c@1",
+    "name": "Momiji barrel",
+    "instances": 24,
+    "lods": [
+     252,
+     200,
+     66
+    ]
+   },
+   {
+    "id": "c6c7c22d-bbb6-4bb8-8e26-5e5c52452fab",
+    "revision": 1,
+    "key": "c6c7c22d-bbb6-4bb8-8e26-5e5c52452fab@1",
+    "name": "Momiji garden",
+    "instances": 8,
+    "lods": [
+     320,
+     172,
+     70
+    ]
+   },
+   {
+    "id": "9793b554-2dcc-4997-81c5-a8ad6cc5c391",
+    "revision": 1,
+    "key": "9793b554-2dcc-4997-81c5-a8ad6cc5c391@1",
+    "name": "Momiji lantern",
+    "instances": 16,
+    "lods": [
+     688,
+     370,
+     150
+    ]
+   },
+   {
+    "id": "1964f243-02a7-4e96-8429-62bd1cd14278",
+    "revision": 2,
+    "key": "1964f243-02a7-4e96-8429-62bd1cd14278@2",
+    "name": "Momiji hall",
+    "instances": 2,
+    "lods": [
+     444,
+     238,
+     96
+    ]
+   },
+   {
+    "id": "3c0dd03d-5914-4c4a-90aa-9ba1fb85ce49",
+    "revision": 1,
+    "key": "3c0dd03d-5914-4c4a-90aa-9ba1fb85ce49@1",
+    "name": "Momiji roof",
+    "instances": 5,
+    "lods": [
+     216,
+     116,
+     46
+    ]
+   },
+   {
+    "id": "252c0bc5-95b2-43a9-b0e5-9d6bf434b839",
+    "revision": 1,
+    "key": "252c0bc5-95b2-43a9-b0e5-9d6bf434b839@1",
+    "name": "Momiji spire",
+    "instances": 3,
+    "lods": [
+     380,
+     205,
+     82
+    ]
+   },
+   {
+    "id": "aefc7a3b-d6a0-415f-8e47-b0825e6beaab",
+    "revision": 1,
+    "key": "aefc7a3b-d6a0-415f-8e47-b0825e6beaab@1",
+    "name": "Momiji step",
+    "instances": 12,
+    "lods": [
+     24,
+     16,
+     4
+    ]
+   },
+   {
+    "id": "943533c6-ae23-4a7e-b32f-8d87e58faf8c",
+    "revision": 2,
+    "key": "943533c6-ae23-4a7e-b32f-8d87e58faf8c@2",
+    "name": "Momiji shrine",
+    "instances": 3,
+    "lods": [
+     540,
+     290,
+     118
+    ]
+   },
+   {
+    "id": "a8516778-c199-4109-a86f-f0193dfbff90",
+    "revision": 1,
+    "key": "a8516778-c199-4109-a86f-f0193dfbff90@1",
+    "name": "Momiji petal",
+    "instances": 420,
+    "lods": [
+     24,
+     24,
+     8
+    ]
+   }
+  ]
+ },
+ "colliders": {
+  "file": "colliders.json",
+  "count": 135,
+  "manual": 135,
+  "auto": 0
+ },
+ "lods": {
+  "props": "lod0",
+  "note": "Pack props use LOD0. dependencies.assets[].lods lists the triangles of LOD0/1/2 per asset revision."
+ }
+}

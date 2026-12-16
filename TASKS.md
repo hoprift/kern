@@ -1,0 +1,56 @@
+# TASKS
+
+Stand 16.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
+
+## Erledigt
+- [x] README mit eigenem Kern-Banner, Playground-Screenshots und Schnellstart für Valley gestalten.
+- [x] Namen **Kern** in Dokumentation, Playground und MCP-Anzeige übernehmen.
+- [x] M1 Foundation: Workspace, Core (fester Zeitschritt, Entities, Transform/Velocity, Eingabe, Reset, Tick/Sim-Zeit), WASM-Bridge mit gebündeltem Export, Three.js-Demo, Tests, Doku
+- [x] M2 Simulation: Render-Interpolation, Tickrate 1–1000 Hz, Pause/Step/Reset, Spawn/Despawn, wiederverwendete Puffer, Matrix-Export, Seed und State-Hash, Stresstest 100/1k/10k mit InstancedMesh, Messungen
+- [x] M3 Racing: Arcade-Fahrzeugmodell in Rust (17 Parameter), Rückwärtsfahrt, Drift, Reset, Verfolgerkamera, Tacho, Live-Parameter
+- [x] M4 Replay & Benchmark: Binärformat mit Checkpoints, Divergenzerkennung, 7 Fahrtests, TS-Referenz, Rust/JS-Benchmark (Median/P95, Transferkosten)
+- [x] M5 Forma: Validierung (Version, Revision, Assets, Collider, Marker), Adapter auf `loadWorld` mit Hash-Prüfung, AssetCache, Fehlercodes, Collider- und Marker-Debug, echte Karte momiji r4
+- [x] M6 Kollision: Kugeln und gedrehte Boxen, Queries, Raycast, Auflösung mit Restitution und Planar-Modus, Grid nach gemessenem Bedarf, Debug-Wireframes, Anbindung an Racing und Forma
+- [x] M7 Playground: 4 Szenen, Play/Pause/Step/Reset, Perf-Overlay, Inspector (inkl. Collider), Kameras, Collider-Debug, Replay-Steuerung, robuster Szenenwechsel
+- [x] M8 Agenten-Operationen: `engine_outline`, `engine_status`, `engine_diff`, `game_validate`, `benchmark_run`, `replay_run` (JSON, `max`/`more`, `--detail`)
+- [x] QA: State-Hash vollständig (Collider, Player, exakte Static-Formen), `nlerp`-Interpolation (−30 % Export), HUD-Drosselung, Abbruch veralteter Szenenladungen
+
+- [x] M9 Forma-Kollisionen: Heightfield, Höhe/Normale, Zylinder, Konvex, gedrehte Boxen, Terrain-Raycast, Debug, Fehlercodes, echte Karte valley r1
+
+## Phase 2 (M9–M16)
+- [x] M10 Dynamische Physik + Sandbox (eigene Physik, Rapier-Bewertung in docs/physics.md)
+- [x] M11 Character Controller (docs/controllers.md)
+- [x] M12 Kamerasystem (docs/cameras.md)
+- [x] M13 Animationssystem (docs/animations.md)
+- [x] M14 Engine-MCP-Server (docs/mcp.md)
+- [x] M15 Racing-Kompatibilität (docs/racing-compatibility.md)
+- [x] M16 Qualität, Benchmarks (docs/benchmarks.md, tools/quality.ts)
+
+## Phase 3 · [Valley](docs/exploration.md)
+
+- [x] M17 Kontaktrotation und Figurenkollisionen
+- [x] M18 Räumliche Geräusche
+- [x] M19 Partikel und Regen
+- [x] M20 Gangarten mischen und Hand-IK einsetzen
+- [x] M21 Lokale Pfadsuche und NPC-Patrouille
+- [x] M22 Optionales Fahrprofil Touring
+- [x] M23 MCP-Werkzeug explore_check und Test über stdio
+- [x] M24 Spielbare Erkundung mit Fahrzeugwechsel
+
+## Phase 4 · [Gemeinsame Module](docs/shared.md)
+
+- [x] M25 Indexierte Strahl- und Kugelabfragen
+- [x] M26 Lokale Navigation, dynamische Umplanung und Strecken-Bot
+- [x] M27 Eingabeprofile, Maus und Standard-Gamepad
+- [x] M28 Räumliche Soundbibliothek und Mischprofile
+- [x] M29 Wetter, Partikel und Beleuchtung
+- [x] M30 LOD, Instancing und Frustum Culling
+- [x] M31 Gemeinsames HUD und gespeicherte Einstellungen
+- [x] M32 MCP, Leistungsmessung und Regressionstests
+
+## Offen
+- Hardware-Test mit Controller und Hörprobe für die Mischprofile.
+- Replay-Export für Valley, gedrehte Kollisionsformen für dynamische Boxen.
+1. Fahrzeuge sind planar (nur Terrainhöhe, keine Neigung in der Simulation, Rampen als Wand).
+2. Marker-Logik: Trigger-Volumen, `nav.json` und `walkable.bin` nutzen; Wasser ohne Kollision.
+3. Automatisierte Browser-Tests (Playwright o. ä.) nur nach Freigabe neuer Abhängigkeiten.

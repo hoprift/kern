@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kern Playground</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <strong class="brand">Kern Playground</strong>
+      <select id="scene-select" title="Szene"></select>
+      <span class="sep"></span>
+      <button id="btn-play" type="button" title="Play/Pause (P)">▶ Play</button>
+      <button id="btn-step" type="button" title="Einzelschritt (N)">Step</button>
+      <button id="btn-reset" type="button" title="Reset (R)">Reset</button>
+      <select id="tick-select" title="Simulationsfrequenz">
+        <option value="30">30 Hz</option>
+        <option value="60" selected>60 Hz</option>
+        <option value="120">120 Hz</option>
+        <option value="240">240 Hz</option>
+      </select>
+      <span class="sep"></span>
+      <select id="camera-select" title="Kamera (V)"></select>
+      <label class="toggle" title="Collider und Marker anzeigen"><input id="debug-toggle" type="checkbox" /> Collider</label>
+      <span class="sep"></span>
+      <span id="replay-controls" class="group"></span>
+      <span class="spacer"></span>
+      <span id="status" class="status">lädt…</span>
+      <button id="preferences" type="button" title="Einstellungen (Esc)">Einstellungen</button>
+      <button id="btn-sidebar" type="button" title="Seitenleiste ein/aus">☰</button>
+    </header>
+
+    <main class="layout">
+      <div id="viewport" class="viewport">
+        <div id="perf" class="perf" aria-live="off"></div>
+        <div id="game-strip"></div>
+        <div id="hud" class="hud" hidden></div>
+        <div class="help">WASD/Pfeile bewegen · Leertaste Handbremse · P Play · N Step · R Reset · V Kamera (Ziehen = Umsehen, Rad = Zoom) · Klick wählt Entity</div>
+      </div>
+      <aside id="sidebar" class="sidebar">
+        <div id="scene-settings"></div>
+        <section class="section">
+          <h2>Inspector</h2>
+          <div id="inspector" class="inspector"><p class="muted">Entity im Viewport anklicken.</p></div>
+        </section>
+        <div id="tools"></div>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+* text=auto eol=lf
+# Forma package hashes cover the original bytes, including line endings.
+examples/web-demo/worlds/** -text
+*.glb binary
+*.bin binary
+*.jpg binary
+*.png binary
+*.webp binary

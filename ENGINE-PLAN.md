@@ -1,0 +1,91 @@
+# Kern – Entwicklungsplan
+
+**Stand 16.12.2026 · Phase 4 (M25–M32) in Kern umgesetzt**
+
+Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
+
+## Architektur und Zuständigkeiten
+
+| Baustein | Aufgabe |
+| --- | --- |
+| `core/` · Rust | Spielzustand und gemeinsame Regeln mit festem Zeitschritt berechnen. Später bei Bedarf Physik, Kollisionen, KI und gemeinsame Netzwerksimulation ergänzen. |
+| `bridge/` · WASM und Forma | Eingaben gebündelt an Rust übergeben und den aktualisierten Zustand auslesen. Forma-Weltpakete für Darstellung und Simulation erschließen. |
+| `runtime/` · TypeScript und Three.js | Szene zeichnen, Eingaben erfassen und Animationen, inverse Kinematik, Kamera, Audio, Effekte und Web-UI bereitstellen. |
+| `library/` und `templates/` | Wiederverwendbare Clips und Presets mit stabilen IDs und Versionen anbieten. Spielvorlagen kombinieren passende Module. |
+| `testing/` und `mcp/` | Eingaben reproduzierbar abspielen, Leistung messen, Vorschauen erzeugen und Agenten gezielte Abfragen und Änderungen ermöglichen. |
+| Racing und Shooter | Spielregeln, Balancing, Gestaltung, Inhalte, spezielle Mechaniken und Auswahl der Module festlegen. Jedes Spiel bindet nur benötigte Module ein. |
+
+## Anbindung an Forma
+
+Forma bleibt die einzige Quelle für statische 3D-Inhalte einschließlich Gelände, Modellen, Materialien, Platzierungen, Licht, Umgebung und Collider-Geometrie. Die Engine berechnet daraus zur Laufzeit Bewegung und Kollisionen und steuert dynamische Objekte, Animationen und Effekte.
+
+1. **Suchen und bearbeiten.** Projektstatus prüfen, vorhandene Assets mit `assets_similar` und `assets_outline` suchen. Welten in Forma als `forma.world` pflegen. Bei Änderungen IDs erhalten und die gelesene Revision als `expectedRevision` mitgeben.
+2. **Übernehmen.** Über Formas Game Bridge mit `game_diff` die Änderungen prüfen und mit `game_sync` und `expectedPinned` reproduzierbar exportieren. Jedes Spiel hält seine Weltrevision in `forma.config.json` fest und dokumentiert Welt- und Asset-Revisionen. Bei Konflikten den Stand erneut prüfen. Für die Rückkehr zur vorherigen Version dient `game_rollback`.
+3. **Laden.** Die Engine ruft Formas `loadWorld` für das exportierte Paket mit GLB und JSON auf. Sie liest Collider aus `world.colliders` und verknüpft dynamische Funktionen über `world.markers`. Keine parallelen Collider-Listen oder manuellen Änderungen an Exporten.
+4. **Prüfen.** Paket, Revision und benötigte Marker vor der Integration validieren. Live Sync bleibt auf die Entwicklung beschränkt und verändert keine Pins.
+
+## Token-Workflow für Agenten
+
+Ab Phase 1 kompakte Schnittstellen vorsehen. Die folgenden Engine-Operationen sind **geplant**. Formas bestehende MCP-Operationen bleiben separat, insbesondere `game_diff` für Weltpakete.
+
+| Schritt | Vorgehen |
+| --- | --- |
+| 1. Überblick | Mit `engine_outline` nur relevante Module, Versionen und Abhängigkeiten abfragen. Für Welten `world_outline` und `world_region` verwenden. |
+| 2. Wiederverwenden | Bibliothek nach passenden Presets durchsuchen, etwa mit `animations_similar`. Über `animation_outline` nur benötigte Parameter und Rig-Anforderungen laden. |
+| 3. Ändern | Mit `animation_apply`, `controller_create`, `camera_apply` oder `effect_apply` ein Preset referenzieren und nur abweichende Werte übergeben. Zusammengehörige Änderungen bündeln. |
+| 4. Prüfen | `game_validate` liefert eine Kurzfassung mit Fehler-IDs, betroffenen Szenen und Zeitpunkten. `game_preview` zeigt zunächst einen Kontaktbogen der auffälligen Fälle. Einzelbilder und Videos nur bei Bedarf laden. |
+| 5. Abschließen | Über `engine_diff` nur geänderte Module und Parameter prüfen. Verwendete Versionen, Testergebnis und offene Punkte für die nächste Sitzung festhalten. |
+
+Antworten mit `max` begrenzen und Details über `more` nachladen. Vollständige Meshes, Base64-Daten, lange Logs und unveränderte Dateien aus dem Agentenkontext heraushalten.
+
+**Einsparungen messen.** Für vergleichbare Aufgaben wie eine Kameraanpassung oder einen Animationswechsel zunächst den bisherigen Ablauf erfassen. Bei gleichen Abnahmekriterien Eingabe-, Cache- und Ausgabetokens, Prüfschleifen und geladene Vorschauen pro abgeschlossener Aufgabe vergleichen. Fehlende Tokenwerte als unbekannt kennzeichnen.
+
+## Umsetzung
+
+1. **Isoliert starten.** Kleinen Rust-Kern mit Tests, WASM-Anbindung und eigener Browser-Demo bauen. Racing und Shooter zunächst unverändert lassen. Messungen und kompakte Ergebnisformate von Beginn an vorsehen.
+2. **Racing als Pilot testen.** In der Demo ein Fahrzeug mit festem Zeitschritt simulieren und mit Three.js darstellen. Dieselben aufgezeichneten Eingaben in JavaScript und Rust abspielen. Fahrverhalten und Framezeiten inklusive WASM-Datenaustausch vergleichen. Nur bei passendem Verhalten und überzeugenden Messwerten das Modul in Racing zuschaltbar machen. JavaScript als Rückfalloption behalten.
+3. **Forma und Runtime verbinden.** Ein versioniertes Weltpaket in der Demo laden, Collider und Marker prüfen und den gemeinsamen Ladeweg testen.
+4. **Bewegung und Animation modularisieren.** Character Controller, Kamera, Animationsbibliothek, Übergänge und inverse Kinematik an einer Testfigur erproben.
+5. **Tests und MCP ausbauen.** Gemeinsame Browser-Tests, gezielte Vorschauen und die geplanten Agentenoperationen umsetzen. Tokenverbrauch mit den Ausgangswerten vergleichen.
+6. **Weitere Module auslagern.** Audio, Effekte, Eingaben, UI und Multiplayer anhand konkreter Anforderungen beider Spiele schrittweise vereinheitlichen.
+7. **Shooter integrieren.** Geeignete Module einzeln zuschalten, Verhalten und Leistung mit dem bisherigen Stand vergleichen und die Rückfalloption bis zur Abnahme erhalten.
+8. **Spielvorlagen erstellen.** Bewährte Kombinationen aus Modulen, Presets und Tests für weitere Browsergames bereitstellen.
+
+## Fortschritt
+
+| Plan | Umsetzung im Repo | Stand |
+| --- | --- | --- |
+| `core/` | `crates/engine-core` | Zeitschritt, Entities, Fahrzeug, Kollision (statisch, Terrain), eigene Physik (Körper, Impulse, Warm Start, Ereignisse), Character-Controller, Replays, Hash |
+| `bridge/` | `crates/engine-wasm` und `packages/engine-runtime/src/forma` | gebündelter Export, Forma-Adapter auf `loadWorld` |
+| `runtime/` | `packages/engine-runtime` und `examples/web-demo` | Playground mit acht Szenen, Kameras, Animationsgraph, Gangarten, IK, Web Audio und Partikeln |
+| `testing/` und `mcp/` | `tools/engine-ops.ts` und `tools/engine-cli.ts` | 21 CLI-Operationen und 22 Werkzeuge im stdio-MCP-Server `tools/engine-mcp.ts` (docs/mcp.md); Qualitätslauf `tools/quality.ts` |
+| Umsetzung 1 | isolierter Kern, WASM, Demo, Messungen | erledigt |
+| Umsetzung 2 | Fahrzeug in Rust, Rust/JS-Vergleich mit identischen Eingaben | Demo erledigt; Vergleich mit dem echten Racing-Spiel (nur lesend) in docs/racing-compatibility.md, Migration nicht begonnen |
+| Umsetzung 3 | versioniertes Forma-Paket laden, Collider und Marker prüfen | erledigt mit momiji r4 und mediterranean-valley r1, inkl. Terrain-Kollision |
+
+Racing, Shooter und Forma wurden nicht verändert.
+
+## Phase 3
+
+[Valley · Erkundung](docs/exploration.md) verbindet zu Fuß und im Auto die Rust-Simulation mit der Forma-Welt. Die Demo umfasst Kontaktrotation, Figurenkollisionen, eine NPC-Patrouille, Animation, räumlichen Ton, Wetter und das Fahrprofil Touring. Das MCP-Werkzeug `explore_check` prüft den vollständigen Fahrzeugwechsel. Der Replay-Export der kombinierten Szene bleibt offen.
+
+## Phase 4
+
+[Gemeinsame Module](docs/shared.md) für beide Spiele umfassen optimierte Kollisionsabfragen, lokale Umplanung und Strecken-Bots, Tastatur, Maus und Controller, 3D-Ton, Wetter, Licht, Partikel, Instancing mit LOD und Sichtprüfung sowie ein gemeinsames Menü und HUD. Drei neue MCP- und CLI-Werkzeuge prüfen Vorgaben, Verhalten und Leistung. Die Integration in die Online-Spiele bleibt getrennt.
+
+## Phase 5 · Vorschlag
+
+Ziel ist eine gemeinsame, separat testbare Browser-Schnittstelle für Racing und Shooter. Beide Online-Spiele bleiben unangetastet.
+
+| Schritt | Ergebnis in Kern |
+|---|---|
+| M33 | Gemeinsame API zum Laden, Starten, Pausieren und Freigeben einer Szene |
+| M34 | Einheitliche Ereignisse für Kontakte, Triggerzonen und Respawns |
+| M35 | Replays mit Eingaben und Zustandsprüfung für Figuren und Fahrzeuge, einschließlich Wechsel in Valley |
+| M36 | Automatische Browser-Tests für beide Steuerungsarten bei 30, 60 und 144 FPS |
+| M37 | Vollständige Framezeiten, Ladezeiten und Speicherverbrauch messen und mit dem letzten Stand vergleichen |
+| M38 | Zwei eigenständige Browser-Beispiele mit derselben API und einer kurzen Integrationsanleitung |
+
+## Pflege
+
+Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.

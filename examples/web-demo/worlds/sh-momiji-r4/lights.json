@@ -1,0 +1,70 @@
+{
+ "environment": {
+  "preset": "day",
+  "shadows": "high",
+  "fog": {
+   "enabled": true,
+   "density": 0.014
+  },
+  "background": "#ffb193",
+  "fogColor": "#ffc7b3",
+  "fogMode": "exp2",
+  "presetLights": false
+ },
+ "lights": [],
+ "authored": [
+  {
+   "id": "directional-11qbai",
+   "kind": "directional",
+   "color": "#ffdbac",
+   "intensity": 2.4,
+   "position": [
+    -23,
+    32,
+    -14
+   ],
+   "target": [
+    0,
+    0,
+    0
+   ],
+   "castShadow": true,
+   "shadow": {
+    "mapSize": 2048,
+    "bias": 0,
+    "normalBias": 0.018,
+    "camera": {
+     "left": -31,
+     "right": 31,
+     "top": 31,
+     "bottom": -31,
+     "near": 1,
+     "far": 90
+    }
+   },
+   "import": {
+    "source": "riptide-shooter/momiji",
+    "key": "light:directional:-23000,32000,-14000",
+    "hash": "1mcgxw"
+   }
+  },
+  {
+   "id": "hemisphere-x5fniw",
+   "kind": "hemisphere",
+   "color": "#ffebfe",
+   "groundColor": "#d4b2ee",
+   "intensity": 2.05,
+   "position": [
+    0,
+    1,
+    0
+   ],
+   "castShadow": false,
+   "import": {
+    "source": "riptide-shooter/momiji",
+    "key": "light:hemisphere:0,1000,0",
+    "hash": "1g48rak"
+   }
+  }
+ ]
+}

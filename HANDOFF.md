@@ -1,0 +1,54 @@
+# HANDOFF – Arbeitsstand von Kern
+
+**Stand:** 16.12.2026 · Phase 4 (M25–M32) in Kern umgesetzt
+
+## Zustand
+
+- [Phase 4](docs/shared.md) · Rust 113 + 13 + 1, Node 61/61, game_validate 23/23, Clippy nativ und WASM, Format, Produktions-Build und kurzer Qualitätslauf erfolgreich. Kein Modulzyklus.
+- MCP 0.4.0 mit 22 Werkzeugen. shared_presets, shared_check und shared_bench zusätzlich direkt über stdio getestet. Setup 3 ergänzt die Bot-Linie. Die manuelle Fahrphysik bleibt gleich.
+- Browserfunktionen in Valley, Parcours, Stresstest und Testoval geprüft. Gamepad bisher nur simuliert, Audioaktivierung geprüft, keine Hörprobe. Beide Online-Projekte bleiben unverändert.
+
+## Historie
+- Die [README](README.md) zeigt den Playground mit Aufnahmen aus Valley, Sandbox und Parcours. Banner und Screenshots liegen in `docs/images/`. Fahrzeugwechsel im Browser und Slalom-Replay per CLI geprüft.
+- [Valley · Erkundung](docs/exploration.md) im Browser getestet. Einstieg, Fahren, Bremsen, Aussteigen, Gehen, Regen und Audioaktivierung geprüft. Keine akustische Abnahme. MCP über stdio direkt von Codex geprüft, keine Client-Konfiguration geändert.
+- Rust 110 + 13 + 1, Node 55/55, game_validate 21/21, Clippy nativ und WASM, Produktions-Build, kurzer Qualitätslauf und Modulgraph ohne Zyklen.
+- Vorherige Angaben unten sind historische Ergebnisse.
+- Die Engine heißt **Kern**. Der Playground trägt den Titel **Kern Playground**. Paketnamen, CLI-Befehle und MCP-ID (`gameengine`) bleiben unverändert.
+- **M16 (Qualität):** erledigt. Warm Start im Löser (Stapel ruhen exakt), `tools/quality.ts` (100k-Tick-Langläufe deterministisch, kein WASM-Wachstum über 800 Szenenwechsel), 5 Regressionstests, alle Benchmarks neu (Node + Browser). Rust 107 + 13 + 1, `npm test` 52/52, `game_validate` 20/20.
+- **M15 (Racing):** erledigt. Vergleichsumgebung `tools/racing-compare.ts`; Kernbefund: Racing ist bildratenabhängig (1,7 m nach 30 s), die Engine deterministisch; Performance ist kein Migrationsgrund.
+- **M14 (MCP):** erledigt. `tools/engine-mcp.ts`, 18 Werkzeuge, Integrationstest 5/5, `npm test` 47/47.
+- **M13 (Animation):** erledigt. `engine-runtime/src/animation/`, Mannequin-GLB, Szene „Animation“, `npm test` 42/42, im Browser geprüft.
+- **M12 (Kamera):** erledigt. `engine-runtime/src/camera/`, `npm test` 35/35, im Browser geprüft (Third Person mit Wandkollision, Verfolger mit FOV).
+- **M11 (Character):** erledigt. `controller.rs`, Szene „Character-Controller“, Rust 106 + 14, `npm test` 27/27, im Browser geprüft (Treppe hoch).
+- **M10 (Physik):** erledigt. Eigene Physik in `physics.rs`, Entscheidung gegen Rapier in docs/physics.md. Rust 98 + 12 Tests, `npm test` 23/23, `game_validate` 20/20, Szene „Physik-Sandbox“ im Browser geprüft.
+- **M9 (Forma-Kollisionen):** erledigt. Rust 85 + 11 Tests, `npm test` 19/19, `game_validate` mit beiden Karten grün, im Browser mit valley geprüft (siehe docs/forma-integration.md).
+- Alle Meilensteine M1–M8 sind umgesetzt und getestet. Details: [CHANGELOG.md](CHANGELOG.md), offene Punkte: [TASKS.md](TASKS.md).
+- Tests:
+  - `cargo test --workspace`: 68 Core-Tests, 10 Bridge-Tests, 1 Doctest
+  - clippy nativ und wasm32 ohne Warnungen
+  - `npm test`: 15 Node-Tests
+  - `game_validate --rust`: 18/18 Prüfungen
+  - `npm run build` sowie Preview-Build im Browser getestet
+- Echte Forma-Karten: `worlds/sh-momiji-r4` und `worlds/mediterranean-valley-r1` (Terrain, ~30 MB), beide unverändert kopiert, gepinnt in `forma.config.json`.
+
+## Wichtige Einstiege
+- Kern: `crates/engine-core/src/engine.rs` (`step`), `vehicle.rs`, `collision/{mod,convex,heightfield}.rs`, `replay.rs`
+- Bridge: `crates/engine-wasm/src/lib.rs`
+- Forma: `packages/engine-runtime/src/forma/*`, Szene `examples/web-demo/src/scenes/forma.ts`, Plugin `forma-packs` in `vite.config.ts`
+- Physik/Controller: `physics.rs`, `controller.rs`; Runtime `camera/`, `animation/`, `character.ts`, `physics.ts`
+- Agenten: `node tools/engine-cli.ts list`, MCP `node tools/engine-mcp.ts` (docs/mcp.md)
+- Qualität: `node --expose-gc tools/quality.ts`, Racing-Vergleich `node tools/racing-compare.ts`
+
+## Regeln, die leicht übersehen werden
+- Änderungen am Fahrmodell immer in `vehicle.rs` **und** `vehicle-reference.ts` nachziehen. Die Fahrtests prüfen die Abweichung (≤ 5 cm).
+- Änderungen am Racing-Aufbau versionieren: `RACING_SETUP` in `track.ts` erhöhen und den alten Pfad in `setupRacing` erhalten. Replays speichern `setup`. Neue Formen bekommen neue Hash-Tags, die alten bleiben unverändert.
+- Forma-Pakete unter `worlds/` nie verändern, sonst schlägt die Hash-Prüfung fehl. Neue Karten als neuen Ordner anlegen und in `forma.config.json` pinnen.
+- Nach Rust-Änderungen `npm run build:wasm` ausführen. `engine_status` meldet ein veraltetes WASM.
+- Der Warm-Start-Cache ist Teil des Zustands-Hashs. Physik-Hashes haben sich in M16 geändert; Stress- und Fahrzeug-Hashes nicht.
+- Browser-Frame-Messungen nur mit sichtbarem Fenster; im verdeckten Pane läuft `requestAnimationFrame` nicht.
+
+## Nächster sinnvoller Schritt
+1. Racing Migrationsschritt 1 (nur nach Freigabe, im Racing-Projekt): fester Zeitschritt statt variablem dt (docs/racing-compatibility.md).
+2. Streckenkoordinaten-Modul in der Engine plus Golden Traces aus `racing-compare.ts`.
+3. Gesamter-Frame-Messung im Browser mit sichtbarem Fenster nachholen (Playground `measure`).
+4. Valley-Replays ergänzen und lokale Wegsuche mit größeren Gebieten testen. Nativer Renderer bleibt zurückgestellt.

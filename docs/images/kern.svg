@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="316" viewBox="0 0 1200 316">
+  <title>Kern – Game Engine für den Browser</title>
+  <defs>
+    <linearGradient id="sky">
+      <stop stop-color="#101620"/><stop offset="1" stop-color="#20354b"/>
+    </linearGradient>
+    <pattern id="grid" width="88" height="44" patternUnits="userSpaceOnUse">
+      <path d="M0 22 44 0 88 22 44 44Z" fill="none" stroke="#719dc2" opacity=".16"/>
+    </pattern>
+    <g id="tree">
+      <path fill="#102333" opacity=".45" d="M-5 0 26-18 74-23 45-6 5 4Z"/>
+      <path fill="#71464a" d="M-6 0v-40H6V0Z"/>
+      <path fill="#50deb2" d="M0-120-29-39-21-19 0-10 24-23 29-45Z"/>
+      <path fill="#13877e" d="M0-120 0-10 24-23 29-45Z"/>
+      <path fill="#26b499" d="M0-120-10-37 0-10-21-19Z"/>
+    </g>
+    <g id="wheel" transform="skewY(-26.565)">
+      <ellipse rx="19" ry="23" fill="#10131f"/>
+      <ellipse rx="12" ry="15" fill="#58667f"/>
+      <ellipse rx="8" ry="10" fill="#becfe0"/>
+      <ellipse rx="4" ry="5" fill="#283348"/>
+    </g>
+    <g id="block">
+      <path fill="#ffdb81" d="M0 0 25-12 50 0 25 12Z"/>
+      <path fill="#ffa842" d="M0 0 25 12V40L0 28Z"/>
+      <path fill="#db643a" d="M25 12 50 0V28L25 40Z"/>
+    </g>
+  </defs>
+  <rect width="1200" height="316" fill="url(#sky)"/>
+  <rect width="1200" height="316" fill="url(#grid)"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="64" y="71" font-size="17" font-weight="700" letter-spacing="4" fill="#65ebcb">GAME ENGINE</text>
+    <text x="56" y="196" font-size="144" font-weight="900" letter-spacing="-8" fill="#f3f8ff">Kern</text>
+    <text x="65" y="256" font-size="25" fill="#bfcee2">Rust  ·  WebAssembly  ·  Three.js</text>
+  </g>
+  <!-- Road through the valley -->
+  <path fill="#175858" d="M493 316V259L1011 0H1200V172L912 316Z"/>
+  <path fill="#278977" d="M493 259 1011 0H1200V146L860 316H607Z"/>
+  <path fill="#37ad87" d="M493 259 727 142 695 256Z M840 316 1200 136 1121 256Z"/>
+  <path fill="#37455e" d="M540 282 1104 0H1200V108L784 316H608Z"/>
+  <path fill="none" stroke="#c1d6e5" stroke-width="4" d="M553 288 1129 0M759 316 1200 95"/>
+  <path fill="none" stroke="#fff1b1" stroke-width="6" stroke-dasharray="43 35" d="M634 329 1300-4"/>
+  <use xlink:href="#tree" transform="translate(590 225) scale(.74)"/>
+  <use xlink:href="#tree" transform="translate(672 180)"/>
+  <use xlink:href="#tree" transform="translate(731 147) scale(.61)"/>
+  <use xlink:href="#block" x="786" y="84"/>
+  <use xlink:href="#block" x="840" y="57"/>
+  <use xlink:href="#block" x="813" y="43"/>
+  <path stroke="#74e9e3" stroke-width="3" d="M912 98 1058 25M990 89 1090 39M1010 100 1150 30" opacity=".75"/>
+  <!-- Touring car -->
+  <g transform="translate(743 186)">
+    <path fill="#141d31" d="M-12 25 150-56 282-15 101 76Z"/>
+    <use xlink:href="#wheel" x="23" y="25"/>
+    <path fill="#ff7952" d="M0-9 152-85 242-40 90 36Z"/>
+    <path fill="#e33e37" d="M0-9 90 36V69L0 24Z"/>
+    <path fill="#ad2c3c" d="M90 36 242-40V-7L90 69Z"/>
+    <path fill="#ff503c" d="M0-9 55-42 145 3 90 36Z"/>
+    <path fill="#95deef" d="M55-42 86-88 168-47 145 3Z"/>
+    <path fill="#5aa1cb" d="M55-42 133-64 168-47 145 3Z"/>
+    <path fill="#ff8970" d="M86-88 143-116 225-75 168-47Z"/>
+    <path fill="#192d49" d="M145 3 168-47 225-75 231-40Z"/>
+    <path fill="#426486" d="M153-4 172-46 193-56 193-24Z M198-27V-58L221-69 226-41Z"/>
+    <path fill="#172337" d="M0 12 90 57V67L0 22Z M27 17 63 35V45L27 27Z"/>
+    <path fill="#fff5c7" d="M4-2 23 8V18L4 8Z M67 30 86 40V50L67 40Z"/>
+    <use xlink:href="#wheel" x="123" y="48"/>
+    <use xlink:href="#wheel" x="217" y="1"/>
+  </g>
+  <use xlink:href="#tree" transform="translate(1127 189) scale(1.16)"/>
+  <use xlink:href="#tree" transform="translate(1067 219) scale(.75)"/>
+  <use xlink:href="#block" x="955" y="257"/>
+</svg>

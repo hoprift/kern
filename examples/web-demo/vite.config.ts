@@ -1,0 +1,68 @@
+import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type Plugin } from 'vite';
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+const wasmPkg = fileURLToPath(
+  new URL('../../crates/engine-wasm/pkg/engine_wasm.js', import.meta.url),
+);
+
+// Cross-origin isolation unlocks high-resolution performance.now()
+// (5 µs instead of 100 µs) for the in-browser measurements.
+const isolation = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+};
+
+// Forma world packages are fetched at runtime (manifest, glb, json, js) and
+// checked against manifest.hashes, so they must be served byte-for-byte.
+// Vite transforms .js under its root, therefore the raw files get their
+// own prefix: /forma-packs/<pack>/… in dev (middleware) and in the build
+// (copied). Their forma-world.js is additionally bundled as a module via
+// import.meta.glob so it shares the app's three.js instance.
+const PACKS_PREFIX = '/forma-packs/';
+const worldsDir = fileURLToPath(new URL('./worlds', import.meta.url));
+
+function formaPacks(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'forma-packs',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    configureServer(server) {
+      server.middlewares.use(PACKS_PREFIX, (req, res, next) => {
+        const rel = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '');
+        const file = normalize(join(worldsDir, rel));
+        if (!file.startsWith(worldsDir) || !existsSync(file) || !statSync(file).isFile()) return next();
+        const types: Record<string, string> = { '.json': 'application/json', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream' };
+        res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+        res.end(readFileSync(file));
+      });
+    },
+    closeBundle() {
+      if (existsSync(worldsDir)) cpSync(worldsDir, fileURLToPath(new URL(`./${outDir}${PACKS_PREFIX}`, import.meta.url)), { recursive: true });
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [formaPacks()],
+  resolve: {
+    alias: { '@engine-wasm': wasmPkg },
+  },
+  server: {
+    port: 5173,
+    // The wasm package lives outside this folder (crates/engine-wasm/pkg).
+    fs: { allow: [repoRoot] },
+    headers: isolation,
+  },
+  preview: { headers: isolation },
+  build: {
+    target: 'es2022',
+    // three.js alone is ~540 kB minified; fine for a tech demo.
+    chunkSizeWarningLimit: 800,
+  },
+});

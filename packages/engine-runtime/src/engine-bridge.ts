@@ -1,0 +1,81 @@
+// Renderer-free TypeScript wrapper around the Rust engine (engine-wasm).
+// Runs in the browser and in Node (erasable TS only, `.ts` imports).
+import type * as Wasm from '@engine-wasm';
+
+export type WasmModule = typeof Wasm;
+export type WasmEngine = Wasm.WasmEngine;
+
+/** A loaded wasm module plus its linear memory. */
+export interface EngineRuntime {
+  wasm: WasmModule;
+  memory: WebAssembly.Memory;
+}
+
+/**
+ * Instantiates the wasm module. In the browser call it without `source`
+ * (the module fetches its `.wasm` next to itself); in Node pass the bytes.
+ */
+export async function loadRuntime(wasm: WasmModule, source?: BufferSource): Promise<EngineRuntime> {
+  const out = await wasm.default(source ? { module_or_path: source } : undefined);
+  return { wasm, memory: out.memory };
+}
+
+/** Batched view of all entities after one sync. */
+export interface Snapshot {
+  count: number;
+  /** Entity ids, `count` entries, same order as `data`. */
+  ids: Uint32Array;
+  /** `count * stride` floats. */
+  data: Float32Array;
+  stride: number;
+}
+
+export const TRANSFORM_STRIDE = 10; // px py pz | qx qy qz qw | sx sy sz
+export const MATRIX_STRIDE = 16; // column-major 4x4
+
+export const ACTION_HANDBRAKE = 1;
+
+/**
+ * The typed arrays returned by `sync*` are views into wasm memory – no
+ * copy. They are only valid until the next call into the engine, because
+ * buffers may move and `memory.buffer` is replaced when memory grows.
+ */
+export class EngineBridge {
+  readonly raw: WasmEngine;
+  private readonly memory: WebAssembly.Memory;
+
+  constructor(runtime: EngineRuntime, arenaHalfExtent: number, tickRate = 60) {
+    this.memory = runtime.memory;
+    this.raw = new runtime.wasm.WasmEngine(arenaHalfExtent, tickRate);
+    if (runtime.wasm.transform_stride() !== TRANSFORM_STRIDE) {
+      throw new Error('engine-wasm transform layout changed; rebuild the runtime');
+    }
+  }
+
+  /** Interpolated transforms, stride 10. */
+  syncTransforms(): Snapshot {
+    const count = this.raw.sync();
+    return this.view(count, TRANSFORM_STRIDE);
+  }
+
+  /** Interpolated 4x4 matrices, stride 16 (for InstancedMesh). */
+  syncMatrices(): Snapshot {
+    const count = this.raw.sync_matrices();
+    return this.view(count, MATRIX_STRIDE);
+  }
+
+  /** Releases the wasm-side memory of this engine. */
+  dispose(): void {
+    this.raw.free();
+  }
+
+  private view(count: number, stride: number): Snapshot {
+    const buffer = this.memory.buffer;
+    return {
+      count,
+      stride,
+      ids: new Uint32Array(buffer, this.raw.ids_ptr(), count),
+      data: new Float32Array(buffer, this.raw.buffer_ptr(), count * stride),
+    };
+  }
+}

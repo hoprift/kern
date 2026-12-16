@@ -1,0 +1,636 @@
+{
+ "environment": {
+  "preset": "day",
+  "shadows": "low",
+  "fog": {
+   "enabled": true,
+   "density": 0.00156
+  }
+ },
+ "lights": [
+  {
+   "id": "light_b1_r1",
+   "room": "b1_r1",
+   "position": [
+    25,
+    2.7,
+    3.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 19.84,
+   "range": 17.4,
+   "level": 0
+  },
+  {
+   "id": "light_b1_r2",
+   "room": "b1_r2",
+   "position": [
+    23.5,
+    2.7,
+    0.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 19.84,
+   "range": 13.2,
+   "level": 0
+  },
+  {
+   "id": "light_b1_r3",
+   "room": "b1_r3",
+   "position": [
+    29,
+    2.7,
+    0.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 9.94,
+   "range": 6.62,
+   "level": 0
+  },
+  {
+   "id": "light_b1_r4",
+   "room": "b1_r4",
+   "position": [
+    25,
+    2.7,
+    6.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 25.78,
+   "range": 17.4,
+   "level": 0
+  },
+  {
+   "id": "light_b1_r5",
+   "room": "b1_r5",
+   "position": [
+    25,
+    5.7,
+    3.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 19.84,
+   "range": 17.4,
+   "level": 1
+  },
+  {
+   "id": "light_b1_r6",
+   "room": "b1_r6",
+   "position": [
+    23.25,
+    5.7,
+    0.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 18.85,
+   "range": 12.5,
+   "level": 1
+  },
+  {
+   "id": "light_b1_r7",
+   "room": "b1_r7",
+   "position": [
+    28.75,
+    5.7,
+    0.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 10.93,
+   "range": 6.9,
+   "level": 1
+  },
+  {
+   "id": "light_b1_r8",
+   "room": "b1_r8",
+   "position": [
+    25,
+    5.7,
+    6.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 25.78,
+   "range": 17.4,
+   "level": 1
+  },
+  {
+   "id": "light_b2_r1",
+   "room": "b2_r1",
+   "position": [
+    9.5,
+    2.7,
+    21.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 19.84,
+   "range": 17.4,
+   "level": 0
+  },
+  {
+   "id": "light_b2_r2",
+   "room": "b2_r2",
+   "position": [
+    8,
+    2.7,
+    18.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 19.84,
+   "range": 13.2,
+   "level": 0
+  },
+  {
+   "id": "light_b2_r3",
+   "room": "b2_r3",
+   "position": [
+    13.5,
+    2.7,
+    18.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 9.94,
+   "range": 6.62,
+   "level": 0
+  },
+  {
+   "id": "light_b2_r4",
+   "room": "b2_r4",
+   "position": [
+    9.5,
+    2.7,
+    24.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 25.78,
+   "range": 17.4,
+   "level": 0
+  },
+  {
+   "id": "light_b2_r5",
+   "room": "b2_r5",
+   "position": [
+    9.5,
+    5.7,
+    21.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 19.84,
+   "range": 17.4,
+   "level": 1
+  },
+  {
+   "id": "light_b2_r6",
+   "room": "b2_r6",
+   "position": [
+    7.75,
+    5.7,
+    18.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 18.85,
+   "range": 12.5,
+   "level": 1
+  },
+  {
+   "id": "light_b2_r7",
+   "room": "b2_r7",
+   "position": [
+    13.25,
+    5.7,
+    18.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 10.93,
+   "range": 6.9,
+   "level": 1
+  },
+  {
+   "id": "light_b2_r8",
+   "room": "b2_r8",
+   "position": [
+    9.5,
+    5.7,
+    24.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 25.78,
+   "range": 17.4,
+   "level": 1
+  },
+  {
+   "id": "light_b3_r1",
+   "room": "b3_r1",
+   "position": [
+    -14.5,
+    2.7,
+    16.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 21.28,
+   "range": 18.8,
+   "level": 0
+  },
+  {
+   "id": "light_b3_r2",
+   "room": "b3_r2",
+   "position": [
+    -16,
+    2.7,
+    13.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 21.82,
+   "range": 14.6,
+   "level": 0
+  },
+  {
+   "id": "light_b3_r3",
+   "room": "b3_r3",
+   "position": [
+    -10,
+    2.7,
+    13.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 9.94,
+   "range": 6.62,
+   "level": 0
+  },
+  {
+   "id": "light_b3_r4",
+   "room": "b3_r4",
+   "position": [
+    -14.5,
+    2.7,
+    19.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 27.76,
+   "range": 18.8,
+   "level": 0
+  },
+  {
+   "id": "light_b3_r5",
+   "room": "b3_r5",
+   "position": [
+    -14.5,
+    5.7,
+    16.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 21.28,
+   "range": 18.8,
+   "level": 1
+  },
+  {
+   "id": "light_b3_r6",
+   "room": "b3_r6",
+   "position": [
+    -16.5,
+    5.7,
+    13.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 19.84,
+   "range": 13.2,
+   "level": 1
+  },
+  {
+   "id": "light_b3_r7",
+   "room": "b3_r7",
+   "position": [
+    -10.5,
+    5.7,
+    13.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 11.92,
+   "range": 7.6,
+   "level": 1
+  },
+  {
+   "id": "light_b3_r8",
+   "room": "b3_r8",
+   "position": [
+    -14.5,
+    5.7,
+    19.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 27.76,
+   "range": 18.8,
+   "level": 1
+  },
+  {
+   "id": "light_b4_r1",
+   "room": "b4_r1",
+   "position": [
+    -24,
+    2.7,
+    -6.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 18.4,
+   "range": 16,
+   "level": 0
+  },
+  {
+   "id": "light_b4_r2",
+   "room": "b4_r2",
+   "position": [
+    -25.25,
+    2.7,
+    -9.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 18.85,
+   "range": 12.5,
+   "level": 0
+  },
+  {
+   "id": "light_b4_r3",
+   "room": "b4_r3",
+   "position": [
+    -20.25,
+    2.7,
+    -9.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 8.95,
+   "range": 6.62,
+   "level": 0
+  },
+  {
+   "id": "light_b4_r4",
+   "room": "b4_r4",
+   "position": [
+    -24,
+    2.7,
+    -3.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 23.8,
+   "range": 16,
+   "level": 0
+  },
+  {
+   "id": "light_b4_r5",
+   "room": "b4_r5",
+   "position": [
+    -24,
+    5.7,
+    -6.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 18.4,
+   "range": 16,
+   "level": 1
+  },
+  {
+   "id": "light_b4_r6",
+   "room": "b4_r6",
+   "position": [
+    -25.5,
+    5.7,
+    -9.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 17.86,
+   "range": 11.8,
+   "level": 1
+  },
+  {
+   "id": "light_b4_r7",
+   "room": "b4_r7",
+   "position": [
+    -20.5,
+    5.7,
+    -9.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 9.94,
+   "range": 6.62,
+   "level": 1
+  },
+  {
+   "id": "light_b4_r8",
+   "room": "b4_r8",
+   "position": [
+    -24,
+    5.7,
+    -3.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 23.8,
+   "range": 16,
+   "level": 1
+  },
+  {
+   "id": "light_b5_r1",
+   "room": "b5_r1",
+   "position": [
+    -6.5,
+    2.7,
+    -21
+   ],
+   "color": "#ffe2b8",
+   "intensity": 18.4,
+   "range": 16,
+   "level": 0
+  },
+  {
+   "id": "light_b5_r2",
+   "room": "b5_r2",
+   "position": [
+    -7.75,
+    2.7,
+    -23.85
+   ],
+   "color": "#ffe2b8",
+   "intensity": 18.85,
+   "range": 12.5,
+   "level": 0
+  },
+  {
+   "id": "light_b5_r3",
+   "room": "b5_r3",
+   "position": [
+    -2.75,
+    2.7,
+    -23.85
+   ],
+   "color": "#ffe2b8",
+   "intensity": 8.95,
+   "range": 6.62,
+   "level": 0
+  },
+  {
+   "id": "light_b5_r4",
+   "room": "b5_r4",
+   "position": [
+    -6.5,
+    2.7,
+    -18.15
+   ],
+   "color": "#ffe2b8",
+   "intensity": 23.8,
+   "range": 16,
+   "level": 0
+  },
+  {
+   "id": "light_b5_r5",
+   "room": "b5_r5",
+   "position": [
+    -6.5,
+    5.7,
+    -21
+   ],
+   "color": "#ffe2b8",
+   "intensity": 18.4,
+   "range": 16,
+   "level": 1
+  },
+  {
+   "id": "light_b5_r6",
+   "room": "b5_r6",
+   "position": [
+    -8,
+    5.7,
+    -23.85
+   ],
+   "color": "#ffe2b8",
+   "intensity": 17.86,
+   "range": 11.8,
+   "level": 1
+  },
+  {
+   "id": "light_b5_r7",
+   "room": "b5_r7",
+   "position": [
+    -3,
+    5.7,
+    -23.85
+   ],
+   "color": "#ffe2b8",
+   "intensity": 9.94,
+   "range": 6.62,
+   "level": 1
+  },
+  {
+   "id": "light_b5_r8",
+   "room": "b5_r8",
+   "position": [
+    -6.5,
+    5.7,
+    -18.15
+   ],
+   "color": "#ffe2b8",
+   "intensity": 23.8,
+   "range": 16,
+   "level": 1
+  },
+  {
+   "id": "light_b6_r1",
+   "room": "b6_r1",
+   "position": [
+    15,
+    2.7,
+    -20.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 21.28,
+   "range": 18.8,
+   "level": 0
+  },
+  {
+   "id": "light_b6_r2",
+   "room": "b6_r2",
+   "position": [
+    13.5,
+    2.7,
+    -23.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 21.82,
+   "range": 14.6,
+   "level": 0
+  },
+  {
+   "id": "light_b6_r3",
+   "room": "b6_r3",
+   "position": [
+    19.5,
+    2.7,
+    -23.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 9.94,
+   "range": 6.62,
+   "level": 0
+  },
+  {
+   "id": "light_b6_r4",
+   "room": "b6_r4",
+   "position": [
+    15,
+    2.7,
+    -17.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 27.76,
+   "range": 18.8,
+   "level": 0
+  },
+  {
+   "id": "light_b6_r5",
+   "room": "b6_r5",
+   "position": [
+    15,
+    5.7,
+    -20.5
+   ],
+   "color": "#ffe2b8",
+   "intensity": 21.28,
+   "range": 18.8,
+   "level": 1
+  },
+  {
+   "id": "light_b6_r6",
+   "room": "b6_r6",
+   "position": [
+    13,
+    5.7,
+    -23.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 19.84,
+   "range": 13.2,
+   "level": 1
+  },
+  {
+   "id": "light_b6_r7",
+   "room": "b6_r7",
+   "position": [
+    19,
+    5.7,
+    -23.35
+   ],
+   "color": "#ffe2b8",
+   "intensity": 11.92,
+   "range": 7.6,
+   "level": 1
+  },
+  {
+   "id": "light_b6_r8",
+   "room": "b6_r8",
+   "position": [
+    15,
+    5.7,
+    -17.65
+   ],
+   "color": "#ffe2b8",
+   "intensity": 27.76,
+   "range": 18.8,
+   "level": 1
+  }
+ ]
+}

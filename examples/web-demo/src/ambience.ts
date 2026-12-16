@@ -1,0 +1,201 @@
+import * as T from 'three';
+
+import { EFFECTS, lighting } from '../../../packages/engine-runtime/src/environment.ts';
+import type { Settings } from '../../../packages/engine-runtime/src/controls.ts';
+import type { Viewport } from './viewport.ts';
+
+import { SpatialAudio } from '../../../packages/engine-runtime/src/spatial-audio.ts';
+
+/** Bounded point pool. Only the live prefix is drawn. */
+export class Spray {
+  readonly points: T.Points;
+  private xyz = new Float32Array(512 * 3);
+  private life = new Float32Array(512);
+  private count = 0;
+  private carry = 0;
+  private config: (typeof EFFECTS)[keyof typeof EFFECTS];
+
+  constructor(kind: keyof typeof EFFECTS) {
+    const c = (this.config = EFFECTS[kind]);
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(this.xyz, 3).setUsage(T.DynamicDrawUsage));
+    g.setDrawRange(0, 0);
+    const material = new T.PointsMaterial({
+      color: c.color,
+      size: c.size,
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false,
+    });
+    // Smooth particle edges without per-particle textures or extra draw calls.
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+        #include <color_fragment>
+        vec2 uv=gl_PointCoord-vec2(0.5);
+        diffuseColor.a*=1.0-smoothstep(0.04,0.25,dot(uv,uv));
+      `,
+      );
+    };
+    this.points = new T.Points(g, material);
+    this.points.frustumCulled = false;
+  }
+
+  clear() {
+    this.count = this.carry = 0;
+    this.points.geometry.setDrawRange(0, 0);
+  }
+
+  update(dt: number, source: T.Vector3, rate: number) {
+    if (dt <= 0 || (!this.count && !rate)) return;
+    const { rise, life } = this.config;
+    const span = rise < 0 ? 17 : rise > 2 ? 2 : 1;
+    this.carry += dt * rate;
+    const add = Math.floor(this.carry);
+    this.carry -= add;
+    for (let j = 0; j < add && this.count < this.life.length; j++) {
+      const i = this.count++;
+      this.life[i] = life * (0.7 + Math.random() * 0.3);
+      this.xyz[i * 3] = source.x + (Math.random() - 0.5) * span;
+      this.xyz[i * 3 + 1] = source.y + (rise < 0 ? 10 : Math.random() * 0.4);
+      this.xyz[i * 3 + 2] = source.z + (Math.random() - 0.5) * span;
+    }
+    for (let i = this.count - 1; i >= 0; i--) {
+      this.xyz[i * 3 + 1] += rise * dt;
+      this.xyz[i * 3] += Math.sin(i * 42) * dt;
+      if ((this.life[i] -= dt) <= 0) {
+        this.life[i] = this.life[--this.count];
+        this.xyz.copyWithin(i * 3, this.count * 3, this.count * 3 + 3);
+      }
+    }
+    this.points.geometry.setDrawRange(0, this.count);
+    const positions = this.points.geometry.attributes.position as T.BufferAttribute;
+    positions.clearUpdateRanges();
+    if (this.count) {
+      positions.addUpdateRange(0, this.count * 3);
+      positions.needsUpdate = true;
+    }
+  }
+}
+
+/** One shared set of emitters per viewport. Scenes supply just the source events. */
+export class Atmosphere {
+  readonly cfg: Settings;
+  private v: Viewport;
+  private effects = {
+    rain: new Spray('rain'),
+    dust: new Spray('dust'),
+    smoke: new Spray('smoke'),
+    sparks: new Spray('sparks'),
+    splash: new Spray('splash'),
+  };
+  private sky = new T.Color();
+  private fog = new T.Fog(0x111318, 40, 200);
+  private scratch = new T.Color();
+  private direction = new T.Vector3();
+  private source = new T.Vector3();
+  private origin = new T.Vector3();
+  private exhaust = new T.Vector3();
+  private stepDistance = 0;
+  private speed = 0;
+  private driving = false;
+  private hit = false;
+  private drift = false;
+  private grounded = true;
+  private lastTick = 0;
+  private scene = '';
+  private hour = 14;
+  private flash = 0;
+  sound?: SpatialAudio;
+
+  constructor(view: Viewport, cfg: Settings) {
+    this.cfg = cfg;
+    this.v = view;
+    for (const spray of Object.values(this.effects)) view.scene.add(spray.points);
+  }
+
+  reset(scene: string) {
+    this.scene = scene;
+    this.lastTick = this.speed = this.stepDistance = this.flash = 0;
+    this.hour = this.cfg.daylight;
+    this.sky.setHex(0x111318);
+    this.driving = this.hit = this.drift = false;
+    this.grounded = true;
+    for (const spray of Object.values(this.effects)) spray.clear();
+    this.sound?.update(this.v.camera.position, this.v.camera.getWorldDirection(this.direction), this.source, 0, false);
+  }
+
+  vehicle(car: T.Object3D, speed: number, drift: boolean, hit: boolean) {
+    this.source.copy(car.position);
+    car.localToWorld(this.exhaust.set(0.65, -0.26, -2.16));
+    this.speed = speed;
+    this.driving = true;
+    if (hit && !this.hit) {
+      this.sound?.play('impact', this.source);
+      this.flash = 0.13;
+    }
+    if (drift && !this.drift) this.sound?.play('skid', this.source);
+    this.hit = hit;
+    this.drift = drift;
+  }
+
+  walker(p: T.Vector3, speed: number, grounded: boolean) {
+    this.source.copy(p);
+    if (grounded && !this.grounded) this.sound?.play('land', p);
+    this.grounded = grounded;
+    this.speed = speed;
+    this.driving = false;
+    this.hit = this.drift = false;
+  }
+
+  frame(time: number, dt: number, running: boolean, target?: T.Vector3) {
+    const { v, cfg, effects } = this;
+    const elapsed = Math.max(0, Math.min(0.2, time - this.lastTick));
+    this.lastTick = time;
+    const alpha = 1 - Math.exp(-4 * dt);
+    this.hour += (cfg.daylight - this.hour) * alpha;
+    const sky = lighting(this.hour, cfg.weather);
+    const outdoors = ['explore', 'forma', 'character', 'racing'].includes(this.scene);
+    this.scratch.setHex(outdoors ? sky.sky : 0x15181e).multiplyScalar(0.09 + 0.91 * sky.day);
+    this.sky.lerp(this.scratch, alpha);
+    v.scene.background = this.sky;
+    this.fog.color.copy(this.sky);
+    this.fog.far += ((outdoors ? sky.distance : 900) - this.fog.far) * alpha;
+    this.fog.near = this.fog.far * 0.23;
+    v.scene.fog = this.fog;
+    v.sun.intensity = sky.intensity;
+    v.fill.intensity = sky.fill;
+    v.sun.color.setHex(sky.day < 0.01 ? 0x95baff : 0xffe1b5).lerp(this.scratch.setHex(0xffffff), sky.day);
+    const focus = target ?? this.origin;
+    v.sun.target.position.copy(focus);
+    v.sun.position.set(45 * sky.east, 60 * sky.elevation, 30).add(focus);
+    this.sound?.update(
+      v.camera.position,
+      v.camera.getWorldDirection(this.direction),
+      this.source,
+      this.speed,
+      this.driving && running,
+    );
+    const wet = cfg.weather === 'rain';
+    if (!this.driving && this.grounded) {
+      this.stepDistance += elapsed * this.speed;
+      if (this.stepDistance >= 1.55) {
+        this.stepDistance %= 1.55;
+        this.sound?.play(wet ? 'splash' : 'step', this.source);
+      }
+    }
+    this.flash = Math.max(0, this.flash - elapsed);
+    if (!cfg.particles) {
+      for (const spray of Object.values(effects)) spray.clear();
+      return;
+    }
+    const moving = this.speed > (this.driving ? 4 : 1) && (this.driving || this.grounded);
+    const point = this.driving ? this.exhaust : this.source;
+    effects.dust.update(elapsed, point, moving && !wet ? (this.drift ? 130 : this.driving ? 25 : 5) : 0);
+    effects.splash.update(elapsed, point, moving && wet ? 70 : 0);
+    effects.smoke.update(elapsed, this.exhaust, this.driving ? 14 : 0);
+    effects.sparks.update(elapsed, this.source, this.flash > 0 ? 420 : 0);
+    effects.rain.update(elapsed, focus, sky.rain);
+  }
+}

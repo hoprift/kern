@@ -1,0 +1,1 @@
+{"units":"m","sea":-3,"bodies":[{"id":"lk1","name":"Lago Verde","kind":"lake","points":[[-85,-3],[-97,-18],[-79,-25],[-68,-16],[-65,-6],[-55,5],[-58,21],[-78,23],[-88,12]],"level":-1,"carve":4}],"rivers":[],"style":{"shallow":"#4fb3bf","deep":"#1d5a7a","opacity":0.82,"waves":0.25}}

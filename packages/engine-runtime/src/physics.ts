@@ -1,0 +1,171 @@
+// Physics sandbox scenarios, renderer-free: the playground scene, the Node
+// tests and `benchmark_run --suite physics` build exactly the same worlds.
+// The physics itself lives in Rust (engine-core::physics).
+
+import { addStatics, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw } from './collision.ts';
+
+export const BODY_KIND = { dynamic: 0, kinematic: 1, static: 2 } as const;
+/** Floats per event in the export: kind a b impulse nx ny nz 0. */
+export const EVENT_STRIDE = 8;
+export const EVENT_KIND = ['begin', 'end', 'trigger-enter', 'trigger-exit'] as const;
+
+export interface PhysicsRaw extends CollisionRaw {
+  spawn(x: number, y: number, z: number, scale: number): number;
+  spawn_vehicle(x: number, y: number, z: number, yaw: number): number;
+  set_velocity(id: number, x: number, y: number, z: number): boolean;
+  set_collider_sphere(id: number, radius: number, restitution: number, planar: boolean): boolean;
+  set_collider_aabb(id: number, hx: number, hy: number, hz: number, restitution: number, planar: boolean): boolean;
+  set_collider_span(id: number, base: number, step: number, height: number): boolean;
+  set_body(id: number, kind: number, mass: number, friction: number, restitution: number, gravityScale: number, damping: number): boolean;
+  set_body_filter(id: number, layer: number, mask: number, trigger: boolean): boolean;
+  set_gravity(x: number, y: number, z: number): boolean;
+  sync_events(): number;
+  events_ptr(): number;
+}
+
+export interface BodyOptions {
+  kind?: number;
+  mass?: number;
+  friction?: number;
+  restitution?: number;
+  gravityScale?: number;
+  damping?: number;
+}
+
+export interface SandboxEntity {
+  id: number;
+  shape: 'sphere' | 'box' | 'car';
+  /** Diameter (sphere) or edge length (box). */
+  size: number;
+  /** Heading for unpowered cars (they are not vehicles, so not exported as rotation). */
+  yaw?: number;
+}
+
+export interface Sandbox {
+  entities: SandboxEntity[];
+  /** Drivable vehicle with a body (if the scenario has one). */
+  car: number;
+  halfExtent: number;
+  note: string;
+}
+
+export const SANDBOX_SCENARIOS = {
+  'pit-10': '10 Kugeln fallen in eine Grube',
+  'pit-100': '100 Kugeln fallen in eine Grube',
+  'pit-1000': '1000 Kugeln fallen in eine Grube',
+  'head-on': 'Frontal: zwei Fahrzeuge, gleiche Masse',
+  masses: 'Frontal: 800 kg gegen 2400 kg',
+  'side-impact': 'Seitenaufprall Fahrzeug gegen Fahrzeug',
+  pileup: 'Massenkarambolage: 8 Fahrzeuge',
+  'high-speed': 'Kugel mit 300 m/s gegen 10-cm-Wand',
+  resting: 'Ruhende Kugeln und Kistenstapel',
+} as const;
+export type SandboxScenario = keyof typeof SANDBOX_SCENARIOS;
+
+type V3 = [number, number, number];
+
+/** Spawns a dynamic sphere or box with collider and body. Returns its id. */
+export function spawnBody(raw: PhysicsRaw, shape: 'sphere' | 'box', p: V3, size: number, v: V3 = [0, 0, 0], body: BodyOptions = {}): number {
+  const id = raw.spawn(p[0], p[1], p[2], size);
+  if (shape === 'sphere') raw.set_collider_sphere(id, size / 2, 0, false);
+  else raw.set_collider_aabb(id, size / 2, size / 2, size / 2, 0, false);
+  raw.set_body(id, body.kind ?? BODY_KIND.dynamic, body.mass ?? 1, body.friction ?? 0.5, body.restitution ?? 0.2, body.gravityScale ?? 1, body.damping ?? 0);
+  raw.set_velocity(id, ...v);
+  return id;
+}
+
+/**
+ * Car body: planar collider, the racing span, a body without gravity.
+ * `powered` cars are engine vehicles (they all read the one engine input);
+ * unpowered cars are plain bodies with rolling damping (parked/coasting).
+ */
+export function spawnCarBody(raw: PhysicsRaw, x: number, z: number, yaw: number, mass = 1200, powered = true): number {
+  const id = powered ? raw.spawn_vehicle(x, 0.5, z, yaw) : raw.spawn(x, 0.5, z, 1);
+  raw.set_collider_sphere(id, VEHICLE_COLLIDER.radius, VEHICLE_COLLIDER.restitution, true);
+  raw.set_collider_span(id, VEHICLE_SPAN.base, VEHICLE_SPAN.step, VEHICLE_SPAN.height);
+  raw.set_body(id, BODY_KIND.dynamic, mass, 0.5, 0.2, 0, powered ? 0 : 0.4);
+  return id;
+}
+
+function floorAndWalls(raw: PhysicsRaw, half: number): void {
+  addStatics(raw, [
+    { kind: 'box', center: [0, -0.5, 0], half: [half, 0.5, half] },
+    { kind: 'box', center: [0, 1.5, half], half: [half, 1.5, 0.5] },
+    { kind: 'box', center: [0, 1.5, -half], half: [half, 1.5, 0.5] },
+    { kind: 'box', center: [half, 1.5, 0], half: [0.5, 1.5, half] },
+    { kind: 'box', center: [-half, 1.5, 0], half: [0.5, 1.5, half] },
+  ]);
+}
+
+/** Builds a scenario into an empty engine (deterministic: same ids, same hash). */
+export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbox {
+  const entities: SandboxEntity[] = [];
+  const add = (id: number, shape: SandboxEntity['shape'], size: number, yaw?: number) => (entities.push({ id, shape, size, yaw }), id);
+  const parked = (x: number, z: number, yaw: number, mass = 1200) => add(spawnCarBody(raw, x, z, yaw, mass, false), 'car', 0, yaw);
+  raw.set_gravity(0, -9.81, 0);
+  let car = 0;
+  let half = 30;
+  if (scenario.startsWith('pit-')) {
+    const n = Number(scenario.slice(4));
+    half = Math.max(12, Math.ceil(Math.sqrt(n) * 1.6));
+    floorAndWalls(raw, half);
+    const side = Math.ceil(Math.sqrt(n));
+    for (let i = 0; i < n; i++) {
+      const gx = i % side;
+      const gz = Math.floor(i / side);
+      const p: V3 = [gx * 2.2 - side * 1.1, 1 + (i % 7) * 0.6, gz * 2.2 - side * 1.1];
+      const v: V3 = [((i * 37) % 11) - 5, 0, ((i * 53) % 13) - 6];
+      add(spawnBody(raw, i % 5 === 4 ? 'box' : 'sphere', p, 1, v, { friction: 0.6 }), i % 5 === 4 ? 'box' : 'sphere', 1);
+    }
+    car = add(spawnCarBody(raw, 0, -half + 6, 0), 'car', 0);
+  } else if (scenario === 'head-on' || scenario === 'masses') {
+    floorAndWalls(raw, half);
+    const heavy = scenario === 'masses' ? 2400 : 1200;
+    const light = scenario === 'masses' ? 800 : 1200;
+    car = add(spawnCarBody(raw, 0, -12, 0, light), 'car', 0);
+    const other = parked(0, 12, Math.PI, heavy);
+    raw.set_velocity(car, 0, 0, 14);
+    raw.set_velocity(other, 0, 0, -14);
+  } else if (scenario === 'side-impact') {
+    floorAndWalls(raw, half);
+    car = add(spawnCarBody(raw, 0, -14, 0), 'car', 0);
+    parked(0, 4, Math.PI / 2);
+    raw.set_velocity(car, 0, 0, 18);
+  } else if (scenario === 'pileup') {
+    floorAndWalls(raw, half);
+    for (let i = 0; i < 7; i++) parked((i % 2) * 0.6 - 0.3, -4 + i * 3.2, 0);
+    car = add(spawnCarBody(raw, 0, -22, 0), 'car', 0);
+    raw.set_velocity(car, 0, 0, 25);
+  } else if (scenario === 'high-speed') {
+    floorAndWalls(raw, half);
+    addStatics(raw, [{ kind: 'box', center: [0, 1.5, 10], half: [6, 1.5, 0.05] }]);
+    add(spawnBody(raw, 'sphere', [0, 1, -20], 0.4, [0, 0, 300], { restitution: 0.3 }), 'sphere', 0.4);
+    car = add(spawnCarBody(raw, -10, -20, 0), 'car', 0);
+  } else {
+    floorAndWalls(raw, half);
+    for (let i = 0; i < 5; i++) add(spawnBody(raw, 'sphere', [-6 + i * 1.5, 0.5, -4], 1), 'sphere', 1);
+    for (let i = 0; i < 4; i++) add(spawnBody(raw, 'box', [4, 0.5 + i, 2], 1, [0, 0, 0], { mass: 10 }), 'box', 1);
+    car = add(spawnCarBody(raw, 0, -20, 0), 'car', 0);
+  }
+  return { entities, car, halfExtent: half, note: SANDBOX_SCENARIOS[scenario] };
+}
+
+export interface PhysicsEvent {
+  kind: (typeof EVENT_KIND)[number];
+  a: number;
+  b: number;
+  impulse: number;
+}
+
+/** Reads the collision events of the last tick (copies; the view is short-lived). */
+export function readEvents(raw: PhysicsRaw, memory: WebAssembly.Memory): PhysicsEvent[] {
+  const n = raw.sync_events();
+  if (n === 0) return [];
+  const d = new Float32Array(memory.buffer, raw.events_ptr(), n * EVENT_STRIDE);
+  const out: PhysicsEvent[] = [];
+  for (let i = 0; i < n; i++) {
+    const o = i * EVENT_STRIDE;
+    out.push({ kind: EVENT_KIND[d[o]], a: d[o + 1], b: d[o + 2], impulse: d[o + 3] });
+  }
+  return out;
+}

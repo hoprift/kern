@@ -1,0 +1,13 @@
+[package]
+name = "engine-core"
+description = "Platform-independent simulation core of the Kern game engine."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam = "0.34.3"
+
+[lints]
+workspace = true

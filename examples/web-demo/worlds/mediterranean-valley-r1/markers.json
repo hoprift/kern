@@ -1,0 +1,15 @@
+{
+ "units": "m",
+ "markers": [
+  {
+   "id": "spawn1",
+   "kind": "spawn",
+   "position": [
+    0,
+    0.08,
+    6
+   ],
+   "yaw": 3.142
+  }
+ ]
+}

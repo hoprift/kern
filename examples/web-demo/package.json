@@ -1,0 +1,27 @@
+{
+  "name": "web-demo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build:wasm": "wasm-pack build ../../crates/engine-wasm --target web --release",
+    "build:wasm:dev": "wasm-pack build ../../crates/engine-wasm --target web --dev",
+    "dev": "npm run build:wasm && vite",
+    "build": "npm run build:wasm && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"../../packages/engine-runtime/test/*.test.ts\"",
+    "validate": "node ../../tools/engine-cli.ts game_validate",
+    "engine": "node ../../tools/engine-cli.ts",
+    "mcp": "node ../../tools/engine-mcp.ts"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "maps": [
+    {
+      "id": "momiji",
+      "world": {
+        "id": "sh-momiji",
+        "revision": 4
+      },
+      "pack": "worlds/sh-momiji-r4"
+    },
+    {
+      "id": "valley",
+      "world": {
+        "id": "mediterranean-valley",
+        "revision": 1
+      },
+      "pack": "worlds/mediterranean-valley-r1"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+# CHANGELOG
+
+## Phase 4 · 16.12.2026
+
+- [Gemeinsame Module](docs/shared.md) für Steuerung, HUD, Einstellungen, Geräusche, Wetter, Licht und Partikel. Die Belegung und die Anzeigeoptionen werden pro Browser gespeichert.
+- Beschleunigte Sichtabfragen, lokale Neuplanung bei blockierter Patrouille und zuschaltbarer Bot für das Testoval. Setup 3 ergänzt eine Fahrspur und behält ältere Aufbauten bei.
+- Stresstest mit zwei Detailstufen und Sichtprüfung pro Instanz. MCP 0.4.0 und CLI mit drei neuen Prüf- und Abfragewerkzeugen.
+
+## Phase 3 · 16.12.2026
+
+- Die [README](README.md) führt mit einem illustrierten Banner, drei Playground-Aufnahmen und direkten Szenenlinks durch den ersten Start.
+
+- [Valley · Erkundung](docs/exploration.md) mit Fahrzeugwechsel, NPC-Patrouille, Gangarten, IK, Geräuschen, Wetter und Touring-Profil.
+- Reibung versetzt Körper in Drehung. Physik-Hashes können sich dadurch ändern. Figuren trennen sich bei Kontakt.
+- MCP 0.3.0 stellt das lesende Werkzeug explore_check bereit.
+
+## 0.2.0 – Phase 2
+
+### Projektname
+- Die Engine heißt **Kern**. Im Browser erscheint **Kern Playground**, im MCP-Client **Kern**. Bestehende Konfigurationen bleiben gültig.
+
+### M16 – Qualität und Benchmarks
+- Physik: **Warm Start** für ruhende Kontakte. Ein 4er-Kistenstapel hatte zuvor dauerhaft 3 cm/s Restgeschwindigkeit, jetzt 0. Der Cache ist Teil des Zustands-Hashs; keine messbare Mehrzeit, +10 KB WASM. Neuer Rust-Test `stack_of_four_comes_fully_to_rest`.
+- `tools/quality.ts`: Langläufe über 100.000 Ticks (Racing, große Forma-Welt, 100 Körper, 10 Figuren), Szenenwechsel/Lecks, Typed-Array-Views nach Speicherwachstum, Fehleingaben, Stabilität, Tickraten, Fernab-Ursprung-Genauigkeit, Build-Größe.
+- `packages/engine-runtime/test/quality.test.ts` (5 Regressionstests).
+- `benchmark_run` mit neuer Suite `characters` und P99. Playground stellt `benchPhysics`, `benchCharacters` und `benchCollision` bereit.
+- Alle Benchmarks neu gemessen (Node und Browser); die veraltete M2-Browser-Tabelle ist ersetzt (docs/benchmarks.md).
+- Doku: README, Architektur, ENGINE-PLAN, AGENTS auf den Stand von Phase 2.
+
+### M15 – Racing-Kompatibilitätsanalyse
+- `tools/racing-compare.ts`: isolierte Vergleichsumgebung. Racing wird nur importiert, nicht verändert. Gleiche Eingaben für Beschleunigung, Bremsweg, Kurvenfahrt, Drift, Wandkontakt und Bildratenabhängigkeit; CPU-Zeit Median/P95/P99 über 100 000 Ticks; WASM-Aufrufkosten.
+- `docs/racing-compatibility.md`: Gemeinsamkeiten, Abweichungen, fehlende Funktionen, Risiken, Migrationsplan, JS-Fallback.
+
+### M14 – Engine-MCP-Server
+- `tools/engine-mcp.ts`: stdio-MCP-Server (2025-06-18), 18 Werkzeuge mit Schemas, Annotationen, Fehlercodes, Revisionsprüfung und Dry-Run. Ohne Abhängigkeiten.
+- `tools/engine-ops-ext.ts`: engine_modules, engine_dependencies, game_preview (PNG-Kontaktbogen), replay_compare, controller_*, camera_*, animation*; dazu `glb.ts` und `png.ts`.
+- `npm run mcp`; Integrationstest über einen echten Kindprozess (5 Tests).
+- Zyklen in engine-core behoben: `hash.rs` (Fnv1a), `Body`/`BodyKind` nach `components.rs`.
+- Fix: `replay_run` lud für Forma-Replays kein Terrain (`formaTrackFor`).
+
+### M13 – Animationssystem
+- `engine-runtime/src/animation/`: State Machine mit deklarativen Bedingungen, linearem Crossfade, Tempo nach Parameter, Clip-Events, Validierung (`ANIM_*`), Rig-Check und analytischer Zwei-Knochen-IK.
+- Preset `character.locomotion` v1 (Idle/Walk/Run/Jump/Fall/Land/Crouch) mit Zuordnung aus dem Rust-Controller.
+- Eigenes Mannequin-GLB (CC0) aus `tools/make-mannequin.ts`, deterministisch.
+- three-Adapter (`anim-three.ts`): `GraphPlayer` auf `AnimationMixer`, IK-Helfer.
+- Playground „Animation“; die Character-Szene nutzt jetzt das animierte Mannequin.
+- Fix: `el(tag, 'klasse')`-Aufrufe in Sandbox/Character setzten keine Klasse. `el` verlangt jetzt ein Objekt.
+
+### M12 – Kamerasystem
+- `engine-runtime/src/camera/`: Modi Third/First Person, Verfolger, Orbit, Frei; Rig mit Übergängen, dynamischem FOV und Shake; Kollision über Engine-Raycasts; 9 versionierte Presets.
+- Playground: Kamera-Presets in der Kopfzeile, Taste V, Maus-Look und Zoom. Der alte Follow/Top-Code ist ersetzt.
+- Ohne three.js-Abhängigkeit. Minimaler Import 1,7 KB gzip, alles 3,7 KB gzip.
+
+### M11 – Character Controller
+- `engine-core::controller`: Kapsel, Gehen/Rennen/Ducken, Sprung mit Coyote Time und Puffer, Schwerkraft, Beschleunigung, Luftkontrolle, Boden-Snapping, Step-up, Hanglimit, Wall Sliding, Kopffreiheit beim Aufstehen, Spawn/Respawn und Kill-Plane. Deterministisch und im State-Hash.
+- Input-Bits `ACTION_JUMP/RUN/CROUCH`; Bridge: `spawn_character`, `character_state` und weitere (docs/controllers.md).
+- `character.ts`: Config, State-Leser, kamerarelative Eingabe, gemeinsamer Testparcours.
+- Playground „Character-Controller“: Treppen, Rampen, Wände, Tunnel, Säulen, Sprunglücke, Terrain, Testfigur und Regler.
+- Tests: Rust +8, WASM +1, Node +4. WASM 192 KB (78 KB gzip).
+
+### M10 – Dynamische Physik
+- **Eigene lineare Rigid-Body-Physik** (`engine-core::physics`): `Body` (dynamisch, kinematisch, statisch, Masse, Reibung, Restitution, Schwerkraft-Skala, Dämpfung, Layer und Mask, Trigger), Sweep-and-Prune, Sequential Impulses mit Coulomb-Reibung, iterative Positionskorrektur, Stützkontakte zu Statics und Terrain, spekulative Kontakte und CCD-Teilschritte samt Strahl-Schutz gegen Tunneling, Begin/End/Trigger-Events.
+- **Entscheidung gegen Rapier** auf Basis von Messungen, siehe docs/physics.md: Rapier bringt +923 KB WASM und braucht für 1000 Körper 1,3 ms, die eigene Physik 0,36 ms (nativ).
+- **Bridge:** `set_body`, `set_body_filter`, `clear_body`, `apply_impulse`, `set_gravity`, `sync_events`/`events_ptr`, `pair_candidates`. `entity_info` meldet Body- und Trigger-Flags.
+- **Runtime:** `physics.ts` mit 9 Sandbox-Szenarien, `benchmark_run --suite physics`, P99 in allen Zeitstatistiken.
+- **Playground:** Szene „Physik-Sandbox“ mit Grube (10/100/1000), Frontal- und Seitenaufprall, Massenvergleich, Karambolage, Hochgeschwindigkeit, Ruhe, Kugelregen und Event-Log.
+- WASM: 153 → 179 KB (73 KB gzip).
+
+### M9 – Forma-Kollisionen vollständig
+- **Neue statische Formen:** `OrientedBox` (für Forma `tilt`/`q`), `Cylinder`, `Convex` (Hülle) und `Heightfield` (Terrain). Kontakt, Raycast und Punkttest sind exakt, siehe docs/physics.md.
+- **Terrain:** dieselbe Mathematik wie Formas `TerrainData` (geprüft gegen Formas Code: Höhe und Normale < 1e-4). Dazu `height_at`, `normal_at`, Raycasts gegen das Terrain, Löcher. Fahrzeuge fahren auf der Oberfläche.
+- **Ungültige Collider** werden mit stabilen Codes gemeldet (`ShapeError`, Bridge `last_error`, TS `conversion.skipped[].code`).
+- **Forma-Umwandlung** ist jetzt exakt statt angenähert. Neu ist die Forma-Form `sphere`, das Terrain kommt aus `world.terrain` bzw. `loadTerrainHeights`.
+- **Debug:** Wireframes für alle Formen (Export-Stride 12 mit Quaternion), exakte Hüllenkanten, Terrain-Dreiecke um das Fahrzeug.
+- **Echte Karte** `mediterranean-valley r1` (1915 Collider + Terrain 513²) als unveränderte Kopie, mit Node-Tests und `game_validate`.
+- **Fahrzeug-Band `PlanarSpan`:** Bodenplatten bis 0,3 m werden überfahren, Teile ab 2 m Höhe ignoriert.
+- **Replay-Versionierung:** Das Binärformat RPLY v1 ist unverändert. Neu ist `ReplayMeta.setup` (Racing-Setup 2). Replays ohne `setup` werden mit dem Phase-1-Aufbau abgespielt und bleiben gültig, alte State-Hashes bleiben unverändert.
+- `engine_outline` benennt Rust-Module nach ihrem Pfad (`collision::convex`), `collision.rs` ist jetzt `collision/{mod,convex,heightfield}.rs`.
+- WASM: 114 → 153 KB (unkomprimiert, 64 KB gzip).
+
+## 0.1.0 – 16.12.2026
+
+### Neu
+- **Core:** fester Zeitschritt mit Akkumulator und Begrenzung, Entities mit stabilen IDs, Transform, Velocity, PlayerController, Render-Interpolation, Tickrate 1–1000 Hz, Seed-RNG (SplitMix64), FNV-State-Hash.
+- **Fahrzeug:** Arcade-Modell mit Lenkung abhängig von der Geschwindigkeit, Roll- und Luftwiderstand, Seitenhaftung, Handbremsen-Drift und Rückwärtsbegrenzung, dazu 17 validierte Parameter.
+- **Replay:** Binärformat RPLY v1 mit Initial-Hash und Checkpoints sowie Divergenzerkennung. Aufnahme, Wiedergabe, Speichern und Laden im Playground.
+- **Kollision:** statische Kugeln und Y-gedrehte Boxen, dynamische Kugel- und AABB-Collider, Restitution, Planar-Modus, Queries und Raycast, uniformes Grid ab 64 Statics mit bitgleichen Ergebnissen zu Brute Force.
+- **WASM-Bridge:** gebündelte Aufrufe und kopierfreier Export (Transforms, Matrizen, Statics, Telemetrie).
+- **Runtime (TS):** Strecken-Setup, Fahrtests, TS-Referenzsimulation, Benchmarks (Stress, Fahrzeuge, Kollision), Forma-Adapter (Validierung, Collider-Umwandlung, AssetCache, Fehlercodes, Layout aus Markern).
+- **Playground:** Szenen Foundation, Stress, Racing und Forma-Welt; Perf-Overlay, Inspector, Kameras, Collider- und Marker-Debug, Replay-Steuerung.
+- **Werkzeuge:** `tools/engine-cli.ts` mit sechs Operationen und JSON-Ausgabe; npm-Skripte `test`, `validate`, `engine`.
+
+### Geändert (QA)
+- Der State-Hash deckt jetzt auch Entity-Collider, PlayerController und die exakten Formen der Statics ab. **Replays, die vor dieser Änderung aufgenommen wurden, werden mit „Initial-Hash stimmt nicht“ abgelehnt.**
+- Die Rotation in der Render-Interpolation läuft per `nlerp` statt `slerp`, der Export wird dadurch etwa 30 % schneller.
+- Das Racing-HUD aktualisiert sich höchstens 20× pro Sekunde und nur bei geänderter Anzeige.
+- Szenenwechsel brechen ältere, noch ladende Szenen über ein `AbortSignal` ab. Vorher konnten Reste im Viewport zurückbleiben.
+- Der Boden wird beim Szenenwechsel entfernt.
+- Forma-Pakete werden byte-genau unter `/forma-packs/` ausgeliefert. Vorher veränderte die Vite-Transformation `forma-terrain.js`, und die Hash-Prüfung schlug zu Recht fehl.
+
+### Entfernt
+- `tools/bench-smoke.ts`, `tools/drive-smoke.ts`, `tools/bench-vehicles.ts`, ersetzt durch `engine-cli.ts`.

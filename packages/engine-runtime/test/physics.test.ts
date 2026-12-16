@@ -1,0 +1,80 @@
+// M10: sandbox scenarios through the real WASM build – determinism, events,
+// anti-tunneling and bounds, the same worlds the playground shows.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { loadNodeRuntime } from '../../../tools/node-runtime.ts';
+import { EngineBridge } from '../src/engine-bridge.ts';
+import { buildSandbox, readEvents, SANDBOX_SCENARIOS, type SandboxScenario } from '../src/physics.ts';
+
+const runtime = await loadNodeRuntime();
+
+function run(scenario: SandboxScenario, ticks: number, onTick?: (e: EngineBridge, t: number) => void) {
+  const engine = new EngineBridge(runtime, 0, 60);
+  const sandbox = buildSandbox(engine.raw, scenario);
+  for (let t = 0; t < ticks; t++) {
+    engine.raw.step();
+    onTick?.(engine, t);
+  }
+  return { engine, sandbox };
+}
+
+test('every sandbox scenario is deterministic and stays finite', () => {
+  for (const scenario of Object.keys(SANDBOX_SCENARIOS) as SandboxScenario[]) {
+    const hashes: string[] = [];
+    for (let k = 0; k < 2; k++) {
+      const { engine, sandbox } = run(scenario, 300);
+      try {
+        for (const e of sandbox.entities) {
+          const info = engine.raw.entity_info(e.id);
+          assert.ok(info.slice(0, 3).every(Number.isFinite), `${scenario} ${e.id}`);
+          assert.ok(Math.abs(info[0]) < sandbox.halfExtent && Math.abs(info[2]) < sandbox.halfExtent, `${scenario}: ${e.id} left the arena`);
+          assert.ok(info[1] > -0.01, `${scenario}: ${e.id} fell through the floor (y=${info[1]})`);
+        }
+        hashes.push(engine.raw.state_hash());
+      } finally {
+        engine.dispose();
+      }
+    }
+    assert.equal(hashes[0], hashes[1], scenario);
+  }
+});
+
+test('head-on: begin event with impulse, cars separate', () => {
+  const events: string[] = [];
+  const { engine, sandbox } = run('head-on', 120, (e) => {
+    for (const ev of readEvents(e.raw, runtime.memory)) if (ev.kind === 'begin') events.push(`${ev.a}-${ev.b}:${ev.impulse > 0}`);
+  });
+  try {
+    assert.deepEqual(events, ['1-2:true']);
+    const [a, b] = sandbox.entities.map((x) => engine.raw.entity_info(x.id));
+    assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) >= 2.4 - 0.05);
+  } finally {
+    engine.dispose();
+  }
+});
+
+test('high speed: the 300 m/s ball stays in front of the thin wall', () => {
+  const { engine, sandbox } = run('high-speed', 120);
+  try {
+    const ball = sandbox.entities.find((x) => x.shape === 'sphere')!;
+    assert.ok(engine.raw.entity_info(ball.id)[2] < 10, 'tunneled');
+  } finally {
+    engine.dispose();
+  }
+});
+
+test('resting: spheres and the box stack do not move after settling', () => {
+  const { engine, sandbox } = run('resting', 120);
+  try {
+    const before = sandbox.entities.map((x) => engine.raw.entity_info(x.id).slice(0, 3));
+    for (let t = 0; t < 600; t++) engine.raw.step();
+    sandbox.entities.forEach((x, i) => {
+      if (x.shape === 'car') return;
+      const now = engine.raw.entity_info(x.id);
+      const d = Math.hypot(now[0] - before[i][0], now[1] - before[i][1], now[2] - before[i][2]);
+      assert.ok(d < 1e-3, `${x.shape} ${x.id} moved ${d}`);
+    });
+  } finally {
+    engine.dispose();
+  }
+});

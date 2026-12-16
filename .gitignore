@@ -1,0 +1,5 @@
+/target/
+crates/engine-wasm/pkg/
+node_modules/
+dist/
+/.engine/

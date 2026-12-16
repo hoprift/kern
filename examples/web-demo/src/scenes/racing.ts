@@ -1,0 +1,267 @@
+import * as THREE from 'three';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
+import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
+import type { ReplayMeta } from '../../../../packages/engine-runtime/src/replay.ts';
+import { RACING_SETUP, setupRacing, testTrack, type Obstacle, type Pose, type TrackLayout } from '../../../../packages/engine-runtime/src/track.ts';
+import { touringParams, VEHICLE_PARAMS, checkParamLayout } from '../../../../packages/engine-runtime/src/vehicle-params.ts';
+import { VEHICLE_COLLIDER } from '../../../../packages/engine-runtime/src/collision.ts';
+import { colliderRing, staticCollidersDebug } from '../debug-draw.ts';
+import type { InputSample } from '../input.ts';
+import { checkbox, byId, button, row, section, slider } from '../ui.ts';
+import type { DemoScene, SceneContext, SceneDefinition } from './types.ts';
+
+/** Racing prototype: one Rust-simulated car on a simple test track. */
+export const racingScene: SceneDefinition = {
+  id: 'racing',
+  label: 'Racing',
+  preferredCamera: 'vehicle.chase',
+  async create(ctx) {
+    return new RacingScene(ctx, testTrack());
+  },
+};
+
+/** Live-tuned parameters survive scene reloads within the session. */
+let tunedParams: Float32Array | null = null;
+
+/** Used by replay playback to restore the recorded parameters. */
+export function setTunedParams(params: ArrayLike<number> | undefined): void {
+  tunedParams = params ? Float32Array.from(params) : null;
+}
+
+export class RacingScene implements DemoScene {
+  readonly engine: EngineBridge;
+  readonly vehicleId: number;
+  protected readonly ctx: SceneContext;
+  protected readonly spawn: Pose;
+  private readonly car: CarModel;
+  private telemetry: Float32Array;
+  private readonly hud = byId('hud');
+  private paramsUi: HTMLElement | null = null;
+  private hudText = '';
+  private hudAge = 0;
+  hudMode(){ return this.autopilot?'Autopilot':'Manuell'; }
+  private autopilot=false;
+  input(sample: InputSample): InputSample {
+    return this.autopilot ? {x:0,y:0,actions:32} : sample;
+  }
+  private readonly ring = colliderRing(VEHICLE_COLLIDER.radius);
+  private readonly sceneKind: 'racing' | 'forma';
+  /** Extra replay meta (e.g. the Forma world id). */
+  protected replayExtra: Partial<ReplayMeta> = {};
+
+  constructor(
+    ctx: SceneContext,
+    track: TrackLayout,
+    opts: { settings?: boolean; scene?: 'racing' | 'forma'; obstacleMeshes?: boolean; ground?: boolean } = {},
+  ) {
+    this.ctx = ctx;
+    this.spawn = track.spawn;
+    this.sceneKind = opts.scene ?? 'racing';
+    this.engine = new EngineBridge(ctx.runtime, track.halfExtent, ctx.tickRate);
+    const raw = this.engine.raw;
+    checkParamLayout(ctx.runtime.wasm.vehicle_param_names(), ctx.runtime.wasm.WasmEngine.default_vehicle_params());
+
+    if (opts.ground !== false) ctx.viewport.setGround(track.halfExtent, { color: 0x24272e });
+    ctx.viewport.frame(40);
+    if (track.centerLine.length) ctx.viewport.root.add(trackLine(track.centerLine));
+    if (opts.obstacleMeshes !== false) for (const o of track.obstacles) ctx.viewport.root.add(obstacleMesh(o));
+
+    this.vehicleId = setupRacing(this.engine, track, tunedParams ?? undefined);
+    this.car = new CarModel();
+    ctx.viewport.root.add(this.car.root);
+    ctx.viewport.debug.add(staticCollidersDebug(this.engine, ctx.runtime.memory), this.ring);
+    this.telemetry = new Float32Array(ctx.runtime.memory.buffer, raw.telemetry_ptr(), 9);
+    this.hud.hidden = false;
+
+    if(track.centerLine.length) ctx.settings.append(section('Strecken-Bot',row('Autopilot',checkbox(false,on=>{this.autopilot=on;if(document.activeElement instanceof HTMLElement) document.activeElement.blur();}))));
+    if (opts.settings !== false) this.buildSettings();
+  }
+
+  reset(): void {
+    const { x, y, z, yaw } = this.spawn;
+    this.engine.raw.reset_vehicle(this.vehicleId, x, y, z, yaw);
+  }
+
+  transfer(): Snapshot {
+    return this.engine.syncTransforms();
+  }
+
+  apply(s: Snapshot): void {
+    const d = s.data;
+    for (let i = 0; i < s.count; i++) {
+      if (s.ids[i] !== this.vehicleId) continue;
+      const o = i * s.stride;
+      this.car.root.position.set(d[o], d[o + 1], d[o + 2]);
+      this.car.root.quaternion.set(d[o + 3], d[o + 4], d[o + 5], d[o + 6]);
+      this.ring.position.set(d[o], d[o + 1], d[o + 2]);
+    }
+  }
+
+  frame(dt: number): void {
+    if (!this.engine.raw.vehicle_telemetry(this.vehicleId)) return;
+    const t = this.readTelemetry();
+    this.car.update(t.forwardSpeed, t.steer, dt);
+    const kmh = Math.abs(t.forwardSpeed) * 3.6;
+    const gear = t.forwardSpeed < -0.3 ? 'R' : t.speed < 0.3 ? 'N' : 'D';
+    const hit = this.engine.raw.contacts > 0;
+    this.ctx.atmosphere.vehicle(this.car.root,t.speed,t.drifting,hit);
+    (this.ring.material as THREE.LineBasicMaterial).color.setHex(hit ? 0xff5a5a : 0x5aa9ff);
+    // DOM updates at most 20×/s and only when the text changed.
+    this.hudAge += dt;
+    if (this.hudAge < 0.05) return;
+    this.hudAge = 0;
+    const text = `<div class="speed">${kmh.toFixed(0)} <small>km/h</small></div>
+      <div>${gear} · Quer ${t.lateralSpeed.toFixed(1)} m/s${t.drifting ? ' · <b style="color:var(--warn)">DRIFT</b>' : ''}${hit ? ' · <b style="color:var(--bad, #ff5a5a)">KONTAKT</b>' : ''}</div>`;
+    if (text !== this.hudText) {
+      this.hudText = text;
+      this.hud.innerHTML = text;
+    }
+  }
+
+  readTelemetry() {
+    let t = this.telemetry;
+    if (t.byteLength === 0) {
+      // wasm memory grew → rebuild the view
+      t = new Float32Array(this.ctx.runtime.memory.buffer, this.engine.raw.telemetry_ptr(), 9);
+      this.telemetry = t;
+    }
+    return {
+      speed: t[0], forwardSpeed: t[1], lateralSpeed: t[2], steer: t[3], yaw: t[4],
+      yawRate: t[5], drifting: t[6] > 0.5, x: t[7], z: t[8],
+    };
+  }
+
+  cameraTarget() {
+    return this.car.root;
+  }
+
+  replayMeta(): ReplayMeta {
+    return {
+      format: 'engine-replay',
+      version: 1,
+      scene: this.sceneKind,
+      setup: RACING_SETUP,
+      ...this.replayExtra,
+      tickRate: this.engine.raw.tick_rate,
+      vehicleParams: Array.from(this.engine.raw.vehicle_params(this.vehicleId)),
+    };
+  }
+
+  pick(x: number, y: number): number {
+    return this.ctx.viewport.pick(x, y, [this.car.root]) ? this.vehicleId : 0;
+  }
+
+  dispose(): void {
+    this.hud.hidden = true;
+    this.engine.dispose();
+  }
+
+  protected buildSettings(): void {
+    const raw = this.engine.raw;
+    const values = raw.vehicle_params(this.vehicleId);
+    const rows = VEHICLE_PARAMS.map((p, i) =>
+      row(
+        p.label,
+        slider(values[i], p.min, p.max, p.step, (v) => {
+          const current = raw.vehicle_params(this.vehicleId);
+          current[i] = v;
+          if (raw.set_vehicle_params(this.vehicleId, current)) tunedParams = current;
+        }),
+        `${p.name} (${p.unit})`,
+      ),
+    );
+    const box = section(
+      'Fahrzeug',
+      ...rows,
+      el('div', 'buttons', button('Fahrzeug zurücksetzen', () => this.reset()), button('Touring', () => {
+        tunedParams = touringParams();
+        raw.set_vehicle_params(this.vehicleId, tunedParams);
+        this.paramsUi?.remove();
+        this.buildSettings();
+      }), button('Standardwerte', () => {
+        tunedParams = null;
+        raw.set_vehicle_params(this.vehicleId, this.ctx.runtime.wasm.WasmEngine.default_vehicle_params());
+        this.paramsUi?.remove();
+        this.buildSettings();
+      })),
+    );
+    this.paramsUi = box;
+    this.ctx.settings.append(box);
+  }
+}
+
+function el(tag: string, className: string, ...children: HTMLElement[]): HTMLElement {
+  const e = document.createElement(tag);
+  e.className = className;
+  e.append(...children);
+  return e;
+}
+
+/** Simple box car; front wheels steer, all wheels spin with the speed. */
+export class CarModel {
+  readonly root = new THREE.Group();
+  private readonly wheels: THREE.Mesh[] = [];
+  private readonly frontPivots: THREE.Group[] = [];
+  private spin = 0;
+
+  constructor() {
+    const paint = new THREE.MeshStandardMaterial({ color: 0xe0483e, roughness: 0.35, metalness: 0.2 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.8 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4ff, roughness: 0.1, metalness: 0.5 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.5, 4.2), paint);
+    body.position.y = 0.35;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 2), glass);
+    cabin.position.set(0, 0.8, -0.3);
+    body.castShadow = cabin.castShadow = true;
+    this.root.add(body, cabin);
+    const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.3, 16).rotateZ(Math.PI / 2);
+    for (const [x, z, front] of [[0.95, 1.35, true], [-0.95, 1.35, true], [0.95, -1.35, false], [-0.95, -1.35, false]] as const) {
+      const wheel = new THREE.Mesh(wheelGeo, dark);
+      wheel.castShadow = true;
+      const pivot = new THREE.Group();
+      pivot.position.set(x, -0.1, z);
+      pivot.add(wheel);
+      this.root.add(pivot);
+      this.wheels.push(wheel);
+      if (front) this.frontPivots.push(pivot);
+    }
+  }
+
+  update(forwardSpeed: number, steer: number, dt: number): void {
+    this.spin += (forwardSpeed / 0.38) * dt;
+    for (const w of this.wheels) w.rotation.x = this.spin;
+    // Steering right (+) turns the wheels towards −X.
+    for (const p of this.frontPivots) p.rotation.y = -steer;
+  }
+}
+
+function trackLine(points: [number, number][]): THREE.Object3D {
+  const geo = new THREE.BufferGeometry().setFromPoints(points.map(([x, z]) => new THREE.Vector3(x, 0.02, z)));
+  return new THREE.Line(geo, new THREE.LineDashedMaterial({ color: 0x8a93a6, dashSize: 2, gapSize: 2 })).computeLineDistances();
+}
+
+export function obstacleMesh(o: Obstacle): THREE.Mesh {
+  const material = new THREE.MeshStandardMaterial({ color: o.kind === 'sphere' ? 0xd9a441 : 0x8a6d4b, roughness: 0.7 });
+  let geometry: THREE.BufferGeometry;
+  switch (o.kind) {
+    case 'box':
+    case 'obb':
+      geometry = new THREE.BoxGeometry(o.half[0] * 2, o.half[1] * 2, o.half[2] * 2);
+      break;
+    case 'sphere':
+      geometry = new THREE.SphereGeometry(o.radius, 20, 12);
+      break;
+    case 'cylinder':
+      geometry = new THREE.CylinderGeometry(o.radius, o.radius, o.halfHeight * 2, 24);
+      break;
+    case 'convex':
+      geometry = new ConvexGeometry(o.points.map((p) => new THREE.Vector3(...p)));
+      break;
+  }
+  const mesh = new THREE.Mesh(geometry, material);
+  if (o.kind !== 'convex') mesh.position.set(...o.center);
+  if (o.kind === 'box') mesh.rotation.y = o.yaw ?? 0;
+  if (o.kind === 'obb' || o.kind === 'cylinder') mesh.quaternion.set(...o.rotation);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}

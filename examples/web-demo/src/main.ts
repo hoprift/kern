@@ -1,0 +1,377 @@
+import { animationScene } from './scenes/animation.ts';
+import { characterScene } from './scenes/character.ts';
+import { sandboxScene } from './scenes/sandbox.ts';
+import './style.css';
+import * as wasm from '@engine-wasm';
+import { benchCharacters, benchCollision, benchPhysics, benchStress, benchVehicles, type CharacterBenchOptions, type PhysicsBenchOptions, type StressBenchOptions, type VehicleBenchOptions } from '../../../packages/engine-runtime/src/bench.ts';
+import { loadRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts';
+import { RollingSamples, round, summarize, type TimingSummary } from '../../../packages/engine-runtime/src/stats.ts';
+import { Atmosphere } from './ambience.ts';
+import { GameHud } from './hud.ts';
+import { preferences, readSettings } from './preferences.ts';
+import { PlayerInput, isTyping } from './input.ts';
+import { renderInspector } from './inspector.ts';
+import { buildReplayControls } from './replay-controls.ts';
+import { exploreScene } from './scenes/explore.ts';
+import { formaScene } from './scenes/forma.ts';
+import { foundationScene } from './scenes/foundation.ts';
+import { racingScene } from './scenes/racing.ts';
+import { setStressCount, stressScene } from './scenes/stress.ts';
+import type { DemoScene, SceneDefinition } from './scenes/types.ts';
+import { buildTools } from './tools.ts';
+import { byId } from './ui.ts';
+import { Viewport, type CameraMode } from './viewport.ts';
+import { CAMERA_PRESETS } from '../../../packages/engine-runtime/src/camera/presets.ts';
+import { engineCollide } from '../../../packages/engine-runtime/src/camera/engine-collide.ts';
+
+const SCENES: SceneDefinition[] = [foundationScene, stressScene, racingScene, formaScene, exploreScene, sandboxScene, characterScene, animationScene];
+
+const runtime = await loadRuntime(wasm);
+const viewport = new Viewport(byId('viewport'));
+const cfg=readSettings();
+const atmosphere=new Atmosphere(viewport,cfg);
+const keyboard=new PlayerInput(viewport.renderer.domElement,cfg);
+const hud=new GameHud(byId('game-strip'));
+
+const ui = {
+  scene: byId<HTMLSelectElement>('scene-select'),
+  play: byId<HTMLButtonElement>('btn-play'),
+  step: byId<HTMLButtonElement>('btn-step'),
+  reset: byId<HTMLButtonElement>('btn-reset'),
+  tick: byId<HTMLSelectElement>('tick-select'),
+  camera: byId<HTMLSelectElement>('camera-select'),
+  debug: byId<HTMLInputElement>('debug-toggle'),
+  status: byId('status'),
+  perf: byId('perf'),
+  settings: byId('scene-settings'),
+  inspector: byId('inspector'),
+  sidebar: byId('sidebar'),
+};
+
+let scene: DemoScene | null = null;
+let sceneId = new URLSearchParams(location.search).get('scene') ?? SCENES[0].id;
+let running = false;
+let selectedId = 0;
+let tickRate = Number(ui.tick.value);
+
+// --- Scene management ---------------------------------------------------
+let loading: AbortController | null = null;
+
+async function loadScene(id: string): Promise<void> {
+  const def = SCENES.find((s) => s.id === id) ?? SCENES[0];
+  loading?.abort();
+  const load = new AbortController();
+  loading = load;
+  scene?.dispose();
+  scene = null;
+  viewport.clearScene();
+  ui.status.textContent = 'lädt…';
+  atmosphere.reset(def.id);
+  ui.settings.replaceChildren();
+  selectedId = 0;
+  sceneId = def.id;
+  ui.scene.value = def.id;
+  perf.clear();
+  let created: DemoScene;
+  try {
+    created = await def.create({
+      runtime,
+      viewport, atmosphere,
+      settings: ui.settings,
+      tickRate,
+      rebuild: () => void loadScene(sceneId),
+      signal: load.signal,
+    });
+  } catch (e) {
+    if (load.signal.aborted) return; // superseded by a newer load
+    const err = e as Error & { code?: string };
+    console.error(e);
+    const box = document.createElement('section');
+    box.className = 'section error';
+    box.innerHTML = '<h2>Szene konnte nicht geladen werden</h2>';
+    const msg = document.createElement('pre');
+    msg.textContent = `${err.code ? `[${err.code}] ` : ''}${err.message}`;
+    box.append(msg);
+    ui.settings.replaceChildren(box);
+    ui.status.textContent = `Fehler: ${err.code ?? err.name}`;
+    return;
+  }
+  if (load.signal.aborted) {
+    // Defensive: a scene that ignored the signal is dropped here.
+    created.dispose();
+    return;
+  }
+  scene = created;
+  setRunning(running);
+  viewport.debug.visible = ui.debug.checked;
+  viewport.rig.collide = engineCollide(created.engine.raw);
+  viewport.setCameraMode(def.preferredCamera ?? 'orbit', created.cameraTarget?.());
+  ui.camera.value = viewport.cameraMode;
+}
+
+function setRunning(value: boolean): void {
+  running = value;
+  ui.play.textContent = running ? '❚❚ Pause' : '▶ Play';
+  ui.play.classList.toggle('active', running);
+  ui.status.textContent = running ? 'läuft' : 'pausiert';
+}
+
+function step(): void {
+  if (!scene) return;
+  setRunning(false);
+  applyInput();
+  scene.engine.raw.step();
+}
+
+function reset(): void {
+  scene?.reset();
+  selectedId = 0;
+}
+
+let freeMove: [number, number, number] | undefined;
+let freeFast = false;
+
+function applyInput(dt=1/60): void {
+  if (!scene) return;
+  const raw = keyboard.sample();
+  viewport.look(raw.lookX*dt*2.7,raw.lookY*dt*2.7);
+  if (viewport.cameraMode === 'free') {
+    // Free camera takes WASD; the game gets no input meanwhile.
+    freeMove = [raw.x, 0, raw.y];
+    freeFast = !!raw.keys?.shift;
+    scene.engine.raw.set_input(0, 0, 0);
+    return;
+  }
+  freeMove = undefined;
+  const input = scene.input ? scene.input(raw) : raw;
+  scene.engine.raw.set_input(input.x, input.y, input.actions);
+}
+
+preferences(viewport,atmosphere,keyboard,()=>running,setRunning);
+
+// --- UI wiring ------------------------------------------------------------
+for (const s of SCENES) ui.scene.append(new Option(s.label, s.id));
+ui.scene.addEventListener('change', () => { ui.scene.blur(); void loadScene(ui.scene.value); });
+ui.play.addEventListener('click', () => (setRunning(!running), ui.play.blur()));
+ui.step.addEventListener('click', () => (step(), ui.step.blur()));
+ui.reset.addEventListener('click', () => (reset(), ui.reset.blur()));
+ui.tick.addEventListener('change', () => {
+  tickRate = Number(ui.tick.value);
+  scene?.engine.raw.set_tick_rate(tickRate);
+});
+ui.camera.append(new Option('Kamera: Szene (Orbit)', 'orbit'));
+for (const p of CAMERA_PRESETS) ui.camera.append(new Option(`Kamera: ${p.label}`, p.id));
+const CAMERA_CYCLE: CameraMode[] = ['orbit', ...CAMERA_PRESETS.map((p) => p.id)];
+ui.camera.addEventListener('change', () => {
+  viewport.setCameraMode(ui.camera.value, scene?.cameraTarget?.());
+  ui.camera.blur();
+});
+ui.debug.addEventListener('change', () => (viewport.debug.visible = ui.debug.checked));
+buildReplayControls(byId('replay-controls'), {
+  runtime,
+  scene: () => scene,
+  sceneId: () => sceneId,
+  async reload(id, rate) {
+    if (rate) {
+      tickRate = rate;
+      ui.tick.value = String(rate);
+    }
+    await loadScene(id);
+  },
+  setRunning,
+});
+buildTools(byId('tools'), runtime, crossOriginIsolated);
+byId('btn-sidebar').addEventListener('click', () => ui.sidebar.classList.toggle('hidden'));
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || isTyping(e) || document.querySelector('dialog[open]')) return;
+  if (e.code === 'KeyP') setRunning(!running);
+  else if (e.code === 'KeyN') step();
+  else if (e.code === 'KeyR') reset();
+  else if (e.code === 'KeyV') {
+    const next = CAMERA_CYCLE[(CAMERA_CYCLE.indexOf(viewport.cameraMode) + 1) % CAMERA_CYCLE.length];
+    viewport.setCameraMode(next, scene?.cameraTarget?.());
+    ui.camera.value = viewport.cameraMode;
+  }
+});
+
+let downAt = { x: 0, y: 0 };
+viewport.renderer.domElement.addEventListener('pointerdown', (e) => (downAt = { x: e.clientX, y: e.clientY }));
+viewport.renderer.domElement.addEventListener('pointerup', (e) => {
+  // A click (not an orbit drag) selects an entity.
+  if (!scene || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4) return;
+  selectedId = scene.pick(e.clientX, e.clientY);
+});
+
+// --- Performance ------------------------------------------------------------
+const WINDOW = 240;
+const perf = {
+  frame: new RollingSamples(WINDOW),
+  sim: new RollingSamples(WINDOW),
+  transfer: new RollingSamples(WINDOW),
+  apply: new RollingSamples(WINDOW),
+  render: new RollingSamples(WINDOW),
+  steps: 0,
+  clear() {
+    for (const k of ['frame', 'sim', 'transfer', 'apply', 'render'] as const) this[k].clear();
+  },
+};
+
+/** Optional recorder for automated measurements (window.playground.measure). */
+let recorder: { left: number; rows: number[][]; done: (r: MeasureResult) => void } | null = null;
+
+export interface MeasureResult {
+  scene: string;
+  entities: number;
+  frames: number;
+  fps: number;
+  frameMs: TimingSummary;
+  simMs: TimingSummary;
+  transferMs: TimingSummary;
+  applyMs: TimingSummary;
+  renderMs: TimingSummary;
+}
+
+function measure(frames: number): Promise<MeasureResult> {
+  return new Promise((done) => (recorder = { left: frames, rows: [], done }));
+}
+
+function finishMeasure(rows: number[][]): MeasureResult {
+  const col = (i: number) => summarize(rows.map((r) => r[i]));
+  const r4 = (s: TimingSummary): TimingSummary =>
+    Object.fromEntries(Object.entries(s).map(([k, v]) => [k, round(v, 4)])) as unknown as TimingSummary;
+  const frame = col(0);
+  return {
+    scene: sceneId,
+    entities: scene?.engine.raw.entity_count ?? 0,
+    frames: rows.length,
+    fps: round(1000 / frame.mean, 1),
+    frameMs: r4(frame),
+    simMs: r4(col(1)),
+    transferMs: r4(col(2)),
+    applyMs: r4(col(3)),
+    renderMs: r4(col(4)),
+  };
+}
+
+let perfTimer = 0;
+function showPerf(): void {
+  const f = perf.frame.summary();
+  const s = perf.sim.summary();
+  const t = perf.transfer.summary();
+  const a = perf.apply.summary();
+  const r = perf.render.summary();
+  const raw = scene?.engine.raw;
+  const items: [string, string][] = [
+    ['FPS', f.mean > 0 ? (1000 / f.mean).toFixed(0) : '–'],
+    ['Frame', `${f.mean.toFixed(2)} / p95 ${f.p95.toFixed(2)} ms`],
+    ['Simulation', `${s.mean.toFixed(3)} / p95 ${s.p95.toFixed(3)} ms`],
+    ['WASM-Transfer', `${t.mean.toFixed(3)} ms`],
+    ['Three-Upload', `${a.mean.toFixed(3)} ms`],
+    ['Render (CPU)', `${r.mean.toFixed(2)} ms`],
+    ['Ticks/Frame', String(perf.steps)],
+    ['Entities', String(raw?.entity_count ?? 0)],
+    ['Statics / Kontakte', `${raw?.static_count ?? 0} / ${raw?.contacts ?? 0}`],
+    ['Ticks', String(raw?.tick ?? 0)],
+    ['Sim-Zeit', `${(raw?.sim_time ?? 0).toFixed(2)} s`],
+    ['Tickrate', `${Math.round(raw?.tick_rate ?? 0)} Hz`],
+  ];
+  ui.perf.replaceChildren(...items.flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
+}
+
+function el(tag: string, text: string): HTMLElement {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  return e;
+}
+
+// --- Frame loop -------------------------------------------------------------
+let last = performance.now();
+let inspectorTimer = 0;
+
+function frame(now: number): void {
+  const frameMs = Math.max(0,now - last);
+  const dt = Math.min(frameMs / 1000, 0.25);
+  last = now;
+
+  let simMs = 0;
+  let transferMs = 0;
+  let applyMs = 0;
+  if (scene) {
+    perf.steps = 0;
+    if (running) {
+      applyInput(dt);
+      const t0 = performance.now();
+      perf.steps = scene.engine.raw.update(frameMs / 1000);
+      simMs = performance.now() - t0;
+    }
+    if(sceneId==='stress') viewport.updateCamera(dt,undefined,freeMove,freeFast);
+    const t1 = performance.now();
+    const snapshot = scene.transfer();
+    const t2 = performance.now();
+    scene.apply(snapshot);
+    const t3 = performance.now();
+    transferMs = t2 - t1;
+    applyMs = t3 - t2;
+    scene.frame?.(dt);
+    const target=scene.cameraTarget?.();
+    if(sceneId!=='stress') viewport.updateCamera(dt,target,freeMove,freeFast);
+    atmosphere.frame(scene.engine.raw.sim_time,dt,running,target?.position);
+    const q=viewport.camera.quaternion;
+    const heading=Math.atan2(-2*(q.x*q.z+q.w*q.y),1-2*(q.y*q.y+q.x*q.x));
+    hud.update(now,ui.scene.selectedOptions[0].text,keyboard.connected,target?heading:undefined,scene.hudMode?.()??'');
+  }
+  const r0 = performance.now();
+  viewport.render();
+  const renderMs = performance.now() - r0;
+
+  perf.frame.push(frameMs);
+  perf.sim.push(simMs);
+  perf.transfer.push(transferMs);
+  perf.apply.push(applyMs);
+  perf.render.push(renderMs);
+
+  if (recorder) {
+    recorder.rows.push([frameMs, simMs, transferMs, applyMs, renderMs]);
+    if (--recorder.left <= 0) {
+      const { rows, done } = recorder;
+      recorder = null;
+      done(finishMeasure(rows));
+    }
+  }
+
+  if (now - perfTimer > 250) {
+    perfTimer = now;
+    showPerf();
+  }
+  if (scene && ++inspectorTimer % 6 === 0) {
+    renderInspector(ui.inspector, scene.engine.raw, selectedId);
+  }
+  requestAnimationFrame(frame);
+}
+
+await loadScene(sceneId);
+setRunning(new URLSearchParams(location.search).has('run'));
+requestAnimationFrame(frame);
+
+// Handle for automated browser checks and benchmarks.
+Object.assign(window, {
+  playground: {
+    get scene() {
+      return scene;
+    },
+    loadScene,
+    setRunning,
+    step,
+    reset,
+    measure,
+    setStressCount,
+    select: (id: number) => (selectedId = id),
+    benchStress: (opts: StressBenchOptions) => benchStress(runtime, opts),
+    benchVehicles: (opts: VehicleBenchOptions) => benchVehicles(runtime, opts),
+    benchPhysics: (opts: PhysicsBenchOptions) => benchPhysics(runtime, opts),
+    benchCharacters: (opts: CharacterBenchOptions) => benchCharacters(runtime, opts),
+    benchCollision: (opts: Parameters<typeof benchCollision>[1]) => benchCollision(runtime, opts),
+    isolated: crossOriginIsolated,
+  },
+});
