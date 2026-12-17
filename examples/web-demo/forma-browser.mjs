@@ -1,5 +1,11 @@
 // Injected only into the local browser test page, before loading the playground.
 export async function checkForma() {
+    // SwiftShader can fail its default-framebuffer multisample resolve
+    // during readback. Only this injected pixel probe requests single sampling.
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind, options, ...args) {
+        return getContext.call(this, kind, kind === 'webgl2' ? {...options, antialias:false} : options, ...args)
+    }
     const errors = []
     const log = console.error
     console.error = (...args) => {
@@ -47,9 +53,12 @@ export async function checkForma() {
             await wait(() => pg.scene && pg.scene !== old)
             if (document.querySelector('#forma-map').value !== id || !pg.scene.source?.layout.profile)
                 throw Error('Missing profile ' + id)
-            await frame()
-            await frame()
             const active = pg.scene
+            // The chase camera may still be travelling from the previous map.
+            // Wait for the rig at the new spawn, independently of rendering speed.
+            await wait(() => !pg.viewport.rig.transitioning &&
+                camera.position.distanceTo(active.cameraTarget().position) < 15)
+            await frame()
             const root = active.world.root
             if (previous.some((x) => x.parent)) throw Error('World still attached')
             previous.push(root)
@@ -66,6 +75,7 @@ export async function checkForma() {
             })
             renderer.render(scene, camera)
             const gl = renderer.getContext()
+            result.antialias = gl.getContextAttributes().antialias
             const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4)
             gl.readPixels(
                 0,
@@ -77,8 +87,9 @@ export async function checkForma() {
                 pixels
             )
             const colors = new Set(new Uint32Array(pixels.buffer))
-            if (!meshes || renderer.info.render.triangles < 10 || colors.size < 10 || gl.getError())
-                throw Error('Empty frame')
+            const triangles = renderer.info.render.triangles, error = gl.getError()
+            if (!meshes || triangles < 10 || colors.size < 10 || error)
+                throw Error('Invalid frame ' + JSON.stringify({id, meshes, triangles, colors:colors.size, error}))
             const car = active.cameraTarget().position,
                 spawn = active.source.layout.spawn
             if (Math.hypot(car.x - spawn.x, car.z - spawn.z) > 0.01) throw Error('Spawn mismatch')

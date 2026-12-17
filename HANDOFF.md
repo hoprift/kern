@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 25 abgeschlossen
+**Stand:** 17.12.2026 · Phase 26 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 26 · [Vorbereitung der Integration](docs/phase-26.md)
+
+Keine Änderungen an den Spielen. Die neue Bewegung ist über das Richtungsprofil und die entsprechende Eingabefunktion im [SDK](docs/sdk.md) optional. Die Abweichungen der getesteten Wege aus Phase 25 sind damit auf unter einen Millimeter gesunken. Die Spielserver verwenden weiterhin ihr bisheriges Protokoll. Die [Messwerte](docs/benchmarks.md) betreffen isolierte Abläufe.
+
+Abnahme mit 142 Rust-Tests einschließlich Doctest, 117 Node-Tests, 39 Validierungen, beiden Clippy-Zielen, Formatierung, Produktionsbuild, Typprüfung und SDK-Installation bestanden. Keine Modulzyklen. Elf Browserfälle und der zusätzliche Forma-Entwicklungslauf bestanden. Der isolierte Forma-Pixeltest verwendet wegen eines sporadischen WebGL-Fehlers unter SwiftShader kein Multisampling. Details stehen in den Messwerten.
 
 ## Phase 25 · [Vergleich beider Spiele](docs/phase-25.md)
 

@@ -1,6 +1,42 @@
 # Kern für Browser und Node
 
-Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten. Die Version 0.2.0 ist ein lokaler Teststand.
+Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten. Die Version 0.3.0 ist ein lokaler Teststand.
+
+## Feste Eingaben und Parallelbetrieb
+
+Eine laufende, frisch gestartete Einzelsitzung und eine vorhandene Spielfunktion können dieselbe Zeitbasis benutzen. Beide führen unabhängige Zustände. Das Beispiel nimmt zwei Sekunden auf und prüft das Replay.
+
+```js
+import { init, CHARACTER_ACTION } from '@kern/runtime'
+const kern = await init()
+const game = kern.open({ scene: 'character', tickRate: 60, character: kern.directionalProfile })
+try {
+    game.record()
+    game.start()
+    let count = 0
+    const clock = kern.bindSimulation({
+        hz: 60, game,
+        legacy(input, tick, dt) { count++ }, // Replace with the existing game step.
+        mapInput: input => kern.directionalInput(input, 0)
+    })
+    clock.enqueue(0, { x: 0, y: 1, actions: CHARACTER_ACTION.run })
+    clock.sample(1_000_000, { x: 0, y: 0, actions: 0 })
+    for (let frame = 1; frame <= 288; frame++) {
+        clock.advance(Math.round(frame * 1_000_000 / 144))
+    }
+    game.pause()
+    const result = kern.verify(game.save())
+    if (count !== 120 || game.hash !== result.hash) throw Error('Replay mismatch')
+} finally {
+    game.dispose()
+}
+```
+
+- `enqueue(tick, input)` setzt ab dem angegebenen Tick eine vollständige Eingabe. Tick 0 beginnt bei Zeit 0. `sample(us, input)` legt sie auf die nächste Tickgrenze einschließlich des exakten Grenzzeitpunkts. Achsen liegen zwischen −1 und 1. Gleichzeitige Eingaben werden in Aufrufreihenfolge verarbeitet. Die letzten Achsen bleiben aktiv, kurze Tastendrücke bleiben für einen Tick erhalten. Bei Fokusverlust eine neutrale Eingabe übergeben.
+- `advance(us)` bekommt die seit Start verstrichenen ganzen Mikrosekunden ohne Pausenzeiten. Der erste Schritt erfolgt nach einem vollen Intervall. Pro Aufruf werden höchstens `budget` Ticks ausgeführt, standardmäßig 32. Bei `backlog > 0` denselben Zeitpunkt erneut verwenden oder in weiteren Bildern aufholen. Erst ohne Rückstand dient `alpha` zur Interpolation. Vergangene Eingabeticks und mehr als 65.535 Ticks Vorlauf werden abgelehnt.
+- `legacy` erhält die ursprünglichen Achsen und Aktionen, den nullbasierten Tick und die Schrittdauer in Sekunden. Nur Kern erhält das Ergebnis von `mapInput(input, tick)`. Die Uhr unterstützt auch jede Seite einzeln. Bei einem Fehler mitten im Schritt beide Zustände verwerfen und neu starten. Für eine eigene Schleife ohne Sitzung steht der direkte Export `fixedInput(hz, step, budget)` mit `reset()` bereit.
+- `directionalInput(input, yaw)` dreht lokale Eingaben in Weltachsen und setzt Bit 4. Auch im Leerlauf anwenden. Winkel in Radiant, Null blickt nach −Z. Das Profil verändert nur die Bewegung von Figuren. Die digitale Befehlsliste des Testservers ist unverändert. Analoge Bewegungen und das neue Bit werden dort nicht als neue Netzwerknachrichten eingeführt.
+- Bestehende Szenen können weiter `game.frame` verwenden. Bei gebundener Sitzung keine weiteren Zeitschritte einspeisen. Die öffentliche Schnittstelle unterstützt hier 60 und 120 Hz. Das lokale SDK enthält weder Spielcode noch Verweise auf die benachbarten Projekte.
 
 ## Browser
 

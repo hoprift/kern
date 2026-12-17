@@ -21,6 +21,7 @@ import { defaultParamArray } from '../packages/engine-runtime/src/vehicle-params
 import { summarize } from '../packages/engine-runtime/src/stats.ts';
 import { VEHICLE_COLLIDER, VEHICLE_SPAN } from '../packages/engine-runtime/src/collision.ts';
 import { loadNodeRuntime, ROOT } from './node-runtime.ts';
+import { bindSimulation } from '../packages/engine-runtime/src/integration.ts';
 
 const RACING = resolve(ROOT, '..', 'racing');
 const quick = process.argv.includes('--quick');
@@ -332,23 +333,36 @@ function frameRate() {
     for (let i = 0; i < 2; i++) D.driveCar(source, keys, RDT);
     return keys;
   });
-  const replay = (fixed: boolean) => [30, 60, 144].map(fps => {
+  const replay = (fixed: boolean, stall = false) => [30, 60, 144].map(fps => {
     const car = racingCar();
+    const clock = bindSimulation({ hz: 120, legacy({x,y}, _, dt) {
+      const keys = new Set([y > 0 ? 'w' : 's']);
+      if (x) keys.add(x < 0 ? 'a' : 'd');
+      D.driveCar(car, keys, dt);
+    }});
+    if (fixed) commands.forEach((keys,i) => clock.enqueue(i * 2, {
+      x: +keys.has('d') - +keys.has('a'), y: keys.has('w') ? 1 : -1, actions: 0,
+    }));
     let units = 0;
     for (let frame = 0; frame < 30 * fps; frame++) {
+      if (fixed) {
+        if (!stall || frame < 10 * fps || frame >= 11 * fps)
+          clock.advance(Math.round((frame + 1) * 1e6 / fps));
+        continue;
+      }
       // Split variable frames at command boundaries to prevent input jitter.
       const end = (frame + 1) * 120;
-      while (fixed ? units + fps <= end : units < end) {
+      while (units < end) {
         const index = Math.floor(units / (2 * fps));
         const limit = Math.min(end, (index + 1) * 2 * fps);
-        const steps = fixed ? 1 : Math.ceil((limit - units) / fps);
-        const dt = fixed ? RDT : (limit - units) / (steps * fps * 120);
+        const steps = Math.ceil((limit - units) / fps);
+        const dt = (limit - units) / (steps * fps * 120);
         for (let i = 0; i < steps; i++) D.driveCar(car, commands[index], dt);
-        units = fixed ? units + fps : limit;
+        units = limit;
       }
     }
     if (![car.distance, car.x, car.v].every(Number.isFinite) ||
-        (fixed && (car.distance !== source.distance || car.x !== source.x || car.v !== source.v))) {
+        (fixed && (clock.tick !== 3600 || car.distance !== source.distance || car.x !== source.x || car.v !== source.v))) {
       throw new Error('Racing reference replay diverged at ' + fps);
     }
     return { fps, distanceM: r(car.distance, 4), x: r(car.x, 4), kmh: r(car.v / KMH, 3) };
@@ -377,7 +391,7 @@ function frameRate() {
   return {
     input: '30 s Autopilot (Racing) bzw. Sinus-Lenkung (Engine) bei 30/60/144 FPS',
     racing: { runs: rows, distanceSpreadM: r(spread, 3) },
-    sameCommands: { variable: replay(false), fixed120: replay(true) },
+    sameCommands: { variable: replay(false), fixed120: replay(true), oneSecondStall: replay(true,true) },
     engine: { runs: eng, identical: new Set(eng.map((x) => x.hash)).size === 1 },
   };
 }

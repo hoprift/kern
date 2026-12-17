@@ -180,6 +180,8 @@ pub struct CharacterState {
     /// Remaining buffered jump time.
     pub jump_buffer: f32,
     pub jump_held: bool,
+    /// Previous directional substep lost velocity against a wall.
+    pub wall_contact: bool,
     /// Last tick: climbed a step / jumped / landed (for animation).
     pub stepped: bool,
     pub jumped: bool,
@@ -254,7 +256,8 @@ impl Character {
             | u64::from(s.jump_held) << 2
             | u64::from(s.stepped) << 3
             | u64::from(s.jumped) << 4
-            | u64::from(s.landed) << 5;
+            | u64::from(s.landed) << 5
+            | u64::from(s.wall_contact) << 6;
         h.write_u64(flags);
     }
 }
@@ -416,8 +419,103 @@ impl World<'_> {
     }
 }
 
-/// One controller tick. Returns the number of contacts resolved.
+// Separate longitudinal acceleration and lateral grip. Retain momentum in flight.
+fn directional_velocity(
+    v: Vec2,
+    target: Vec2,
+    cfg: CharacterConfig,
+    grounded: bool,
+    dt: f32,
+) -> Vec2 {
+    let approach = |value: f32, goal: f32, rate: f32| {
+        let error = goal - value;
+        if error.abs() < 0.04 {
+            goal
+        } else {
+            value + (error * -(-45.0 * dt).exp_m1()).clamp(-rate * dt, rate * dt)
+        }
+    };
+    let speed = v.length();
+    let Some(axis) = target.try_normalize() else {
+        return if grounded && speed > 0.0 {
+            v * (approach(speed, 0.0, cfg.ground_decel) / speed)
+        } else {
+            v
+        };
+    };
+    let along = v.dot(axis);
+    let goal = target.length();
+    let limit = speed.max(goal);
+    let (rate, grip) = if grounded {
+        let rate = if along < 0.0 {
+            125.0
+        } else if along > goal {
+            68.0
+        } else {
+            60.0
+        };
+        (
+            rate * cfg.ground_accel / 60.0,
+            94.0 * cfg.ground_accel / 60.0,
+        )
+    } else {
+        (
+            if along < 0.0 { 42.0 / 34.0 } else { 1.0 } * cfg.air_accel,
+            19.0 / 34.0 * cfg.air_accel,
+        )
+    };
+    let side = axis.perp();
+    let forward = approach(along, if grounded { goal } else { limit }, rate);
+    (axis * forward + side * approach(v.dot(side), 0.0, grip)).clamp_length_max(limit)
+}
+
 pub(crate) fn step_character(
+    ch: &mut Character,
+    feet: &mut Vec3,
+    input: InputState,
+    statics: &StaticColliders,
+    scratch: &mut ControllerScratch,
+    dt: f32,
+) -> (bool, bool) {
+    let directional = input.has(InputState::ACTION_DIRECTIONAL);
+    if directional
+        && !ch.state.grounded
+        && ch.state.air_time == 0.0
+        && ch.state.velocity == Vec3::ZERO
+    {
+        let mut world = World {
+            statics,
+            scratch,
+            radius: ch.config.radius,
+            cos_slope: ch.config.max_slope_deg.to_radians().cos(),
+        };
+        ch.state.grounded = world.probe_ground(*feet, 0.001).is_some();
+    }
+    let steps = if directional {
+        ((dt * 120.0).round() as u32).clamp(1, 16)
+    } else {
+        1
+    };
+    let mut contact = false;
+    let (mut jumped, mut landed, mut stepped) = (false, false, false);
+    for _ in 0..steps {
+        let (hit, respawn) =
+            character_substep(ch, feet, input, statics, scratch, dt / steps as f32);
+        contact |= hit;
+        if respawn {
+            return (contact, true);
+        }
+        jumped |= ch.state.jumped;
+        landed |= ch.state.landed;
+        stepped |= ch.state.stepped;
+    }
+    ch.state.jumped = jumped;
+    ch.state.landed = landed;
+    ch.state.stepped = stepped;
+    (contact, false)
+}
+
+fn character_substep(
     ch: &mut Character,
     feet: &mut Vec3,
     input: InputState,
@@ -468,7 +566,21 @@ pub(crate) fn step_character(
     } else {
         cfg.ground_decel
     };
-    hv += (target - hv).clamp_length_max(rate * dt);
+    let directional = input.has(InputState::ACTION_DIRECTIONAL);
+    if directional && st.wall_contact && target.length_squared() > 0.0 {
+        // The wall already cancelled the normal component. Avoid applying
+        // turning grip a second time to the remaining tangent.
+        let rate = if was_grounded {
+            cfg.ground_accel * (76.0 / 60.0)
+        } else {
+            cfg.air_accel
+        };
+        hv += (target - hv).clamp_length_max(rate * dt);
+    } else if directional {
+        hv = directional_velocity(hv, target, cfg, was_grounded, dt);
+    } else {
+        hv += (target - hv).clamp_length_max(rate * dt);
+    }
 
     // Jump: edge-triggered, buffered, with coyote time.
     let jump = input.has(InputState::ACTION_JUMP);
@@ -524,8 +636,16 @@ pub(crate) fn step_character(
         }
     }
 
+    st.wall_contact = directional
+        && !st.stepped
+        && (Vec2::new(velocity.x, velocity.z) - hv).length_squared() > 1e-10;
+
     // Vertical move.
-    let (g, _) = world.slide(feet, height, Vec3::Y * velocity.y * dt, &mut velocity);
+    let mut vertical = velocity.y;
+    if directional && (!was_grounded || st.jumped) && velocity.y == vy {
+        vertical += 0.5 * cfg.gravity * dt;
+    }
+    let (g, _) = world.slide(feet, height, Vec3::Y * vertical * dt, &mut velocity);
     ground = g.or(ground);
 
     // Ground check and snapping (not while moving up).
@@ -616,6 +736,48 @@ mod tests {
         for _ in 0..ticks {
             e.step();
         }
+    }
+
+    #[test]
+    fn directional_corner_slide_and_release() {
+        let mut e = world();
+        for (center, half) in [
+            (Vec3::new(2., 1., 0.), Vec3::new(0.5, 1., 8.)),
+            (Vec3::new(0., 1., -5.), Vec3::new(8., 1., 0.5)),
+        ] {
+            e.add_static(StaticShape::Box {
+                center,
+                half,
+                yaw: 0.,
+            });
+        }
+        let id = spawn(&mut e, Vec3::ZERO);
+        let mode = InputState::ACTION_DIRECTIONAL;
+        run(&mut e, Vec2::ONE, mode, 60);
+        assert!(state(&e, id).wall_contact);
+        assert!(state(&e, id).velocity.z < -2.0);
+        run(&mut e, Vec2::ONE, mode, 120);
+        let p = feet(&e, id);
+        assert!((p.x - 1.15).abs() < 0.001 && (p.z + 4.15).abs() < 0.001);
+        run(&mut e, -Vec2::ONE, mode, 30);
+        assert!(!state(&e, id).wall_contact);
+        assert!(feet(&e, id).x < p.x - 1.0 && feet(&e, id).z > p.z + 1.0);
+    }
+
+    #[test]
+    fn directional_turn_brake_and_jump() {
+        let mut e = world();
+        let id = spawn(&mut e, Vec3::ZERO);
+        let mode = InputState::ACTION_DIRECTIONAL;
+        run(&mut e, Vec2::Y, mode, 20);
+        run(&mut e, -Vec2::Y, mode, 4);
+        assert!(state(&e, id).velocity.z > 0.0);
+        run(&mut e, Vec2::ZERO, mode, 20);
+        assert_eq!(state(&e, id).velocity, Vec3::ZERO);
+        run(&mut e, Vec2::ZERO, mode | InputState::ACTION_JUMP, 1);
+        assert!(state(&e, id).jumped);
+        run(&mut e, Vec2::ZERO, mode, 17);
+        assert!((feet(&e, id).y - 0.9).abs() < 0.001);
     }
 
     #[test]

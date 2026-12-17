@@ -182,8 +182,18 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] Racing und Shooter technisch untersuchen, Vergleichswerte erfassen und Integrationsrisiken dokumentieren.
 
+## Phase 26
+
+- [x] M123 · Eingaben mit festem Zeitschritt
+- [x] M124 · Beschleunigung, Bremsen und Richtungswechsel
+- [x] M125 · Wandkontakt und Innenecken
+- [x] M126 · SDK mit paralleler Ausführung
+- [x] M127 · Fahr- und Kartenvergleiche
+- [x] M128 · Stabilität, Zeitmessungen, Browser und SDK-Kompatibilität
+
 ## Offen
-- Nach Freigabe Racing mit Originalfahrmodell und festem Takt parallel prüfen. Beim Shooter vor einem Wechsel die Abweichungen auf Momiji und Frostwerk klären.
+- WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
+- Erst nach Freigabe Spiellogik im laufenden Spiel anbinden. Vor dem Wechsel echte Streckenregeln, Sonderbewegungen und Sicht prüfen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.
 1. Fahrzeuge sind planar (nur Terrainhöhe, keine Neigung in der Simulation, Rampen als Wand).

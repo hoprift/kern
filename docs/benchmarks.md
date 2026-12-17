@@ -1,5 +1,43 @@
 # Benchmarks
 
+## Phase 26 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit wasm-opt. Kern auf Basis von 24ba59c, Racing a51195f, Shooter d354efc. Dieselben isolierten Bewegungsversuche und dieselbe Geometrie wie in Phase 25. Reproduktion im Kern-Stamm mit `node tools/shooter-compare.mjs`, `node tools/racing-compare.ts --json` und `node --expose-gc tools/quality.ts --quick`.
+
+| Test in m | Shooter bei 60 FPS | Kern mit Richtungsprofil bei 60 und 120 Hz |
+|---|---:|---:|
+| Gehen | 10,53918 | 10,53916 |
+| Sprint | 17,02999 | 17,03001 |
+| Seitwärts | 8,96789 | 8,96790 |
+| Geduckt | 4,39401 | 4,39404 |
+| Sprunghöhe | 1,47000 | 1,47000 |
+| Wand | 5,66000 | 5,66000 |
+
+Die folgende Tabelle zeigt den größten räumlichen Abstand während der gesamten vier Sekunden, einschließlich des Endpunkts. Die Werte sind auf 0,01 mm gerundet. Beide Startseiten sowie beide neuen Tickraten ergaben jeweils denselben gerundeten Wert. Das Vergleichsprofil der Phase 25 läuft weiterhin bei 60 Hz.
+
+| Karte und Weg | Phase 25, angepasst | Phase 26, Richtungsprofil |
+|---|---:|---:|
+| Momiji gerade | 76,48 mm | 0,01 mm |
+| Momiji diagonal | 1036,29 mm | 0,01 mm |
+| Frostwerk gerade | 76,48 mm | 0,01 mm |
+| Frostwerk diagonal | 5065,14 mm | 0,16 mm |
+
+Die zwölf Vergleichsläufe und 16 neuen Kartenläufe verwenden dieselben statischen Boxen aus den Shooter-Karten. Der Shooter läuft mit der jeweiligen Vergleichsfrequenz. Der Abstand beschreibt Positionen zu den gemessenen Ticks. Daraus folgt keine Gleichheit bei kontinuierlicher Kameraänderung, Netzeingaben oder anderen Bewegungsabläufen.
+
+Der zweite vollständige Vergleich nach Abschluss der Browsertests lieferte dieselben Bewegungsdaten und Hashes. Bei 60 Hz und Richtungswechseln auf ebener Fläche ergeben sich für 100 Blöcke mit je 1.200 Updates nach zehn Aufwärmblöcken folgende Zeiten. Kern enthält den Transformtransfer. Die Steuerbefehle liegen für diesen Zeitvergleich bereits in Weltachsen vor.
+
+| Einzelfigur | Median in µs pro Update | P95 der Blockmittel in µs |
+|---|---:|---:|
+| Shooter | 0,361 | 0,997 |
+| Kern mit Werten der Phase 25 | 0,541 | 0,864 |
+| Kern mit Richtungsprofil und zwei Teilschritten | 0,910 | 1,276 |
+
+Auf coast2 erreichte das originale Fahrmodell über die SDK-Uhr nach 30 Sekunden bei 30, 60 und 144 FPS jeweils 1077,2525 m, eine Querposition von 1,331 m und 65,586 km/h. Auch nach einer simulierten Sekunde ohne Bilder ab Sekunde zehn waren die ungerundeten Endwerte nach dem Aufholen exakt identisch. Der variable Kontrolllauf erreichte bei 144 FPS 1086,5648 m. Der historische CPU-Test aus Phase 25 ergab 55,1 µs Median und 107,9 µs P95. Die Einschränkung zur Anzahl der Bot-Aufrufe gilt weiterhin.
+
+Die Kurzprüfung lief parallel zu Browserprüfungen. Fünf Szenen einschließlich zehn Figuren im neuen Profil liefen jeweils zweimal 10.000 Ticks mit endlichen Werten und wiederholbaren Hashes. 200 Szenenwechsel ergaben 0 Byte WASM-Wachstum und +116,6 KiB gemessene JS-Heap-Differenz nach GC. Die optimierte WASM-Datei ist 288.194 Byte groß.
+
+Edge mit SwiftShader meldete in einzelnen Läufen bei aktivem Multisampling einen WebGL-Fehler 1282 beim Kopieren des Bildpuffers. Farbwerte und Geometrie waren vorhanden. Der isolierte Forma-Pixeltest wartet nun auf die Verfolgerkamera und verwendet für den Softwaretest einen WebGL2-Kontext ohne Multisampling. Alle elf Produktionsfälle und der Entwicklungstest liefen damit durch. Die Kamera, die reguläre Kantenglättung und die beiden Spiele wurden nicht umgestellt. Die Ursache des sporadischen Fehlers mit Multisampling und das Verhalten auf echter Hardware bleiben offen.
+
 ## Phase 25 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit wasm-opt, Kern fd7d40b plus Vergleichswerkzeuge. Racing a51195f, Shooter 0b42b56. Im Shooter waren sight.js und sight.test.js lokal geändert. Die Messung importiert beide Dateien nicht. Aus dem Kern-Stamm nach dem Playground-Build mit `node tools/racing-compare.ts --json` und `node tools/shooter-compare.mjs` wiederholbar. Keine Messung der gesamten Spiele, Grafik oder Netzlaufzeit.

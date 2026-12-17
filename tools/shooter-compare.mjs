@@ -6,6 +6,7 @@ import { createMovement } from '../../shooter/movement.js';
 import { EngineBridge } from '../packages/engine-runtime/src/engine-bridge.ts';
 import { CHARACTER_ACTION as action, characterArray } from '../packages/engine-runtime/src/character.ts';
 import { loadNodeRuntime } from './node-runtime.ts';
+import { directionalInput, directionalProfile } from '../packages/engine-runtime/src/sdk.ts';
 
 const runtime = await loadNodeRuntime();
 const wall = { min: { x: -3, y: 0, z: 11 }, max: { x: 3, y: 3, z: 12 } };
@@ -27,11 +28,14 @@ function run(name, model, fps, hz) {
   try {
     raw.add_static_box(0, -.5, 0, 40, .5, 40, 0);
     if (name === 'wall') raw.add_static_box(0, 1.5, 11.5, 3, 1.5, .5, 0);
-    raw.spawn_character(0, 0, 18, 0, characterArray(model === 'matched' ? matched : {}));
+    const profile = model === 'directional';
+    raw.spawn_character(0, 0, 18, 0, characterArray(profile ? directionalProfile : model === 'matched' ? matched : {}));
     const flags = (keys.has('Space') ? action.jump : 0) |
       (keys.has('ShiftLeft') ? action.run : 0) | (keys.has('ControlLeft') ? action.crouch : 0);
     const step = active => {
-      raw.set_input(+(active && keys.has('KeyD')), +(active && keys.has('KeyW')), active ? flags : 0);
+      const input = {x:+(active && keys.has('KeyD')), y:+(active && keys.has('KeyW')), actions:active ? flags : 0};
+      const cmd = profile ? directionalInput(input) : input;
+      raw.set_input(cmd.x, cmd.y, cmd.actions);
       raw.step();
     };
     // Settle both controllers before the two-second input and one-second coast.
@@ -65,7 +69,7 @@ const fps = [30, 60, 144];
 const results = {};
 for (const name of Object.keys(cases)) {
   const row = results[name] = {};
-  for (const [model, hz] of [['shooter', 60], ['default', 60], ['matched', 60], ['matched', 120]]) {
+  for (const [model, hz] of [['shooter', 60], ['default', 60], ['matched', 60], ['matched', 120], ['directional',60], ['directional',120]]) {
     const runs = fps.map(rate => run(name, model, rate, hz));
     for (const { m } of runs) {
       assert.ok(Number.isFinite(m) && m > 0, name);
@@ -73,6 +77,7 @@ for (const name of Object.keys(cases)) {
     }
     if (model !== 'shooter') assert.equal(new Set(runs.map(r => r.hash)).size, 1);
     row[model === 'shooter' ? model : model + hz] = model === 'shooter' ? runs.map(r => r.m) : runs[0];
+    if (model === 'directional') assert.ok(Math.abs(row.shooter[1] - runs[0].m) < .001, name);
   }
 }
 // One character on a flat floor. Reverse direction every second to avoid bounds.
@@ -83,7 +88,8 @@ function time(model) {
   const keys = [new Set(['KeyW']), new Set(['KeyS'])];
   try {
     raw.add_static_box(0, -.5, 0, 40, .5, 40, 0);
-    raw.spawn_character(0, 0, 18, 0, characterArray(matched));
+    const directional = model === 'directional';
+    raw.spawn_character(0, 0, 18, 0, characterArray(directional ? directionalProfile : matched));
     const samples = [];
     for (let batch = 0; batch < 110; batch++) {
       const start = performance.now();
@@ -91,7 +97,7 @@ function time(model) {
         const side = i % 120 < 60 ? 0 : 1;
         if (model === 'shooter') player.update(1 / 60, keys[side], 0);
         else {
-          raw.set_input(0, side ? -1 : 1, 0);
+          raw.set_input(0, side ? -1 : 1, directional ? action.directional : 0);
           raw.step();
           engine.syncTransforms();
         }
@@ -105,14 +111,14 @@ function time(model) {
     return { medianUs: round((samples[49] + samples[50]) / 2), p95Us: round(samples[94]) };
   } finally { engine.dispose(); }
 }
-const timings = { shooter: time('shooter'), matched60: time('matched') };
+const timings = { shooter: time('shooter'), matched60: time('matched'), directional60: time('directional') };
 
 // Use the game's pinned geometry on both sides to isolate controller changes.
-function arena(map, side, lateralScale) {
+function arena(map, side, lateralScale, hz = 60, directional = false) {
   const load = name => JSON.parse(readFileSync(new URL(
     '../../shooter/public/worlds/' + map + '/' + name + '.json', import.meta.url), 'utf8'));
   const { colliders } = load('colliders');
-  const engine = new EngineBridge(runtime, 0, 60);
+  const engine = new EngineBridge(runtime, 0, hz);
   const raw = engine.raw;
   try {
     raw.add_static_box(0, -.5, 0, 20, .5, 25, 0);
@@ -124,18 +130,23 @@ function arena(map, side, lateralScale) {
     });
     const player = createMovement(boxes, -21);
     player.position.z = 17 * side;
-    raw.spawn_character(0, 0, 17 * side, 0, characterArray(matched));
+    raw.spawn_character(0, 0, 17 * side, 0, characterArray(directional ? directionalProfile : matched));
     const keys = new Set(['KeyW', 'ShiftLeft']);
     let maxDeltaM = 0;
+    let firstDifference = null;
     let previous = player.position.clone();
-    for (let i = 0; i < 240; i++) {
-      const right = lateralScale > 0 && i >= 60 && i < 120;
+    for (let i = 0; i < 4*hz; i++) {
+      const right = lateralScale > 0 && i >= hz && i < 2*hz;
       if (right) keys.add('KeyD'); else keys.delete('KeyD');
-      if (i >= 180) keys.clear();
-      player.update(1 / 60, keys, side === 1 ? 0 : Math.PI);
-      raw.set_input(right ? side * lateralScale : 0, i < 180 ? side : 0, i < 180 ? action.run : 0);
+      if (i >= 3*hz) keys.clear();
+      player.update(1 / hz, keys, side === 1 ? 0 : Math.PI);
+      const input = {x:right ? side * lateralScale : 0, y:i < 3*hz ? side : 0, actions:i < 3*hz ? action.run : 0};
+      const cmd = directional ? directionalInput(input) : input;
+      raw.set_input(cmd.x,cmd.y,cmd.actions);
       raw.step();
       const p = engine.syncTransforms().data;
+      if (!firstDifference && previous.distanceTo({x:p[0], y:p[1], z:p[2]}) > .001)
+        firstDifference = { tick:i, shooter:previous.toArray(), kern:Array.from(p.slice(0,3)) };
       maxDeltaM = Math.max(maxDeltaM, previous.distanceTo({x:p[0], y:p[1], z:p[2]}));
       previous.copy(player.position);
     }
@@ -146,12 +157,15 @@ function arena(map, side, lateralScale) {
     const distance = player.position.distanceTo({x:end[0], y:end[1], z:end[2]});
     assert.ok(Number.isFinite(distance + maxDeltaM));
     if (!lateralScale) assert.ok(distance < .001);
-    return {map, side, lateralScale, boxes: boxes.length, shooter: player.position.toArray().map(round),
-      kern: end.map(round), deltaM: round(distance), maxDeltaM: round(Math.max(distance, maxDeltaM)), hash};
+    if (directional) assert.ok(Math.max(distance, maxDeltaM) < .001,
+      JSON.stringify({map, side, hz, lateralScale, distance, maxDeltaM, firstDifference}));
+    return {map, side, lateralScale, hz, directional, boxes: boxes.length, shooter: player.position.toArray().map(round),
+      kern: end.map(round), deltaM: round(distance), maxDeltaM: round(Math.max(distance, maxDeltaM)), firstDifference, hash};
   } finally { engine.dispose(); }
 }
 const arenas = [];
 for (const map of ['momiji','frostwerk']) for (const side of [1,-1]) {
   for (const scale of [0,1,.85]) arenas.push(arena(map,side,scale));
+  for (const hz of [60,120]) for (const scale of [0,1]) arenas.push(arena(map,side,scale,hz,true));
 }
 console.log(JSON.stringify({ node: process.version, cpu: cpus()[0].model.trim(), fps, results, timings, arenas }, null, 2));

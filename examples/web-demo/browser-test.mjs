@@ -164,6 +164,7 @@ try {
             browser,
             [
                 '--headless=new',
+                ...(process.argv.includes('--trace-gl') ? ['--enable-logging=stderr'] : []),
                 '--no-first-run',
                 '--no-default-browser-check',
                 '--disable-background-networking',
@@ -182,8 +183,12 @@ try {
                     '&kern-test=' +
                     token,
             ],
-            { windowsHide: true, stdio: 'ignore' }
+            { windowsHide: true, stdio: ['ignore','ignore','pipe'] }
         )
+        child.stderr.on('data', data => {
+            if (process.argv.includes('--trace-gl') && /WebGL|GL_INVALID|GL ERROR/i.test(String(data)))
+                console.error(String(data))
+        })
         let timer
         try {
             const data = await Promise.race([

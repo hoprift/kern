@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 26 · Feste Eingaben und optionales Bewegungsprofil
+
+Das lokale SDK 0.3.0 kann eine Kern-Sitzung und eine externe Schrittfunktion mit demselben Takt betreiben. Der Rust-Controller unterstützt richtungsabhängige Beschleunigung und Wandkontakt. Die Vergleichswerkzeuge prüfen Bildpausen in Racing und zusätzliche Wege auf Momiji und Frostwerk. [Übergabe](docs/phase-26.md).
+
 ## Phase 25 · Vergleich vor der Integration
 
 Racing spielt dieselben Befehle im Vergleichswerkzeug mit variablen und festen Schritten ab. Der neue Shooter-Vergleich prüft sechs Bewegungen und zwölf Kartenläufe. [Auswertung und Aufwand](docs/phase-25.md).

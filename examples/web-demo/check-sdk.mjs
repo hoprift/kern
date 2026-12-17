@@ -35,15 +35,20 @@ import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
 export function exercise(kern: Kern){
     const results=[]
     for(const scene of ['character','racing'] as const)for(const tickRate of [60,120]){
-        const settings:SceneOptions={scene,tickRate}
+        const settings:SceneOptions={scene,tickRate,character:scene==='character'?kern.directionalProfile:undefined}
         const game=kern.open(settings)
         try{
             game.record()
             game.start()
-            for(let i=0;i<tickRate*3;i++){
-                const frame:Snapshot=game.frame(1/tickRate,{x:i>tickRate?0.25:0,y:1,actions:0})
-                if(!frame.count||!frame.data.every(Number.isFinite))throw Error('Invalid transforms')
-            }
+            let calls=0
+            const clock=kern.bindSimulation({game,hz:tickRate,legacy:(_,t)=>{
+                if(calls++!==t)throw Error('Legacy tick mismatch')
+            },mapInput:scene==='character'?v=>kern.directionalInput(v):undefined})
+            clock.enqueue(0,{x:0,y:1,actions:0})
+            clock.enqueue(tickRate+1,{x:.25,y:1,actions:0})
+            for(let i=1;i<=432;i++)clock.advance(Math.round(i*1e6/144))
+            const frame:Snapshot=game.frame(0)
+            if(calls!==tickRate*3||!frame.count||!frame.data.every(Number.isFinite))throw Error('Invalid transforms')
             game.pause()
             const bytes=game.save()
             const result=kern.verify(bytes)

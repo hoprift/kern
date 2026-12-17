@@ -2,7 +2,7 @@
 // controller lives in Rust (`engine-core::controller`); this module only
 // names the bits/arrays and builds worlds used by the playground and tests.
 
-export const CHARACTER_ACTION = { jump: 1 << 1, run: 1 << 2, crouch: 1 << 3 } as const;
+export const CHARACTER_ACTION = { jump: 1 << 1, run: 1 << 2, crouch: 1 << 3, directional: 1 << 4 } as const;
 
 export const CHARACTER_FLAG = { grounded: 1, crouching: 2, stepped: 4, jumped: 8, landed: 16 } as const;
 

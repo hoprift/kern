@@ -8,6 +8,7 @@ import { gzipSync } from 'node:zlib';
 import { EngineBridge, type EngineRuntime } from '../packages/engine-runtime/src/engine-bridge.ts';
 import { addCourse, buildCourse, CHARACTER_ACTION, characterArray, type CourseRaw } from '../packages/engine-runtime/src/character.ts';
 import { buildSandbox } from '../packages/engine-runtime/src/physics.ts';
+import { directionalInput, directionalProfile } from '../packages/engine-runtime/src/integration.ts';
 import { summarize } from '../packages/engine-runtime/src/stats.ts';
 import { buildReplayScene, recordDriveScript } from '../packages/engine-runtime/src/replay.ts';
 import { DRIVE_SCRIPTS } from '../packages/engine-runtime/src/drive-tests.ts';
@@ -81,6 +82,20 @@ const SCENES: Scene[] = [
       addCourse(raw, buildCourse());
       for (let i = 0; i < 10; i++) raw.spawn_character(-20 + i * 4, 2, 4, i, characterArray());
       return { engine, input: (t) => raw.set_input(Math.sin(t * 0.01), 1, CHARACTER_ACTION.run | (t % 70 === 0 ? CHARACTER_ACTION.jump : 0)) };
+    },
+  },
+  {
+    id: 'directional-10',
+    build: async () => {
+      const engine = new EngineBridge(rt, 0, 60);
+      const raw = engine.raw as Raw;
+      addCourse(raw, buildCourse());
+      for (let i = 0; i < 10; i++) raw.spawn_character(-20 + i * 4, 2, 4, i, characterArray(directionalProfile));
+      return { engine, input: (t) => {
+        const v = directionalInput({ x: Math.sin(t * 0.01), y: 1,
+          actions: CHARACTER_ACTION.run | (t % 70 === 0 ? CHARACTER_ACTION.jump : 0) });
+        raw.set_input(v.x, v.y, v.actions);
+      } };
     },
   },
 ];
