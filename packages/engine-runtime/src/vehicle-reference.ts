@@ -13,6 +13,12 @@ export function referenceRailStop(row: Float64Array) {
   if(row[66]===2){row[0]=row[64];row[2]=0}
 }
 
+/** Powered movement before course limits and exit assistance. */
+export function referencePower(v:number, rocket:boolean, gas:number, brake:number) {
+  return rocket ? 100 : brake ? Math.max(0,v-32/120) :
+    gas ? Math.max(v,Math.min(78,v+55*gas/120)) : Math.max(0,v-6/120)
+}
+
 /** Test oracle for valid road_tick packets, including shift and countersteer transients. */
 export function referenceRoadTick(row: Float64Array) {
   const [d,x,v,lat,yaw,rate,oldSteer,oldSlip,load,oldLock,oldKick,oldDir,oldGear,oldShift,held,turbo,

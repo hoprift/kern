@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 42 · Racing ohne Rückfall auf die alte Fahrphysik
+
+Der [lokale Racing-Server](docs/phase-42.md) verwendet Kern ohne Parallelfahrt und ohne Umschalter. Rust übernimmt die Fahrbewegung, KI-Entscheidungen, Kontakte mit dem Spieler und Item-Bewegungen. Streckenereignisse, Trefferfolgen und Wertung bleiben im Spiel. Der frühere Rückfall ist in Git unter `00f6fe1` erhalten.
+
 ## Phase 41 · Klassische Rennen mit KI-Gegnern
 
 Der [lokale Racing-Pilot](docs/phase-41.md) unterstützt elf Strecken und acht Fahrzeuge, jeweils allein oder mit fünf KI-Gegnern. Kern berechnet die Spielerbewegung einschließlich Kontakten und Windschatten. Racing behält die KI-Steuerung und bleibt als Rückfalloption verfügbar. Alle 176 Vergleichsrennen erreichten das Ziel mit Kern.

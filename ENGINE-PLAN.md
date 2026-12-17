@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 41 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 42 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -426,6 +426,17 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M216 | Wandkontakte und Bahnübergang auf Red Mesa korrigieren. |
 | M217 | Manuellen Wechsel und automatischen Rückfall mit Gegnern testen. |
 | M218 | 176 vollständige Rennen vergleichen und drei Browserfahrten prüfen. |
+
+## Phase 42 · Racing ohne Rückfall auf die alte Fahrphysik
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M219 | Ein bis drei Runden im lokalen Racing-Server unterstützen. |
+| M220 | KI-Fahrentscheidungen und Beschleunigung gemeinsam in Rust berechnen. |
+| M221 | Überholen, Windschatten und Kontakte mit dem Spieler über Kern abwickeln. |
+| M222 | Action-Modus mit Item-Flugbahnen und Sonderantrieb anbinden. |
+| M223 | Umschalter und Parallelfahrt entfernen, bei Fehlern stoppen und Neuladen anbieten. |
+| M224 | Alle 320 klassischen Rennen und wiederholte Action-Rennen prüfen. |
 
 ## Pflege
 

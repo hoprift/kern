@@ -1,5 +1,5 @@
 // Serve a local overlay. No configuration, cache or source files in the game are changed.
-import {instrumentPilot} from './overlay40.mjs'
+import {instrumentPilot,instrumentDriving,instrumentAction} from './overlay40.mjs'
 import { createServer } from 'vite'
 import { readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -77,11 +77,7 @@ export async function serve(game,port=0,pilot=false){
             if(!migration.ok||migration.integrity!==read(dir,'verified.json').integrity)throw Error('SDK-Prüfung fehlt')
             for(const name of ['pilot40.mjs','racing40.mjs'])files.set(name,readFileSync(join(here,name)))
         }
-    }catch(error){
-        if(!pilot)throw error
-        console.warn('Racing bleibt aktiv',error.message)
-        files=new Map()
-    }
+    }catch(error){throw new Error('Kern SDK konnte nicht geladen werden',{cause:error})}
     files.set('party.html',Buffer.from('<!doctype html><link rel="icon" href="data:,"><script src="/__kern32/client.js" data-game="'+game+'"></script>'))
     for(const name of ['client.js','worker.js','road.mjs','duel-worker.js']) files.set(name,readFileSync(join(here,name)))
     const server=await createServer({
@@ -113,9 +109,11 @@ export async function serve(game,port=0,pilot=false){
             },
             transform(code,id){
                 if(pilot){
-                    if(relative(root,id.split('?')[0])!=='main.js'||!files.has('pilot40.mjs'))return
-                    try{return instrumentPilot(code)}
-                    catch(error){console.warn(error.message);return code}
+                    const file=relative(root,id.split('?')[0])
+                    if(file==='driving.js')return instrumentDriving(code)
+                    if(file==='action.js')return instrumentAction(code)
+                    if(file==='main.js')return instrumentPilot(code)
+                    return
                 }
                 if(game==='racing'&&relative(root,id.split('?')[0])==='driving.js'){
                     const mark='b.previousGap=gap'

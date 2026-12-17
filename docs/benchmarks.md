@@ -1,5 +1,18 @@
 # Benchmarks
 
+## Phase 42 · Racing ohne Parallelfahrt
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM, fester 120-Hz-Schritt. Für jede der 20 Strecken und jedes der acht Fahrzeuge fuhr `node tools/pilot41.mjs` eine Runde allein und mit fünf Gegnern auf mittlerer Stufe. Alle 320 Läufe erreichten das Ziel.
+
+| Gegner | Rennen | Schritte | Median der mittleren Zeiten pro Schritt |
+|---|---:|---:|---:|
+| 0 | 160 | 1.619.196 | 0,0194 ms |
+| 5 | 160 | 1.614.820 | 0,1130 ms |
+
+Die Zeit je Lauf enthält Eingaberegler, Spielcode, WASM und Zustandsprüfungen. Andere Tests liefen zeitweise parallel. Die Zahlen erlauben keine Aussage über Grafikleistung oder einen Geschwindigkeitsgewinn gegenüber Phase 41.
+
+Sechs zusätzliche Action-Rennen auf Alpine mit dem Rallyefahrzeug ergaben je Schwierigkeitsstufe identische Rundenzeiten in beiden Durchläufen. Leicht und mittel liefen mit zwei Runden, schwer mit drei. Edge mit SwiftShader prüfte drei Rennstarts, einen Stopp bei Schritt 64, Neuladen und einen blockierten SDK-Import.
+
 ## Phase 41 · Klassische Rennen
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, lokales Release-WASM bei 120 Hz. `node tools/pilot41.mjs` fuhr jede Kombination aus elf Strecken und acht Serienfahrzeugen eine Runde allein und eine Runde mit fünf Gegnern auf mittlerer Stufe.

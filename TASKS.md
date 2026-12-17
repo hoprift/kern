@@ -326,8 +326,17 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M217 · Manuellen Wechsel und automatischen Rückfall mit Gegnern testen.
 - [x] M218 · 176 vollständige Rennen vergleichen und drei Browserfahrten prüfen.
 
+## Phase 42
+
+- [x] M219 · Ein bis drei Runden im lokalen Racing-Server unterstützen.
+- [x] M220 · KI-Fahrentscheidungen und Beschleunigung gemeinsam in Rust berechnen.
+- [x] M221 · Überholen, Windschatten und Kontakte mit dem Spieler über Kern abwickeln.
+- [x] M222 · Action-Modus mit Item-Flugbahnen und Sonderantrieb anbinden.
+- [x] M223 · Umschalter und Parallelfahrt entfernen, bei Fehlern stoppen und Neuladen anbieten.
+- [x] M224 · Alle 320 klassischen Rennen und wiederholte Action-Rennen prüfen.
+
 ## Offen
-- [ ] Weitere manuelle Racing-Fahrten mit der korrigierten Wandreaktion und der umschaltbaren Fahrphysik auf echter Grafikhardware beurteilen.
+- [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Eine vollständige Online-Partie mit Kern prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Variable Eingabezeiten und die abweichende Bodenprüfung im Shooter untersuchen. Weitere Strecken, bewegliche Kletterkanten und Mehrspielerpartien außerhalb der lokalen Testumgebung bleiben offen. Der lokale Racing-Pilot ist separat verfügbar. Vor einer Ausweitung Fahrgefühl und Bildzeiten auf echter Hardware prüfen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.

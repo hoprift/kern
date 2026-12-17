@@ -85,6 +85,10 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
         roadPairs: (pairs: Float64Array, lap: number, dt: number) => runtime.wasm.road_pairs(pairs,lap,dt),
         roadEvents: (packet: Float64Array) => runtime.wasm.road_events(packet),
         partyImpact: (packet: Float64Array, event: Float64Array) => runtime.wasm.party_impact(packet,event),
+        raceMotion: (packet: Float64Array) => runtime.wasm.race_motion(packet),
+        raceGrid: (rows: Float64Array) => runtime.wasm.race_grid(rows),
+        raceItems: (rows: Float64Array) => runtime.wasm.race_items(rows),
+        raceContacts: (packet: Float64Array, rows: Float64Array, lap: number) => runtime.wasm.race_contacts(packet,rows,lap),
         roadTick: (packet: Float64Array) => runtime.wasm.road_tick(packet),
         arenaInput, bindSimulation, directionalInput, directionalProfile })
 }

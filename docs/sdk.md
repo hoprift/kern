@@ -1,5 +1,7 @@
 # Kern für Browser und Node
 
+Der [aktive Racing-Server](phase-42.md) verwendet vier zusätzliche SDK-Aufrufe. `raceMotion` führt das 80-Felder-Paket bis vor die Streckenereignisse und liefert in 44–47 Seitenkraft, Boost, Gas und Bremse. `raceGrid` liest zehn Kopffelder und 32 Werte je Gegner. `raceContacts` schreibt zusätzlich die KI-Geschwindigkeit in Feld 2 des jeweiligen Verkehrsblocks. `raceItems` verarbeitet zwölf Werte je Item. Die Layouts stehen in `crates/engine-core/src/race.rs` und `examples/web-demo/shadow/race42.mjs`.
+
 Für den [Racing-Piloten](phase-41.md) kennzeichnet Feld 66 mit Wert 2 eine geschlossene Bahnschranke. Feld 64 enthält dann die Halteposition. Der Verkehrsschritt erkennt am frisch auf 0,24 gesetzten Timer in Feld 56 einen Wandkontakt und unterdrückt in diesem Schritt den Windschatten.
 
 Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten.

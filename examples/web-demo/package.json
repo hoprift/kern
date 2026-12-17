@@ -16,6 +16,7 @@
     "test:sdk": "npm run build:sdk && node check-sdk.mjs",
     "test:migration": "npm run test:sdk && node ../../tools/migration-check.mjs",
     "pilot:racing": "node shadow/server.mjs racing --pilot",
+    "test:phase42": "npm run test:phase40 && npm run test:phase41",
     "test:phase41": "node ../../tools/pilot41.mjs && node shadow/test41.mjs",
     "test:phase40": "node ../../tools/pilot40.mjs && node shadow/test40.mjs",
     "shadow:racing": "node shadow/server.mjs racing",

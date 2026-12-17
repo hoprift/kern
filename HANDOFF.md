@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 41 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 42 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 42 · Racing ohne Rückfall auf die alte Fahrphysik
+
+Der [lokale Racing-Server](docs/phase-42.md) verwendet Kern ohne Parallelfahrt und ohne Umschalter. Rust übernimmt die Fahrbewegung, KI-Entscheidungen, Kontakte mit dem Spieler und Item-Bewegungen. Streckenereignisse, Trefferfolgen und Wertung bleiben im Spiel. Der frühere Rückfall ist in Git unter `00f6fe1` erhalten.
+
+159 Rust- und 155 Node-Tests, 39 Validierungen, Clippy, Formatierung, Build, SDK, Qualitäts- und Browserprüfungen bestanden. Keine Modulzyklen. [Messwerte](docs/benchmarks.md).
 
 ## Phase 41 · Klassische Rennen mit KI-Gegnern
 

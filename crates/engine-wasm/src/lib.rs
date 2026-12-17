@@ -36,6 +36,23 @@ pub fn duel_tick(packet: &mut [f64]) -> bool {
 }
 
 #[wasm_bindgen]
+pub fn race_motion(packet: &mut [f64]) -> bool {
+    engine_core::vehicle::race_motion(packet)
+}
+#[wasm_bindgen]
+pub fn race_grid(rows: &mut [f64]) -> bool {
+    engine_core::race::grid(rows)
+}
+#[wasm_bindgen]
+pub fn race_items(rows: &mut [f64]) -> bool {
+    engine_core::race::items(rows)
+}
+#[wasm_bindgen]
+pub fn race_contacts(packet: &mut [f64], bots: &mut [f64], lap: f64) -> bool {
+    engine_core::traffic::race_contacts(packet, bots, lap)
+}
+
+#[wasm_bindgen]
 pub fn traffic(car: &mut [f64], bots: &mut [f64], lap: f64) -> bool {
     engine_core::traffic::traffic(car, bots, lap)
 }

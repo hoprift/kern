@@ -1,5 +1,7 @@
 # Phase 41 · Klassische Rennen mit KI-Gegnern
 
+Historischer Stand in Git unter `00f6fe1`. Ab [Phase 42](phase-42.md) entfällt der Rückwechsel.
+
 [Rennen mit fünf Gegnern öffnen](http://127.0.0.1:5340/?pilot=1&track=coast2&opponents=medium). Im lokalen Piloten „Spielen“ und „Klassisch“ wählen. Bereits offene Tabs neu laden. Das Fahrzeug kommt aus der Garage. Für eine Zeitfahrt den Parameter `opponents` weglassen.
 
 ## Umfang

@@ -19,6 +19,15 @@ fn settle(p: &mut [f64]) {
 /// active flag, last distance, then persisted touching, gap, reward timer,
 /// contact type, projected distance and lane.
 pub fn traffic(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
+    resolve(p, rows, lap, false)
+}
+
+/// In the active race the caller also consumes the opponent velocity.
+pub fn race_contacts(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
+    resolve(p, rows, lap, true)
+}
+
+fn resolve(p: &mut [f64], rows: &mut [f64], lap: f64, active: bool) -> bool {
     if p.len() != 80
         || !rows.len().is_multiple_of(16)
         || rows.len() > 16 * 16
@@ -40,7 +49,11 @@ pub fn traffic(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
     let relative = |d: f64| (d + lap * 0.5).rem_euclid(lap) - lap * 0.5;
     // road_tick decrements this timer before movement and resets it to
     // exactly 0.24 on a wall contact. That tick cannot receive a draft.
-    let mut contact = p[56] == 0.24;
+    let mut contact = p[56] == 0.24 || (active && p[45] > 0.);
+    if active {
+        p[46] = 0.;
+        p[47] = 0.;
+    }
     for b in rows.as_chunks_mut::<16>().0 {
         b[13] = 0.;
         if b[8] == 0. {
@@ -64,6 +77,9 @@ pub fn traffic(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
             && b[7] == 0.
             && b[12] == 0.
         {
+            if active {
+                p[46] = if dx.abs() < 2.78 { 2. } else { 1. };
+            }
             if p[15] <= 0.32 {
                 p[15] = 0.32;
                 p[78] = 0.;
@@ -93,6 +109,9 @@ pub fn traffic(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
                 continue;
             }
             p[2] = (p[2] - sign * closing * 1.08 * sep.signum() * 0.5).clamp(0., p[2].max(p[18]));
+            if active {
+                b[2] = (b[2] + closing * 0.54 * sep.signum()).clamp(0., b[2].max(p[37]));
+            }
             if closing <= 5. {
                 continue;
             }
@@ -131,6 +150,9 @@ pub fn traffic(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
                     }
                 }
             }
+        }
+        if active {
+            p[47] = 1.;
         }
         contact = true;
         p[15] = 0.;

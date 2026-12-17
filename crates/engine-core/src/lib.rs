@@ -31,6 +31,7 @@ mod input;
 mod interaction;
 pub mod navigation;
 pub mod physics;
+pub mod race;
 pub mod replay;
 pub mod rewind;
 mod rng;

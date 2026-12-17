@@ -312,6 +312,15 @@ pub(crate) fn step_on_surface(
 /// Independent 120 Hz road-frame observer. Optional 48-slot variant includes nitro, flight and one contact.
 /// Position is arc length and signed lane offset. No feedback from measured poses.
 pub fn road_tick(packet: &mut [f64]) -> bool {
+    integrate_road(packet, false)
+}
+
+/// Stop before course events. Racing samples its geometry and applies rewards once.
+pub fn race_motion(packet: &mut [f64]) -> bool {
+    packet.len() == 80 && integrate_road(packet, true)
+}
+
+fn integrate_road(packet: &mut [f64], motion_only: bool) -> bool {
     if !matches!(packet.len(), 36 | 48 | 80)
         || packet.iter().any(|a| !a.is_finite() || a.abs() > 1e8)
     {
@@ -850,6 +859,25 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
     if packet.len() >= 48 {
         if manual {
             extra[0] = (fuel - 29. * DT).max(0.);
+        }
+        if motion_only {
+            // Output slots normally reserved for party impulses.
+            extra[8] = force;
+            extra[9] = f64::from(boost || manual);
+            extra[10] = gas;
+            extra[11] = braking;
+            if !out
+                .iter()
+                .chain(&extra)
+                .chain(&track)
+                .all(|n| n.is_finite())
+            {
+                return false;
+            }
+            packet[..16].copy_from_slice(&out);
+            packet[36..48].copy_from_slice(&extra);
+            packet[48..].copy_from_slice(&track);
+            return true;
         }
         let travel = distance - d;
         let crest = full && flying == 0. && speed > 52. && track[13] > 0. && travel >= track[13];

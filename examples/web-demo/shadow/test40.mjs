@@ -1,73 +1,42 @@
 import assert from 'node:assert/strict'
 import {chromium} from '../../../../shooter/node_modules/playwright/index.mjs'
 import {serve} from './server.mjs'
+
 const server=await serve('racing',0,true)
 let browser
 try{
-    browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-        headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-background-timer-throttling']})
-    const page=await browser.newPage({viewport:{width:920,height:600}})
-    const errors=[]
-    page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
-    page.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,200))})
-    page.setDefaultTimeout(60000)
-    const url=server.resolvedUrls.local[0]+'?track=alpine&pilot=1'
-    await page.goto(url,{waitUntil:'domcontentloaded'})
-    const status=()=>page.evaluate(()=>globalThis.kernPilot?.status())
-    await page.waitForFunction(()=>globalThis.kernPilot||document.getElementById('pilot40')?.textContent.includes('Startprüfung'))
-    console.log('loaded',await status())
-    assert.equal((await status())?.reason,'idle')
-    await page.locator('#start').click()
-    await page.locator('button[data-mode="classic"]').click()
-    console.log('start',await status())
-    assert.equal((await status()).authority,'kern')
-    await page.keyboard.down('w')
-    await page.waitForFunction(()=>kernPilot.status().ticks>=120||kernPilot.status().authority!=='kern')
-    console.log('drive',await status())
-    assert.ok((await status()).published>=120)
-    await page.locator('#pilot40').click()
-    const stopped=await status()
-    assert.equal(stopped.reason,'manual')
-    const time=await page.locator('#time').innerText()
-    await page.waitForFunction(t=>document.getElementById('time').textContent!==t,time)
-    await page.waitForFunction(t=>kernPilot.status().ticks>t,stopped.ticks)
-    assert.equal((await status()).published,stopped.published)
-    await page.locator('#pilot40').click()
-    await page.waitForFunction(t=>kernPilot.status().published>t,stopped.published)
-    assert.equal((await status()).authority,'kern')
-    await page.keyboard.up('w')
-    await page.keyboard.press('Escape')
-    await page.locator('#reset').click()
-    assert.equal((await status()).authority,'kern')
-    // Break only the test response after a successful handover.
-    await page.route('**/__kern32/pilot40.mjs',async route=>{
-        const response=await route.fetch()
-        const body=(await response.text()).replace('drive(road,surfaces,',
-            "if(report.ticks===64)throw Error('test');drive(road,surfaces,")
-        await route.fulfill({response,body})
+    browser=await chromium.launch({
+        executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+        headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-background-timer-throttling']
     })
-    await page.goto(url,{waitUntil:'domcontentloaded'})
+    const page=await browser.newPage()
+    page.setDefaultTimeout(90000)
+    await page.goto(server.resolvedUrls.local[0]+'?track=alpine&opponents=none')
     await page.waitForFunction(()=>globalThis.kernPilot?.status().reason==='idle')
+    await page.evaluate(()=>{
+        const sdk=globalThis.kernRace
+        let calls=0
+        globalThis.kernRace={...sdk,raceMotion(packet){
+            if(++calls===64)throw Error('Teststopp')
+            return sdk.raceMotion(packet)
+        }}
+    })
     await page.locator('#start').click()
     await page.locator('button[data-mode="classic"]').click()
     await page.keyboard.down('w')
-    await page.waitForFunction(()=>kernPilot.status().reason==='simulation')
-    assert.equal((await status()).published,63)
-    const at=await page.locator('#time').innerText()
-    await page.waitForFunction(t=>document.getElementById('time').textContent!==t,at)
+    await page.getByRole('alert').waitFor()
+    const status=()=>page.evaluate(()=>kernPilot.status())
+    const stopped=await status()
+    assert.equal(stopped.ticks,63)
+    assert.equal(stopped.reason,'Teststopp')
+    assert.equal(stopped.authority,'stopped')
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+    assert.deepEqual(await status(),stopped)
     await page.keyboard.up('w')
-    await page.unroute('**/__kern32/pilot40.mjs')
-    console.log('Racing runtime failure OK')
-    await page.route('**/__kern32/sdk/index.js',r=>r.abort())
-    await page.goto(url,{waitUntil:'domcontentloaded'})
-    await page.waitForFunction(()=>document.getElementById('pilot40')?.textContent.includes('Startprüfung'))
-    assert.equal(await status(),undefined)
-    await page.locator('#start').click()
-    await page.locator('button[data-mode="classic"]').click()
-    const clock=await page.locator('#time').innerText()
-    await page.waitForFunction(t=>document.getElementById('time').textContent!==t,clock)
-    assert.deepEqual(errors,[])
-    console.log('Racing manual fallback, restart, SDK failure OK')
+    await page.getByRole('button',{name:'Neu laden',exact:true}).click()
+    await page.waitForFunction(()=>globalThis.kernPilot?.status().reason==='idle')
+    assert.equal((await status()).ticks,0)
+    console.log('Runtime stop and reload OK')
 }finally{
     await browser?.close()
     await server.close()
