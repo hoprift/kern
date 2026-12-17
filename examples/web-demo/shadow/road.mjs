@@ -23,7 +23,7 @@ export function drive(road,surfaces,specials,queries,kern,car,input,hand,ticks){
     car[61]=road.length
     for(const crest of road.crests)if(crest>at)car[61]=Math.min(car[61],crest-at)
     for(const lip of road.jumps)car[42]=Math.min(car[42],road.wrap(lip-at))
-    car[43]=road.course.gravity??21
+    car[43]=road.course.id==='moon'&&at>1500?20:(road.course.gravity??21)
     if(!kern.roadTick(car))throw Error('Ungültiger Fahrzustand bei Schritt '+ticks)
     const end=car[0],lane=car[1]
     // The game's contact() mutates obstacle.hit. Query geometry only.
@@ -40,6 +40,11 @@ export function drive(road,surfaces,specials,queries,kern,car,input,hand,ticks){
         for(const [offset,target] of road.deckGates){
             const mark=road.layout.fork+offset
             if(at<mark && at+end-d>=mark)car[67]=Math.abs(lane-target)>2.1?2:3
+        }
+    }
+    if(road.course.zone===9 && car[69]){
+        for(const [mark,target] of specials.checkpoints){
+            if(at<mark && at+end-d>=mark)car[67]=Math.abs(lane-target)>4.5?4:5
         }
     }
     if((car[64]||car[65]||car[66]||car[67])&&!kern.roadEvents(car))throw Error('Ungültiger Streckenkontakt')

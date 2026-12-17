@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 35 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 36 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 36 · Strecken, KI-Rennen und lokale Duelle
+
+SDK 0.11.0 erweitert die Hintergrundsimulation um KI-Kontakte, bewegte Boxen und Duelle. Die lokalen Serverpartien nutzen automatisierte Testclients. Beide Spiele bleiben unverändert und behalten die Steuerung. [Vergleich](docs/phase-36.md).
+
+156 Rust- und 153 Node-Tests, 39 Validierungen, Formatierung, Clippy, Build, SDK, Migration, Kurzprüfung und Browserläufe bestanden. Keine Modulzyklen. [Messwerte](docs/benchmarks.md).
 
 ## Phase 35 · Rennverlauf, animierte Treffer und entfernte Spieler
 

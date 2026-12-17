@@ -290,6 +290,62 @@ impl Engine {
         self.apply_impulse_at(id, force * self.config.fixed_dt as f32, point)
     }
 
+    /// One local platform step before simulation. Limit displacement to avoid
+    /// tunnelling. Stop the platform if carrying a rider would crush them.
+    pub fn move_platform(&mut self, id: ColliderId, delta: Vec3) -> bool {
+        if self.playback.is_some()
+            || self.recording.is_some()
+            || self.ground.is_some()
+            || !delta.is_finite()
+            || delta.length() > 0.125
+        {
+            return false;
+        }
+        let Some(platform) = self.statics.iter().find(|s| s.id == id) else {
+            return false;
+        };
+        let b = platform.bounds;
+        let rider = |e: &Entity| {
+            let p = e.transform.position;
+            e.character.as_ref().is_some_and(|c| {
+                c.state.grounded
+                    && (p.y - b.max.y).abs() < 0.002
+                    && p.x >= b.min.x
+                    && p.x <= b.max.x
+                    && p.z >= b.min.z
+                    && p.z <= b.max.z
+            })
+        };
+        for e in self.world.iter().filter(|e| rider(e)) {
+            let c = e.character.as_ref().unwrap();
+            let p = e.transform.position + delta;
+            let h = if c.state.crouching {
+                c.config.crouch_height
+            } else {
+                c.config.height
+            };
+            if self.statics.iter().any(|other| {
+                let a = other.bounds;
+                let x = p.x - p.x.clamp(a.min.x, a.max.x);
+                let z = p.z - p.z.clamp(a.min.z, a.max.z);
+                other.id != id
+                    && a.max.y > p.y + 1e-5
+                    && a.min.y < p.y + h - 1e-5
+                    && x * x + z * z < c.config.radius.powi(2) - 1e-6
+            }) {
+                return false;
+            }
+        }
+        if !self.statics.translate_box(id, delta) {
+            return false;
+        }
+        for e in self.world.iter_mut().filter(|e| rider(e)) {
+            e.transform.position += delta;
+        }
+        self.wake_all();
+        true
+    }
+
     pub fn remove_static(&mut self, id: ColliderId) -> bool {
         self.wake_all();
         self.ground = None;
@@ -1620,6 +1676,28 @@ mod tests {
         assert_eq!(engine.height_at(0.0, 0.0), Some(5.0));
         assert!(engine.normal_at(0.0, 0.0).unwrap().z < 0.0);
         assert_eq!(engine.height_at(100.0, 0.0), None);
+    }
+
+    #[test]
+    fn platform_motion_preserves_identity_and_invalidates_the_grid() {
+        let mut a = engine();
+        let id = a
+            .add_static(StaticShape::Box {
+                center: Vec3::ZERO,
+                half: Vec3::ONE,
+                yaw: 0.,
+            })
+            .unwrap();
+        a.step();
+        let hash = a.state_hash();
+        assert!(!a.move_platform(id, Vec3::X));
+        assert_eq!(hash, a.state_hash());
+        assert!(a.move_platform(id, Vec3::Y * 0.1));
+        assert_ne!(hash, a.state_hash());
+        a.step();
+        let hit = a.statics().raycast(Vec3::Y * 2., -Vec3::Y, 3.).unwrap();
+        assert_eq!(hit.id, id);
+        assert!((hit.distance - 0.9).abs() < EPS);
     }
 
     #[test]

@@ -272,9 +272,18 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M181 · Entfernte Spieler im Beobachter zeitlich an beide Spielanzeigen angleichen.
 - [x] M182 · Langzeitläufe, sechs Netzprofile, Kontaktfälle, Schüsse und Browserprüfungen wiederholen.
 
+## Phase 36
+
+- [x] M183 · Acht weitere Strecken mit je einem Fahrzeug über drei Runden vergleichen.
+- [x] M184 · Drei Rennen mit je fünf KI-Gegnern, Windschatten und Kontakten prüfen.
+- [x] M185 · Beweglichen Aufzug in Kern testen und Türbewegung mit dem Shooter vergleichen.
+- [x] M186 · Sechs Waffenkombinationen über 30 Duellrunden vergleichen.
+- [x] M187 · Pro Spiel eine lokale Partie mit zwei automatisierten Browserclients abschließen.
+- [x] M188 · Rechenzeiten, WASM-Speicher und Abweichungen getrennt auswerten.
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
-- Weitere Rennstrecken und Fahrzeugtypen mit Gegnern vergleichen. Bewegliche Kletterplattformen, Online-Duelle und der Aufwand für kontinuierliche Trefferprüfungen bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
+- Weitere Kombinationen aus Strecken und Fahrzeugen, Online-Rennen mit Spielerkollisionen, bewegliche Kletterkanten und der Aufwand für kontinuierliche Trefferprüfungen bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 1. Fahrzeugneigung ist optional. Vor einer Spielintegration Rampenübergänge und Brücken in echten Strecken prüfen.
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.

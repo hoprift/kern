@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 36 · Strecken, KI-Rennen und lokale Duelle
+
+SDK 0.11.0 erweitert die Hintergrundsimulation um KI-Kontakte, bewegte Boxen und Duelle. Die lokalen Serverpartien nutzen automatisierte Testclients. Beide Spiele bleiben unverändert und behalten die Steuerung. [Vergleich](docs/phase-36.md).
+
 ## Phase 35 · Rennverlauf, animierte Treffer und entfernte Spieler
 
 Im [lokalen Vergleich](docs/phase-35.md) mit SDK 0.10.0 bleiben alle drei Solorennen über jeweils drei Runden unter 1 mm Positionsabweichung. 5 040 Schüsse auf animierte Originalfiguren stimmen in der Trefferklasse überein. Kern bleibt im Hintergrund.

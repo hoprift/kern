@@ -46,7 +46,9 @@ try {
     }else{
         await page.locator('#play').click({timeout:60000})
         stage('play')
-        await wait(()=>!!document.pointerLockElement)
+        // The game clears keys during spawn. Wait for the first live movement
+        // samples, then require an actual sprint before starting the slide.
+        await wait(()=>!!document.pointerLockElement && kernProbe.report().ticks>=12)
         await page.keyboard.down('w')
         await page.keyboard.down('Shift')
         // The client may have advanced during pointer lock or key delivery.
@@ -56,6 +58,7 @@ try {
             const target=(await read()).ticks+count
             await page.waitForFunction(t=>kernProbe.report().ticks>=t,target,{timeout:90000})
         }
+        await wait(()=>kernProbe.report().features?.sprint>0)
         await advance(60)
         stage('sprint')
         await page.keyboard.down('c')

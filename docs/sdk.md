@@ -2,7 +2,13 @@
 
 Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten.
 
-Die lokale Version 0.10.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
+Die lokale Version 0.11.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
+
+## Lokale Vergleiche ab 0.11.0
+
+- `traffic(car, bots, lap)` übernimmt das 80-Felder-Fahrzeug nach dem eigenen Schritt. Index 79 speichert den Windschatten für den nächsten Schritt. Je KI-Fahrzeug enthält ein Block von 16 Float64-Werten Distanz, Spur, Geschwindigkeit, Höhe, vorige Spur, beide Spurgrenzen, Flugstatus, Aktivität und vorige Distanz. Die letzten sechs Felder speichern Kontakt, Abstand, Belohnungssperre, Kontaktart und beide vorausberechneten Positionswerte. Maximal 16 Fahrzeuge in fester Reihenfolge. Die Abfragen folgen dem 120-Hz-Test.
+- `physics(120).raw.move_platform(id, dx, dy, dz)` verschiebt eine achsenparallele Box vor dem nächsten Schritt um maximal 0,125 m. Körper auf der Plattform werden nur für den Charaktercontroller mitgeführt. Ungültige Bewegungen, blockierte Mitfahrt, Gelände mit eigener Bodenabfrage sowie laufende Replay-Aufzeichnung oder Wiedergabe liefern `false`.
+- `duelTick(packet)` verarbeitet 41 Float64-Werte pro Schritt. Zwei Spielerblöcke enthalten jeweils Leben, Schild, Punkte, Slot, zwei Magazinfüllungen, Ziehfortschritt, Nachladefortschritt und Schusspause. Darauf folgen zwei Waffenblöcke mit Kapazität, Ziehzeit, Nachladezeit, Schussintervall, Körper- und Kopfschaden, beiden Reichweitengrenzen und minimalem Schadensfaktor. Die letzten fünf Felder sind zwei Befehle (0 warten, 1/2 wechseln, 3 nachladen, 4 Fehlschuss, 5 Körper, 6 Kopf), Entfernung und der ausgehende Schaden beider Spieler. Nach einem K.o. setzt der Test die Runde mit den erhaltenen Punkten zurück.
 
 ## Lokale Vergleiche ab 0.10.0
 

@@ -22,6 +22,7 @@
 pub mod collision;
 mod components;
 pub mod controller;
+pub mod duel;
 mod engine;
 mod entity;
 mod explore;
@@ -38,6 +39,7 @@ pub mod scenarios;
 pub mod shot;
 mod signals;
 mod surface;
+pub mod traffic;
 pub mod vehicle;
 mod world;
 

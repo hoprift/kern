@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import * as road from '../../racing/route.js'
 import * as surfaces from '../../racing/chassis.js'
 import * as specials from '../../racing/specials.js'
-import {loadCourse,newDriver,driveCar,brakeSpeed,partyImpact} from '../../racing/driving.js'
+import {advanceBots,loadCourse,newDriver,driveCar,brakeSpeed,partyImpact} from '../../racing/driving.js'
 import * as obstacles from '../../racing/obstacles.js'
 import {padAt} from '../../racing/pads.js'
 import {drive} from '../examples/web-demo/shadow/road.mjs'
@@ -32,9 +32,21 @@ function predict(a,keys,t){
     return drive(road,surfaces,specials,queries,kern,a,{x:+keys.has('d')-keys.has('a'),
         gas:+keys.has('w'),brake:+keys.has('s'),nitro:keys.has('shift')},0,t)
 }
-function race(id,observe){
+function race(id,observe,type=null,opponents=false){
     loadCourse(road.courses.find(c=>c.id===id))
-    const c=newDriver('coupe',true), a=packet(c), laps=[], path=[]
+    const c=newDriver(type??'coupe',!type), a=packet(c), laps=[], path=[]
+    const rows=new Float64Array(5*16)
+    const bots=opponents?Array.from({length:5},(_,i)=>({i,d:8+i*9,x:i===0?0:i%2?3:-3,speed:0,lift:0})):[]
+    // Snapshot the AI at its pre-contact boundary, without changing its decisions.
+    if(observe)for(const b of bots){
+        let last
+        const row=rows.subarray(16*b.i,16*b.i+16)
+        Object.defineProperty(b,'previousGap',{get(){return last},set(value){
+            last=value
+            row.set([b.d,b.x,b.speed,b.lift,row[4],...road.limits(b.d,b.x),+!!b.air,1])
+        }})
+    }
+    let rear=0,side=0,draft=0
     let seen=false,bytes=0,divergence=null
     let ticks=0,max=0,sum=0,air=0,first=null,ms=0,originalMs=0
     for(;ticks<120000 && c.lapTimes.length<3;ticks++){
@@ -44,15 +56,35 @@ function race(id,observe){
         const previous=c.distance
         const before=performance.now()
         driveCar(c,keys,dt)
+        if(opponents){
+            for(const b of bots){
+                rows[16*b.i+4]=b.x
+                rows[16*b.i+9]=b.d
+                rows[16*b.i+8]=0
+            }
+            advanceBots(bots,c,(ticks+1)*dt,dt,3*road.length)
+        }
         originalMs+=performance.now()-before
         path.push(c.distance,c.x,c.v,c.lift)
+        if(opponents)for(const b of bots)path.push(b.d,b.x,b.speed)
         if(!observe)continue
         const begin=performance.now()
-        const p=predict(a,keys,ticks)
+        let p=predict(a,keys,ticks)
+        if(opponents){
+            a.set(road.limits(a[0],a[1]),33)
+            assert.ok(wasm.traffic(a,rows,road.length))
+            for(let j=13;j<rows.length;j+=16){
+                if(rows[j]===1)rear++
+                if(rows[j]===2)side++
+            }
+            if(a[79]>.04)draft++
+            p=road.roadPoint(a[0],a[1]).p
+        }
         ms+=performance.now()-begin
         const q=road.roadPoint(c.distance,c.x).p
         const delta=Math.hypot(p.x-q.x,p.z-q.z)
         assert.ok(Number.isFinite(delta))
+
         if(process.env.TRACE && ticks>=Number(process.env.TRACE)){
             const diffs=[c.distance,c.x,c.v,c.lateral,c.yaw,c.yawRate,c.steer,c.slip,c.transfer,c.lock||0,c.kick,c.driftDir,c.gear,c.shift,+c.brakeHeld,c.turbo].map((v,i)=>Math.abs(a[i]-v)>1e-8?i+':'+(a[i]-v).toPrecision(3):'').filter(Boolean)
             if(diffs.length && !seen){seen=true;console.log(id,ticks+1,diffs.join(','),c.distance,c.x,c.air,c.unsettled,c.hit,c.turbo,c.limiter,c.recovery)}
@@ -69,10 +101,11 @@ function race(id,observe){
     assert.equal(c.lapTimes.length,3)
     assert.equal(memory.buffer.byteLength,bytes)
     if(observe){
+        if(opponents)assert.ok(rear>0 && side>0 && draft>0)
         assert.ok(max<.001,id+' position error '+max)
         assert.ok(laps.length===3 && laps.every(gap=>Math.abs(gap)<.001))
     }
-    return {path,stats:{id,divergence,bytes,ticks,max,rms:Math.sqrt(sum/ticks),first,laps,air,ms,originalMs}}
+    return {path,stats:{id,type,opponents,rear,side,draft,divergence,bytes,ticks,max,rms:Math.sqrt(sum/ticks),first,laps,air,ms,originalMs}}
 }
 loadCourse(road.courses[0])
 for(const event of ['nitro','jump','side','rear']){
@@ -103,7 +136,23 @@ for(const event of ['nitro','jump','side','rear']){
     if(event==='jump')assert.ok(flight>0 && peak>1.6 && !a[41] && liftError<.01)
     if(event==='nitro')assert.equal(a[36],0)
 }
-for(const id of ['coast2','alpine','mesa']){
+if(process.argv.includes('--traffic')){
+    for(const id of ['coast2','alpine','mesa']){
+        const baseline=race(id,false,null,true), observed=race(id,true,null,true)
+        assert.deepEqual(observed.path,baseline.path)
+        console.log(JSON.stringify(observed.stats))
+    }
+}else if(process.argv.includes('--garage')){
+    const garage=['coupe','muscle','rally','roadster','pickup','hyper','safari','surf']
+    const tracks=['port','sakura','lava','hawaii','savanna','moon','vegas','rio']
+    for(const [i,type] of garage.entries()){
+        const id=tracks[i]
+
+        const baseline=race(id,false,type), observed=race(id,true,type)
+        assert.deepEqual(observed.path,baseline.path)
+        console.log(JSON.stringify(observed.stats))
+    }
+}else for(const id of ['coast2','alpine','mesa']){
     const baseline=race(id,false), observed=race(id,true)
     assert.deepEqual(observed.path,baseline.path)
     console.log(JSON.stringify(observed.stats))

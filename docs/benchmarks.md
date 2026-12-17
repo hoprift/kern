@@ -1,5 +1,40 @@
 # Benchmarks
 
+## Phase 36 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 headless, WASM Release mit SDK 0.11.0. Lokale Rust-Server im Debug-Build. Je ein Messlauf, teilweise parallele Tests. [Aufbau und Befehle](phase-36.md).
+
+### Drei Runden bei 120 Hz in Node
+
+Summierte Zeiten in ms. Bei den letzten drei Rennen enthält das Original auch die KI und das Erfassen ihrer Positionen. Kern nutzt diese Positionen als Eingabe. Die Zeiten erlauben daher keine Aussage über einen Geschwindigkeitsgewinn.
+
+| Strecke | Fahrzeug | Ticks | Max. Abstand in m | Original ms | Kern ms |
+|---|---|---:|---:|---:|---:|
+| port | coupe | 19662 | 1,15e-13 | 334,1 | 299,4 |
+| sakura | muscle | 35909 | 6,23e-9 | 541,5 | 502,4 |
+| lava | rally | 19112 | 1,27e-13 | 229,6 | 222,3 |
+| hawaii | roadster | 26026 | 1,27e-13 | 251,3 | 256,9 |
+| savanna | pickup | 37728 | 4,02e-7 | 316,8 | 337,4 |
+| moon | hyper | 27850 | 1,17e-13 | 283,4 | 302,9 |
+| vegas | safari | 29733 | 1,27e-13 | 368,0 | 385,9 |
+| rio | surf | 38630 | 2,27e-13 | 639,3 | 665,9 |
+| coast2 | coupe + KI | 24979 | 1,71e-11 | 2052,4 | 483,3 |
+| alpine | coupe + KI | 19217 | 1,27e-13 | 1890,5 | 394,0 |
+| mesa | coupe + KI | 29974 | 1,66e-7 | 2385,1 | 514,9 |
+
+Der lineare WASM-Speicher lag bei Tick 1200 und am Ende jeweils bei 1.179.648 Byte. Dies erfasst weder JS-Heap noch GPU-Speicher. Bei fünf Gegnern wurden insgesamt 962 Heck- und 76 Seitenkontakte gezählt. Ein anhaltender Kontakt zählt pro Paar und Tick erneut. Beim Shooter betrug der maximale Positionsfehler an der bewegten Tür über 300 Schritte 0,0141 mm.
+
+### Browser
+
+| Alpine | Ticks | Empfangene Positionen | Original ms | Worker ms | Zusatzaufwand im Hauptthread ms |
+|---|---:|---:|---:|---:|---:|
+| Client 1 | 6745 | 1152 | 212,3 | 247,2 | 165,5 |
+| Client 2 | 6908 | 1125 | 216,6 | 252,6 | 172,4 |
+
+Die Zeiten sind Summen für eine Runde. Beide Clients blieben unter 1e-10 m Abweichung. Im lokalen Shooter-Duell kosteten neun Treffer insgesamt 6,9 bzw. 2,9 ms Worker-Rechenzeit. Bei Schaden, Leben, Schild und Punkten betrug die größte Abweichung auf beiden Clients 0.
+
+Separater interaktiver Test mit Tastatureingaben im Browser und variablen Bildzeiten unter SwiftShader. Racing erreichte maximal 1,61 cm Abweichung über 139 Ticks, der Shooter 2,63 cm über 414 Ticks. Diese Werte hängen vom Eingabezeitpunkt und der Systemlast ab.
+
 ## Phase 35 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 headless mit SwiftShader, lokales Release-SDK 0.10.0. Messungen mit `npm run test:phase35` in `examples/web-demo`. Je ein Durchlauf, jedes Netzprofil zweimal. [Methode und Grenzen](phase-35.md).

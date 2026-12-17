@@ -491,6 +491,11 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
         -(brake * braking * mu.sqrt()).max(10. * load)
     } else {
         let power = thrust
+            + if full && !manual && !boost && track[3] < 0.48 {
+                4. * track[31].clamp(0., 1.) * gas
+            } else {
+                0.
+            }
             + if manual {
                 18.
             } else if boost {
@@ -886,6 +891,9 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
                 track[11] = 0.;
                 track[14] = 0.;
             }
+            if extra[5] == 0. {
+                track[14] = 0.;
+            }
             track[21] = f64::from(distance > track[15]);
             track[15] = distance.max(track[15]);
             if track[3] > 0. || next != offset {
@@ -1004,7 +1012,11 @@ pub fn road_events(p: &mut [f64]) -> bool {
     {
         return false;
     }
-    if p[67] == 3. {
+    if p[67] == 4. {
+        p[2] *= 0.84;
+    } else if p[67] == 5. {
+        p[36] = (p[36] + 9.).min(100.);
+    } else if p[67] == 3. {
         p[36] = (p[36] + 6.).min(100.);
     } else if p[67] > 0. {
         p[2] *= if p[67] == 2. { 0.74 } else { 0.68 };

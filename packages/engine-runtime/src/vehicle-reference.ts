@@ -36,7 +36,7 @@ export function referenceRoadTick(row: Float64Array) {
   const free=turbo>0&&gas&&!rev&&(!track||!loaded&&!flying&&row[51]<.25)
   const manual=buttonNitro&&fuel&&!free&&!rev&&!braking&&!flying&&(!track||row[51]<.25)
   const thrust=(!gas&&!manual||row[51]>=.48)?-5.6:shift>=.085?-6:accel*(1-.82*(v/74)**1.55)*(manual?1:gas)
-  const drive=thrust+(manual?18:free?row[78]?15:11:0)
+  const drive=thrust+(track&&!manual&&!free&&row[51]<.48?4*clamp(row[79],0,1)*gas:0)+(manual?18:free?row[78]?15:11:0)
   const dv=rev?(braking?-brake*braking:gas?accel*gas+9.81*grade:-7):
     braking?-Math.max(brake*braking*Math.sqrt(mu),10*assist):(manual?drive:drive*(1-assist)-10*assist)-9.81*grade-(manual||free?0:Math.max(0,v-top)*2.7)
   const loss=Math.abs(oldSlip)*(gas?3.2:8)*(.88+.12*smooth(Math.abs(oldSlip),.7,.95))
@@ -158,6 +158,7 @@ export function referenceRoadTick(row: Float64Array) {
         }
         row[58]=row[59]=row[62]=0
       }
+      if(!row[41])row[62]=0
       row[69]=+(distance>row[63]);row[63]=Math.max(distance,row[63])
       if(row[51]||next!==offset){row[15]=row[76]=row[77]=0;row[72]=1}
       else{

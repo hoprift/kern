@@ -1,0 +1,154 @@
+//! Offline 120 Hz traffic observer. The AI supplies its own pre-contact poses.
+//! No player pose or collision response is copied back from the reference.
+const DT: f64 = 1. / 120.;
+fn smooth(x: f64, lo: f64, hi: f64) -> f64 {
+    let t = ((x - lo) / (hi - lo)).clamp(0., 1.);
+    t * t * (3. - 2. * t)
+}
+fn settle(p: &mut [f64]) {
+    p[7] *= 0.25;
+    p[9] *= 0.25;
+    p[10] = 0.;
+    p[11] = 0.;
+    p[54] = 0.;
+    p[55] = 0.;
+    p[56] = 0.24;
+    p[73] = 0.;
+}
+/// Bot rows contain distance, lane, speed, lift, last lane, limits, flight,
+/// active flag, last distance, then persisted touching, gap, reward timer,
+/// contact type, projected distance and lane.
+pub fn traffic(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
+    if p.len() != 80
+        || !rows.len().is_multiple_of(16)
+        || rows.len() > 16 * 16
+        || !lap.is_finite()
+        || lap < 10.
+        || p.iter()
+            .chain(rows.iter())
+            .any(|n| !n.is_finite() || n.abs() > 1e8)
+        || p[18] <= 0.
+        || p[33] >= p[34]
+        || rows
+            .as_chunks::<16>()
+            .0
+            .iter()
+            .any(|b| b[8] != 0. && b[5] >= b[6])
+    {
+        return false;
+    }
+    let relative = |d: f64| (d + lap * 0.5).rem_euclid(lap) - lap * 0.5;
+    let mut contact = false;
+    for b in rows.as_chunks_mut::<16>().0 {
+        b[13] = 0.;
+        if b[8] == 0. {
+            continue;
+        }
+        b[12] = (b[12] - DT).max(0.);
+        let gap = relative(b[9] - p[0]);
+        let sep = relative(b[0] - p[0]);
+        let dx = p[1] - b[1];
+        b[14] = b[0];
+        b[15] = b[1];
+        if b[11] > 0.
+            && gap <= 0.
+            && gap > -3.
+            && dx.abs() > 2.35
+            && dx.abs() < 3.65
+            && p[2] > 26.
+            && p[51] == 0.
+            && !contact
+            && p[41] == 0.
+            && b[7] == 0.
+            && b[12] == 0.
+        {
+            if p[15] <= 0.32 {
+                p[15] = 0.32;
+                p[78] = 0.;
+            }
+            p[36] = (p[36] + 12.).min(100.);
+            b[12] = 6.;
+        }
+        b[11] = gap;
+        let lift = (p[39] - b[3]).abs();
+        if sep.abs() > 4.5 || dx.abs() > 2.58 || lift >= 1.35 {
+            b[10] = 0.;
+        }
+        if sep.abs() >= 4.16 || dx.abs() >= 2.33 || lift >= 1.35 {
+            continue;
+        }
+        let fresh = b[10] == 0.;
+        b[10] = 1.;
+        b[12] = 6.;
+        let depth = 4.18 - sep.abs();
+        let overlap = 2.35 - dx.abs();
+        if depth < overlap && sep.abs() > 2.5 {
+            b[13] = 1.;
+            b[14] += sep.signum() * depth;
+            let sign = if p[12] < 0. { -1. } else { 1. };
+            let closing = (sign * p[2] - b[2]) * sep.signum();
+            if closing <= 0. {
+                continue;
+            }
+            p[2] = (p[2] - sign * closing * 1.08 * sep.signum() * 0.5).clamp(0., p[2].max(p[18]));
+            if closing <= 5. {
+                continue;
+            }
+            p[5] += (dx * closing * 0.024).clamp(-0.8, 0.8);
+            if fresh {
+                p[51] = p[51].max(0.42);
+            }
+            settle(p);
+        } else {
+            b[13] = 2.;
+            let side = if dx < 0. { -1. } else { 1. };
+            let margin = (p[4].sin().abs() * 1.6).min((p[34] - p[33]) * 0.4);
+            let room = (if side > 0. {
+                p[34] - margin - p[1]
+            } else {
+                p[1] - p[33] - margin
+            })
+            .max(0.);
+            let other = (if side > 0. { b[1] - b[5] } else { b[6] - b[1] }).max(0.);
+            let clearance = overlap + if fresh { 0.09 } else { 0. };
+            let push = room.min((clearance * 0.5).max(clearance - other));
+            p[1] += side * push;
+            b[15] -= side * other.min(clearance - push);
+            let closing = side * ((b[1] - b[4]) / DT - p[3]);
+            if closing > 0. {
+                p[3] = if fresh && room > push {
+                    side * (0.45 + closing * 0.18).min(2.6)
+                } else {
+                    0.
+                };
+                if fresh {
+                    p[5] += (side * sep * closing * 0.028).clamp(-0.65, 0.65);
+                    if closing > 5. {
+                        settle(p);
+                        p[51] = p[51].max(0.18 + 0.14 * smooth(closing, 5., 14.));
+                    }
+                }
+            }
+        }
+        contact = true;
+        p[15] = 0.;
+        p[72] = 1.;
+        p[76] = 0.;
+        p[77] = 0.;
+    }
+    p[79] = 0.;
+    if !contact && p[51] == 0. && p[41] == 0. && p[2] > 24. && p[12] > 0. {
+        for b in rows.as_chunks::<16>().0 {
+            let gap = relative(b[14] - p[0]);
+            if b[8] > 0. && b[7] == 0. && b[3] <= 0.1 && b[2] >= 18. && gap > 5. && gap < 32. {
+                p[79] = p[79].max(
+                    (1. - smooth((p[1] - b[15]).abs(), 0.55, 2.1)) * (1. - smooth(gap, 7., 32.)),
+                );
+            }
+        }
+        if p[79] > 0.04 && p[15] == 0. && p[38] == 0. {
+            p[36] = (p[36] + DT * 11. * p[79]).min(100.);
+        }
+    }
+    true
+}

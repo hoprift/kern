@@ -47,12 +47,19 @@ export function exercise(kern: Kern){
     if(!kern.roadTick(track)||!kern.roadEvents(track))throw Error('Track')
     const pair=new Float64Array(19)
     if(!kern.roadPairs(pair,500,.05)||!pair[17])throw Error('Contacts')
+    if(!kern.traffic(track,new Float64Array(16),500))throw Error('Traffic')
+    const duel=new Float64Array(41)
+    for(const i of [18,27])duel.set([2,.3,1,.1,35,60,10,30,.5],i)
+    duel[0]=duel[9]=100;duel[4]=2;duel[6]=1;duel[36]=5
+    if(!kern.duelTick(duel)||duel[9]!==65)throw Error('Duel')
     const query=new Float64Array(14)
     query[5]=-1
     if(!kern.shotBatch(new Float64Array(0),query)||query[12]!==-125)throw Error('Shot')
     const sim=kern.physics(120)
     try {
         const w=sim.raw, id=w.spawn(0,1,0,1)
+        const lift=w.add_static_box(8,0,8,1,.2,1,0)
+        if(!w.move_platform(lift,0,.1,0)||!w.remove_static(lift))throw Error('Platform')
         w.set_motion_options(true,true)
         if(w.sleeping_count()!==0) throw Error('Unexpected idle body')
         if(!w.set_static_material(w.add_static_box(0,-0.5,0,10,0.5,10,0),0.4,0.2) ||

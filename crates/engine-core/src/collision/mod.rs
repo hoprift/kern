@@ -612,6 +612,32 @@ impl StaticColliders {
         self.terrain.as_deref()
     }
 
+    pub(crate) fn translate_box(&mut self, id: ColliderId, delta: Vec3) -> bool {
+        let Some(item) = self.items.iter_mut().find(|item| item.id == id) else {
+            return false;
+        };
+        let StaticShape::Box {
+            center,
+            half,
+            yaw: 0.,
+        } = item.shape
+        else {
+            return false;
+        };
+        let shape = StaticShape::Box {
+            center: center + delta,
+            half,
+            yaw: 0.,
+        };
+        if shape.validate().is_err() {
+            return false;
+        }
+        item.bounds = shape.bounds();
+        item.shape = shape;
+        self.dirty = true;
+        true
+    }
+
     pub fn remove(&mut self, id: ColliderId) -> bool {
         let before = self.items.len();
         self.items.retain(|c| c.id != id);
