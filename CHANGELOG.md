@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 57 · Shooter
+
+Der Duellserver entscheidet über Trefferzonen, Streuung und Nachladen. Er misst die Netzlaufzeit selbst. Für geschlossene Tests unterstützt Riptide eine feste Frontend-Origin und ein gemeinsames Testpasswort. [Prüfungen und Grenzen](docs/phase-57.md)
+
 ## Phasen 54–56 · Shooter
 
 Riptide verwendet Kern 0.12.0 für Bewegung, Waffen, Treffer und Training. Der native Duellserver bestätigt Eingaben und prüft Treffer. Die lokale Docker-Prüfung mit zwei Spielern und der eigenständige Build bestanden. [Übergabe und Einschränkungen](docs/phase-56.md) · [Messungen](docs/benchmarks.md).

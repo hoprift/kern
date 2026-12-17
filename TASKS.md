@@ -392,6 +392,15 @@ Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] Phase 55 · Native Serveranbindung, Eingabeabgleich, Lag-Kompensation und Wiederverbindung.
 - [x] Phase 56 · Statische Kollisionspuffer, Messungen, Docker und isolierter Build.
 
+## Phase 57 · Shooter
+
+- [x] M261 · Gedrehte Trefferboxen für Kopf, Rumpf, Arme und Beine.
+- [x] M262 · Streuung, Schrot, Magazin und Nachladen auf dem Server.
+- [x] M263 · Gemessene Laufzeit, interpolierte Trefferprüfung und Kamerakorrektur.
+- [x] M264 · Eingabeblöcke, Sequenzen und weitergegebene Felder prüfen.
+- [x] M265 · Geschlossener Zugang für Duelle mit Passwort und Origin-Prüfung.
+- [x] M266 · Verzögerungen, Auslassungen, alte Nachrichten und Wiederverbindung lokal testen.
+
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.

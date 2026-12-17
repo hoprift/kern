@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 56 lokal umgesetzt**
+**Stand 18.12.2026 · Phase 57 lokal umgesetzt**
 
 Racing und Shooter verwenden einen gemeinsamen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -483,6 +483,10 @@ Der Auftrag bleibt ausdrücklich lokal. Ein externer Test mit echten Spielern is
 | M246 | Zwei Browserprofile und bis zu sechs simulierte Fahrer pro Raum lokal testen. |
 | M247 | Abbrüche, verzögerte Eingaben und parallele Räume prüfen. |
 | M248 | Ergebnisse dokumentieren und lokale Freigabe beurteilen. |
+
+## Phase 57 · Riptide
+
+Im Duell berechnet der Server Trefferzonen, Streuung, Magazin und Nachladen. Er misst die Netzlaufzeit, begrenzt den Rückblick und prüft Eingaben. Ein geschlossener Zugang und lokale Tests mit gestörter Nachrichtenfolge bereiten den nächsten Spieltest vor. Das SDK bleibt bei 0.12.0. [Details](docs/phase-57.md)
 
 ## Phasen 54–56 · Riptide
 

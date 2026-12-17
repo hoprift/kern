@@ -1,8 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 56 lokal umgesetzt
+**Stand:** 18.12.2026 · Phase 57 lokal umgesetzt
 
 ## Zustand
+
+## Phase 57 · Shooter
+
+Riptide und sein Rust-Server müssen gemeinsam aktualisiert werden. Der lokale Test mit zwei Browserprofilen gegen den geschützten Docker-Server ist bestanden. Für den nächsten Test auf getrennten Geräten sind ein freigegebenes Ziel und TLS erforderlich. [Übergabe](docs/phase-57.md)
 
 ## Phasen 54–56 · Shooter
 
