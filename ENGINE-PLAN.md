@@ -484,6 +484,14 @@ Der Auftrag bleibt ausdrücklich lokal. Ein externer Test mit echten Spielern is
 | M247 | Abbrüche, verzögerte Eingaben und parallele Räume prüfen. |
 | M248 | Ergebnisse dokumentieren und lokale Freigabe beurteilen. |
 
+## Phasen 54–56 · Riptide
+
+Für diese drei Phasen sind lokale Änderungen und Commits im Shooter samt Backend freigegeben. Keine Änderungen an Racing oder Forma, kein Deployment.
+
+- Phase 54 verbindet Bewegung, Ausrüstung, Rückstoß, Sichtprüfung und Trainingsziele mit Kern 0.12.0. Das Spiel liefert Szenengeometrie und übernimmt Darstellung, Kameraeffekte und Audio.
+- Phase 55 verwendet dieselben Rust-Module nativ im Duellserver. Die Karten werden aus den gepinnten Forma-Exporten abgeleitet. Eingabebestätigung, Positionshistorie und Wiederverbindung gehören zum neuen Protokoll. Alte Clients sind inkompatibel.
+- Phase 56 prüft Laufzeitkosten, Speicher, eigenständige Builds und den lokalen Docker-Start. Die Konfiguration für einen externen Dienst wird dokumentiert.
+
 ## Phasen 48–52 · Racing
 
 Startdateien komprimiert, Überholwertung korrigiert, Vorhersage begrenzt und Wiederverbindung abgesichert. Browser- und Serverprüfungen liefen lokal. [Ergebnisse und offene Hardwaretests](docs/phase-52.md) · [Messwerte](docs/benchmarks.md).
