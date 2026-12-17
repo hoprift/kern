@@ -1,4 +1,5 @@
 // Serve a local overlay. No configuration, cache or source files in the game are changed.
+import {instrumentPilot} from './overlay40.mjs'
 import { createServer } from 'vite'
 import { readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -61,12 +62,26 @@ export function instrument(game,source){
     return source.replace(anchor,replacement)
 }
 
-export async function serve(game,port=0){
+export async function serve(game,port=0,pilot=false){
+    if(pilot&&game!=='racing')throw Error('Nur Racing')
     if(!Object.hasOwn(hooks,game)) throw Error('Unbekanntes Spiel')
     const root=resolve(project,'..',game)
     const cacheDir=join(project,'.engine','vite-shadow-'+game)
     mkdirSync(cacheDir,{recursive:true})
-    const files=sdkFiles()
+    let files
+    try{
+        files=sdkFiles()
+        if(pilot){
+            const dir=join(project,'.engine/sdk')
+            const migration=read(dir,'migration.json')
+            if(!migration.ok||migration.integrity!==read(dir,'verified.json').integrity)throw Error('SDK-Prüfung fehlt')
+            for(const name of ['pilot40.mjs','racing40.mjs'])files.set(name,readFileSync(join(here,name)))
+        }
+    }catch(error){
+        if(!pilot)throw error
+        console.warn('Racing bleibt aktiv',error.message)
+        files=new Map()
+    }
     files.set('party.html',Buffer.from('<!doctype html><link rel="icon" href="data:,"><script src="/__kern32/client.js" data-game="'+game+'"></script>'))
     for(const name of ['client.js','worker.js','road.mjs','duel-worker.js']) files.set(name,readFileSync(join(here,name)))
     const server=await createServer({
@@ -93,9 +108,15 @@ export async function serve(game,port=0){
                 })
             },
             transformIndexHtml(){
+                if(pilot)return []
                 return [{tag:'script',attrs:{src:prefix+'client.js','data-game':game,defer:true},injectTo:'head-prepend'}]
             },
             transform(code,id){
+                if(pilot){
+                    if(relative(root,id.split('?')[0])!=='main.js'||!files.has('pilot40.mjs'))return
+                    try{return instrumentPilot(code)}
+                    catch(error){console.warn(error.message);return code}
+                }
                 if(game==='racing'&&relative(root,id.split('?')[0])==='driving.js'){
                     const mark='b.previousGap=gap'
                     if(code.split(mark).length!==2)throw Error('KI-Messpunkt fehlt')
@@ -112,6 +133,7 @@ export async function serve(game,port=0){
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     const game=process.argv[2]
-    const server=await serve(game,game==='racing'?5332:5333)
-    console.log('Kern · '+game+' · '+server.resolvedUrls.local[0]+'?kern=1')
+    const pilot=process.argv.includes('--pilot')
+    const server=await serve(game,pilot?5340:game==='racing'?5332:5333,pilot)
+    console.log('Kern · '+game+' · '+server.resolvedUrls.local[0]+(pilot?'?pilot=1&track=alpine':'?kern=1'))
 }

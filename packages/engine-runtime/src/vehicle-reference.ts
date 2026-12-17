@@ -21,10 +21,11 @@ export function referenceRoadTick(row: Float64Array) {
   }
   let gear=!v && pedal && !throttle && !held ? -1 : oldGear
   const rev=gear<0, sign=rev?-1:1, braking=rev?throttle:pedal, gas=braking?0:rev?pedal:throttle
-  const hand=button && v>13
   let shift=Math.max(0,oldShift-dt)
   const [fuel,cap,buttonNitro,height,vertical,flying,lip,gravity,dx,impulse,back,hard]=row.subarray(36)
   const track=row.length===80
+  const hand=button && v>13 && !flying
+  const burnout=track&&!rev&&!flying&&v<2&&button&&gas
   let assist=0,loaded=false
   if(track){
     const over=v-row[48]
@@ -33,18 +34,18 @@ export function referenceRoadTick(row: Float64Array) {
     loaded=assist>.3||row[53]>0&&Math.abs(curve)*v*v>grip*.86
     for(const i of [51,56,60,68])row[i]=Math.max(0,row[i]-dt*(i===60?2.8:1))
   }
-  const free=turbo>0&&gas&&!rev&&(!track||!loaded&&!flying&&row[51]<.25)
-  const manual=buttonNitro&&fuel&&!free&&!rev&&!braking&&!flying&&(!track||row[51]<.25)
+  const free=!burnout&&turbo>0&&gas&&!rev&&(!track||!loaded&&!flying&&row[51]<.25)
+  const manual=!burnout&&buttonNitro&&fuel&&!free&&!rev&&!braking&&!flying&&(!track||row[51]<.25)
   const thrust=(!gas&&!manual||row[51]>=.48)?-5.6:shift>=.085?-6:accel*(1-.82*(v/74)**1.55)*(manual?1:gas)
   const drive=thrust+(track&&!manual&&!free&&row[51]<.48?4*clamp(row[79],0,1)*gas:0)+(manual?18:free?row[78]?15:11:0)
   const dv=rev?(braking?-brake*braking:gas?accel*gas+9.81*grade:-7):
     braking?-Math.max(brake*braking*Math.sqrt(mu),10*assist):(manual?drive:drive*(1-assist)-10*assist)-9.81*grade-(manual||free?0:Math.max(0,v-top)*2.7)
   const loss=Math.abs(oldSlip)*(gas?3.2:8)*(.88+.12*smooth(Math.abs(oldSlip),.7,.95))
-  let speed=flying?v:clamp(v+dt*(dv-loss-drag),0,rev?12:manual?cap:Math.max(top,v-10*dt))
+  let speed=burnout?0:track&&rev?clamp(v+dt*dv,0,12):flying?v:clamp(v+dt*(dv-loss-drag),0,rev?12:manual?cap:Math.max(top,v-10*dt))
   const gears=[0,17,30,44,59]
   if(rev){if(!speed&&!gas)gear=1}
-  else if(gear<5 && speed>=gears[gear]){gear++;shift=.17}
-  else if(gear>1 && speed<gears[gear-1]-2.5){gear--;shift=.14}
+  else if(!burnout&&!flying&&gear<5 && speed>=gears[gear]){gear++;shift=.17}
+  else if(!burnout&&!flying&&gear>1 && speed<gears[gear-1]-2.5){gear--;shift=.14}
   const straight=(1-smooth(Math.abs(curve),.001,.004))*(1-smooth(Math.abs(oldSlip),.05,.2))
   const factor=input*oldSteer<0||input*oldSlip<-.1?(Math.abs(oldSlip)>.2?2.45:1.65+.5*straight):
     !input?1.35:Math.abs(oldSteer)<.24&&v>32?.72+.38*straight:1
@@ -115,7 +116,7 @@ export function referenceRoadTick(row: Float64Array) {
     row[56]=.24;row[57]=side
     if(fresh){
       row[73]=row[54]=row[55]=kick=direction=0
-      slip*=.25;lock*=.25
+      slip=oldSlip*.25;lock*=.25
       if(side*steer>0)steer*=.35
     }
     const normal=side*lateral

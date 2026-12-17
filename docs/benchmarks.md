@@ -1,5 +1,26 @@
 # Benchmarks
 
+## Phase 40 · Nachprüfung der Fahrphysik
+
+Gleiche Umgebung und gleicher Grenzwert wie im ersten Lauf. Vor der Korrektur wechselte der Slalom in Schritt 3536 wegen 0,006109 Schlupfdifferenz zu Racing. Mit gehaltener Handbremse und Linkseinschlag lag die Differenz der Seitengeschwindigkeit in Schritt 581 bei 1,11 m/s. Beim Anfahren mit Gas und Handbremse betrug der Geschwindigkeitsfehler im ersten Schritt 0,0625 m/s.
+
+Nach der Korrektur blieben alle 13 Eingabefolgen mit je 5000 Schritten unter 6e-12 m maximalem Positionsfehler. Alle 65.000 Schritte wurden von Kern übernommen. Die vier kompletten Runden ergaben wieder jeweils 56,204392 s. Edge bestätigte den manuellen Wechsel in beide Richtungen, den Neustart und beide automatischen Ausfalltests. Die ursprüngliche Nutzerfahrt wurde nicht aufgezeichnet.
+
+## Phase 40 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159 headless mit SwiftShader, lokales Release-WASM. Einzelner Aufruf von `npm run test:phase40` in `examples/web-demo`. Automatisierte Zeitfahrt Alpine, eine Runde im Coupé ohne Gegner mit Nitro. Simulierte Bildraten betreffen nur die Schrittverteilung in Node. Die Rechenzeit umfasst Eingabegenerator, Original, Vergleich, Darstellungstest und Prüfungen, ohne GPU.
+
+| Simulierte FPS | Physikschritte | Rundenzeit in s | Rechenzeit gesamt in ms |
+|---:|---:|---:|---:|
+| 30 | 6745 | 56,204392 | 256,9 |
+| 60 | 6745 | 56,204392 | 155,4 |
+| 120 | 6745 | 56,204392 | 158,7 |
+| 144 | 6745 | 56,204392 | 166,2 |
+
+Die Referenzfahrt allein bei 60 FPS benötigte 150,1 ms und ergab dieselbe Rundenzeit. Über die vier vollständigen Kern-Läufe betrug der größte Positionsfehler 1,45e-13 m oder weniger. Eine Ausnahme, NaN, 1 cm Versatz und eine falsche Zielüberfahrt wurden separat in Schritt 211 ausgelöst. Alle vier Läufe endeten mit exakt dem Referenzwert für Schrittzahl, Rundenzeit, Distanz, Spur und Geschwindigkeit.
+
+In Edge waren vor dem manuellen Wechsel 126 Schritte bestätigt. Ein zweiter Test erzwang in Schritt 64 einen Fehler. Die Uhr lief nach beiden Wechseln weiter. Auch ohne ladbares SDK startete Racing. Keine Messung des menschlichen Fahrgefühls oder der Bildzeiten auf echter Grafikhardware.
+
 ## Phase 39 · 17.12.2026
 
 Ein Durchlauf von `npm run test:phase39` nach `test:migration`. Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159 headless, WASM Release. Lokale Spieloberflächen mit SwiftShader und automatisierter Tastatur. Die interaktiven Ausschnitte erfassen variable Schrittzeiten. Die Mehrspielerclients verwenden 120 Hz und übernehmen die Verzögerung und Auslassungen aus Phase 37.

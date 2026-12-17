@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 40 · Aktive Racing-Zeitfahrt mit Rückfalloption
+
+Korrektur für Wandkontakt, Anfahren mit gezogener Handbremse, Rückwärtsfahrt und Flugphasen. 13 zusätzliche Fahrtests. Manueller Wechsel in beide Richtungen mit laufender Prüfung. Automatische Rückfälle bleiben bis zum Neustart gesperrt für eine erneute Übernahme.
+
+Der [Racing-Pilot](docs/phase-40.md) ist über `npm run pilot:racing` in `examples/web-demo` verfügbar. Nur die lokale Einzelzeitfahrt kann die Fahrphysik von Kern nutzen. Racing bleibt als Rückfalloption erhalten. Keine Änderung der Spielprojekte oder der produktiven Server.
+
 ## Phase 39 · Lokaler Parallelbetrieb und Übergabe
 
 Der [Übergabebericht](docs/phase-39.md) beschreibt den begrenzten Racing-Pilotversuch. `npm run test:phase39` nach `npm run test:migration` schreibt `.engine/review39.json`. Die Spiele behalten die Kontrolle. Interaktive Abweichungen und ein Unterschied beim Bodenkontakt bleiben offen.

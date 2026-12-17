@@ -15,6 +15,8 @@
     "test:lag": "node network-stress.mjs",
     "test:sdk": "npm run build:sdk && node check-sdk.mjs",
     "test:migration": "npm run test:sdk && node ../../tools/migration-check.mjs",
+    "pilot:racing": "node shadow/server.mjs racing --pilot",
+    "test:phase40": "node ../../tools/pilot40.mjs && node shadow/test40.mjs",
     "shadow:racing": "node shadow/server.mjs racing",
     "shadow:shooter": "node shadow/server.mjs shooter",
     "build:party36": "cargo build --offline --locked --manifest-path ../../../racing/backend/Cargo.toml --target-dir ../../.engine/party36 && cargo build --offline --locked --manifest-path ../../../shooter/backend/Cargo.toml --target-dir ../../.engine/party36",

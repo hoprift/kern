@@ -308,9 +308,19 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M205 · Stoppen, Neustart, überfüllte Warteschlange und fehlenden Worker in beiden Oberflächen testen.
 - [x] M206 · Prüfbericht mit SDK-Prüfsumme erzeugen und Pilotversuch abgrenzen.
 
+## Phase 40
+
+- [x] M207 · Eigenen lokalen Pilotserver für Alpine und Coupé einrichten.
+- [x] M208 · SDK, Einzelspielermodus, Fahrzeugparameter und Startzustand prüfen.
+- [x] M209 · Fahrphysik bei 120 Hz übernehmen und nur die Darstellung interpolieren.
+- [x] M210 · Racing synchron weiterrechnen und im Fehlerfall sofort zurückschalten.
+- [x] M211 · Vier Bildraten, vier Fehlerarten und den Wechsel in der Oberfläche prüfen.
+- [x] M212 · Betriebsgrenzen und nächste Fahrtests dokumentieren.
+
 ## Offen
+- [ ] Weitere manuelle Racing-Fahrten mit der korrigierten Wandreaktion und der umschaltbaren Fahrphysik auf echter Grafikhardware beurteilen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
-- Variable Eingabezeiten und die abweichende Bodenprüfung im Shooter untersuchen. Weitere Strecken, bewegliche Kletterkanten und Mehrspielerpartien außerhalb der lokalen Testumgebung bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
+- Variable Eingabezeiten und die abweichende Bodenprüfung im Shooter untersuchen. Weitere Strecken, bewegliche Kletterkanten und Mehrspielerpartien außerhalb der lokalen Testumgebung bleiben offen. Der lokale Racing-Pilot ist separat verfügbar. Vor einer Ausweitung Fahrgefühl und Bildzeiten auf echter Hardware prüfen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 1. Fahrzeugneigung ist optional. Vor einer Spielintegration Rampenübergänge und Brücken in echten Strecken prüfen.
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.

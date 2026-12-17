@@ -445,7 +445,8 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
     } else {
         throttle
     };
-    let hand = hand > 0. && v > 13.;
+    let burnout = full && !reverse && flying == 0. && v < 2. && hand > 0. && gas > 0.;
+    let hand = hand > 0. && v > 13. && flying == 0.;
     let mut shift = (shift - DT).max(0.);
     let mut load = 0.;
     let mut loaded = false;
@@ -463,9 +464,13 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
         track[12] = (track[12] - DT * 2.8).max(0.);
         track[20] = (track[20] - DT).max(0.);
     }
-    let boost =
-        turbo > 0. && gas > 0. && !reverse && (!full || !loaded && flying == 0. && track[3] < 0.25);
+    let boost = turbo > 0.
+        && gas > 0.
+        && !burnout
+        && !reverse
+        && (!full || !loaded && flying == 0. && track[3] < 0.25);
     let manual = button > 0.
+        && !burnout
         && fuel > 0.
         && !boost
         && track[3] < 0.25
@@ -518,7 +523,11 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
     let loss = slip.abs()
         * if gas > 0. { 3.2 } else { 8. }
         * (0.88 + 0.12 * smooth(slip.abs(), 0.7, 0.95));
-    let mut speed = if flying > 0. {
+    let mut speed = if burnout {
+        0.
+    } else if full && reverse {
+        (v + DT * dv).clamp(0., 12.)
+    } else if flying > 0. {
         v
     } else {
         (v + DT * (dv - loss - drag)).clamp(
@@ -537,10 +546,10 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
         if speed == 0. && gas == 0. {
             gear = 1.;
         }
-    } else if gear < 5. && speed >= gears[gear as usize] {
+    } else if !burnout && flying == 0. && gear < 5. && speed >= gears[gear as usize] {
         gear += 1.;
         shift = 0.17;
-    } else if gear > 1. && speed < gears[gear as usize - 1] - 2.5 {
+    } else if !burnout && flying == 0. && gear > 1. && speed < gears[gear as usize - 1] - 2.5 {
         gear -= 1.;
         shift = 0.14;
     }
@@ -772,7 +781,9 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
             track[25] = 0.;
             track[6] = 0.;
             track[7] = 0.;
-            slip *= 0.25;
+            // Racing settles the pre-chassis slip on first contact. The updated
+            // lock, on the other hand, has already been committed by chassis().
+            slip = packet[7] * 0.25;
             lock *= 0.25;
             kick = 0.;
             drift = 0.;

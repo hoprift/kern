@@ -1,8 +1,16 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 39 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 40 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 40 · Aktive Racing-Zeitfahrt mit Rückfalloption
+
+Nachprüfung mit 65.000 zusätzlichen Schritten bestanden. Bei erstem Wandkontakt wird der Schlupf vom Schrittbeginn gedämpft. Nach manueller Rückgabe läuft Kern weiter mit und kann bei erfolgreicher Prüfung wieder übernehmen. Bei automatischem Rückfall werden Messgröße und Streckenposition für Abweichungen angezeigt.
+
+Der [Racing-Pilot](docs/phase-40.md) ist über `npm run pilot:racing` in `examples/web-demo` verfügbar. Nur die lokale Einzelzeitfahrt kann die Fahrphysik von Kern nutzen. Racing bleibt als Rückfalloption erhalten. Keine Änderung der Spielprojekte oder der produktiven Server.
+
+157 Rust-Tests, 153 Node-Tests, 39 Validierungen, Formatierung, Clippy, Build, drei Forma-Karten und `test:phase40` bestanden. Keine Modulzyklen. [Messwerte](docs/benchmarks.md).
 
 ## Phase 39 · Lokaler Parallelbetrieb und Übergabe
 

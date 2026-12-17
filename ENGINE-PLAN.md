@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 39 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 40 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -404,6 +404,17 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M204 | Schussstrahlen, Waffenwechsel und Punkte unabhängig im Worker vergleichen. |
 | M205 | Stoppen, Neustart, überfüllte Warteschlange und fehlenden Worker in beiden Oberflächen testen. |
 | M206 | Prüfbericht mit SDK-Prüfsumme erzeugen und Pilotversuch abgrenzen. |
+
+## Phase 40 · Aktive Racing-Zeitfahrt mit Rückfalloption
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M207 | Eigenen lokalen Pilotserver für Alpine und Coupé einrichten. |
+| M208 | SDK, Einzelspielermodus, Fahrzeugparameter und Startzustand prüfen. |
+| M209 | Fahrphysik bei 120 Hz übernehmen und nur die Darstellung interpolieren. |
+| M210 | Racing synchron weiterrechnen und im Fehlerfall sofort zurückschalten. |
+| M211 | Vier Bildraten, vier Fehlerarten und den Wechsel in der Oberfläche prüfen. |
+| M212 | Betriebsgrenzen und nächste Fahrtests dokumentieren. |
 
 ## Pflege
 
