@@ -17,7 +17,7 @@ export function observe(runtime: EngineRuntime, code: string, scene: Trial) {
         connected: boolean[] = [],
         received = false
     ws.binaryType = 'arraybuffer'
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'watch', code, scene }))
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'watch', code, scene, compact: 1 }))
     ws.onmessage = (e) => {
         try {
             if (e.data instanceof ArrayBuffer) {

@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "server": "node server.mjs",
     "test:rooms": "node room-load.mjs",
+    "test:lag": "node network-stress.mjs",
     "test:sdk": "npm run build:sdk && node check-sdk.mjs",
     "test:browser": "node browser-test.mjs",
     "typecheck": "tsc --noEmit",

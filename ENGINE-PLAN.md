@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 26 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 27 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -259,6 +259,19 @@ Der Stand umfasst die Kern-Profile für Momiji r4, Frostwerk r5 und Mediterranea
 | M126 | SDK 0.3.0 mit gemeinsamer Zeitsteuerung |
 | M127 | Vergleich auf coast2, Momiji und Frostwerk |
 | M128 | Qualität, Leistung und Kompatibilität |
+
+## Phase 27 · Lokale Mehrspieler-Vorbereitung
+
+Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisionsformen und verhandelt das Übertragungsformat pro Verbindung. Die Kern-Demos prüfen Wiederverbindung und Darstellungsfehler. Spielregeln und Kommunikationsprotokolle der beiden eigenständigen Spiele bleiben unverändert.
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M129 | Eingabeprüfung nach Platz, Spielmodus, Zeit und Sequenz |
+| M130 | Vorhersage mit geglätteter Laufzeit und Positionskorrektur |
+| M131 | Rückwirkende Abstands- und Strahlabfragen über 250 ms |
+| M132 | Kompakte Befehlsübertragung neben dem bisherigen Format |
+| M133 | Verbindungsprüfung, Sitzplatzwiederherstellung und Nachladen fehlender Befehle |
+| M134 | Wiederholbare Tests mit verzögerten und ausgelassenen Nachrichten |
 
 ## Pflege
 

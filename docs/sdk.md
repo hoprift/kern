@@ -1,6 +1,15 @@
 # Kern für Browser und Node
 
-Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten. Die Version 0.3.0 ist ein lokaler Teststand.
+Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten. Die Version 0.4.0 ist ein lokaler Teststand.
+
+## Rückwirkende Kollisionsabfragen
+
+Eine Sitzung mit zwei bis vier Figuren oder Fahrzeugen kann mit `game.enableRewind()` die aktuellen Kollisionsformen und die folgenden Ticks speichern. Der Kern-Raumserver aktiviert das automatisch. Für eine lückenlose Historie jeden Tick mit `game.frame(1 / game.tickRate, input, others)` einzeln simulieren. Bei einem Aufruf mit mehreren Schritten wird nur der letzte Stand erfasst.
+
+- `game.rewindGap(tick, a, b)` liefert den vorzeichenbehafteten Abstand der Oberflächen in Metern. Null bedeutet Berührung, ein negativer Wert Überlappung.
+- `game.rewindRay(tick, seat, [dx,dy,dz], range)` liefert den ersten getroffenen Platz, die Entfernung und den Tick. Der Ursprung ist die damalige Mitte des Akteurs. Statische Geometrie blockiert den Strahl. Die Reichweite ist auf 1.000 m begrenzt.
+
+Die Plätze beginnen bei null. Bei fehlenden Daten, ungültigen Plätzen oder einem verfehlten Strahl ist das Ergebnis `null`. Der Server muss den Platz aus der Verbindung und den Bezugstick aus einer geprüften Eingabe ableiten. Es gibt keine neue Nachricht für vom Client gemeldete Treffer. Die Abfragen ändern keine Spielstände. Die Auswahl von Schaden, Impuls oder Punkten bleibt Teil der Spielregeln.
 
 ## Feste Eingaben und Parallelbetrieb
 

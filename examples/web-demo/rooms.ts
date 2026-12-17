@@ -4,10 +4,11 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import type { Server } from 'node:http'
 import { WebSocketServer, WebSocket } from 'ws'
 import { loadNodeRuntime } from '../../tools/node-runtime.ts'
-import { Match, neutral, validCommand, rates, type Trial } from '../../packages/engine-runtime/src/network.ts'
+import { Match, neutral, CommandGate, rates, type Trial } from '../../packages/engine-runtime/src/network.ts'
 
 const graceMs = 15000
 interface Seat {
+    compact?: boolean
     profile?: Profile
     loaded: boolean
     ready: boolean
@@ -22,7 +23,7 @@ interface Seat {
 }
 interface Room {
     listed: boolean
-    observers: Set<{ socket: WebSocket; base: number }>
+    observers: Set<{ socket: WebSocket; base: number; compact: boolean }>
     gameId?: string
     code: string
     saveAt: number
@@ -169,24 +170,36 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                 ws.terminate()
                 continue
             }
-            if (!cache.has(seat.base)) cache.set(seat.base, match.packet(seat.base))
-            ws.send(cache.get(seat.base)!)
+            const key = seat.compact ? ~seat.base : seat.base
+            if (!cache.has(key)) cache.set(key, match.packet(seat.base, seat.compact))
+            ws.send(cache.get(key)!)
             seat.base = match.game.tick
         }
     }
     server.on('connection', (ws) => {
         let room: Room | undefined, seat: Seat | undefined
+        let gate = new CommandGate(), gatedRound = -1, lastEcho = -Infinity
         let observing = false
+        let lastSync = -Infinity
+        let alive = true
+        ws.on('pong', () => { alive = true })
+        const heartbeat = setInterval(() => {
+            if (!alive) return ws.terminate()
+            alive = false
+            if (ws.readyState === WebSocket.OPEN) ws.ping()
+        }, 5000)
         const timeout = setTimeout(() => ws.terminate(), 5000)
         ws.on('error', () => ws.terminate())
         ws.on('close', (code) => {
             clearTimeout(timeout)
+            clearInterval(heartbeat)
             if (stopped || !room || !seat || seat.socket !== ws) return
             seat.socket = undefined
             seat.ready = seat.loaded = false
             if (code === 4000) seat.token = seat.key = ''
             seat.pulse = 0
             seat.word = neutral
+            seat.seq = room.match?.ack[room.seats.indexOf(seat)] ?? 0
             seat.last = performance.now()
             if (room.seats.every((s) => !s.socket)) room.expires = seat.last + 60000
             save(room)
@@ -208,6 +221,9 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                     raw.length === 9 &&
                     raw[0] === 1
                 ) {
+                    const now = performance.now()
+                    if (!Number.isFinite(raw.readDoubleLE(1)) || now - lastEcho < 100) return
+                    lastEcho = now
                     const reply = Buffer.alloc(13)
                     raw.copy(reply)
                     reply.writeFloatLE(room.load, 9)
@@ -219,19 +235,17 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                 const seq = raw.readUInt32LE(0),
                     tick = raw.readUInt32LE(4),
                     word = raw.readUInt16LE(8)
-                const current = room.match.game.tick
-                if (
-                    room.match.done ||
-                    seq <= seat.seq ||
-                    tick > current ||
-                    current - tick > room.config.hz * 2 ||
-                    !validCommand(word)
-                )
-                    return
+                if (gatedRound !== room.round) {
+                    gate = new CommandGate()
+                    gatedRound = room.round
+                }
+                const now = performance.now()
+                if (room.match.done || !gate.accept(room.scene, room.config.hz, room.match.game.tick,
+                    seat.base, seat.seq, seq, tick, word, now)) return
                 seat.pulse |= word & ((64 | 2) << 4)
                 seat.seq = seq
                 seat.word = word
-                seat.last = performance.now()
+                seat.last = now
                 return
             }
             let msg
@@ -244,6 +258,16 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             if (seat && room) {
                 if (seat.socket !== ws) return
                 if (msg.round !== room.round) return reject('Runde nicht aktuell')
+                if (msg.type === 'resync') {
+                    const now = performance.now()
+                    if (!room.match || room.paused || now-lastSync < 250 ||
+                        !Number.isInteger(msg.base) || msg.base < 0 || msg.base > seat.base) return
+                    if (ws.bufferedAmount > 65536) return ws.terminate()
+                    lastSync = now
+                    ws.send(room.match.packet(msg.base,seat.compact))
+                    seat.base = room.match.game.tick
+                    return
+                }
                 if (msg.type === 'closeRoom') {
                     if (room.host !== seat || (room.match && !room.match.done))
                         return reject('Schließen nicht möglich')
@@ -320,12 +344,12 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                     return reject('Raum nicht verfügbar')
                 clearTimeout(timeout)
                 observing = true
-                const viewer = { socket: ws, base: 0 }
+                const viewer = { socket: ws, base: 0, compact: msg.compact === 1 }
                 target.observers.add(viewer)
                 ws.once('close', () => target.observers.delete(viewer))
                 lobby(target)
                 if (target.match && !target.paused) {
-                    ws.send(target.match.packet(0))
+                    ws.send(target.match.packet(0,viewer.compact))
                     viewer.base = target.match.game.tick
                 }
                 return
@@ -441,6 +465,8 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
                     return reject('Platz nicht verfügbar')
                 }
                 seat.token = msg.token
+                seat.pulse = 0
+                seat.word = neutral
                 // Discard inputs that never reached a simulation tick.
                 seat.seq = target.match?.ack[target.seats.indexOf(seat)] ?? 0
             } else {
@@ -470,6 +496,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             if (room.saveAt === Infinity) for (const s of room.seats) s.last = performance.now()
             room.expires = Infinity
             seat.socket = ws
+            seat.compact = msg.compact === 1
             seat.base = 0
             save(room)
             ws.send(
@@ -477,7 +504,7 @@ export async function attachRooms(http: Server, store: RoomStore = new SQLiteRoo
             )
             lobby(room)
             if (room.match && !room.paused) {
-                ws.send(room.match.packet(0))
+                ws.send(room.match.packet(0,seat.compact))
                 seat.base = room.match.game.tick
             }
         })

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 27 · Lokale Mehrspieler-Simulation
+
+Kern prüft Befehle pro Verbindung und Spielmodus. Das SDK 0.4.0 bietet historische Kollisionsabfragen. Sprint und Parcours verwenden kompakte Zustände, gleichen fehlende Eingaben ab und glätten kleine Positionskorrekturen. Das bisherige Speicherformat bleibt erhalten. [Protokoll und Prüfungen](docs/network.md).
+
 ## Phase 26 · Feste Eingaben und optionales Bewegungsprofil
 
 Das lokale SDK 0.3.0 kann eine Kern-Sitzung und eine externe Schrittfunktion mit demselben Takt betreiben. Der Rust-Controller unterstützt richtungsabhängige Beschleunigung und Wandkontakt. Die Vergleichswerkzeuge prüfen Bildpausen in Racing und zusätzliche Wege auf Momiji und Frostwerk. [Übergabe](docs/phase-26.md).

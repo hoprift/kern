@@ -1,5 +1,34 @@
 # Benchmarks
 
+## Phase 27 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit wasm-opt. Aus `examples/web-demo` mit `node network-bench.mjs` und `npm run test:lag` wiederholbar. Der Messlauf fand nach den übrigen Tests statt. Vier Plätze, drei bewegen sich vorwärts, ein Platz wartet. Jeweils 32 simulierte Sekunden mit 20 Zustandsnachrichten pro Sekunde. Nach zwei Aufwärmläufen folgt der Median aus elf Läufen. Das Zeitfenster schließt die Simulation und das Erzeugen beider Formate ein.
+
+| Szene | Takt | Bisher in B/s | Kompakt in B/s | Ersparnis | Rechenzeit pro simulierter Sekunde |
+|---|---:|---:|---:|---:|---:|
+| Sprint | 60 Hz | 3360 | 880 | 73,8 % | 0,429 ms |
+| Sprint | 120 Hz | 3840 | 1120 | 70,8 % | 0,595 ms |
+| Parcours | 60 Hz | 3360 | 880 | 73,8 % | 0,783 ms |
+| Parcours | 120 Hz | 3840 | 1120 | 70,8 % | 2,234 ms |
+
+Die Bytezahlen gelten pro Empfänger für reguläre Zustandsnachrichten vom Server. Netzwerkheader, Steuerbefehle in Gegenrichtung, Nachlieferungen und Raumverwaltung sind ausgenommen. Das kompakte Format setzt die deterministische Rekonstruktion auf dem Client voraus.
+
+### Verzögerung und Nachrichtenausfälle
+
+Zwei Szenen, zwei Taktraten und drei Netzprofile ergeben zwölf Bedingungen. Jede lief zweimal mit identischem Seed 27134. Die einfache Verzögerung schwankt zwischen der Hälfte und dem Anderthalbfachen des Sollwerts und wird auf Ticks gerundet. Die Reihenfolge bleibt je Richtung erhalten. Verlustwahrscheinlichkeiten gelten für Eingaben und reguläre Zustandsnachrichten. Das ist eine Simulation auf Anwendungsebene. Die Reparaturanforderungen, ihre Antworten und der Endstand laufen zuverlässig. Die Prüfsummen aller vier Clients stimmten am Ende in jedem Lauf mit dem jeweiligen Server überein.
+
+| Nominale Hin- und Rückzeit | Verlustwahrscheinlichkeit | Ausgelassen bei 60 / 120 Hz | Neuabgleiche bei 60 / 120 Hz |
+|---|---:|---:|---:|
+| 40 ms | 0 % | 0 / 0 | 0 / 0 |
+| 160 ms | 5 % | 188 / 191 | 181 / 227 |
+| 300 ms | 10 % | 375 / 370 | 290 / 329 |
+
+Diese Zähler sind je Raum und Durchlauf über vier Clients summiert. Beide Szenen lieferten dieselben Zähler. Bei 300 ms überlappten Anfragen teilweise, daher kann der Neuabgleich zusätzliche Bandbreite beanspruchen. Der Test belegt die Übereinstimmung der Zustände, keine Aussage über das Spielgefühl bei hohem Ping.
+
+### Lokale Abnahme
+
+`npm run test:rooms` prüfte vier parallele Räume mit je zwei Runden, Wechsel der Leitung, Zuschauer und Wiederverbindung. In Edge mit SwiftShader liefen elf Produktionsfälle und zusätzlich sechs Kartenbesuche im Entwicklungsserver. Der erste Browservergleich las noch feste Positionsfelder aus kompakten Paketen und brach ab. Die aktualisierte Prüfung benutzt für diese unabhängige Messung einen bisherigen Empfänger und drei kompakte Empfänger. In allen vier Kombinationen aus Szene und Taktrate wurde eine Nachricht gezielt ausgelassen und der Neuabgleich vor der Endprüfung angefordert. Das separat installierte SDK 0.4.0 prüfte auch den historischen Abstand und die Strahlabfrage in Node und Edge.
+
 ## Phase 26 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit wasm-opt. Kern auf Basis von 24ba59c, Racing a51195f, Shooter d354efc. Dieselben isolierten Bewegungsversuche und dieselbe Geometrie wie in Phase 25. Reproduktion im Kern-Stamm mit `node tools/shooter-compare.mjs`, `node tools/racing-compare.ts --json` und `node --expose-gc tools/quality.ts --quick`.

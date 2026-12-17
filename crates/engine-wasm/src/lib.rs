@@ -149,6 +149,7 @@ fn finite(values: &[f32]) -> bool {
 #[derive(Debug, Clone)]
 pub struct WasmEngine {
     engine: Engine,
+    rewind: Option<engine_core::rewind::Rewind>,
     buffer: Vec<f32>,
     ids: Vec<u32>,
     telemetry: [f32; TELEMETRY_LEN],
@@ -374,6 +375,7 @@ impl WasmEngine {
         engine.set_tick_rate(tick_rate);
         WasmEngine {
             engine,
+            rewind: None,
             buffer: Vec::new(),
             ids: Vec::new(),
             telemetry: [0.0; TELEMETRY_LEN],
@@ -632,12 +634,51 @@ impl WasmEngine {
 
     /// Advances by a frame time in seconds; returns the executed ticks.
     pub fn update(&mut self, frame_dt: f64) -> u32 {
-        self.engine.update(frame_dt)
+        let steps = self.engine.update(frame_dt);
+        if steps > 0
+            && let Some(history) = &mut self.rewind
+        {
+            history.capture(&self.engine);
+        }
+        steps
+    }
+
+    pub fn enable_rewind(&mut self, ids: &[u32]) -> bool {
+        let actors: Vec<_> = ids.iter().copied().map(EntityId::from_bits).collect();
+        self.rewind = engine_core::rewind::Rewind::new(&self.engine, &actors);
+        self.rewind.is_some()
+    }
+
+    pub fn rewind_gap(&self, tick: u32, a: u32, b: u32) -> Option<f32> {
+        self.rewind
+            .as_ref()?
+            .gap(&self.engine, u64::from(tick), a as usize, b as usize)
+    }
+
+    pub fn rewind_ray(&self, tick: u32, seat: u32, direction: &[f32], range: f32) -> Vec<f32> {
+        if direction.len() != 3 {
+            return Vec::new();
+        }
+        self.rewind
+            .as_ref()
+            .and_then(|history| {
+                history.cast(
+                    &self.engine,
+                    u64::from(tick),
+                    seat as usize,
+                    Vec3::from_slice(direction),
+                    range,
+                )
+            })
+            .map_or_else(Vec::new, |(target, d)| vec![target as f32, d])
     }
 
     /// Executes exactly one tick (single-step debugging).
     pub fn step(&mut self) {
         self.engine.step();
+        if let Some(history) = &mut self.rewind {
+            history.capture(&self.engine);
+        }
     }
 
     /// Changes the simulation frequency in Hz (1–1000). Returns `false` if invalid.
@@ -647,6 +688,7 @@ impl WasmEngine {
 
     /// Removes all entities and restarts clock, tick counter and ids.
     pub fn reset(&mut self) {
+        self.rewind = None;
         self.engine.reset();
     }
 

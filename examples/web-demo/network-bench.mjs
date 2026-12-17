@@ -11,16 +11,17 @@ console.log(process.platform, process.version, cpus()[0].model)
 for (const scene of ['racing', 'character'])
     for (const hz of [60, 120]) {
         const times = []
-        let bytes = 0
+        let bytes = 0, compactBytes = 0
         for (let run = 0; run < 13; run++) {
             const match = new Match(runtime, scene, 4, hz)
             let base = 0
-            bytes = 0
+            bytes = compactBytes = 0
             const start = performance.now()
             for (let tick = 1; tick <= 32 * hz; tick++) {
                 match.advance(words, seq)
                 if (tick % (hz / 20) === 0) {
                     bytes += match.packet(base).byteLength
+                    compactBytes += match.packet(base,true).byteLength
                     base = tick
                 }
             }
@@ -34,5 +35,6 @@ for (const scene of ['racing', 'character'])
             hz,
             msPerSecond: times.sort((a, b) => a - b)[5],
             bytesPerClientSecond: bytes / 32,
+            compactBytesPerClientSecond: compactBytes / 32,
         })
     }

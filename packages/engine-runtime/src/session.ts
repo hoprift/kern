@@ -196,6 +196,21 @@ export class GameSession {
     get tickRate() {
         return this.meta.tickRate
     }
+    enableRewind() {
+        if (!this.raw.enable_rewind(Uint32Array.from(this.actors))) throw Error('Unsupported actor shapes')
+    }
+    rewindGap(tick: number, a: number, b: number) {
+        if (!Number.isInteger(tick) || tick < 0 || tick > this.tick ||
+            ![a,b].every(i => Number.isInteger(i) && i >= 0 && i < this.actors.length)) return null
+        return this.raw.rewind_gap(tick,a,b) ?? null
+    }
+    rewindRay(tick: number, seat: number, direction: readonly number[], range: number) {
+        if (!Number.isInteger(tick) || tick < 0 || tick > this.tick || !Number.isInteger(seat) ||
+            seat < 0 || seat >= this.actors.length || direction.length !== 3 ||
+            !direction.every(Number.isFinite) || !(range > 0 && range <= 1000)) return null
+        const hit = this.raw.rewind_ray(tick,seat,Float32Array.from(direction),range)
+        return hit.length ? { seat:hit[0], distance:hit[1], tick } : null
+    }
     get tick() {
         return this.raw.tick
     }

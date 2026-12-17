@@ -30,6 +30,7 @@ mod input;
 pub mod navigation;
 pub mod physics;
 pub mod replay;
+pub mod rewind;
 mod rng;
 pub mod round;
 pub mod scenarios;

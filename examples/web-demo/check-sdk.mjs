@@ -34,6 +34,19 @@ const probe = `
 import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
 export function exercise(kern: Kern){
     const results=[]
+    const match=kern.open({scene:'character',tickRate:60,players:['human','human'],rules:{
+        countdownTicks:120,limitTicks:1800,
+        spawns:[{feet:[0,0,4]},{feet:[-2,0,4]}],
+        goals:[{center:[0,1,-1],half:[2,2,1],points:100}],forbidden:[]
+    }})
+    try {
+        match.enableRewind()
+        match.start()
+        match.frame(1/60)
+        const gap=match.rewindGap(0,0,1)
+        if(gap===null || Math.abs(gap-1.3)>.001 || match.rewindRay(0,0,[-1,0,0],4)?.seat!==1)
+            throw Error('Historic collision mismatch')
+    } finally {match.dispose()}
     for(const scene of ['character','racing'] as const)for(const tickRate of [60,120]){
         const settings:SceneOptions={scene,tickRate,character:scene==='character'?kern.directionalProfile:undefined}
         const game=kern.open(settings)

@@ -30,7 +30,7 @@ async function connect(scene, hz, request) {
         seq: 0,
         tick: 0,
         send(type, fields = {}) {
-            socket.send(JSON.stringify({ type, scene, round: c.lobby?.round, ...fields }))
+            socket.send(JSON.stringify({ type, scene, compact:1, round: c.lobby?.round, ...fields }))
         },
     }
     clients.add(c)

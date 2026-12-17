@@ -1,4 +1,4 @@
-# Phasen 8 bis 12 · Sprint und Parcours über lokale WebSockets
+# Sprint und Parcours über lokale WebSockets
 
 [Lokale Profile, Spielverlauf und Wertung](profiles.md) stehen in beiden Netzwerkdemos zur Verfügung.
 
@@ -11,7 +11,21 @@
 
 Nur der aktive Tab bekommt Tastatureingaben. Mehrere Fenster auf einem Rechner dienen vor allem zum Testen. Die lokale WebSocket-Verbindung akzeptiert ausschließlich Loopback und denselben HTTP-Ursprung. Eine reine statische Kopie von dist enthält keinen Server. Racing, Shooter und Forma bleiben eigenständig.
 
-## M51–M53 · Server und Protokoll
+## Phase 27 · Validierung, Vorhersage und Übertragung
+
+**M129 · Eingaben.** Der Server akzeptiert für Sprint die Handbremse und für Parcours Sprung und Sprint. Beide erlauben Respawn. Der Bezugstick darf höchstens zwei Sekunden zurückliegen, nie zurücklaufen und keinen noch nicht gesendeten Stand vorwegnehmen. Die Sequenz darf höchstens um 256 steigen. Ein Guthaben von 32 Befehlen füllt sich pro Sekunde um die doppelte Tickrate auf. Ein verworfener Befehl ändert weder Steuerung noch bestätigte Sequenz. Ping-Antworten sind auf zehn pro Sekunde begrenzt.
+
+**M130 · Vorhersage.** Der Client schätzt den Vorlauf aus den letzten Bestätigungen. Eine neue Messung erhält ein Viertel Gewicht. Der Vergleich benutzt Vorhersage und Serverzustand desselben Ticks. Lokale Abweichungen zwischen einem Millimeter und zwei Metern klingen in der Darstellung über höchstens 120 ms ab. Größere Sprünge, neu geladene Stände und Endstände werden direkt übernommen. Die Anzeige zählt Korrekturen und Neuabgleiche. Nur der bestätigte Rust-Zustand bestimmt Ergebnisse.
+
+**M131 · Historische Kollision.** Der Server hält bei 60 bzw. 120 Hz 16 bzw. 31 Stände samt aktuellem Tick in einem Ringpuffer. Die [SDK-Abfragen](sdk.md) arbeiten mit den Kugeln der Fahrzeuge und den aufrechten Kapseln der Figuren einschließlich Duckhöhe. Die statische Karte bleibt während einer Partie unverändert. Zwischen den Ticks wird keine Kollision rekonstruiert. Die Historie gehört weder zum Zustandshash noch zum SQLite-Format. Die Wiederherstellung simuliert sie erneut.
+
+**M132 · Kompakte Pakete.** Beim Anmelden, Wiedereinsteigen oder Zuschauen wählt `compact: 1` das kompakte Format. Bit 31 im Basistick markiert es. Header und bestätigte Sequenzen bleiben erhalten. Pro Platz und Tick folgt ein Byte mit vier Achsenbits, drei Aktionsbits und dem Respawn-Bit an Position sieben. Jede Replica rekonstruiert die Posen aus den hashgeprüften Befehlen. Alte Empfänger erhalten das bisherige Format. Die Speicherung und der Replay-Export verwenden es weiterhin.
+
+**M133 · Wiederverbindung.** Spieler überspringen Duplikate. Bei einer Lücke fordert der Browser mit `{type:'resync',round,base}` die fehlenden Befehle ab dem lokal bestätigten Tick an. Client und Server begrenzen den Abruf auf einmal je 300 bzw. 250 ms. Die Anzeige verwirft nach der Wiederherstellung den alten Interpolationspuffer. Alle fünf Sekunden prüft der Server die Verbindung per WebSocket-Ping. Fehlt beim nächsten Durchgang das Pong, trennt er die Verbindung. Beim Trennen verwirft er ausstehende Aktionen und übernimmt die zuletzt simulierte Sequenz. Die vorhandene Sitzplatzreservierung bleibt bestehen.
+
+**M134 · Tests.** In `examples/web-demo` simuliert `npm run test:lag` vier Teilnehmer pro Raum bei 60 und 120 Hz. Zwei identische Durchläufe je Bedingung vergleichen Hashes und Zähler. Die künstlichen Ausfälle betreffen Anwendungsnachrichten. Steuerkanal, Reparaturen und Endstand werden zuverlässig zugestellt. `npm run test:rooms` prüft echte lokale Sockets und `npm run test:browser` zusätzlich eine gemischte Gruppe aus einem bisherigen und drei kompakten Empfängern mit einer gezielten Lücke.
+
+## M51–M53 · Server und ursprüngliches Protokoll
 
 - Der [Server](../examples/web-demo/rooms.ts) hängt an Vite für Entwicklung und Vorschau. Node lädt über loadNodeRuntime denselben Rust/WASM-Build wie der Browser. Jeder laufende Raum besitzt eine GameSession. Der Server taktet mit der gewählten Frequenz und begrenzt das Nachholen bei Überlast auf 250 ms. Die Rust-Runde bestimmt Start, Punkte, Rang und Ende.
 - Der Browser sendet über `/kern-room` nur Steuerbefehle. JSON wird für Raumverwaltung und Start verwendet. Binärdaten sind Little Endian. Ein Eingabepaket enthält Sequenznummer und zuletzt bestätigten Tick als u32 sowie digitale Achsen und erlaubte Aktionen als u16. Der Socket bestimmt den Platz. Eine ältere Sequenz, ein zukünftiger oder über zwei Sekunden zurückliegender Bezugstick und unbekannte Aktionen werden verworfen. Nach 500 ms ohne Eingabe wird neutral gesteuert.

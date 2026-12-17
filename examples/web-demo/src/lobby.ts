@@ -110,6 +110,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 JSON.stringify({
                     type,
                     scene,
+                    compact: 1,
                     profile: profile.value,
                     session: session(),
                     ...(type === 'create' || type === 'quick'
@@ -150,7 +151,8 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                         load = reply.getFloat32(9, true)
                         return
                     }
-                    replica!.receive(e.data, now)
+                    if (!replica!.receiveStream(e.data, now, base =>
+                        ws.send(JSON.stringify({type:'resync',round,base})))) return
                     received = true
                     panel.hidden = !replica!.done
                     if (replica!.done) {
@@ -360,7 +362,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     traffic.toFixed(1) +
                     ' kB/s · Server ' +
                     load.toFixed(2) +
-                    ' %'
+                    ' % · Korrekturen ' + replica!.corrections + ' · Neuabgleich ' + replica!.resyncs
             }
             return replica!.sample(input, now, (data) => {
                 if (socket?.readyState === WebSocket.OPEN) {

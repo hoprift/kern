@@ -25,7 +25,29 @@ export function pack(input: Input) {
 }
 export const neutral = pack({ x: 0, y: 0, actions: 0 })
 export function validCommand(word: number) {
-    return (word & ~(((RESPAWN | 7) << 4) | 15)) === 0 && (word & 3) < 3 && ((word >> 2) & 3) < 3
+    return Number.isInteger(word) && word >= 0 && word <= 65535 &&
+        (word & ~(((RESPAWN | 7) << 4) | 15)) === 0 && (word & 3) < 3 && ((word >> 2) & 3) < 3
+}
+
+// Per connection. Only accept ticks the server has actually published to this seat.
+export class CommandGate {
+    private seen = 0
+    private tokens = 32
+    private last = 0
+    accept(scene: Trial, hz: number, current: number, published: number, previous: number,
+        seq: number, tick: number, word: number, now: number) {
+        if (!Number.isFinite(now) || now < this.last) return false
+        this.tokens = Math.min(32, this.tokens + (now - this.last) * 2 * hz / 1000)
+        this.last = now
+        const allowed = RESPAWN | (scene === 'racing' ? 1 : 6)
+        if (!Number.isInteger(seq) || seq <= previous || seq > previous + 256 || seq > 0xffffffff ||
+            !Number.isInteger(tick) || tick < this.seen || tick > published || tick > current ||
+            current - tick > hz * 2 || !validCommand(word) || ((word >>> 4) & ~allowed) ||
+            this.tokens < 1) return false
+        this.tokens--
+        this.seen = tick
+        return true
+    }
 }
 function unpack(word: number) {
     return { x: (word & 3) - 1, y: ((word >> 2) & 3) - 1, actions: word >> 4 }
@@ -73,6 +95,7 @@ export class Match {
     done = false
     constructor(runtime: EngineRuntime, scene: Trial, count: number, hz = 60) {
         this.game = trialSession(runtime, scene, count, hz)
+        this.game.enableRewind()
         const rules = trialRules(scene, hz)
         this.history = new Uint16Array((rules.countdownTicks + rules.limitTicks + 2) * count)
         this.ack = new Uint32Array(count)
@@ -85,14 +108,24 @@ export class Match {
         this.positions = poses(this.game, step(this.game, words))
         this.done = finished(this.game)
     }
-    packet(base: number) {
+    packet(base: number, compact = false) {
         const tick = this.game.tick,
             n = this.ack.length
-        const data = new DataView(new ArrayBuffer(16 + n * 32 + 2 * n * (tick - base)))
+        if (!Number.isInteger(base) || base < 0 || base > tick) throw RangeError('Invalid history base')
+        const data = new DataView(new ArrayBuffer(16 + n * (compact ? 4 : 32) + (compact ? 1 : 2) * n * (tick - base)))
         data.setUint32(0, tick, true)
-        data.setUint32(4, base, true)
+        data.setUint32(4, compact ? base | 0x80000000 : base, true)
         data.setBigUint64(8, BigInt('0x' + this.game.hash), true)
         this.ack.forEach((v, i) => data.setUint32(16 + i * 4, v, true))
+        if (compact) {
+            // Digital axes and three buttons fit in seven bits. Move respawn to bit 7.
+            for (let i=base*n; i<tick*n; i++) {
+                const word = this.history[i]
+                if (!validCommand(word)) throw Error('Unsupported compact command')
+                data.setUint8(16 + n*4 + i-base*n, (word & 127) | ((word >> 3) & 128))
+            }
+            return data.buffer
+        }
         this.positions.forEach((v, i) => data.setFloat32(16 + n * 4 + i * 4, v, true))
         for (let i = base * n; i < tick * n; i++)
             data.setUint16(16 + n * 32 + (i - base * n) * 2, this.history[i], true)
@@ -121,6 +154,16 @@ export class Replica {
     private sent = -Infinity
     private last = neutral
     private lead = 3
+    private predictions = new Map<number, Float32Array>()
+    private correction = new Float32Array(3)
+    private correctionAt = -Infinity
+    private rtt?: number
+    corrections = 0
+    snaps = 0
+    private requested = -Infinity
+    private waitingForGap = false
+    resyncs = 0
+    get predictionTicks() { return this.lead }
     done = false
     constructor(runtime: EngineRuntime, scene: Trial, count: number, seat: number, hz = 60) {
         const rules = trialRules(scene, hz)
@@ -135,39 +178,84 @@ export class Replica {
         this.confirmed.dispose()
         this.predicted.dispose()
     }
+    /** Request only the missing input suffix. Ignore late duplicates on a live stream. */
+    receiveStream(packet: ArrayBuffer, now: number, request: (base: number) => void) {
+        if (packet.byteLength < 16 || !Number.isFinite(now)) throw Error('Invalid state header')
+        const view = new DataView(packet)
+        const tick = view.getUint32(0,true), base = view.getUint32(4,true) & 0x7fffffff
+        if (base > tick || tick > this.maxTicks) throw Error('Invalid state range')
+        const confirmed = this.confirmed.tick
+        if (this.current && tick <= confirmed) return false
+        if (base !== confirmed) {
+            if (now - this.requested >= 300) {
+                this.requested = now
+                this.waitingForGap = true
+                this.resyncs++
+                request(confirmed)
+            }
+            return false
+        }
+        this.receive(packet,now)
+        return true
+    }
     receive(packet: ArrayBuffer, now: number) {
         const hz = this.confirmed.tickRate
         const data = new DataView(packet),
             n = this.words.length
-        const tick = data.getUint32(0, true),
-            base = data.getUint32(4, true)
+        if (packet.byteLength < 16 || !Number.isFinite(now)) throw Error('Invalid state header')
+        const tick = data.getUint32(0, true), header = data.getUint32(4, true),
+            compact = header >= 0x80000000, base = header & 0x7fffffff
         if (
             base !== this.confirmed.tick ||
             tick < base ||
             tick > this.maxTicks ||
-            packet.byteLength !== 16 + n * 32 + 2 * n * (tick - base)
+            packet.byteLength !== 16 + n * (compact ? 4 : 32) + (compact ? 1 : 2) * n * (tick - base)
         )
             throw Error('Invalid state packet')
         const ack = data.getUint32(16 + 4 * this.seat, true)
         this.seq = Math.max(this.seq, ack)
         while (this.pending.length && this.pending[0].seq <= ack) {
             const cmd = this.pending.shift()!
-            if (cmd.seq === ack)
-                this.lead = Math.min(hz * 0.4, Math.max(hz / 30, Math.round(((now - cmd.time) * hz) / 1000)))
+            if (cmd.seq === ack) {
+                const sample = Math.max(0, Math.min(400, now - cmd.time))
+                this.rtt = this.rtt === undefined ? sample : .75 * this.rtt + .25 * sample
+                this.lead = Math.min(hz * .4, Math.max(hz / 30, Math.round(this.rtt * hz / 1000)))
+            }
         }
         for (let t = base; t < tick; t++) {
-            for (let i = 0; i < n; i++)
-                this.words[i] = data.getUint16(16 + n * 32 + 2 * ((t - base) * n + i), true)
+            for (let i = 0; i < n; i++) {
+                const j = (t-base)*n+i
+                const b = compact ? data.getUint8(16+n*4+j) : 0
+                const word = compact ? (b & 127) | ((b & 128) << 3) : data.getUint16(16+n*32+2*j,true)
+                if (!validCommand(word)) throw Error('Invalid server command')
+                this.words[i] = word
+            }
             step(this.confirmed, this.words)
         }
         if (this.confirmed.hash !== data.getBigUint64(8, true).toString(16).padStart(16, '0'))
             throw Error('Simulation weicht vom Server ab')
         this.done = finished(this.confirmed)
 
-        this.current = Float32Array.from({ length: 7 * n }, (_, i) =>
+        this.current = compact ? poses(this.confirmed,this.confirmed.frame(0)) : Float32Array.from({ length: 7 * n }, (_, i) =>
             data.getFloat32(16 + n * 4 + i * 4, true)
         )
+        // Compare poses at the same tick, never with the latest speculative head.
+        const old = this.predictions.get(tick)
+        this.predictions.clear()
+        if (old && !this.waitingForGap) {
+            for (let k=0;k<3;k++) this.correction[k] = old[k] - this.current[7*this.seat+k]
+            const distance = Math.hypot(...this.correction)
+            if (distance > 2) this.snaps++
+            else if (distance > .001) this.corrections++
+            this.correctionAt = distance > .001 && distance <= 2 ? now : -Infinity
+        } else this.correctionAt = -Infinity
         const ms = (tick * 1000) / hz
+        if (this.waitingForGap) {
+            this.frames.length = 0
+            this.lastDisplay = -Infinity
+            this.interval = this.jitter = 0
+            this.waitingForGap = false
+        }
         if (this.frames.length && tick > base) {
             this.interval = ((tick - base) * 1000) / hz
             const deviation = Math.min(200, Math.abs(now - this.arrival - this.interval))
@@ -204,9 +292,12 @@ export class Replica {
             }
             if (offset >= this.lead - 1) cmds[this.seat] = word
             local = poses(this.predicted, step(this.predicted, cmds))
+            this.predictions.set(this.predicted.tick, local.slice(own, own+3))
         }
         local ??= poses(this.predicted, this.predicted.frame(0))
         result.set(local.subarray(own, own + 7), own)
+        const weight = Math.max(0, Math.min(1, 1 - (now - this.correctionAt) / 120))
+        for (let k=0;k<3;k++) result[own+k] += weight * this.correction[k]
         return this.interpolate(result, own, age)
     }
     spectate(now: number) {

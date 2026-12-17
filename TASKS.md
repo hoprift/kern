@@ -191,6 +191,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M127 · Fahr- und Kartenvergleiche
 - [x] M128 · Stabilität, Zeitmessungen, Browser und SDK-Kompatibilität
 
+## Phase 27
+
+- [x] M129 · Eingabeprüfung am Server
+- [x] M130 · Vorhersage und Positionskorrektur
+- [x] M131 · Historische Kollisionsformen für Figuren und Fahrzeuge
+- [x] M132 · Kompakte Zustandspakete
+- [x] M133 · Verbindungsausfälle und Lücken in der Historie
+- [x] M134 · Mehrspielertests bei 60 und 120 Hz
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Erst nach Freigabe Spiellogik im laufenden Spiel anbinden. Vor dem Wechsel echte Streckenregeln, Sonderbewegungen und Sicht prüfen.

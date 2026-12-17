@@ -45,6 +45,15 @@ export async function checkNetwork() {
                     c.ws = this
                 }
                 send(data) {
+                    if (typeof data === 'string') {
+                        const message = JSON.parse(data)
+                        // Keep one legacy peer for the independent position check.
+                        if (i === 0 && message.compact === 1) {
+                            delete message.compact
+                            data = JSON.stringify(message)
+                        }
+                        if (message.type === 'resync') c.resync = true
+                    }
                     setTimeout(() => {
                         if (this.readyState === 1) super.send(data)
                     }, 60)
@@ -70,9 +79,15 @@ export async function checkNetwork() {
                                         c.load = data.getFloat32(9, true)
                                         return handler(e)
                                     }
+                                    const compact = !!(data.getUint32(4,true) >>> 31)
+                                    if (compact !== (i !== 0)) c.errors.push('packet format')
+                                    if (i === 3 && !c.dropped && data.getUint32(0,true) >= hz) {
+                                        c.dropped = true
+                                        return
+                                    }
                                     c.tick = data.getUint32(0, true)
                                     c.hash = data.getBigUint64(8, true).toString(16)
-                                    c.z = data.getFloat32(16 + 16 + 28 + 8, true)
+                                    if (!compact) c.z = data.getFloat32(16 + 16 + 28 + 8, true)
                                 }
                                 handler(e)
                             })
@@ -129,7 +144,7 @@ export async function checkNetwork() {
             42000
         )
         if (
-            !a.hash ||
+            !a.hash || !clients[3].resync ||
             clients.some(
                 (c) =>
                     a.hash !== c.hash ||
@@ -175,6 +190,8 @@ export async function checkNetwork() {
             'restore seat and game'
         )
         Object.assign(result, {
+            mixedFormats: true,
+            repairedGap: true,
             rematch: true,
             hostTransfer: true,
             reload: true,

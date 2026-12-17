@@ -274,16 +274,27 @@ test(
         assert.equal(state.readUInt32LE(0) - state.readUInt32LE(4), 4)
         assert.equal(state.readUInt32LE(28), 2)
         assert.equal(state.readUInt16LE(state.length - 2), pack(move))
+        guest.send({type:'resync',base:1})
+        let repair
+        do {
+            repair = (await guest.read('state')).data
+        } while (repair.readUInt32LE(4)!==1)
+        assert.ok(repair.readUInt32LE(0)>=state.readUInt32LE(0))
         guest.close()
         let lobby
         do {
             lobby = await hostClient.read('lobby')
         } while (lobby.connected[3] !== false)
         assert.ok(!JSON.stringify(lobby).includes(token))
-        extra.send({ type: 'resume', code, token })
+        extra.send({ type: 'resume', code, token, compact:1 })
         assert.equal((await extra.read('seat')).index, 3)
         const packet = (await extra.read('state')).data
-        assert.equal(packet.readUInt32LE(4), 0)
+        assert.equal(packet.readUInt32LE(4), 0x80000000)
+        const resumed = new Replica(runtime,'character',4,3,roster.hz)
+        try {
+            resumed.receive(packet.buffer.slice(packet.byteOffset,packet.byteOffset+packet.length),0)
+            assert.equal(resumed.confirmed.tick,packet.readUInt32LE(0))
+        } finally {resumed.dispose()}
         assert.ok(packet.readUInt32LE(0) >= 9)
     }
 )

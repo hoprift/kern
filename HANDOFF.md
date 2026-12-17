@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 26 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 27 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 27 · [Mehrspieler-Vorbereitung](docs/network.md)
+
+M129–M134 wurden in Kern umgesetzt. [SDK 0.4.0](docs/sdk.md) und die lokalen Räume unterstützen historische Abfragen über 250 ms. Die Demos fordern kompakte Zustände an. Das bisherige Protokoll und das SQLite-Format bleiben lesbar. Keine Spielintegration und kein Deployment.
+
+144 Rust-Tests einschließlich Doctest, 124 Node-Tests, 39 Validierungen, Formatierung, Clippy nativ und WASM, Produktionsbuild, Modulgraph, Kurzprüfung und SDK-Test bestanden. [Messwerte und Grenzen](docs/benchmarks.md) dokumentieren zwölf wiederholte Netzszenarien, vier parallele Räume und die gemischte Browsergruppe. Die Abfragen legen keine Spielregel für Treffer oder Fahrzeugimpulse fest. Eine Messung unter echter WAN-Last steht aus.
 
 ## Phase 26 · [Vorbereitung der Integration](docs/phase-26.md)
 

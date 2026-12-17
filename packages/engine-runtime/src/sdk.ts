@@ -15,7 +15,7 @@ import { bindSimulation, directionalInput, directionalProfile } from './integrat
 export { bindSimulation, directionalInput, directionalProfile, type SimulationOptions } from './integration.ts'
 export { fixedInput, type TickHandler } from './fixed-input.ts'
 export { CHARACTER_ACTION } from './character.ts'
-export const KERN_VERSION = '0.3.0'
+export const KERN_VERSION = '0.4.0'
 
 export interface FormaPin {
     world: { id: string; revision: number }
