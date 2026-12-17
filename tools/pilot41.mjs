@@ -1,36 +1,21 @@
 import assert from 'node:assert/strict'
-import {registerHooks} from 'node:module'
-import {loadNodeRuntime} from './node-runtime.ts'
-import {instrumentDriving,instrumentAction} from '../examples/web-demo/shadow/overlay40.mjs'
-import {offlineModule} from '../examples/web-demo/shadow/offline43.mjs'
-import {createPilot} from '../examples/web-demo/shadow/pilot40.mjs'
+import {kern} from '../../racing/kern.js'
+import {createPilot} from '../../racing/race-controller.js'
 import {referencePower} from '../packages/engine-runtime/src/vehicle-reference.ts'
 
-const {wasm}=await loadNodeRuntime()
-globalThis.kernRace={raceStage:wasm.race_stage,partyImpact:wasm.party_impact,raceMotion:wasm.race_motion,raceGrid:wasm.race_grid,raceContacts:wasm.race_contacts,raceItems:wasm.race_items}
 for(const kind of [3,4])for(const brake of [0,1]){
     const p=new Float64Array([kind,0,0,25,0,1,0,0,0,0,1,brake])
-    assert.ok(wasm.race_items(p))
+    assert.ok(kern.raceItems(p))
     assert.equal(p[3],referencePower(25,kind===3,1,brake))
 }
-const hook=registerHooks({load(url,ctx,next){
-    const result=next(url,ctx)
-    const patch=url.endsWith('/racing/driving.js')?instrumentDriving:url.endsWith('/racing/action.js')?instrumentAction:null
-    if(!patch){
-        if(!url.includes('/racing/')||!url.endsWith('.js'))return result
-        const src=offlineModule(url.split('/').pop(),result.source.toString())
-        return src?{...result,source:src}:result
-    }
-    return {...result,source:patch(result.source.toString())}
-}})
 const driver=await import('../../racing/driving.js')
-const {actionRace}=await import('../../racing/action.js')
+const {offlineAction:actionRace}=await import('../../racing/action.js')
 const road=await import('../../racing/route.js')
 const {models}=await import('../../racing/fleet.js')
 const {offlineField}=await import('../../racing/stunts.js')
 const {finishField}=await import('../../racing/finish-order.js')
 const {lapRecorder,ghostPose,betterLap}=await import('../../racing/ghost.js')
-hook.deregister()
+
 const garage=Object.keys(models)
 const dt=1/120
 function race(course,type,count,laps,action,difficulty){
@@ -127,7 +112,7 @@ driver.partyImpact(car,{dx:.25,dv:-3,back:.1,hard:true})
 assert.deepEqual([car.x,car.v,car.distance,car.hit],[.25,27,-.1,.42])
 const pilot=createPilot(()=>{})
 pilot.reset(car,{})
-globalThis.kernRace.raceMotion=()=>false
+car.v=NaN
 pilot.frame(car,dt,()=>driver.driveCar(car,new Set(),dt),()=>true)
 assert.equal(pilot.status().authority,'stopped')
 pilot.frame(car,dt,()=>assert.fail('advanced after stop'),()=>true)

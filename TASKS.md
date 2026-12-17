@@ -371,6 +371,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M247 · Abbrüche, verzögerte Eingaben und parallele Räume prüfen.
 - [x] M248 · Ergebnisse dokumentieren und lokale Freigabe beurteilen.
 
+## Phase 47 · Direkte Integration in Racing
+
+- [x] M249 · SDK als versioniertes npm-Archiv in Racing einbinden.
+- [x] M250 · Offline-Rennen, Fahrphysik und KI direkt mit Kern ausführen.
+- [x] M251 · Multiplayer-Client und autoritativen Server in Racing zusammenführen.
+- [x] M252 · Alten Party-Server und ersetzte Integrationskopien entfernen.
+- [x] M253 · Racing eigenständig einschließlich Offline-HTML bauen.
+- [x] M254 · Fahrtests, Browser, Server und Zustände gegenüber Phase 46 prüfen.
+
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.

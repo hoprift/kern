@@ -1,7 +1,4 @@
 // Serve a local overlay. No configuration, cache or source files in the game are changed.
-import {partyModule,raceModule} from './overlay44.mjs'
-import {offlineModule} from './offline43.mjs'
-import {instrumentPilot,instrumentDriving,instrumentAction} from './overlay40.mjs'
 import { createServer } from 'vite'
 import { readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -68,26 +65,23 @@ export async function serve(game,port=0,pilot=false){
     if(pilot&&game!=='racing')throw Error('Nur Racing')
     if(!Object.hasOwn(hooks,game)) throw Error('Unbekanntes Spiel')
     const root=resolve(project,'..',game)
-    const cacheDir=join(project,'.engine','vite-shadow-'+game)
+    if(pilot&&port){
+        const {listen}=await import('../../../../racing/server/online.mjs')
+        const server=await listen({port})
+        return {...server,resolvedUrls:{local:[server.origin+'/']}}
+    }
+    const cacheDir=pilot?join(root,'node_modules','.vite-kern-tests'):join(project,'.engine','vite-shadow-'+game)
     mkdirSync(cacheDir,{recursive:true})
     let files
     try{
-        files=sdkFiles()
-        if(pilot){
-            const dir=join(project,'.engine/sdk')
-            if(!files.get('sdk/engine_wasm_bg.wasm').equals(readFileSync(join(project,'crates/engine-wasm/pkg/engine_wasm_bg.wasm'))))
-                throw Error('Server und Browser verwenden unterschiedliche WASM-Builds')
-            const migration=read(dir,'migration.json')
-            if(!migration.ok||migration.integrity!==read(dir,'verified.json').integrity)throw Error('SDK-Prüfung fehlt')
-            for(const name of ['pilot40.mjs','racing40.mjs'])files.set(name,readFileSync(join(here,name)))
-        }
+        files=pilot?new Map():sdkFiles()
     }catch(error){throw new Error('Kern SDK konnte nicht geladen werden',{cause:error})}
     files.set('party.html',Buffer.from('<!doctype html><link rel="icon" href="data:,"><script src="/__kern32/client.js" data-game="'+game+'"></script>'))
     for(const name of ['client.js','worker.js','road.mjs','duel-worker.js']) files.set(name,readFileSync(join(here,name)))
     const server=await createServer({
-        configFile:false,envFile:false,root,cacheDir,logLevel:'error',
+        configFile:false,envFile:false,root,cacheDir,logLevel:'error',optimizeDeps:pilot?{exclude:['@kern/runtime']}:undefined,
         server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null,
-            fs:{strict:true,allow:[root,cacheDir]},cors:false},
+            fs:{strict:true,allow:pilot?undefined:[root,cacheDir],deny:['.env','.env.*','*.{crt,pem,key}','**/.git/**','**/.local/**','**/*.sqlite*']},cors:false},
         plugins:[{
             name:'kern-local-observer',enforce:'pre',
             resolveId(id){
@@ -112,15 +106,7 @@ export async function serve(game,port=0,pilot=false){
                 return [{tag:'script',attrs:{src:prefix+'client.js','data-game':game,defer:true},injectTo:'head-prepend'}]
             },
             transform(code,id){
-                if(pilot){
-                    const file=relative(root,id.split('?')[0])
-                    if(file==='driving.js')return instrumentDriving(code)
-                    if(file==='action.js')return instrumentAction(code)
-                    if(file==='main.js')return raceModule(instrumentPilot(code))
-                    if(file==='party.js')return partyModule(code)
-                    if(['finish-order.js','stunts.js','ghost.js','records.js'].includes(file))return offlineModule(file,code)
-                    return
-                }
+                if(pilot)return
                 if(game==='racing'&&relative(root,id.split('?')[0])==='driving.js'){
                     const mark='b.previousGap=gap'
                     if(code.split(mark).length!==2)throw Error('KI-Messpunkt fehlt')
@@ -133,7 +119,7 @@ export async function serve(game,port=0,pilot=false){
         }]
     })
     if(pilot){
-        const {installParty}=await import('./party44.mjs')
+        const {installParty}=await import('../../../../racing/server/party.mjs')
         const dispose=installParty(server.httpServer)
         const close=server.close.bind(server)
         server.close=()=>{dispose();return close()}

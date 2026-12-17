@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import {createRace,road} from './race44.mjs'
-const {validInput}=await import('./party44.mjs')
+import {createRace,road} from '../../../../racing/server/race.mjs'
+const {validInput}=await import('../../../../racing/server/party.mjs')
 const {brakeSpeed}=await import('../../../../racing/driving.js')
 
 const players=['coupe','muscle','pickup','surf','rally','hyper'].map((type,id)=>({id,car:{type}}))

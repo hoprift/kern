@@ -12,7 +12,7 @@ const post=(path,headers)=>fetch(origin+path,{method:'POST',headers:{origin,...h
 const login=secret=>post('/test-login',{Authorization:'Bearer '+secret})
 const clients=[]
 try{
-    for(const path of ['/healthz','/__kern32/sdk/index.js','/test46.html'])
+    for(const path of ['/healthz','/index.html','/test46.html'])
         assert.equal((await get(path)).status,401)
     assert.equal((await post('/party-ticket',{'x-kern':'45'})).status,401)
     assert.equal((await login('bad')).status,401)
@@ -23,7 +23,7 @@ try{
     assert.match(cookie,/HttpOnly; SameSite=Strict/)
     const headers={cookie:cookie.split(';')[0],'X-Kern':'45'}
     assert.equal((await get('/healthz',headers)).status,200)
-    assert.equal((await get('/__kern32/sdk/index.js',headers)).status,200)
+    assert.equal((await get('/index.html',headers)).status,200)
     async function open(){
         const ticket=await post('/party-ticket',headers)
         assert.equal(ticket.status,200)

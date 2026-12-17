@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {chromium} from '../../../../shooter/node_modules/playwright/index.mjs'
+import {chromium} from '../../../../racing/node_modules/playwright-core/index.mjs'
 import {serve} from './server.mjs'
 
 // Only the isolated browser test supplies controls and advances the clock faster.

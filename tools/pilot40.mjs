@@ -1,9 +1,5 @@
 import assert from 'node:assert/strict'
-import {createPilot} from '../examples/web-demo/shadow/pilot40.mjs'
-import {instrumentDriving,instrumentPilot,instrumentAction} from '../examples/web-demo/shadow/overlay40.mjs'
-
-for(const patch of [instrumentDriving,instrumentPilot,instrumentAction])
-    assert.throws(()=>patch('unexpected version'),/Racing-Adapter/)
+import {createPilot} from '../../racing/race-controller.js'
 
 for(const fps of [30,60,144]){
     const car={distance:0,x:0,v:0,lateral:0,yaw:0,yawRate:0,steer:0,slip:0,lift:0}
@@ -31,4 +27,4 @@ for(const fps of [30,60,144]){
     assert.equal(pilot.stop,undefined)
     assert.equal(pilot.resume,undefined)
 }
-console.log('120 Hz, interpolation, stop and adapter guards OK')
+console.log('120 Hz, interpolation, stop and render guards OK')

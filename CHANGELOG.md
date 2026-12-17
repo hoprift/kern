@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 47 · Direkte Integration in Racing
+
+Racing verwendet das lokal versionierte Kern-SDK 0.11.0 für Einzelspieler und Multiplayer. [Start und Prüfbericht](docs/phase-47.md). Die neue geschlossene Racing-Instanz läuft auf Port 5347. Der Shooter blieb unverändert. Kein Deployment.
+
 ## Phase 46 · Geschlossener Racing-Test auf einem PC
 
 Die [lokale Testinstanz](docs/phase-46.md) auf Port 5346 verwendet eine eigene Datenbank, Passwortanmeldung, private Raumlinks und ein Dashboard. Zwei automatisierte Browserprofile und simulierte Fahrer wurden lokal geprüft. Kein Deployment und keine Änderungen an den Nachbarprojekten.

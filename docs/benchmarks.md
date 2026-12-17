@@ -1,5 +1,17 @@
 # Benchmarks
 
+## Phase 47 · Direkte Integration in Racing
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, SDK 0.11.0 mit Release-WASM, lokal. `tools/parity47.mjs` verglich die Netzwerkzustände der direkten Integration mit dem aufbewahrten Phase-46-Build racing-iSx1WQ. Sechs Fahrer, Seed 42 und identische Eingaben. Die JSON-Zustände stimmten an jedem sechsten Schritt und am Rennende überein. Das ist ein Vergleich der übertragenen Werte, kein Vergleich des vollständigen WASM-Speichers.
+
+| Strecke | Modus | Runden | Schritte | Kontakte | Item-Einsätze |
+|---|---|---:|---:|---:|---:|
+| Alpine | Klassisch | 1 | 6.673 | 571 | 0 |
+| Mesa | Action | 2 | 20.843 | 605 | 75 |
+| Coast2 | Action | 3 | 26.795 | 822 | 109 |
+
+Im Racing-Serverlauf erreichten vier Räume mit zwölf simulierten Fahrern die Lastprüfung. Im separaten Rennen auf Alpine verließ ein Fahrer den Raum, 172 Eingaben wurden vor dem Versand ausgelassen und beide verbliebenen Clients meldeten dieselbe Wertung. Edge prüfte die lokale HTML ohne HTTP-Anfragen, die geschlossene Party mit zwei Browserprofilen, das Dashboard und die Wiederverbindung. Zwei beschleunigte Rennen mit automatischer Eingabe erreichten die Wertung, eines mit fünf KI-Gegnern.
+
 ## Phase 46 · Geschlossener Racing-Test auf einem PC
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM, Loopback. Die folgenden Werte stammen aus lokalen Einzelversuchen.

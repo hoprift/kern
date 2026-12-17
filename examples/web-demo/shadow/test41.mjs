@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import {chromium} from '../../../../shooter/node_modules/playwright/index.mjs'
-import {serve} from './server.mjs'
+import {chromium} from '../../../../racing/node_modules/playwright-core/index.mjs'
+import {listen} from '../../../../racing/server/online.mjs'
 
-const server=await serve('racing',0,true)
+const server=await listen()
 let browser
 try{
     browser=await chromium.launch({
@@ -16,7 +16,7 @@ try{
         page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
         // Isolated browser storage, matching a saved selection in Racing's garage.
         await page.addInitScript(type=>localStorage.setItem('apex-rush-garage',JSON.stringify({type})),type)
-        await page.goto(server.resolvedUrls.local[0]+'?track='+track+'',{waitUntil:'domcontentloaded'})
+        await page.goto((server.origin+'/')+'?track='+track,{waitUntil:'domcontentloaded'})
         await page.waitForFunction(()=>globalThis.kernPilot?.status().reason==='idle')
         const status=()=>page.evaluate(()=>kernPilot.status())
         await page.locator('#start').click()
@@ -37,8 +37,8 @@ try{
         await page.close()
     }
     const page=await browser.newPage()
-    await page.route('**/__kern32/sdk/index.js',r=>r.abort())
-    await page.goto(server.resolvedUrls.local[0])
+    await page.route(/engine_wasm_bg.*wasm/,r=>r.abort())
+    await page.goto((server.origin+'/'),{waitUntil:'domcontentloaded'})
     await page.getByRole('alert').waitFor()
     assert.equal(await page.evaluate(()=>!!globalThis.kernPilot),false)
     console.log('SDK failure stopped')

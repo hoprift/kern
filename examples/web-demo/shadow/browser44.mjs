@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {chromium} from '../../../../shooter/node_modules/playwright/index.mjs'
+import {chromium} from '../../../../racing/node_modules/playwright-core/index.mjs'
 import {serve} from './server.mjs'
 
 const online=process.argv.includes('--online')||process.argv.includes('--closed')
@@ -14,6 +14,8 @@ try{
     async function enter(name,code){
         const profile=await browser.newContext({viewport:{width:1024,height:690}})
         const p=await profile.newPage()
+        // The isolated dev harness uses the raw, loopback-only party handler.
+        if(!online)await p.route('**/party-ticket',route=>route.fulfill({body:'local-test'}))
         if(online)await p.addInitScript(()=>{
             const WS=window.WebSocket
             window.WebSocket=class extends WS{

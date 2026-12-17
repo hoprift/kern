@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 46 lokal umgesetzt
+**Stand:** 17.12.2026 · Phase 47 lokal umgesetzt
 
 ## Zustand
+
+## Phase 47 · Direkte Integration in Racing
+
+Racing verwendet das lokal versionierte Kern-SDK 0.11.0 für Einzelspieler und Multiplayer. [Start und Prüfbericht](docs/phase-47.md). Die neue geschlossene Racing-Instanz läuft auf Port 5347. Der Shooter blieb unverändert. Kein Deployment.
+
+Racing und Kern haben getrennte Git-Verläufe. Bei einer Übernahme beide Arbeitsstände berücksichtigen, einschließlich des SDK-Archivs in Racing. In Racing sind 139 Spieltests, 49 Forma-Tests, sieben Server-Testdateien und die Browserläufe bestanden. In Kern sind 170 Rust-Tests, 155 Node-Tests und 39 Validierungen bestanden.
 
 ## Phase 46 · Geschlossener Racing-Test auf einem PC
 

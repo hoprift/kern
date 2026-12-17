@@ -1,26 +1,29 @@
 import assert from 'node:assert/strict'
-import {chromium} from '../../../../shooter/node_modules/playwright/index.mjs'
-import {serve} from './server.mjs'
+import {chromium} from '../../../../racing/node_modules/playwright-core/index.mjs'
+import {createServer} from 'vite'
+import {fileURLToPath} from 'node:url'
 
-const server=await serve('racing',0,true)
+const root=fileURLToPath(new URL('../../../../racing/',import.meta.url))
+const server=await createServer({root,configFile:false,envDir:false,optimizeDeps:{exclude:['@kern/runtime']},
+    server:{host:'127.0.0.1',port:0,watch:null,hmr:false,fs:{deny:['.env','.env.*','*.{crt,pem,key}','**/.git/**','**/.local/**','**/*.sqlite*']}},
+    plugins:[{name:'test-motion-failure',enforce:'pre',transform(code,id){
+        if(!id.endsWith('/driving.js'))return
+        return 'let calls=0;\n'+code.replace('if(!kern.raceMotion(p))',
+            "if(++calls===64&&!sessionStorage.getItem('tested')){sessionStorage.setItem('tested','1');throw Error('Teststopp')}if(!kern.raceMotion(p))")
+    }}]})
+await server.listen()
 let browser
 try{
     browser=await chromium.launch({
         executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
         headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-background-timer-throttling']
     })
-    const page=await browser.newPage()
+    const page=await browser.newPage({viewport:{width:960,height:600}})
     page.setDefaultTimeout(90000)
-    await page.goto(server.resolvedUrls.local[0]+'?track=alpine&opponents=none')
+    page.on('response',r=>{if(r.status()>=400)console.error(r.status(),r.url().slice(0,100))})
+    page.on('pageerror',err=>console.error(err.message))
+    await page.goto(server.resolvedUrls.local[0]+'?track=alpine&opponents=none',{waitUntil:'domcontentloaded'})
     await page.waitForFunction(()=>globalThis.kernPilot?.status().reason==='idle')
-    await page.evaluate(()=>{
-        const sdk=globalThis.kernRace
-        let calls=0
-        globalThis.kernRace={...sdk,raceMotion(packet){
-            if(++calls===64)throw Error('Teststopp')
-            return sdk.raceMotion(packet)
-        }}
-    })
     await page.locator('#start').click()
     await page.locator('button[data-mode="classic"]').click()
     await page.keyboard.down('w')

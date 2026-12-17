@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 46 lokal umgesetzt**
+**Stand 17.12.2026 · Phase 47 lokal umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -483,6 +483,19 @@ Der Auftrag bleibt ausdrücklich lokal. Ein externer Test mit echten Spielern is
 | M246 | Zwei Browserprofile und bis zu sechs simulierte Fahrer pro Raum lokal testen. |
 | M247 | Abbrüche, verzögerte Eingaben und parallele Räume prüfen. |
 | M248 | Ergebnisse dokumentieren und lokale Freigabe beurteilen. |
+
+## Phase 47 · Direkte Integration in Racing
+
+Für diese Integration ist die Arbeit im Racing-Repo ausdrücklich freigegeben. Keine Änderungen am Shooter und kein Deployment.
+
+| Nr. | Ziel |
+|---|---|
+| M249 | SDK als versioniertes npm-Archiv in Racing einbinden. |
+| M250 | Offline-Rennen, Fahrphysik und KI direkt mit Kern ausführen. |
+| M251 | Multiplayer-Client und autoritativen Server in Racing zusammenführen. |
+| M252 | Alten Party-Server und ersetzte Integrationskopien entfernen. |
+| M253 | Racing eigenständig einschließlich Offline-HTML bauen. |
+| M254 | Fahrtests, Browser, Server und Zustände gegenüber Phase 46 prüfen. |
 
 ## Pflege
 
