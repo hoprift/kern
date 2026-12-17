@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 24 (M117–M122) in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 25 abgeschlossen**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -242,6 +242,10 @@ Der Stand umfasst die Kern-Profile für Momiji r4, Frostwerk r5 und Mediterranea
 | M120 | Marker und deterministische Zonenereignisse |
 | M121 | Navigation und Materialabfragen |
 | M122 | SDK, Werkzeuge, Playground und Vergleich der drei Welten |
+
+## Phase 25 · Technischer Vergleich
+
+[Bestandsaufnahme](docs/phase-25.md) und reproduzierbare Fahr- und Bewegungsvergleiche sind abgeschlossen. Die Integration beginnt erst nach Freigabe. Zuerst soll Racing sein Fahrmodell mit festem Zeitschritt erproben.
 
 ## Pflege
 

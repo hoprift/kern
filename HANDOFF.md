@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 24 (M117–M122) in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 25 abgeschlossen
 
 ## Zustand
+
+## Phase 25 · [Vergleich beider Spiele](docs/phase-25.md)
+
+Beide Spiele unverändert. `node tools/racing-compare.ts --json` und `node tools/shooter-compare.mjs` benötigen die benachbarten Projekte und das gebaute Kern-WASM. Der feste 120-Hz-Versuch mit Racing besteht. Der Shooter weicht beim Ausweichen auf Frostwerk bis zu 5,07 m während des Laufs ab. Vor dem Austausch die Bewegungsmodelle abgleichen. Keine Integration freigegeben.
+
+Rust-Tests, Clippy, Build, 113 Node-Tests, 39 Validierungen und Typprüfung bestanden. Keine Modulzyklen. Der erste Vite-Browserlauf brach nach zwei Kartenbesuchen ab. Eine vollständige Wiederholung mit allen sechs Besuchen bestand, die Ursache des ersten Abbruchs ist ungeklärt.
 
 ## Phase 24 · [Übergabe für die drei Forma-Welten](docs/phase-24.md)
 

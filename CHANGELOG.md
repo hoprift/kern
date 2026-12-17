@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 25 · Vergleich vor der Integration
+
+Racing spielt dieselben Befehle im Vergleichswerkzeug mit variablen und festen Schritten ab. Der neue Shooter-Vergleich prüft sechs Bewegungen und zwölf Kartenläufe. [Auswertung und Aufwand](docs/phase-25.md).
+
 ## M122 · SDK, Werkzeuge und Drei-Welten-Abnahme
 
 Kern 0.2.0 lädt alle drei Profile im isoliert installierten SDK. Der Playground stimmt mit Node und Edge bei 60 und 120 Hz überein. 140 Rust- und 113 Node-Tests, 39 Validierungen und elf Browserfälle bestanden. Details in [Phase 24](docs/phase-24.md).

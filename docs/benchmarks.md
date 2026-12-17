@@ -1,5 +1,45 @@
 # Benchmarks
 
+## Phase 25 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit wasm-opt, Kern fd7d40b plus Vergleichswerkzeuge. Racing a51195f, Shooter 0b42b56. Im Shooter waren sight.js und sight.test.js lokal geändert. Die Messung importiert beide Dateien nicht. Aus dem Kern-Stamm nach dem Playground-Build mit `node tools/racing-compare.ts --json` und `node tools/shooter-compare.mjs` wiederholbar. Keine Messung der gesamten Spiele, Grafik oder Netzlaufzeit.
+
+### Racing auf coast2
+
+30 Sekunden bei simulierten Bildraten. Die erste Zeile berechnet Lenkung und Gas aus dem jeweiligen Fahrzeugzustand pro Bild neu. Für die folgenden Zeilen wurde der 60-Hz-Autopilot einmal aufgezeichnet und exakt dieselbe Folge aus 1.800 Befehlen abgespielt. Beim variablen Versuch teilen Befehlsgrenzen die Bilder zusätzlich, jeder Abschnitt wird in gleich lange Schritte bis 1/120 s geteilt. Das ist ein kontrollierter Versuch, keine Aufnahme einer echten Partie.
+
+| Strecke in m mit originalem driveCar | 30 FPS | 60 FPS | 144 FPS |
+|---|---:|---:|---:|
+| Bisheriger Autopilotvergleich | 1075,753 | 1077,252 | 1077,449 |
+| Gleiche Befehle, variable Schritte | 1077,2525 | 1077,2525 | 1086,5648 |
+| Gleiche Befehle, feste 120 Hz | 1077,2525 | 1077,2525 | 1077,2525 |
+
+Der feste Versuch prüft zusätzlich Querposition und Geschwindigkeit vor dem Runden exakt gegen den Referenzlauf. Der eigene Kern-Wagen mit Sinuslenkung erreichte bei allen drei Bildraten nach 1.800 Ticks denselben Hash 61b28595289d6675. Andere Fahrzeugtests ergaben für Racing und Kern jeweils 217,3 und 119,5 km/h Spitze nach 40 s, 24,00 und 12,85 m Bremsweg ab 100 km/h, 1,83 und 1,13 s Drift. Die Geschwindigkeit beim Drift änderte sich um +38,1 und −10,3 km/h.
+
+Der historische CPU-Test über 50.000 Stichproben nach 1.000 Aufwärmrunden ergab für zwei Fahrerschritte und ein Update für fünf Bots 54,3 µs Median und 137,6 µs P95. Racing ruft offline die Bots tatsächlich pro Teilschritt auf. Der Test unterschätzt daher den Umfang. Kern mit einem Wagen, Eingabe, Schritt, Transfer und Telemetrie erreichte 0,4 und 0,9 µs. Daraus lässt sich kein Beschleunigungsfaktor für Racing ableiten.
+
+### Shooter
+
+Sechs Einzelversuche auf flachem Boden. Eine Sekunde einpendeln, zwei Sekunden Taste halten, eine Sekunde auslaufen. Gemessen wird der horizontale Endabstand oder die höchste beobachtete Sprungposition. Beim Shooter erfolgt die Abtastung pro Bild, bei Kern pro Tick. Die Anpassung übernimmt nur Controllerwerte im Test, siehe `matched`. Kern liefert je Konfiguration und Tickrate bei 30, 60 und 144 FPS denselben Hash.
+
+| Meter | Shooter 60 FPS | Kern Standard 60 Hz | angepasst 60 Hz | angepasst 120 Hz |
+|---|---:|---:|---:|---:|
+| Gehen | 10,539 | 7,961 | 10,533 | 10,533 |
+| Sprint | 17,030 | 13,878 | 17,023 | 17,024 |
+| Seitwärts | 8,968 | 7,961 | 10,533 | 10,533 |
+| Geduckt | 4,394 | 3,992 | 4,390 | 4,388 |
+| Sprunghöhe | 1,470 | 0,850 | 1,400 | 1,435 |
+| Wand | 5,660 | 5,650 | 5,660 | 5,660 |
+
+Auf den Shooter-Exporten Momiji r4 und Frostwerk r5 wurden die 135 bzw. 104 ungedrehten Boxen für beide Controller gleich aufgebaut. Auf beiden Startseiten drei Sekunden vorwärts sprinten, dann eine Sekunde anhalten. Im Ausweichversuch zusätzlich in Sekunde zwei rechts drücken. Alle zwölf Läufe bei 60 Hz. Der Faktor 0,85 verändert ausschließlich die seitliche Eingabe in Kern. Beide Seiten lieferten auf fünf Nachkommastellen dieselben Abstände.
+
+| Abstand der Positionen in m, Ende / Maximum | Gerade | Diagonal | Diagonal mit Faktor 0,85 |
+|---|---:|---:|---:|
+| Momiji | 0 / 0,076 | 1,036 / 1,036 | 0,499 / 0,499 |
+| Frostwerk | 0 / 0,076 | 4,355 / 5,065 | 2,061 / 4,319 |
+
+CPU auf freier Fläche mit Richtungswechsel jede Sekunde bei 60 Hz. Je 100 Blöcke à 1.200 Updates nach zehn Aufwärmblöcken. Median und P95 der Blockmittel in µs pro Update betrugen 0,389 und 0,797 für Shooter sowie 0,531 und 0,810 für Kern inklusive Transformtransfer. Die Unterschiede liegen unter einer Mikrosekunde. Die Messung enthält weder Sichtprüfung noch Waffen oder Kartenboxen.
+
 ## Phase 24 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit wasm-opt. `node tools/forma-bench.mjs` lädt jedes geprüfte Profil neunmal über das lokale Dateisystem mit neuem Anwendungscache. Nach zwei Aufwärmdurchläufen folgt der Median aus sieben Läufen. Die Simulation verwendet 600 Ticks bei 60 Hz. Pro Lauf wird dieselbe Geometrie in wechselnder Reihenfolge mit Setup 3 (ohne Materialtabelle) und Setup 4 getestet. Die Tickzeit umfasst Eingabe und WASM-Schritt. Kein Rendern und kein Szenenaufbau im Zeitfenster.

@@ -325,6 +325,34 @@ function frameRate() {
     return { fps, distanceM: r(rc.distance, 3), x: r(rc.x, 3), kmh: r(rc.v / KMH, 2) };
   };
   const rows = [30, 60, 144].map(racingAt);
+  // Replay the very same 60 Hz commands, independent of display sampling.
+  const source = racingCar();
+  const commands = Array.from({ length: 1800 }, () => {
+    const keys = autopilot(source);
+    for (let i = 0; i < 2; i++) D.driveCar(source, keys, RDT);
+    return keys;
+  });
+  const replay = (fixed: boolean) => [30, 60, 144].map(fps => {
+    const car = racingCar();
+    let units = 0;
+    for (let frame = 0; frame < 30 * fps; frame++) {
+      // Split variable frames at command boundaries to prevent input jitter.
+      const end = (frame + 1) * 120;
+      while (fixed ? units + fps <= end : units < end) {
+        const index = Math.floor(units / (2 * fps));
+        const limit = Math.min(end, (index + 1) * 2 * fps);
+        const steps = fixed ? 1 : Math.ceil((limit - units) / fps);
+        const dt = fixed ? RDT : (limit - units) / (steps * fps * 120);
+        for (let i = 0; i < steps; i++) D.driveCar(car, commands[index], dt);
+        units = fixed ? units + fps : limit;
+      }
+    }
+    if (![car.distance, car.x, car.v].every(Number.isFinite) ||
+        (fixed && (car.distance !== source.distance || car.x !== source.x || car.v !== source.v))) {
+      throw new Error('Racing reference replay diverged at ' + fps);
+    }
+    return { fps, distanceM: r(car.distance, 4), x: r(car.x, 4), kmh: r(car.v / KMH, 3) };
+  });
   const spread = Math.max(...rows.map((x) => x.distanceM!)) - Math.min(...rows.map((x) => x.distanceM!));
   // Engine: fixed 60 Hz tick; the display rate only changes how many ticks
   // run per frame, so the state after 30 s is identical by construction.
@@ -349,6 +377,7 @@ function frameRate() {
   return {
     input: '30 s Autopilot (Racing) bzw. Sinus-Lenkung (Engine) bei 30/60/144 FPS',
     racing: { runs: rows, distanceSpreadM: r(spread, 3) },
+    sameCommands: { variable: replay(false), fixed120: replay(true) },
     engine: { runs: eng, identical: new Set(eng.map((x) => x.hash)).size === 1 },
   };
 }

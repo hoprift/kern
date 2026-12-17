@@ -178,7 +178,12 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 - [x] M122 · SDK, Werkzeuge und Drei-Welten-Abnahme
 
+## Phase 25
+
+- [x] Racing und Shooter technisch untersuchen, Vergleichswerte erfassen und Integrationsrisiken dokumentieren.
+
 ## Offen
+- Nach Freigabe Racing mit Originalfahrmodell und festem Takt parallel prüfen. Beim Shooter vor einem Wechsel die Abweichungen auf Momiji und Frostwerk klären.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 - Gedrehte Kollisionsformen für dynamische Boxen.
 1. Fahrzeuge sind planar (nur Terrainhöhe, keine Neigung in der Simulation, Rampen als Wand).
