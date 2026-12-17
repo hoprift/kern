@@ -37,6 +37,8 @@ export function exercise(kern: Kern){
     const sim=kern.physics(120)
     try {
         const w=sim.raw, id=w.spawn(0,1,0,1)
+        w.set_motion_options(true,true)
+        if(w.sleeping_count()!==0) throw Error('Unexpected idle body')
         if(!w.set_static_material(w.add_static_box(0,-0.5,0,10,0.5,10,0),0.4,0.2) ||
            !w.set_collider_obb(id,[1,0.5,0.5,0,0.6,0,0.8]) ||
            !w.set_body(id,0,2,0.5,0,1,0) ||
@@ -60,7 +62,17 @@ export function exercise(kern: Kern){
     for(const scene of ['character','racing'] as const)for(const tickRate of [60,120]){
         const settings:SceneOptions={scene,tickRate,character:scene==='character'?kern.directionalProfile:undefined}
         const game=kern.open(settings)
+        const observer=kern.shadow({scene:settings,toleranceM:0})
         try{
+            game.start()
+            const cmd={x:0,y:1,actions:0}
+            game.frame(1/tickRate,cmd)
+            if(!observer.observe(1,cmd,game.actorPosition()) || observer.observe(2,cmd,[200,0,0]) ||
+                observer.report().reason!=='distance') throw Error('Shadow comparison failed')
+        }finally{observer.stop();game.dispose()}
+        const playback=kern.open(settings)
+        try{
+            const game=playback
             game.record()
             game.start()
             let calls=0
@@ -77,7 +89,7 @@ export function exercise(kern: Kern){
             const result=kern.verify(bytes)
             if(result.tick!==tickRate*3||result.hash!==game.hash)throw Error('Replay mismatch')
             results.push({scene,tickRate,...result})
-        }finally{game.dispose()}
+        }finally{playback.dispose()}
     }
     return results
 }`

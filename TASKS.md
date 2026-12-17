@@ -227,6 +227,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M151 · Fehlerhafte Zustände ablehnen und erneut empfangen
 - [x] M152 · Parallele Räume und simulierte Verbindungsstörungen
 
+## Phase 31
+
+- [x] M153 · Paket und WASM-Funktionen prüfen
+- [x] M154 · Abschaltbaren Vergleich mit unabhängiger Sitzung bereitstellen
+- [x] M155 · Fehler und Grenzwerte ohne Eingriff ins führende Spiel behandeln
+- [x] M156 · Node und Edge mit drei Forma-Welten vergleichen
+- [x] M157 · Bewegungsproben für Racing und Shooter zusammenführen
+- [x] M158 · Übergabe, Einstieg und Rückfall dokumentieren
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Erst nach Freigabe Spiellogik im laufenden Spiel anbinden. Vor dem Wechsel echte Streckenregeln, Sonderbewegungen und Sicht prüfen.

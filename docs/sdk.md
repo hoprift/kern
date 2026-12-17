@@ -1,8 +1,8 @@
 # Kern für Browser und Node
 
-Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten. Die Version 0.5.0 ist ein lokaler Teststand.
+Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten.
 
-Die aktuelle lokale Version 0.6.0 ergänzt [Gelände und Ruhezustände](physics.md).
+Die lokale Version 0.7.0 enthält [Gelände und Ruhezustände](physics.md) und einen [abschaltbaren Beobachter](phase-31.md) für Vergleiche. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
 
 ## Eigene Physikszene
 

@@ -15,7 +15,9 @@ import { bindSimulation, directionalInput, directionalProfile } from './integrat
 export { bindSimulation, directionalInput, directionalProfile, type SimulationOptions } from './integration.ts'
 export { fixedInput, type TickHandler } from './fixed-input.ts'
 export { CHARACTER_ACTION } from './character.ts'
-export const KERN_VERSION = '0.6.0'
+import { observeSimulation, type ShadowOptions } from './shadow.ts'
+export type { ShadowOptions } from './shadow.ts'
+export const KERN_VERSION = '0.7.0'
 
 export interface FormaPin {
     world: { id: string; revision: number }
@@ -75,7 +77,8 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
         if (hz !== 60 && hz !== 120) throw Error('Invalid physics rate')
         return new EngineBridge(runtime, 0, hz)
     }
-    return Object.freeze({ version: KERN_VERSION, open, replay, verify, loadForma, physics,
+    function shadow(options: ShadowOptions | false) { return observeSimulation(open, options) }
+    return Object.freeze({ version: KERN_VERSION, open, replay, verify, loadForma, physics, shadow,
         bindSimulation, directionalInput, directionalProfile })
 }
 export type Kern = Awaited<ReturnType<typeof createKern>>

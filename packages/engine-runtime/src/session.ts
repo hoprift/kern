@@ -220,6 +220,13 @@ export class GameSession {
     get hash() {
         return this.raw.state_hash()
     }
+    /** Current simulation position, independent of display interpolation. */
+    actorPosition(): [number, number, number] {
+        if (this.mode === 'disposed') throw Error('Session disposed')
+        const info = this.raw.entity_info(this.actor)
+        if (info.length < 3) throw Error('Missing actor')
+        return [info[0], info[1], info[2]]
+    }
     get riding() {
         return this.raw.riding()
     }

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 31 · Kompatibilität und Migrationsvorbereitung
+
+SDK 0.7.0 enthält einen abschaltbaren Beobachter. `npm run test:migration` prüft das lokale Paket und beide Bewegungsvergleiche. [Übergabe und Grenzen](docs/phase-31.md). Keine Integration, kein Deployment.
+
 ## Phase 30 · Mehrspielerleistung und Stabilität
 
 Kern prüft eintreffende Befehle und Zustände vor der Übernahme in die bestätigte Sitzung. Die Vorhersage nutzt feste Puffer. [Netzwerkvertrag](docs/network.md) und [Messung](docs/benchmarks.md).

@@ -1,5 +1,9 @@
 # Benchmarks
 
+## Phase 31 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1 und Release-WASM. Der [Migrationscheck](phase-31.md) prüfte die unveränderten Bewegungsmodule der Nachbarprojekte. Bei 16 Shooter-Vergleichen mit Richtungsprofil betrug die größte gemeldete Abweichung 0,00016 m. Beide Startseiten, zwei Wege, Momiji und Frostwerk sowie 60 und 120 Hz sind enthalten. Bei Racing erreichte das bisherige Modell mit 120 Hz nach 30 Sekunden bei 30, 60 und 144 FPS jeweils 1 077,2525 m Streckendistanz, 1,331 m Querposition und 65,586 km/h. Auch eine Sekunde ohne Bilder änderte die Werte nach dem Aufholen nicht. Die separate Rust-Fahrt ergab über alle drei Bildraten denselben Hash.
+
 ## Phase 30 · 17.12.2026
 
 `node tools/network-profile.ts` unter Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM. Vier Plätze mit Hindernissen auf dem Figurenparcours, ein lokaler Client mit Vorhersage, fünf simulierte Sekunden, kompakte Pakete mit 20 Hz. Median aus neun Durchläufen nach zwei Aufwärmläufen. Gemessen wurde der gesamte Ablauf ab dem ersten Paket ohne Sitzungsaufbau, Socket oder Grafik.

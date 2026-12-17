@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 30 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 31 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 31 · Kompatibilität und Migrationsvorbereitung
+
+SDK 0.7.0 enthält einen abschaltbaren Beobachter. `npm run test:migration` prüft das lokale Paket und beide Bewegungsvergleiche. [Übergabe und Grenzen](docs/phase-31.md). Keine Integration, kein Deployment.
+
+149 Rust-Tests einschließlich Doku, 147 Node-Tests, 39 Validierungen und zwölf Browserprüfungen bestanden. Build, Clippy, Formatierung, Qualitätslauf und Modulgraph sind geprüft. Phase 32 beginnt erst mit separatem Auftrag. Die bestehenden Spiele behalten die Kontrolle.
 
 ## Phase 30 · Mehrspielerleistung und Stabilität
 

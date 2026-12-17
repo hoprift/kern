@@ -14,6 +14,7 @@
     "test:rooms": "node room-load.mjs",
     "test:lag": "node network-stress.mjs",
     "test:sdk": "npm run build:sdk && node check-sdk.mjs",
+    "test:migration": "npm run test:sdk && node ../../tools/migration-check.mjs",
     "test:browser": "node browser-test.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test rooms.test.mjs recovery.test.mjs \"../../packages/engine-runtime/test/*.test.ts\"",
