@@ -11,8 +11,8 @@ export type { Profile, Material } from './forma/profile.ts'
 import { AssetCache, inspectFormaPackage } from './forma/loader.ts'
 import { pins, worldKey } from './forma/profile.ts'
 import { formaTrackLayout } from './forma/track.ts'
-import { bindSimulation, directionalInput, directionalProfile } from './integration.ts'
-export { bindSimulation, directionalInput, directionalProfile, type SimulationOptions } from './integration.ts'
+import { arenaInput, bindSimulation, directionalInput, directionalProfile } from './integration.ts'
+export { arenaInput, bindSimulation, directionalInput, directionalProfile, type SimulationOptions } from './integration.ts'
 export { fixedInput, type TickHandler } from './fixed-input.ts'
 export { CHARACTER_ACTION } from './character.ts'
 import { observeSimulation, type ShadowOptions } from './shadow.ts'
@@ -86,6 +86,6 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
         roadEvents: (packet: Float64Array) => runtime.wasm.road_events(packet),
         partyImpact: (packet: Float64Array, event: Float64Array) => runtime.wasm.party_impact(packet,event),
         roadTick: (packet: Float64Array) => runtime.wasm.road_tick(packet),
-        bindSimulation, directionalInput, directionalProfile })
+        arenaInput, bindSimulation, directionalInput, directionalProfile })
 }
 export type Kern = Awaited<ReturnType<typeof createKern>>

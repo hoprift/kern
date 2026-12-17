@@ -77,5 +77,5 @@ try{
         assert.deepEqual([p[9]+p[10],p[2],p[3],p[4],p[5]],[hp,kills,inventory.slot,inventory.ammoAt(0),inventory.ammoAt(1)])
     }
     console.log(JSON.stringify({max,checks,climb,shots,hits,swaps,kills,ms:performance.now()-begin}))
-    assert.ok(climb&&shots>hits&&hits>=2&&Number.isFinite(max))
+    assert.ok(climb&&shots>hits&&hits>=2&&max<.001)
 }finally{engine.dispose()}

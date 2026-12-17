@@ -516,15 +516,15 @@ impl World<'_> {
         (ground, ceiling)
     }
 
-    // The local arena uses a flat-ended cylinder in flight. A rounded capsule
-    // can otherwise land on a wall edge while jumping beside a blocked ledge.
-    fn arena_air(
+    // The arena uses the same flat footprint for ledge support and landings.
+    fn arena_move(
         &self,
         feet: &mut Vec3,
         velocity: &mut Vec3,
         height: f32,
         gravity: f32,
         dt: f32,
+        step: f32,
     ) -> bool {
         let r = self.radius;
         let mut p = Vec2::new(feet.x, feet.z);
@@ -532,6 +532,25 @@ impl World<'_> {
         p += v * dt;
         let separation =
             |p: Vec2, lo: Vec3, hi: Vec3| p - p.clamp(Vec2::new(lo.x, lo.z), Vec2::new(hi.x, hi.z));
+        let overlaps =
+            |b: crate::collision::Aabb| separation(p, b.min, b.max).length_squared() < r * r - 1e-6;
+        if step > 0. {
+            let mut top = feet.y;
+            for item in self.statics.iter() {
+                let b = item.bounds;
+                if b.max.y > top && b.max.y <= feet.y + step + 1e-6 && overlaps(b) {
+                    top = b.max.y;
+                }
+            }
+            if top > feet.y
+                && self.statics.iter().all(|item| {
+                    let b = item.bounds;
+                    b.max.y <= top + 1e-6 || b.min.y >= top + height - 1e-6 || !overlaps(b)
+                })
+            {
+                feet.y = top;
+            }
+        }
         for _ in 0..4 {
             let mut changed = false;
             for item in self.statics.iter() {
@@ -577,7 +596,7 @@ impl World<'_> {
             feet.y = ceiling - height;
             velocity.y = 0.;
         }
-        if feet.y <= floor + 1e-6 && velocity.y <= 0. {
+        if feet.y <= floor + step + 1e-6 && velocity.y <= 0. {
             feet.y = floor;
             velocity.y = 0.;
             return true;
@@ -742,10 +761,14 @@ fn character_substep(
     let dir = Vec2::new(input.move_axis.x, -input.move_axis.y).clamp_length_max(1.0);
     let jump = input.has(InputState::ACTION_JUMP);
     let duck = input.has(InputState::ACTION_CROUCH);
+    let silent = parkour && input.has(InputState::ACTION_SILENT);
     let m = &mut st.traversal;
     if parkour {
         m.cooldown = (m.cooldown - dt).max(0.);
-        if duck && !m.duck {
+        if silent || !duck {
+            m.buffer = 0.;
+            m.slide = 0.;
+        } else if !m.duck {
             m.buffer = 0.12;
         }
         m.duck = duck;
@@ -823,12 +846,25 @@ fn character_substep(
     // Horizontal velocity towards the input (world space, y = −Z).
     let speed = if st.crouching {
         cfg.crouch_speed
+    } else if silent {
+        2.8
     } else if input.has(InputState::ACTION_RUN) {
         cfg.run_speed
     } else {
         cfg.walk_speed
     };
-    let target = dir * speed;
+    let sprint = input.has(InputState::ACTION_RUN) && !st.crouching && !silent;
+    let aim = if parkour && !sprint {
+        (input.actions >> 16) as f32 / 65535.
+    } else {
+        0.
+    };
+    let heading = if parkour && (st.crouching || silent) {
+        dir.normalize_or_zero()
+    } else {
+        dir
+    };
+    let target = heading * (speed * (1. - 0.4 * aim));
     let mut hv = Vec2::new(st.velocity.x, st.velocity.z);
     let rate = if !was_grounded {
         cfg.air_accel
@@ -884,14 +920,27 @@ fn character_substep(
     let start = *feet;
     let delta = Vec3::new(hv.x, 0.0, hv.y) * dt;
     let arena = parkour
-        && (!was_grounded || st.jumped)
         && world
             .statics
             .iter()
             .all(|s| matches!(s.shape, crate::StaticShape::Box { yaw: 0., .. }));
     let mut ground = if arena {
+        if was_grounded && !st.jumped {
+            velocity.y -= cfg.gravity * dt;
+        }
         world
-            .arena_air(feet, &mut velocity, height, cfg.gravity, dt)
+            .arena_move(
+                feet,
+                &mut velocity,
+                height,
+                cfg.gravity,
+                dt,
+                if was_grounded && !st.jumped {
+                    cfg.step_height
+                } else {
+                    0.
+                },
+            )
             .then_some(Vec3::Y)
     } else {
         world.slide(feet, height, delta, &mut velocity).0
@@ -899,7 +948,11 @@ fn character_substep(
     let progress =
         |p: Vec3| Vec2::new(p.x - start.x, p.z - start.z).dot(Vec2::new(delta.x, delta.z));
     let wanted = delta.length_squared();
-    if was_grounded
+    if arena && was_grounded && !st.jumped && feet.y > start.y + 1e-6 {
+        st.stepped = true;
+    }
+    if !arena
+        && was_grounded
         && !st.jumped
         && wanted > 1e-8
         && progress(*feet) < 0.9 * wanted
@@ -1025,6 +1078,34 @@ mod tests {
         for _ in 0..ticks {
             e.step();
         }
+    }
+
+    #[test]
+    fn arena_keeps_support_until_the_footprint_leaves_the_edge() {
+        let flags = InputState::ACTION_PARKOUR | InputState::ACTION_DIRECTIONAL;
+        let mut e = world();
+        e.add_static(StaticShape::Box {
+            center: Vec3::new(0., 0.6, 1.),
+            half: Vec3::new(2., 0.6, 1.),
+            yaw: 0.,
+        });
+        let id = spawn(&mut e, Vec3::new(0., 1.2, 0.2));
+        let radius = CharacterConfig::default().radius;
+        let mut samples = 0;
+        for _ in 0..60 {
+            run(&mut e, Vec2::Y, flags, 1);
+            let p = feet(&e, id);
+            if p.z < -radius {
+                assert!(!state(&e, id).grounded && p.y < 1.2);
+                assert!(samples > 1);
+                return;
+            }
+            if p.z < 0. {
+                assert!(state(&e, id).grounded && (p.y - 1.2).abs() < 1e-5);
+                samples += 1;
+            }
+        }
+        panic!("edge not reached")
     }
 
     #[test]

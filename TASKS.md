@@ -290,6 +290,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M193 · Meldungen verzögern, Positionsupdates auslassen und Clients während der Partie schließen.
 - [x] M194 · Langzeitläufe und Abweichungen für beide Spiele auswerten.
 
+## Phase 38
+
+- [x] M195 · 48 Serverkontakte mit Richtungswechseln und wiederholten Impulsen vergleichen.
+- [x] M196 · Ungültige Kontaktmeldungen ohne Zustandsänderung ablehnen.
+- [x] M197 · Standfläche im Arena-Modus bis zum tatsächlichen Verlassen der Kante erhalten.
+- [x] M198 · Zielzoom und leises Gehen im lokalen Beobachter berücksichtigen.
+- [x] M199 · Die kombinierte Kletterfolge mit einem Millimeter Prüflimit absichern.
+- [x] M200 · Langzeitläufe und Browserprüfungen einschließlich Worker-Ausfall wiederholen.
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Weitere Kombinationen aus Strecken und Fahrzeugen, Online-Rennen mit Spielerkollisionen, bewegliche Kletterkanten und der Aufwand für kontinuierliche Trefferprüfungen bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.

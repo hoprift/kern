@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 37 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 38 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -382,6 +382,17 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M192 | Klettern, Schießen und Waffenwechsel in einem Ablauf messen. |
 | M193 | Meldungen verzögern, Positionsupdates auslassen und Clients während der Partie schließen. |
 | M194 | Langzeitläufe und Abweichungen für beide Spiele auswerten. |
+
+## Phase 38 · Abweichungen eingrenzen und korrigieren
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M195 | 48 Serverkontakte mit Richtungswechseln und wiederholten Impulsen vergleichen. |
+| M196 | Ungültige Kontaktmeldungen ohne Zustandsänderung ablehnen. |
+| M197 | Standfläche im Arena-Modus bis zum tatsächlichen Verlassen der Kante erhalten. |
+| M198 | Zielzoom und leises Gehen im lokalen Beobachter berücksichtigen. |
+| M199 | Die kombinierte Kletterfolge mit einem Millimeter Prüflimit absichern. |
+| M200 | Langzeitläufe und Browserprüfungen einschließlich Worker-Ausfall wiederholen. |
 
 ## Pflege
 

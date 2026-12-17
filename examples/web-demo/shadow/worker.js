@@ -3,7 +3,6 @@ import {init} from './sdk/index.js'
 import {characterArray} from './sdk/character.js'
 
 // Local controller actions only. The room protocol is unchanged.
-const PARKOUR=1<<8, FORWARD=1<<9
 
 let kern, sim, id, summary, start, elapsed, ticks, sum2, pressed
 let road, surfaces, specials, queries, car
@@ -50,12 +49,12 @@ function processSample(s){
         if(!kern.partyImpact(car,event))throw Error('Ungültiger Kontakt')
         summary.contacts=(summary.contacts||0)+1
     }
-    const input=shooting?kern.directionalInput(s.input,s.yaw):s.input
-    pressed|=input.actions
+    const input=shooting?kern.arenaInput(s.input,s.yaw,s.aim,s.silent):s.input
+    pressed|=shooting?input.actions&2:input.actions
     while((ticks+1)/120<=elapsed+1e-10){
         let state,px,pz,speed
         if(shooting){
-            w.set_input(input.x,input.y,pressed|input.actions|PARKOUR|(s.input.y>0?FORWARD:0))
+            w.set_input(input.x,input.y,(pressed|input.actions)>>>0)
             w.step()
             state=w.entity_info(id)
             px=state[0];pz=state[2];speed=Math.hypot(state[10],state[12])

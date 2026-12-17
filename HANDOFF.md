@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 37 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 38 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 38 · Abweichungen eingrenzen und korrigieren
+
+Der kombinierte Kantentest bleibt jetzt unter 0,03 mm. Der lokale Arena-Eingabepfad nutzt 32 Bit. Variable Bildzeiten bleiben eine eigene Fehlerquelle.
+
+Die interaktiven Läufe zeigten bis zu 3,12 cm im Rennen und 9,20 cm im Shooter. Kein Übergang zur Steuerung. [Messwerte](docs/benchmarks.md).
 
 ## Phase 37 · Mehrspieler unter Last
 

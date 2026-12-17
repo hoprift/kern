@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 38 · Abweichungen eingrenzen und korrigieren
+
+Der kombinierte Kantentest bleibt jetzt unter 0,03 mm. Der lokale Arena-Eingabepfad nutzt 32 Bit. Variable Bildzeiten bleiben eine eigene Fehlerquelle.
+
 ## Phase 37 · Mehrspieler unter Last
 
 Lokale Belastungstests mit originalen Servern über `npm run test:phase37` nach `npm run test:migration`. Die Kontaktmeldungen kommen vom Server. Die Trefferprüfung mit bewegtem Ziel läuft separat in Node.

@@ -14,7 +14,7 @@ export function directionalInput({x, y, actions}: Input, yaw = 0): Input {
     if (![x,y,yaw].every(Number.isFinite) || Math.abs(x)>1 || Math.abs(y)>1 ||
         !Number.isInteger(actions) || actions < 0 || actions > 0xffffffff) throw RangeError('Invalid input')
     const length = Math.hypot(x,y)
-    const side = actions & CHARACTER_ACTION.crouch ? x : x * .85
+    const side = actions & CHARACTER_ACTION.crouch || ((actions & 0x500) === 0x500) ? x : x * .85
     const scale = 1 / Math.max(1,length)
     const cos = Math.cos(yaw), sin = Math.sin(yaw)
     const clamp = (n: number) => Math.max(-1, Math.min(1,n))
@@ -22,6 +22,15 @@ export function directionalInput({x, y, actions}: Input, yaw = 0): Input {
         x: clamp((side*cos-y*sin)*scale), y: clamp((side*sin+y*cos)*scale),
         actions: (actions | CHARACTER_ACTION.directional) >>> 0,
     }
+}
+
+/** Local arena capture only. Do not send this extended input over the compact network codec. */
+export function arenaInput(input: Input, yaw = 0, aim = 0, silent = false): Input {
+    if (!Number.isFinite(aim) || aim < 0 || aim > 1 || (input.actions & ~14) || !Number.isInteger(input.actions) ||
+        input.actions < 0 || input.actions > 14) throw RangeError('Invalid arena input')
+    const actions = (input.actions | 256 | (input.y > 0 ? 512 : 0) | (silent ? 1024 : 0) |
+        (Math.round(aim * 65535) << 16)) >>> 0
+    return directionalInput({...input, actions}, yaw)
 }
 
 export interface SimulationOptions {

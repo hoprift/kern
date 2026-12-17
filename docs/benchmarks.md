@@ -1,5 +1,9 @@
 # Benchmarks
 
+## Phase 38 · 17.12.2026
+
+Gleiche Umgebung wie Phase 37. `tools/fire37.mjs` meldete bei 360 Schritten nach der Korrektur 0,029 mm statt 165,64 mm maximale Positionsabweichung. Alle 120 Zielprüfungen stimmten überein. `tools/parity38.mjs` prüfte 48 Kontaktreaktionen einschließlich Rückwärtsfahrt und wiederholter Berührung. Die drei Bewegungsfolgen mit Zielzoom, Schleichen und Sprint blieben bei 0, 0,45 und −1,7 Radiant unter 0,015 mm (je 300 Schritte). Für alle kontrollierten Bewegungsvergleiche gilt ein Prüflimit von 1 mm. Variable Renderzeiten werden gesondert beurteilt.
+
 ## Phase 37 · 17.12.2026
 
 Wie Phase 36 unter Windows x64, Ryzen 7 5700X, Node 25.8.1 und Edge 159 headless, WASM Release. Einzelne Läufe der Teilbefehle aus `test:phase37`. 60 ms Empfangsverzögerung auf Anwendungsebene, jede zehnte Positionsmeldung verworfen. WebSocket selbst bleibt zuverlässig.

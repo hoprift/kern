@@ -31,6 +31,8 @@ impl InputState {
     /// Local comparison only. Forward refers to camera space before projecting the axes.
     pub const ACTION_PARKOUR: u32 = 1 << 8;
     pub const ACTION_FORWARD: u32 = 1 << 9;
+    /// Arena observer only. Bits 16..31 encode the aim fraction.
+    pub const ACTION_SILENT: u32 = 1 << 10;
 
     pub fn new(move_axis: Vec2) -> Self {
         Self::with_actions(move_axis, 0)

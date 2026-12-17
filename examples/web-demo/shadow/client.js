@@ -64,7 +64,7 @@
                 const input={x:+has('KeyD')-has('KeyA'),y:+has('KeyW')-has('KeyS'),
                     actions:(has('Space')?2:0)|(has('ShiftLeft','ShiftRight')?4:0)|
                         (has('KeyC','ControlLeft','ControlRight')?8:0)}
-                return {game,generation,reset,serial:++serial,dt,context,begin,from,yaw,aim,input,
+                return {game,generation,reset,serial:++serial,dt,context,begin,from,yaw,aim,input,silent:has('KeyG'),
                     boxes:reset?collisionSnapshot(extra):undefined,at:performance.now()}
             }
             let x=keys.axis||0
