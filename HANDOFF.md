@@ -1,8 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 52 lokal umgesetzt
+**Stand:** 18.12.2026 · Phase 56 lokal umgesetzt
 
 ## Zustand
+
+## Phasen 54–56 · Shooter
+
+Riptide verwendet Kern 0.12.0 für Bewegung, Waffen, Treffer und Training. Der native Duellserver bestätigt Eingaben und prüft Treffer. Die lokale Docker-Prüfung mit zwei Spielern und der eigenständige Build bestanden. [Übergabe und Einschränkungen](docs/phase-56.md) · [Messungen](docs/benchmarks.md).
 
 ## Phasen 48–52 · Racing
 

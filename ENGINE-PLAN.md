@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 52 lokal umgesetzt**
+**Stand 18.12.2026 · Phase 56 lokal umgesetzt**
 
-Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
+Racing und Shooter verwenden einen gemeinsamen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
 ## Architektur und Zuständigkeiten
 

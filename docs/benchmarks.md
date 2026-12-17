@@ -1,5 +1,18 @@
 # Benchmarks
 
+## Phasen 54–56 · Shooter am 18.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Kern 0.12.0 Release. `node --expose-gc tools/benchmark-kern.mjs` im Shooter-Repo, zwei Aufwärmpaare und sieben wechselnd angeordnete Messpaare. Median für je 10.000 Bewegungsaufrufe einschließlich WASM-Übergabe, gleicher Endzustand in jedem Paar.
+
+| Karte | Boxen | Pro Schritt neu gepackt | Statisch vorbereitet |
+|---|---:|---:|---:|
+| Frostwerk r5 | 104 | 26,447 ms | 18,157 ms |
+| Momiji r4 | 135 | 29,820 ms | 20,153 ms |
+
+Die Reduktion um 31–32 % bezieht sich ausschließlich auf die gemessenen Bewegungsaufrufe. Die statischen Puffer vermeiden das erneute Auslesen der Three.js-Boxen. Die Übergabe an WASM bleibt erhalten. Der kurze Speichertest erzeugte 250 Controller mit je 120 Schritten ohne Boxen. Nach erzwungener Speicherbereinigung 9.934.672 B vor und 9.939.120 B nach dem Lauf. Keine Langzeitaussage oder GPU-Messung.
+
+Vergleich mit Shooter e496f4d vor der Umstellung im selben Windows-Arbeitsbereich. Bei 14.040 Bewegungsframes über Frostwerk und Momiji (30, 60 und 144 FPS) blieben Ereignisse und Flags gleich, maximale Vektorabweichung unter 1e-12. Bei 6.000 Vergleichsschritten stimmten Rückstoß, Munition, Schaden und Streuungswinkel überein. Bei 5.000 Strahlen stimmten Deckungs- und Scheibenentscheidungen überein. Alle Vergleiche gelten für die geprüften Eingaben.
+
 ## Phasen 48–52 · Racing am 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Kern-SDK 0.11.0 Release. Edge 159.0.4402.55 headless, SwiftShader, 960 × 600. Die Startmessungen vergleichen Racing 5e5d28b und 118fe15 in getrennten Builds. Je drei neue Browserprofile, Median bis Startknopf und Kern bereit sind. Die Bytes umfassen nur Hauptskript, CSS, WASM und Flotten-JSON (encodedBodySize), keine vollständige Strecke. Effektsounds werden nach der ersten Interaktion geladen.

@@ -1,6 +1,6 @@
 # TASKS
 
-Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
+Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 ## Erledigt
 - [x] README mit eigenem Kern-Banner, Playground-Screenshots und Schnellstart für Valley gestalten.
@@ -385,6 +385,12 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] Phase 50 · Vorhersage, veraltete Eingaben und Wiederverbindungen in mehreren Lobbys testen.
 - [x] Phase 51 · WASM-Gleichheit, Testauswahl, Portkonflikte und Kern-Prüfstand absichern.
 - [x] Phase 52 · Lokale Generalprobe im Browser und auf dem Server dokumentieren.
+
+## Phasen 54–56 · Shooter
+
+- [x] Phase 54 · SDK, Bewegung, Waffen, Treffer, Trainingsziele und Vergleichstests.
+- [x] Phase 55 · Native Serveranbindung, Eingabeabgleich, Lag-Kompensation und Wiederverbindung.
+- [x] Phase 56 · Statische Kollisionspuffer, Messungen, Docker und isolierter Build.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

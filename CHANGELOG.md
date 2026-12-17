@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phasen 54–56 · Shooter
+
+Riptide verwendet Kern 0.12.0 für Bewegung, Waffen, Treffer und Training. Der native Duellserver bestätigt Eingaben und prüft Treffer. Die lokale Docker-Prüfung mit zwei Spielern und der eigenständige Build bestanden. [Übergabe und Einschränkungen](docs/phase-56.md) · [Messungen](docs/benchmarks.md).
+
 ## Phasen 48–52 · Racing
 
 Startdateien komprimiert, Überholwertung korrigiert, Vorhersage begrenzt und Wiederverbindung abgesichert. Browser- und Serverprüfungen liefen lokal. [Ergebnisse und offene Hardwaretests](docs/phase-52.md) · [Messwerte](docs/benchmarks.md).
