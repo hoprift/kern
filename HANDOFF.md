@@ -1,8 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 47 lokal umgesetzt
+**Stand:** 17.12.2026 · Phase 52 lokal umgesetzt
 
 ## Zustand
+
+## Phasen 48–52 · Racing
+
+Startdateien komprimiert, Überholwertung korrigiert, Vorhersage begrenzt und Wiederverbindung abgesichert. Browser- und Serverprüfungen liefen lokal. [Ergebnisse und offene Hardwaretests](docs/phase-52.md) · [Messwerte](docs/benchmarks.md).
 
 ## Phase 47 · Direkte Integration in Racing
 

@@ -380,6 +380,12 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M253 · Racing eigenständig einschließlich Offline-HTML bauen.
 - [x] M254 · Fahrtests, Browser, Server und Zustände gegenüber Phase 46 prüfen.
 
+- [x] Phase 48 · Startdateien, Minikarte und Instanzdaten optimieren und messen.
+- [x] Phase 49 · Überholwertung korrigieren und alle Strecken und Modelle mit drei Bildraten prüfen.
+- [x] Phase 50 · Vorhersage, veraltete Eingaben und Wiederverbindungen in mehreren Lobbys testen.
+- [x] Phase 51 · WASM-Gleichheit, Testauswahl, Portkonflikte und Kern-Prüfstand absichern.
+- [x] Phase 52 · Lokale Generalprobe im Browser und auf dem Server dokumentieren.
+
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.

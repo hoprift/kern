@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phasen 48–52 · Racing
+
+Startdateien komprimiert, Überholwertung korrigiert, Vorhersage begrenzt und Wiederverbindung abgesichert. Browser- und Serverprüfungen liefen lokal. [Ergebnisse und offene Hardwaretests](docs/phase-52.md) · [Messwerte](docs/benchmarks.md).
+
 ## Phase 47 · Direkte Integration in Racing
 
 Racing verwendet das lokal versionierte Kern-SDK 0.11.0 für Einzelspieler und Multiplayer. [Start und Prüfbericht](docs/phase-47.md). Die neue geschlossene Racing-Instanz läuft auf Port 5347. Der Shooter blieb unverändert. Kein Deployment.

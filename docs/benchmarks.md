@@ -1,5 +1,24 @@
 # Benchmarks
 
+## Phasen 48–52 · Racing am 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Kern-SDK 0.11.0 Release. Edge 159.0.4402.55 headless, SwiftShader, 960 × 600. Die Startmessungen vergleichen Racing 5e5d28b und 118fe15 in getrennten Builds. Je drei neue Browserprofile, Median bis Startknopf und Kern bereit sind. Die Bytes umfassen nur Hauptskript, CSS, WASM und Flotten-JSON (encodedBodySize), keine vollständige Strecke. Effektsounds werden nach der ersten Interaktion geladen.
+
+| Messung | Phase 47 | Phase 48 |
+|---|---:|---:|
+| Vier Startdateien, übertragen | 4.244.960 B | 953.161 B |
+| Hauptskript, entpackt | 2.327.117 B | 1.710.212 B |
+| WASM, übertragen | 395.944 B | 148.964 B |
+| Menü lokal | 2.020 ms | 2.686 ms |
+| Menü mit simulierter Verbindung | 4.642 ms | 2.917 ms |
+
+Lokal schwankten die Zeiten von 2.011 bis 2.188 bzw. 2.089 bis 3.316 ms. Der lokale Median wurde schlechter. Bei 2.000.000 B/s Download, 1.000.000 B/s Upload und 35 ms Latenz wurden 4.775/4.622/4.642 und 3.136/2.906/2.917 ms gemessen. Keine allgemeine Ladezeitgarantie. Reproduktion im Racing-Repo nach dem Build mit `node browser-benchmark.mjs [Verzeichnis des Vergleichsbuilds]`, für die zweite Reihe mit `$env:RACING_SHAPED='1'`.
+
+- `node render-benchmark.mjs` vergleicht den Sole-Code aus 5e5d28b mit dem neuen Code. 2.000 Lampen, 600 Kameraschritte, Median aus neun Durchläufen nach Aufwärmen. CPU-Zeit 22,30 → 15,81 ms insgesamt. Angeforderte Matrix- und Farbbereiche 76.830.720 → 7.791.216 B bei gleichem sichtbarem Inhalt. Ohne Erstbelegung, kein gemessener GPU-Transfer.
+- `node drive-benchmark.mjs` für sechs Plätze, zweimal aufgewärmt, je sieben Messungen mit 30.000 Aufrufen. Die beiden Mediane der kompletten Auswertung lagen bei 1,429/1,262 µs vor und 0,799/0,787 µs nach Phase 49. Der isolierte WASM-Aufruf inklusive Übergabe lag bei 0,457/0,446 bzw. 0,394/0,352 µs. Das WASM blieb gleich.
+- `npm run test:party` mit vier parallelen Räumen und zwölf Clients erreichte im kurzen Lasttest 120 Hz. Die Testclients verzögern, überspringen und vertauschen Eingaben. Im abschließenden Lauf wurden 168 Eingaben übersprungen und 168 als ungültig gezählt. Das ist eine lokale Simulation.
+- `node browser-cycles.mjs` im finalen Build auf Alpine. Vier Starts mit Rückkehr ins Menü im selben Tab, je 20 Bildintervalle während der Fahrt. SwiftShader lieferte 6,5 / 9,7 / 10,9 / 10,6 FPS. Die Werte beschreiben Software-Rendering und erlauben keine Aussage zur Grafikkarte. Nach erzwungener Speicherbereinigung jeweils drei Canvas-Elemente, 24.592.867 B Pufferspeicher und 37.932.540 / 38.193.624 / 38.318.200 / 38.403.564 B belegter JS-Heap. Der Anstieg um 471.024 B bleibt zu beobachten. Kein Langzeittest.
+
 ## Phase 47 · Direkte Integration in Racing
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, SDK 0.11.0 mit Release-WASM, lokal. `tools/parity47.mjs` verglich die Netzwerkzustände der direkten Integration mit dem aufbewahrten Phase-46-Build racing-iSx1WQ. Sechs Fahrer, Seed 42 und identische Eingaben. Die JSON-Zustände stimmten an jedem sechsten Schritt und am Rennende überein. Das ist ein Vergleich der übertragenen Werte, kein Vergleich des vollständigen WASM-Speichers.

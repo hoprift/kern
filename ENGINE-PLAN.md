@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 47 lokal umgesetzt**
+**Stand 17.12.2026 · Phase 52 lokal umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -483,6 +483,16 @@ Der Auftrag bleibt ausdrücklich lokal. Ein externer Test mit echten Spielern is
 | M246 | Zwei Browserprofile und bis zu sechs simulierte Fahrer pro Raum lokal testen. |
 | M247 | Abbrüche, verzögerte Eingaben und parallele Räume prüfen. |
 | M248 | Ergebnisse dokumentieren und lokale Freigabe beurteilen. |
+
+## Phasen 48–52 · Racing
+
+Startdateien komprimiert, Überholwertung korrigiert, Vorhersage begrenzt und Wiederverbindung abgesichert. Browser- und Serverprüfungen liefen lokal. [Ergebnisse und offene Hardwaretests](docs/phase-52.md) · [Messwerte](docs/benchmarks.md).
+
+- Phase 48 · Startdateien, Minikarte und Instanzdaten optimieren und messen.
+- Phase 49 · Überholwertung korrigieren und alle Strecken und Modelle mit drei Bildraten prüfen.
+- Phase 50 · Vorhersage, veraltete Eingaben und Wiederverbindungen in mehreren Lobbys testen.
+- Phase 51 · WASM-Gleichheit, Testauswahl, Portkonflikte und Kern-Prüfstand absichern.
+- Phase 52 · Lokale Generalprobe im Browser und auf dem Server dokumentieren.
 
 ## Phase 47 · Direkte Integration in Racing
 
