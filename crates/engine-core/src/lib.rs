@@ -27,6 +27,7 @@ mod entity;
 mod explore;
 mod hash;
 mod input;
+mod interaction;
 pub mod navigation;
 pub mod physics;
 pub mod replay;

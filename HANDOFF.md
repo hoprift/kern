@@ -1,8 +1,16 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 27 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 28 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 28 · [Dynamische Physik](docs/physics.md)
+
+M135–M140 sind lokal umgesetzt. Das [SDK 0.5.0](docs/sdk.md) bietet eine eigene Physikszene und einen optionalen, replayfähigen Mehrspieler-Testaufbau. Racing, Shooter und Forma bleiben unverändert. Kein Deployment.
+
+135 Core-Tests, 13 Brückentests, ein Doku-Test, 130 Node-Tests und 39 Validierungen bestanden. Formatierung, Clippy nativ und WASM, Build, SDK-Prüfung, Edge im Entwicklungs- und Produktionsbetrieb sowie fünf Kurzläufe über je 10 000 Ticks bestanden. Keine Modulzyklen. [Lasttest und lokale Mehrspielerprüfung](docs/benchmarks.md).
+
+Die Plattformmitnahme setzt eine waagerechte Oberfläche voraus. Die zusätzliche Prüfung schneller Bewegungen zwischen Figur und Fahrzeug gilt für planare Kugelcollider. Die neuen Tests verwenden lokale Replikate. Die Spiele und das Netzwerkprotokoll wurden nicht umgestellt.
 
 ## Phase 27 · [Mehrspieler-Vorbereitung](docs/network.md)
 

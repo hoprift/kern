@@ -21,6 +21,7 @@ export interface WorldSource {
 export interface SceneOptions {
     scene: Scene
     rules?: RoundRules
+    interactions?: true
     players?: readonly Role[]
     markerRound?: Pick<RoundRules, 'countdownTicks' | 'limitTicks' | 'targetPoints' | 'ordered'> & {
         bindings: MarkerBinding[]
@@ -96,6 +97,7 @@ export class GameSession {
                 scene,
                 rules,
                 players: options.players,
+                interactions: options.interactions,
                 tickRate,
                 setup: scene === 'forma' && world?.layout.profile ? PROFILE_SETUP : RACING_SETUP,
                 world: world?.revision,
@@ -185,6 +187,7 @@ export class GameSession {
             source === this ||
             this.tickRate !== source.tickRate ||
             this.meta.scene !== source.meta.scene ||
+            this.meta.interactions !== source.meta.interactions ||
             this.actors.length !== source.actors.length ||
             this.replayLength !== null ||
             source.replayLength !== null ||

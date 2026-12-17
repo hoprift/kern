@@ -593,7 +593,7 @@ impl WasmEngine {
 
     /// Inspector data for one entity:
     /// `[px py pz, qx qy qz qw, sx sy sz, vx vy vz, ax ay az,
-    /// collider_kind (0 none, 1 sphere, 2 aabb), collider_size (radius or
+    /// collider_kind (0 none, 1 sphere, 2 aabb, 3 obb), collider_size (radius or
     /// largest half extent), flags (1 vehicle, 2 player, 4 planar, 8 dynamic body, 16 trigger)]`,
     /// empty if unknown.
     /// Allocates; meant for UI, not for the frame loop over all entities.
@@ -612,6 +612,7 @@ impl WasmEngine {
             None => (0.0, 0.0),
             Some(Shape::Sphere { radius }) => (1.0, radius),
             Some(Shape::Aabb { half }) => (2.0, half.max_element()),
+            Some(Shape::Obb { half, .. }) => (3.0, half.max_element()),
         };
         let flags = u8::from(e.vehicle.is_some())
             | (u8::from(e.player.is_some()) << 1)
@@ -1122,6 +1123,11 @@ impl WasmEngine {
         self.engine.remove_static(ColliderId::from_bits(id))
     }
 
+    pub fn set_static_material(&mut self, id: u32, friction: f32, restitution: f32) -> bool {
+        self.engine
+            .set_static_material(ColliderId::from_bits(id), friction, restitution)
+    }
+
     pub fn clear_statics(&mut self) {
         self.engine.clear_statics();
     }
@@ -1244,6 +1250,30 @@ impl WasmEngine {
         self.with_entity(id, |e| e.body = None)
     }
 
+    /// Each row is [id, x, y, z, pointX, pointY, pointZ] in world space.
+    pub fn apply_loads(&mut self, rows: &[f32], force: bool) -> u32 {
+        let (loads, rest) = rows.as_chunks::<7>();
+        if !rest.is_empty() {
+            return 0;
+        }
+        let mut applied = 0;
+        for row in loads {
+            if !finite(row) || row[0] < 1. || row[0].fract() != 0. || row[0] > 16777215. {
+                continue;
+            }
+            let id = EntityId::from_bits(row[0] as u32);
+            let v = Vec3::from_slice(&row[1..4]);
+            let point = Vec3::from_slice(&row[4..]);
+            let ok = if force {
+                self.engine.apply_force_at(id, v, point)
+            } else {
+                self.engine.apply_impulse_at(id, v, point)
+            };
+            applied += u32::from(ok);
+        }
+        applied
+    }
+
     /// Adds an impulse (N·s) to a dynamic body.
     pub fn apply_impulse(&mut self, id: u32, x: f32, y: f32, z: f32) -> bool {
         self.engine
@@ -1309,6 +1339,29 @@ impl WasmEngine {
                 restitution: restitution.clamp(0.0, 1.0),
                 planar,
                 ..Collider::aabb(Vec3::new(hx, hy, hz))
+            });
+        })
+    }
+
+    /// Oriented half extents and initial quaternion [hx,hy,hz,x,y,z,w].
+    pub fn set_collider_obb(&mut self, id: u32, data: &[f32]) -> bool {
+        if data.len() != 7 || !finite(data) || data[..3].iter().any(|&v| v <= 0.) {
+            return false;
+        }
+        let q = Quat::from_slice(&data[3..]);
+        if q.length_squared() < 1e-10 || !q.length_squared().is_finite() {
+            return false;
+        }
+        let rotation = q.normalize();
+        let half = Vec3::from_slice(data);
+        self.with_entity(id, |e| {
+            e.teleport(Transform {
+                rotation,
+                ..e.transform
+            });
+            e.collider = Some(Collider {
+                shape: Shape::Obb { half, rotation },
+                ..Collider::aabb(half)
             });
         })
     }

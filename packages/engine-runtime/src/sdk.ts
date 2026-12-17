@@ -1,4 +1,4 @@
-import { loadRuntime, type WasmModule } from './engine-bridge.ts'
+import { EngineBridge, loadRuntime, type WasmModule } from './engine-bridge.ts'
 import { GameSession, type SceneOptions, type WorldSource } from './session.ts'
 
 export { KERN_ABI, TRANSFORM_STRIDE, ACTION_HANDBRAKE, type Snapshot } from './engine-bridge.ts'
@@ -15,7 +15,7 @@ import { bindSimulation, directionalInput, directionalProfile } from './integrat
 export { bindSimulation, directionalInput, directionalProfile, type SimulationOptions } from './integration.ts'
 export { fixedInput, type TickHandler } from './fixed-input.ts'
 export { CHARACTER_ACTION } from './character.ts'
-export const KERN_VERSION = '0.4.0'
+export const KERN_VERSION = '0.5.0'
 
 export interface FormaPin {
     world: { id: string; revision: number }
@@ -71,7 +71,11 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
             game.dispose()
         }
     }
-    return Object.freeze({ version: KERN_VERSION, open, replay, verify, loadForma,
+    function physics(hz = 60) {
+        if (hz !== 60 && hz !== 120) throw Error('Invalid physics rate')
+        return new EngineBridge(runtime, 0, hz)
+    }
+    return Object.freeze({ version: KERN_VERSION, open, replay, verify, loadForma, physics,
         bindSimulation, directionalInput, directionalProfile })
 }
 export type Kern = Awaited<ReturnType<typeof createKern>>

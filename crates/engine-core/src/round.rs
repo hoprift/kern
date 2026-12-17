@@ -70,7 +70,7 @@ fn radius(actor: &Entity) -> Option<f32> {
         .collider
         .map(|c| match c.shape {
             Shape::Sphere { radius } => radius,
-            Shape::Aabb { half } => half.x.hypot(half.z),
+            Shape::Aabb { half } | Shape::Obb { half, .. } => half.x.hypot(half.z),
         })
         .or_else(|| actor.vehicle.map(|_| 1.2))
 }

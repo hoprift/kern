@@ -60,13 +60,14 @@ export function command(seq: number, tick: number, word: number) {
     return data.buffer
 }
 
-export function trialSession(runtime: EngineRuntime, scene: Trial, count: number, hz = 60) {
+export function trialSession(runtime: EngineRuntime, scene: Trial, count: number, hz = 60, interactions = false) {
     if (!Number.isInteger(count) || count < 2 || count > 4) throw Error('Invalid seats')
     const game = GameSession.load(runtime, {
         scene,
         players: Array(count).fill('human'),
         tickRate: hz,
         rules: trialRules(scene, hz),
+        interactions: interactions ? true : undefined,
     })
     game.start()
     return game
@@ -93,8 +94,8 @@ export class Match {
     readonly ack: Uint32Array
     positions: Float32Array
     done = false
-    constructor(runtime: EngineRuntime, scene: Trial, count: number, hz = 60) {
-        this.game = trialSession(runtime, scene, count, hz)
+    constructor(runtime: EngineRuntime, scene: Trial, count: number, hz = 60, interactions = false) {
+        this.game = trialSession(runtime, scene, count, hz, interactions)
         this.game.enableRewind()
         const rules = trialRules(scene, hz)
         this.history = new Uint16Array((rules.countdownTicks + rules.limitTicks + 2) * count)
@@ -165,13 +166,13 @@ export class Replica {
     resyncs = 0
     get predictionTicks() { return this.lead }
     done = false
-    constructor(runtime: EngineRuntime, scene: Trial, count: number, seat: number, hz = 60) {
+    constructor(runtime: EngineRuntime, scene: Trial, count: number, seat: number, hz = 60, interactions = false) {
         const rules = trialRules(scene, hz)
         this.maxTicks = rules.countdownTicks + rules.limitTicks
         this.lead = hz / 20
         this.seat = seat
-        this.confirmed = trialSession(runtime, scene, count, hz)
-        this.predicted = trialSession(runtime, scene, count, hz)
+        this.confirmed = trialSession(runtime, scene, count, hz, interactions)
+        this.predicted = trialSession(runtime, scene, count, hz, interactions)
         this.words = new Uint16Array(count).fill(neutral)
     }
     dispose() {

@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 27 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 28 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -272,6 +272,17 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M132 | Kompakte Befehlsübertragung neben dem bisherigen Format |
 | M133 | Verbindungsprüfung, Sitzplatzwiederherstellung und Nachladen fehlender Befehle |
 | M134 | Wiederholbare Tests mit verzögerten und ausgelassenen Nachrichten |
+
+## Phase 28 · Gemeinsame Physik
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M135 | Kontakte von Figuren mit Fahrzeugen und Körpern |
+| M136 | Kräfte und Impulse am Weltpunkt mit Drehwirkung |
+| M137 | Dynamische Boxen mit eigener Orientierung |
+| M138 | Bewegliche Hindernisse und Plattformen mit Mitnahme |
+| M139 | Materialabhängige Reibung und Rückprall |
+| M140 | Lasttest und Vergleich von Server, Clients und Replay bei 60 und 120 Hz |
 
 ## Pflege
 

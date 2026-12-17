@@ -1,6 +1,14 @@
 # Physik und Kollision
 
-Stand: M10. Statische Kollision (M6/M9) und dynamische Körper (M10).
+Stand M140. Die folgenden Erweiterungen gelten für die Rust-Simulation und das lokale [SDK](sdk.md).
+
+## Dynamische Kontakte und Plattformen
+
+- Figuren treffen auf Körper mit Collider, einschließlich motorisierter Fahrzeuge. Die Korrektur verteilt sich nach inverser Masse. Ohne eigenen Körper wiegt die Figur dafür 80 kg. Filter, Trigger und der eingestiegene Fahrer werden berücksichtigt. Bei schnellen planaren Kugeln prüft Kern auch den Weg zwischen den Tickpositionen. Das ist keine allgemeine kontinuierliche Kollisionserkennung für beliebige Formen.
+- Bei Boxen prüft Kern mehrere Punkte entlang der Figurenkapsel. Auf einer waagerechten kinematischen Box folgt der Fußpunkt der Verschiebung und Drehung um Y. Absprung, Verlassen der Fläche und Entfernen der Plattform lösen die Bindung. Geneigte Boxen sind Hindernisse ohne diese Mitnahme.
+- Eine OBB folgt der Rotation des Körpers. Für Box gegen Box prüft Kern bis zu 15 Trennachsen, für Kugel gegen Box den lokalen Abstand. Bei Zylindern, Kapseln, konvexen Hüllen und Terrain bleibt die Boxprüfung angenähert. AABBs behalten ihre bisherige Ausrichtung.
+- Ein Impuls am Weltpunkt ändert die lineare Geschwindigkeit und bei frei drehbaren Körpern über Hebelarm und Trägheit die Winkelgeschwindigkeit. Kräfte wirken für einen festen Tick. Planare Körper, Fahrzeuge und Controller behalten die Kontrolle über ihre Ausrichtung.
+- Statische Oberflächen können eigene Reibung und Rückprallwerte erhalten. Die Reibung ergibt sich aus dem geometrischen Mittel, der Rückprall aus dem größeren der beiden Werte. Ohne Material gilt die bisherige Reaktion. Diese Angaben gehören zur Kern-Szene. Formas bestehende Bodenprofile bleiben unverändert.
 
 ## Statische Formen (`engine-core::collision`)
 
@@ -70,7 +78,7 @@ Neu bewerten, wenn echte Rotationsdynamik, Gelenke oder Ragdolls gebraucht werde
 **Ablauf pro Tick:**
 1. Pro Körper: Schwerkraft und Dämpfung, dann Integration in Teilschritten. Es gibt so viele, dass ein Schritt höchstens eine halbe Körpergröße weit reicht, maximal 16. Ist der Körper immer noch zu schnell, hält ein Strahl ihn an der ersten Static-Fläche an (Anti-Tunneling). Pro Teilschritt folgt die statische Auflösung mit Reibung und Schwelle.
 2. Broadphase: Sweep-and-Prune auf X über die AABBs, erweitert um die Bewegung dieses Ticks. Sortiert wird nach `(min.x, Index)`.
-3. Narrowphase: Kontakte Kugel/Kugel, Kugel/AABB und AABB/AABB. Ist einer der Collider planar, wird die Normale flachgedrückt. Getrennte Paare, die sich im nächsten Tick erreichen würden, werden spekulative Kontakte (Anti-Tunneling zwischen schnellen Körpern). Prallen sie ab, bekommen sie die volle Restitution schon jetzt.
+3. Die engere Prüfung behandelt Kugeln und Boxen einschließlich OBBs. Ist einer der Collider planar, wird die Normale flachgedrückt. Getrennte Paare, die sich im nächsten Tick erreichen würden, werden spekulative Kontakte. Prallen sie ab, bekommen sie die volle Restitution schon jetzt.
 4. Stützkontakte zu Statics und Terrain (`StaticColliders::gather`, Marge 2 cm) kommen mit in den Löser, damit Stapel auf dem Boden ruhen.
 5. **Warm Start (M16):** Ruhende Kontakte (Zielgeschwindigkeit 0) starten mit dem Impuls des Vortick.
    - Der Schlüssel besteht aus Entity-IDs, der auf 1/8 quantisierten Normalen und einer Vorkommens-Nummer.
@@ -106,7 +114,7 @@ Node (`physics.test.ts`): alle Sandbox-Szenarien deterministisch (doppelter Lauf
 
 ## Grenzen
 
-- Seit M17 erzeugt Reibung Drehimpulse. Dynamische Boxen bleiben für Kollisionen achsenparallel. Details in [Valley](exploration.md).
+- Seit M17 erzeugt Reibung Drehimpulse. Seit M137 können dynamische Boxen auch für Kollisionen mitdrehen.
 - Keine Sleep-Inseln: Jeder Körper wird jeden Tick gerechnet (1000 Körper ≈ 0,4 ms).
-- Paarformen nur Kugel und AABB. Gegen Statics gelten alle Formen aus M9.
+- Paarformen sind Kugel, AABB und OBB. Gegen Statics gelten alle Formen aus M9.
 - Stapel: Getestet sind 3 und 4 Kisten übereinander; Eindringtiefe ≈ `slop` (5 mm) pro Kontakt. Höhere Stapel sind nicht geprüft.

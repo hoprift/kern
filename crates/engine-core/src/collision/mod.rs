@@ -108,8 +108,17 @@ impl Aabb {
 /// Shape of a dynamic entity, centred on its position.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Shape {
-    Sphere { radius: f32 },
-    Aabb { half: Vec3 },
+    Sphere {
+        radius: f32,
+    },
+    Aabb {
+        half: Vec3,
+    },
+    /// Orientation follows the entity transform each step.
+    Obb {
+        half: Vec3,
+        rotation: Quat,
+    },
 }
 
 /// Collider component of a dynamic entity.
@@ -155,7 +164,7 @@ impl Collider {
     pub(crate) fn spin_factors(&self) -> (f32, f32) {
         match self.shape {
             Shape::Sphere { radius } => (radius, 2.5),
-            Shape::Aabb { half } => {
+            Shape::Aabb { half } | Shape::Obb { half, .. } => {
                 let r = half.min_element();
                 (r, 4.5 * r * r / half.length_squared())
             }
@@ -190,6 +199,11 @@ impl Collider {
                 h.write_u64(3);
                 h.write_f32s(&half.to_array());
             }
+            Shape::Obb { half, rotation } => {
+                h.write_u64(4);
+                h.write_f32s(&half.to_array());
+                h.write_f32s(&rotation.to_array());
+            }
         }
         h.write_f32s(&[self.restitution]);
         h.write_u64(u64::from(self.planar));
@@ -204,6 +218,9 @@ impl Collider {
         match self.shape {
             Shape::Sphere { radius } => Aabb::from_center_half(position, Vec3::splat(radius)),
             Shape::Aabb { half } => Aabb::from_center_half(position, half),
+            Shape::Obb { half, rotation } => {
+                Aabb::from_center_half(position, rotated_half(rotation, half))
+            }
         }
     }
 }
@@ -441,6 +458,7 @@ pub struct StaticCollider {
     pub id: ColliderId,
     pub shape: StaticShape,
     pub bounds: Aabb,
+    pub material: Option<[f32; 2]>,
 }
 
 /// Penetration of a dynamic shape into an obstacle.
@@ -574,7 +592,12 @@ impl StaticColliders {
         self.next_id += 1;
         let id = ColliderId(self.next_id);
         let bounds = shape.bounds();
-        self.items.push(StaticCollider { id, shape, bounds });
+        self.items.push(StaticCollider {
+            id,
+            shape,
+            bounds,
+            material: None,
+        });
         self.dirty = true;
         Ok(id)
     }
@@ -621,6 +644,10 @@ impl StaticColliders {
         for c in &self.items {
             h.write_u64(u64::from(c.id.0));
             c.shape.hash_into(h);
+            if let Some(pair) = c.material {
+                h.write_u64(0x4d4154);
+                h.write_f32s(&pair);
+            }
         }
         if let Some(t) = &self.terrain {
             h.write_u64(0x7E77_A1A1);
@@ -631,6 +658,17 @@ impl StaticColliders {
     /// Whether the grid is active (for diagnostics).
     pub fn uses_grid(&self) -> bool {
         self.grid.is_some() && !self.dirty
+    }
+
+    pub fn set_material(&mut self, id: ColliderId, friction: f32, restitution: f32) -> bool {
+        if !friction.is_finite() || friction < 0. || !(0.0..=1.0).contains(&restitution) {
+            return false;
+        }
+        let Some(c) = self.items.iter_mut().find(|c| c.id == id) else {
+            return false;
+        };
+        c.material = Some([friction, restitution]);
+        true
     }
 
     pub fn len(&self) -> usize {
@@ -774,12 +812,27 @@ impl StaticColliders {
         out: &mut Vec<Contact>,
     ) {
         out.clear();
+        self.gather_with(collider, position, margin, scratch, |c, _| out.push(c));
+    }
+
+    pub(crate) fn gather_with(
+        &self,
+        collider: &Collider,
+        position: Vec3,
+        margin: f32,
+        scratch: &mut Vec<u32>,
+        mut emit: impl FnMut(Contact, Option<[f32; 2]>),
+    ) {
         let inflated = match collider.shape {
             Shape::Sphere { radius } => Shape::Sphere {
                 radius: radius + margin,
             },
             Shape::Aabb { half } => Shape::Aabb {
                 half: half + Vec3::splat(margin),
+            },
+            Shape::Obb { half, rotation } => Shape::Obb {
+                half: half + Vec3::splat(margin),
+                rotation,
             },
         };
         let probe = Collider {
@@ -806,10 +859,13 @@ impl StaticColliders {
                 };
                 hit.normal = n;
             }
-            out.push(Contact {
-                normal: hit.normal,
-                depth: hit.depth - margin,
-            });
+            emit(
+                Contact {
+                    normal: hit.normal,
+                    depth: hit.depth - margin,
+                },
+                c.material,
+            );
         };
         match self.grid.as_ref().filter(|_| !self.dirty) {
             Some(grid) => {
@@ -824,12 +880,16 @@ impl StaticColliders {
             let radius = match inflated {
                 Shape::Sphere { radius } => radius,
                 Shape::Aabb { half } => half.max_element(),
+                Shape::Obb { half, rotation } => rotated_half(rotation, half).y,
             };
             if let Some(hit) = terrain.contact_sphere(position, radius) {
-                out.push(Contact {
-                    normal: hit.normal,
-                    depth: hit.depth - margin,
-                });
+                emit(
+                    Contact {
+                        normal: hit.normal,
+                        depth: hit.depth - margin,
+                    },
+                    None,
+                );
             }
         }
     }
@@ -901,7 +961,21 @@ impl StaticColliders {
                     hit.normal = n;
                 }
                 *position += hit.normal * hit.depth;
-                response.apply(hit.normal, velocity, collider, angular.as_deref_mut());
+                let [friction, restitution] =
+                    mix_material(response.friction, collider.restitution, c.material);
+                Response {
+                    friction,
+                    ..response
+                }
+                .apply(
+                    hit.normal,
+                    velocity,
+                    &Collider {
+                        restitution,
+                        ..*collider
+                    },
+                    angular.as_deref_mut(),
+                );
                 contacts += 1;
                 moved = true;
             };
@@ -940,6 +1014,7 @@ impl StaticColliders {
                 let radius = match collider.shape {
                     Shape::Sphere { radius } => radius,
                     Shape::Aabb { half } => half.max_element(),
+                    Shape::Obb { half, rotation } => rotated_half(rotation, half).y,
                 };
                 if let Some(hit) = terrain.contact_sphere(*position, radius) {
                     *position += hit.normal * hit.depth;
@@ -962,6 +1037,13 @@ impl StaticColliders {
 pub struct Response {
     pub restitution_threshold: f32,
     pub friction: f32,
+}
+
+pub(crate) fn mix_material(mu: f32, bounce: f32, surface: Option<[f32; 2]>) -> [f32; 2] {
+    match surface {
+        Some([other, elasticity]) => [mu.sqrt() * other.sqrt(), bounce.max(elasticity)],
+        None => [mu, bounce],
+    }
 }
 
 impl Response {
@@ -1011,6 +1093,44 @@ impl Response {
 /// Cylinders and hulls still use a sphere with the largest half extent.
 pub fn contact(shape: Shape, position: Vec3, obstacle: &StaticShape) -> Option<Contact> {
     match (shape, obstacle) {
+        (Shape::Obb { half, rotation }, other) => {
+            let inv = rotation.conjugate();
+            let local = match *other {
+                StaticShape::Sphere { center, radius } => {
+                    let mut hit = sphere_vs_local_box(inv * (center - position), radius, half)?;
+                    hit.normal = -hit.normal;
+                    hit
+                }
+                StaticShape::Box {
+                    center,
+                    half: b,
+                    yaw,
+                } => box_contact(
+                    inv * (position - center),
+                    half,
+                    b,
+                    inv * Quat::from_rotation_y(yaw),
+                )?,
+                StaticShape::OrientedBox {
+                    center,
+                    half: b,
+                    rotation: q,
+                } => box_contact(inv * (position - center), half, b, inv * q)?,
+                _ => {
+                    return contact(
+                        Shape::Sphere {
+                            radius: half.max_element(),
+                        },
+                        position,
+                        other,
+                    );
+                }
+            };
+            Some(Contact {
+                normal: rotation * local.normal,
+                depth: local.depth,
+            })
+        }
         (
             Shape::Sphere { radius },
             StaticShape::Capsule {

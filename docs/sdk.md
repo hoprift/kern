@@ -1,6 +1,29 @@
 # Kern für Browser und Node
 
-Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten. Die Version 0.4.0 ist ein lokaler Teststand.
+Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten. Die Version 0.5.0 ist ein lokaler Teststand.
+
+## Eigene Physikszene
+
+`kern.physics(60)` oder `kern.physics(120)` erzeugt eine leere Simulation. Diese direkte Schnittstelle verwaltet keine Replays. Nach der Nutzung immer `dispose()` aufrufen.
+
+```ts
+const sim = kern.physics(60)
+try {
+    const w = sim.raw
+    const floor = w.add_static_box(0, -0.5, 0, 10, 0.5, 10, 0)
+    w.set_static_material(floor, 0.6, 0.2)
+    const id = w.spawn(0, 1, 0, 1)
+    w.set_collider_obb(id, [1, 0.5, 0.5, 0, 0.6, 0, 0.8])
+    w.set_body(id, 0, 2, 0.5, 0, 1, 0)
+    w.apply_loads(new Float32Array([id, 2, 0, 0, 0, 2, 0]), false)
+    w.step()
+    const snapshot = sim.syncTransforms()
+} finally { sim.dispose() }
+```
+
+Die OBB erwartet drei positive Halbausdehnungen und ein Quaternion in der Reihenfolge XYZW. Körperart 1 kennzeichnet kinematische Plattformen. Jede Zeile von `apply_loads` enthält eine ID von 1 bis 16 777 215, drei Vektorkomponenten und den Angriffspunkt in Weltkoordinaten. Mit `true` gilt die Kraft für einen Tick, mit `false` wirkt ein Impuls. Der Rückgabewert zählt gültige Anwendungen. Unvollständige Zeilen verwerfen den gesamten Puffer.
+
+Für reproduzierbare Testrunden aktiviert `interactions: true` in `kern.open` mit `players` und `rules` die festen Hindernisse des Mehrspieler-Testaufbaus in `character` und `racing`. Die Positionen sind auf die Kern-Teststrecken abgestimmt. Das Replay speichert die Option. Bestehende Räume bleiben unverändert.
 
 ## Rückwirkende Kollisionsabfragen
 

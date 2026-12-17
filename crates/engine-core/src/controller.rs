@@ -1053,6 +1053,26 @@ mod tests {
     }
 }
 
+pub(crate) fn correct_against_map(
+    e: &mut crate::Entity,
+    statics: &StaticColliders,
+    scratch: &mut ControllerScratch,
+) {
+    let c = e.character.as_mut().unwrap();
+    let mut world = World {
+        statics,
+        scratch,
+        radius: c.config.radius,
+        cos_slope: c.config.max_slope_deg.to_radians().cos(),
+    };
+    world.depenetrate(
+        &mut e.transform.position,
+        c.current_height(),
+        &mut c.state.velocity,
+    );
+    e.velocity.linear = c.state.velocity;
+}
+
 pub(crate) fn separate(
     entities: &mut [crate::Entity],
     skip: Option<crate::EntityId>,

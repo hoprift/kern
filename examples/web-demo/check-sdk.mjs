@@ -34,6 +34,16 @@ const probe = `
 import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
 export function exercise(kern: Kern){
     const results=[]
+    const sim=kern.physics(120)
+    try {
+        const w=sim.raw, id=w.spawn(0,1,0,1)
+        if(!w.set_static_material(w.add_static_box(0,-0.5,0,10,0.5,10,0),0.4,0.2) ||
+           !w.set_collider_obb(id,[1,0.5,0.5,0,0.6,0,0.8]) ||
+           !w.set_body(id,0,2,0.5,0,1,0) ||
+           w.apply_loads(new Float32Array([id,2,0,0,0,2,0]),false)!==1) throw Error('Physics setup')
+        w.step()
+        if(!(w.entity_info(id)[0]>0)) throw Error('Impulse')
+    } finally {sim.dispose()}
     const match=kern.open({scene:'character',tickRate:60,players:['human','human'],rules:{
         countdownTicks:120,limitTicks:1800,
         spawns:[{feet:[0,0,4]},{feet:[-2,0,4]}],

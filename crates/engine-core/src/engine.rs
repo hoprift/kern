@@ -199,13 +199,75 @@ impl Engine {
         let Some(inv) = e.body.map(|b| b.inv_mass()).filter(|&m| m > 0.0) else {
             return false;
         };
-        e.velocity.linear += impulse * inv;
+        let next = e.velocity.linear + impulse * inv;
+        if !next.is_finite() {
+            return false;
+        }
+        e.velocity.linear = next;
+        if let Some(ch) = e.character.as_mut() {
+            ch.state.velocity = next;
+        }
         true
+    }
+
+    /// World-space impulse at a world-space point. Controllers own their heading.
+    pub fn apply_impulse_at(&mut self, id: EntityId, impulse: Vec3, point: Vec3) -> bool {
+        let Some(e) = self.world.get_mut(id) else {
+            return false;
+        };
+        let (Some(body), Some(collider)) = (e.body, e.collider) else {
+            return false;
+        };
+        let inv = body.inv_mass();
+        if inv <= 0. || !point.is_finite() || !impulse.is_finite() {
+            return false;
+        }
+        let linear = e.velocity.linear + impulse * inv;
+        let spin = (point - e.transform.position).cross(impulse);
+        let angular = e.velocity.angular
+            + if e.character.is_some() || e.vehicle.is_some() || collider.planar {
+                Vec3::ZERO
+            } else {
+                match collider.shape {
+                    crate::Shape::Sphere { radius } => spin * (2.5 * inv / (radius * radius)),
+                    crate::Shape::Aabb { half } | crate::Shape::Obb { half, .. } => {
+                        let q = if matches!(collider.shape, crate::Shape::Obb { .. }) {
+                            e.transform.rotation
+                        } else {
+                            Quat::IDENTITY
+                        };
+                        let squared = half * half;
+                        let moments = Vec3::new(
+                            squared.y + squared.z,
+                            squared.x + squared.z,
+                            squared.x + squared.y,
+                        );
+                        q * ((q.conjugate() * spin) * (3. * inv) / moments)
+                    }
+                }
+            };
+        if !linear.is_finite() || !angular.is_finite() {
+            return false;
+        }
+        e.velocity.linear = linear;
+        e.velocity.angular = angular;
+        if let Some(ch) = e.character.as_mut() {
+            ch.state.velocity = linear;
+        }
+        true
+    }
+
+    /// Apply a constant force for exactly one fixed interval.
+    pub fn apply_force_at(&mut self, id: EntityId, force: Vec3, point: Vec3) -> bool {
+        self.apply_impulse_at(id, force * self.config.fixed_dt as f32, point)
     }
 
     pub fn remove_static(&mut self, id: ColliderId) -> bool {
         self.ground = None;
         self.statics.remove(id)
+    }
+    pub fn set_static_material(&mut self, id: ColliderId, friction: f32, restitution: f32) -> bool {
+        self.statics.set_material(id, friction, restitution)
     }
 
     pub fn set_ground(
@@ -479,6 +541,7 @@ impl Engine {
             entity.previous_transform = entity.transform;
             let mut input = if let Some(r) = &self.round
                 && r.len() > 1
+                && (entity.character.is_some() || entity.vehicle.is_some() || entity.body.is_none())
             {
                 let Some(command) = r.command(entity.id(), &inputs) else {
                     continue;
@@ -569,6 +632,21 @@ impl Engine {
                 continue;
             }
             let before = contacts;
+            if let Some(crate::Collider {
+                shape: crate::Shape::Obb { rotation, .. },
+                ..
+            }) = entity.collider.as_mut()
+            {
+                if entity.body.is_some_and(|b| b.kind != BodyKind::Static)
+                    && entity.velocity.angular != Vec3::ZERO
+                {
+                    entity.transform.rotation =
+                        (Quat::from_scaled_axis(entity.velocity.angular * dt)
+                            * entity.transform.rotation)
+                            .normalize();
+                }
+                *rotation = entity.transform.rotation;
+            }
             match (entity.body, entity.collider) {
                 (Some(body), Some(collider)) => {
                     bodies = true;
@@ -585,6 +663,13 @@ impl Engine {
                 _ => {
                     bodies |= entity.body.is_some();
                     integrate(entity, dt);
+                    if let Some(crate::Collider {
+                        shape: crate::Shape::Obb { rotation, .. },
+                        ..
+                    }) = entity.collider.as_mut()
+                    {
+                        *rotation = entity.transform.rotation;
+                    }
                     if let Some(collider) = entity.collider {
                         contacts += self.statics.resolve_with(
                             &collider,
@@ -635,6 +720,14 @@ impl Engine {
             contacts += self
                 .physics
                 .step(self.world.as_mut_slice(), &self.statics, &cfg, dt);
+            if chars > 0 {
+                contacts += crate::interaction::contacts(
+                    self.world.as_mut_slice(),
+                    seated.map(|s| s.0),
+                    &self.statics,
+                    &mut self.controller_scratch,
+                );
+            }
         } else {
             self.physics.clear();
         }
@@ -948,7 +1041,7 @@ fn step_body(
     let mut contacts = 0;
     let size = match collider.shape {
         crate::collision::Shape::Sphere { radius } => radius,
-        crate::collision::Shape::Aabb { half } => half.min_element(),
+        crate::Shape::Aabb { half } | crate::Shape::Obb { half, .. } => half.min_element(),
     };
     for _ in 0..steps {
         let travel = entity.velocity.linear * h;
@@ -977,7 +1070,7 @@ fn step_body(
         }
     }
     let angular = entity.velocity.angular;
-    if angular != Vec3::ZERO {
+    if angular != Vec3::ZERO && !matches!(collider.shape, crate::Shape::Obb { .. }) {
         let delta = Quat::from_scaled_axis(angular * dt);
         entity.transform.rotation = (delta * entity.transform.rotation).normalize();
     }

@@ -139,7 +139,7 @@ struct ContactPoint {
 pub struct PhysicsState {
     proxies: Vec<Proxy>,
     contacts: Vec<ContactPoint>,
-    gathered: Vec<Contact>,
+    gathered: Vec<(Contact, Option<[f32; 2]>)>,
     scratch: Vec<u32>,
     /// Sorted `(a, b, trigger)` pairs (entity ids) touching after the last tick.
     touching: Vec<(u32, u32, bool)>,
@@ -356,14 +356,13 @@ impl PhysicsState {
                 continue;
             }
             let p = e.transform.position;
-            statics.gather(
-                &collider,
-                p,
-                STATIC_MARGIN,
-                &mut self.scratch,
-                &mut self.gathered,
-            );
-            for c in &self.gathered {
+            self.gathered.clear();
+            statics.gather_with(&collider, p, STATIC_MARGIN, &mut self.scratch, |c, m| {
+                self.gathered.push((c, m))
+            });
+            for (c, m) in &self.gathered {
+                let [friction, restitution] =
+                    crate::collision::mix_material(body.friction, body.restitution, *m);
                 let vn = e.velocity.linear.dot(c.normal);
                 self.contacts.push(ContactPoint {
                     a: proxy.index,
@@ -374,9 +373,9 @@ impl PhysicsState {
                     pb: Vec3::ZERO,
                     inv_a: body.inv_mass(),
                     inv_b: 0.0,
-                    friction: body.friction,
+                    friction,
                     target: if vn < -cfg.restitution_threshold {
-                        -body.restitution * vn
+                        -restitution * vn
                     } else {
                         0.0
                     },
@@ -581,6 +580,16 @@ fn pair_contact(a: Shape, pa: Vec3, b: Shape, pb: Vec3) -> Option<(Vec3, f32)> {
             },
         )
         .map(|c| (c.normal, c.depth)),
+        (_, Shape::Obb { half, rotation }) => contact(
+            a,
+            pa,
+            &StaticShape::OrientedBox {
+                center: pb,
+                half,
+                rotation,
+            },
+        )
+        .map(|c| (c.normal, c.depth)),
     }
 }
 
@@ -588,7 +597,7 @@ fn pair_contact(a: Shape, pa: Vec3, b: Shape, pb: Vec3) -> Option<(Vec3, f32)> {
 pub(crate) fn ccd_substeps(shape: Shape, velocity: Vec3, dt: f32, cfg: &PhysicsConfig) -> u32 {
     let size = match shape {
         Shape::Sphere { radius } => radius,
-        Shape::Aabb { half } => half.min_element(),
+        Shape::Aabb { half } | Shape::Obb { half, .. } => half.min_element(),
     };
     let travel = velocity.length() * dt;
     let allowed = (cfg.ccd_fraction * size).max(1e-3);

@@ -200,11 +200,19 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M133 · Verbindungsausfälle und Lücken in der Historie
 - [x] M134 · Mehrspielertests bei 60 und 120 Hz
 
+## Phase 28
+
+- [x] M135 · Figuren und Fahrzeuge mit dynamischen Körpern koppeln
+- [x] M136 · Kräfte und Impulse am Angriffspunkt anwenden
+- [x] M137 · Gedrehte dynamische Boxen unterstützen
+- [x] M138 · Bewegliche Plattformen und Hindernisse ergänzen
+- [x] M139 · Reibung und Rückprall je Oberfläche bestimmen
+- [x] M140 · Physik unter Last und Mehrspieler-Determinismus prüfen
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Erst nach Freigabe Spiellogik im laufenden Spiel anbinden. Vor dem Wechsel echte Streckenregeln, Sonderbewegungen und Sicht prüfen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
-- Gedrehte Kollisionsformen für dynamische Boxen.
 1. Fahrzeuge sind planar (nur Terrainhöhe, keine Neigung in der Simulation, Rampen als Wand).
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.
 3. Bildzeiten ergänzend auf einem Rechner mit Hardwarebeschleunigung messen.

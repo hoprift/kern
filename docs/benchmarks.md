@@ -1,5 +1,16 @@
 # Benchmarks
 
+## Phase 28 · 17.12.2026
+
+`node tools/physics-stress.ts` unter Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM. 100 dynamische OBBs in zwei Lagen über einer statischen Materialfläche. Je Frequenz zwei Läufe mit jeweils zwei Sekunden Aufwärmzeit und zehn Sekunden Messzeit in Simulationszeit. Gemessen wurde nur `step()`. Die lokalen Browserprüfungen liefen parallel.
+
+| Hz | Gemessene Schritte | Median (ms) | P95 (ms) | Endhash je Lauf |
+|---|---:|---:|---:|---|
+| 60 | 1 200 | 0,242 | 0,339 | `78f9f3fcd64cfbc6` |
+| 120 | 2 400 | 0,254 | 0,364 | `b2914145cef152fd` |
+
+Alle zwölf sekündlichen Vergleiche je Tickrate ergaben gleiche Hashes und endliche Transformwerte. Im separaten Mehrspielertest simulierten vier Plätze sechs Sekunden pro Szene und Tickrate. Zwei lokale Replikate bestätigten alle sechs Ticks den Serverhash. Das Replay erreichte denselben Endhash. Der Test umfasst keine WAN-Verbindung und keine Renderzeit.
+
 ## Phase 27 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit wasm-opt. Aus `examples/web-demo` mit `node network-bench.mjs` und `npm run test:lag` wiederholbar. Der Messlauf fand nach den übrigen Tests statt. Vier Plätze, drei bewegen sich vorwärts, ein Platz wartet. Jeweils 32 simulierte Sekunden mit 20 Zustandsnachrichten pro Sekunde. Nach zwei Aufwärmläufen folgt der Median aus elf Läufen. Das Zeitfenster schließt die Simulation und das Erzeugen beider Formate ein.

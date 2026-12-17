@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 28 · Dynamische Physik
+
+Figuren können Kisten verschieben, von Fahrzeugen angestoßen werden und auf beweglichen Plattformen mitfahren. Drehbare Boxen folgen ihrer Ausrichtung bei Kollisionen. Kern unterstützt Kräfte und Impulse am Angriffspunkt sowie Materialwerte für statische Flächen. Das lokale [SDK 0.5.0](docs/sdk.md) ergänzt Physikszenen und optionale Testhindernisse mit Replay-Unterstützung.
+
 ## Phase 27 · Lokale Mehrspieler-Simulation
 
 Kern prüft Befehle pro Verbindung und Spielmodus. Das SDK 0.4.0 bietet historische Kollisionsabfragen. Sprint und Parcours verwenden kompakte Zustände, gleichen fehlende Eingaben ab und glätten kleine Positionskorrekturen. Das bisherige Speicherformat bleibt erhalten. [Protokoll und Prüfungen](docs/network.md).

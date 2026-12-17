@@ -16,6 +16,7 @@ export interface ReplayMeta {
   scene: 'racing' | 'drive' | 'forma' | 'character' | 'explore';
   character?: CharacterConfig;
   rules?:RoundRules;
+  interactions?:true;
   players?:readonly Role[];
   /** Forma world (`id@revision`) for scene `forma`. */
   world?: string;
@@ -65,12 +66,36 @@ export function buildReplayScene(
   formaTrack?: TrackLayout,
 ): { engine: EngineBridge; vehicleId: number; characterId?: number } {
   if(meta.players!==undefined&&!meta.rules) throw Error('Participants require round rules');
+  if(meta.interactions !== undefined && (meta.interactions !== true || !meta.players ||
+      (meta.scene !== 'character' && meta.scene !== 'racing'))) throw Error('Invalid interaction course');
   const scene=buildActors(runtime,meta,formaTrack);
   if(meta.rules!==undefined) {
     try {
       if(!['racing','character','forma'].includes(meta.scene))throw Error('Unsupported round scene');
       installRound(scene.engine.raw,scene.characterId??scene.vehicleId,meta.rules);
       if(meta.players!==undefined)addPlayers(scene.engine.raw,meta.players);
+      if(meta.interactions && meta.players) {
+        const raw = scene.engine.raw;
+        const cars = meta.scene === 'racing';
+        const seats = standings(raw, new Uint32Array(11 * meta.players.length));
+        if (cars) for (const seat of seats) {
+          if (!raw.set_body(seat.actor, 0, 1200, 0.5, 0.15, 0, 0)) throw Error('Invalid vehicle body');
+        }
+        // Fixed recipe shared by prediction, replay and the authoritative test room.
+        const x = cars ? 60 : 0;
+        const z = cars ? 7 : 1;
+        for (const dx of [-2, 0, 2]) {
+          const box = raw.spawn(x + dx, 0.5, z, 1);
+          if (!raw.set_collider_obb(box, [0.6, 0.5, 0.4, 0, 0.28, 0, 0.96]) ||
+              !raw.set_body(box, 0, cars ? 80 : 8, 0.45, 0.15, 0, 0.6))
+            throw Error('Invalid dynamic obstacle');
+        }
+        const mover = raw.spawn(x, cars ? 0.5 : -0.25, cars ? 14 : 4, 1);
+        if (!raw.set_collider_obb(mover, [3, cars ? 0.5 : 0.25, 1, 0, 0, 0, 1]) ||
+            !raw.set_body(mover, 1, 1, 0.6, 0, 0, 0) ||
+            !raw.set_velocity(mover, 0.25, 0, 0) || !raw.set_angular_velocity(mover, 0, 0.12, 0))
+          throw Error('Invalid moving obstacle');
+      }
     } catch(e){scene.engine.dispose();throw e;}
   }
   return scene;
