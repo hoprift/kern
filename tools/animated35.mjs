@@ -1,3 +1,4 @@
+import {append} from './faces37.mjs'
 import assert from 'node:assert/strict'
 import {BoxGeometry,Group,InstancedMesh,Matrix4,MeshBasicMaterial,Ray,Vector3} from '../../shooter/node_modules/three/build/three.module.js'
 import {createAvatar} from '../../shooter/avatar.js'
@@ -6,15 +7,6 @@ import {loadNodeRuntime} from './node-runtime.ts'
 
 const {wasm}=await loadNodeRuntime()
 const point=new Vector3()
-function append(out,at,geometry,matrix,tag){
-    const vertices=geometry.attributes.position,index=geometry.index
-    for(let i=0;i<(index||vertices).count;i++){
-        if(i%3===0)out[at++]=tag
-        point.fromBufferAttribute(vertices,index?index.getX(i):i).applyMatrix4(matrix).toArray(out,at)
-        at+=3
-    }
-    return at
-}
 const faces=new Float64Array(100000),rays=new Float64Array(14*63)
 for(const low of [false,true]){
     const avatar=createAvatar(0,low), props=new Group()

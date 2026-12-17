@@ -44,6 +44,12 @@ function processSample(s){
     const previous=elapsed
     elapsed+=s.dt
     const shooting=s.game==='shooter'
+    for(const e of s.impacts||[]){
+        const d=car[0]-(car[2]?(car[12]===-1?-1:1)*e.back:0)
+        const event=new Float64Array([e.dx,e.dv,e.back,+e.hard,+e.fresh,...road.limits(d,car[1]),road.length,e.boost])
+        if(!kern.partyImpact(car,event))throw Error('Ungültiger Kontakt')
+        summary.contacts=(summary.contacts||0)+1
+    }
     const input=shooting?kern.directionalInput(s.input,s.yaw):s.input
     pressed|=input.actions
     while((ticks+1)/120<=elapsed+1e-10){

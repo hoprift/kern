@@ -152,3 +152,68 @@ pub fn traffic(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
     }
     true
 }
+/// Apply one ordered server event between ticks, including persistent contacts.
+pub fn party_impact(p: &mut [f64], event: &[f64]) -> bool {
+    let &[dx, dv, back, hard, fresh, left, right, lap, boost] = event else {
+        return false;
+    };
+    if p.len() != 80
+        || p.iter()
+            .chain(event)
+            .any(|x| !x.is_finite() || x.abs() > 1e8)
+        || left > right
+        || lap <= 0.
+        || back < 0.
+        || p[2] < 0.
+        || p[37] <= 0.
+        || p[18] <= 0.
+        || [hard, fresh, boost].iter().any(|&v| v != 0. && v != 1.)
+    {
+        return false;
+    }
+    let sign = if p[12] == -1. { -1. } else { 1. };
+    let limit = if sign < 0. {
+        12.
+    } else if boost > 0. {
+        p[37]
+    } else {
+        p[18].max(p[2])
+    };
+    p[0] = (p[0] - if p[2] > 0. { sign * back } else { 0. }).max(-lap);
+    p[2] = (p[2] + sign * dv).clamp(0., limit);
+    let side = dx.signum();
+    let closing = -side * p[3];
+    if dx != 0. {
+        p[1] = (p[1] + dx).clamp(left, right);
+        let blocked = if dx > 0. { p[1] >= right } else { p[1] <= left };
+        if closing > 0. {
+            p[3] = if blocked || fresh == 0. {
+                0.
+            } else {
+                side * (0.45 + closing * 0.18).min(2.6)
+            };
+        }
+        if fresh > 0. && !blocked {
+            p[3] = side * (side * p[3]).max((dx.abs() * 2.).min(1.6));
+        }
+    }
+    let strong = dx != 0. && fresh > 0. && closing > 5.;
+    if strong {
+        p[51] = p[51].max(0.18 + 0.14 * smooth(closing, 5., 14.));
+    }
+    for _ in 0..(usize::from(strong) + usize::from(hard > 0.)) {
+        for i in [10, 11, 54, 55, 73] {
+            p[i] = 0.;
+        }
+        p[7] *= 0.25;
+        p[9] *= 0.25;
+        p[56] = 0.24;
+    }
+    if hard > 0. && dv > 0. {
+        p[5] += ((if dx != 0. { dx } else { p[6] }) * dv * 0.06).clamp(-1., 1.);
+    }
+    if fresh > 0. {
+        p[51] = p[51].max(if hard > 0. { 0.42 } else { 0.15 });
+    }
+    true
+}

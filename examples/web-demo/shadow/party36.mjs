@@ -11,6 +11,8 @@ import {serve} from './server.mjs'
 const host='127.0.0.1'
 async function party(game){
     const racing=game==='racing'
+    const stress=process.argv.includes('--stress')
+    const count=racing&&stress?3:2
     const exe=fileURLToPath(new URL('../../../.engine/party36/debug/'+(racing?'apex':'riptide')+'-party.exe',import.meta.url))
     const reservation=createServer().listen(0,host)
     await once(reservation,'listening')
@@ -30,7 +32,7 @@ async function party(game){
         browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
             headless:true,args:['--disable-background-timer-throttling','--disable-renderer-backgrounding']})
         const pages=[]
-        for(let seat=0;seat<2;seat++){
+        for(let seat=0;seat<count;seat++){
             const page=await browser.newPage()
             pages.push(page)
             page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,240))})
@@ -38,12 +40,19 @@ async function party(game){
             await page.evaluate(()=>kernProbe.start())
             await page.waitForFunction(()=>kernProbe.report().status==='ready')
             const code=seat?await pages[0].evaluate(()=>session.code):null
-            await page.evaluate(async({seat,port,code,racing})=>{
+            await page.evaluate(async({seat,port,code,racing,stress,count})=>{
                 const socket=new WebSocket('ws://127.0.0.1:'+port+'/party-ws')
                 const send=data=>socket.send(JSON.stringify(data))
-                const s=globalThis.session={seat,send,poses:0,hits:[],status:null}
+                const s=globalThis.session={seat,send,poses:0,hits:[],status:null,stress,count,impacts:[],dropped:0,received:0,
+                    type:stress?['coupe','muscle','rally'][seat]:'coupe',close:()=>socket.close()}
                 socket.onmessage=({data})=>{
                     const msg=JSON.parse(data)
+                    if(stress&&msg.type==='pose'&&++s.received%10===0){s.dropped++;return}
+                    if(stress)setTimeout(()=>receive(msg),60)
+                    else receive(msg)
+                }
+                function receive(msg){
+                    if(msg.type==='impact')s.impacts.push(msg)
                     if(msg.type==='error')s.error=JSON.stringify(msg)
                     if(msg.type==='welcome'||msg.type==='state')s.code=msg.code
                     if(msg.type==='room'||msg.type==='state')s.status=msg
@@ -51,7 +60,7 @@ async function party(game){
                     if(msg.type==='pose')s.poses++
                     if(msg.type==='hit')s.hits.push(msg)
                 }
-                socket.onopen=()=>send({type:seat?'join':'create',name:'Kern'+seat,code,track:'alpine',laps:1,car:{type:'coupe'}})
+                socket.onopen=()=>send({type:seat?'join':'create',name:'Kern'+seat,code,track:'alpine',laps:1,car:{type:s.type}})
                 socket.onclose=e=>s.error='socket closed '+e.code+' '+e.reason
                 s.wait=async(test,label,ms=12000)=>{
                     const deadline=performance.now()+ms
@@ -77,14 +86,14 @@ async function party(game){
                     })})
                     await s.wait(()=>s.ready,'duel worker')
                 }
-            },{seat,port,code,racing})
+            },{seat,port,code,racing,stress,count})
         }
         const both=fn=>Promise.all(pages.map(page=>page.evaluate(fn)))
-        await both(async()=>session.wait(()=>session.status.players.length===2,'second seat'))
+        await both(async()=>session.wait(()=>session.status.players.length===session.count,'second seat'))
         if(racing){
-            await pages[0].evaluate(()=>session.send({type:'setup',track:'alpine',laps:1,collisions:false}))
+            await pages[0].evaluate(()=>session.send({type:'setup',track:'alpine',laps:1,collisions:session.stress}))
             await both(async()=>{
-                await session.wait(()=>session.status.collisions===false,'setup')
+                await session.wait(()=>session.status.collisions===session.stress,'setup')
                 session.send({type:'lobbyReady',race:session.status.race,ready:true})
                 await session.wait(()=>session.status.players.every(p=>p.lobbyReady),'ready')
             })
@@ -98,8 +107,33 @@ async function party(game){
         }
         await pages[0].evaluate(()=>session.send({type:'start'}))
         console.log(game,'joined')
+        if(process.argv.includes('--cut')){
+            await both(async()=>{
+                if(session.type&&session.status.track){
+                    await session.wait(()=>session.status.phase==='loading','loading')
+                    session.send({type:'ready',race:session.status.race})
+                    await session.wait(()=>performance.now()>=session.go,'green')
+                }else await session.wait(()=>session.status.phase==='live','live')
+            })
+            await pages.at(-1).close()
+            const phase=await pages[0].evaluate(async()=>{
+                await session.wait(()=>session.status.players.length===session.count-1,'disconnect')
+                if(session.error)throw Error(session.error)
+                return session.status.phase
+            })
+            if(!racing)assert.equal(phase,'lobby')
+            console.log(game,'live disconnect',phase)
+            return
+        }
         const results=await both(racing?runRace:runDuel)
         console.log(game,JSON.stringify(results))
+        if(stress){
+            assert.ok(results.every(r=>r.dropped>0))
+            if(racing)assert.ok(results.filter(r=>r.contacts>0).length>=2)
+            await pages.at(-1).evaluate(()=>session.close())
+            await pages[0].evaluate(()=>session.wait(()=>session.status.players.length<session.count,'departed'))
+            console.log(game,'departure confirmed')
+        }
         for(const result of results){
             assert.ok(result.poses>0)
             if(racing)assert.ok(result.finish && result.ticks>1000 && result.max<.001)
@@ -119,12 +153,17 @@ async function runRace(){
     const race=session.status.race
     send({type:'ready',race})
     await wait(()=>performance.now()>=session.go,'green')
-    const car=driving.newDriver('coupe',true)
+    const car=driving.newDriver(session.type,!session.stress)
     let ticks=0
     const start=performance.now()
     while(car.distance<road.length){
         if(ticks>30000||session.error)throw Error(session.error||'race timeout')
         for(let i=0;i<6&&car.distance<road.length;i++){
+            const impacts=session.impacts.splice(0)
+            for(const event of impacts){
+                event.boost=+car.boost
+                driving.partyImpact(car,event)
+            }
             const {distance:d,x,v,lateral}=car
             const target=road.forked(d)?(x>0?4.75:-4.75):road.dirt(d)?(x< -1.6?-4.5:2.6):0
             const error=road.drivingTurn(d+v*.18,x)*v*v*.285+(x-target)*2.7+lateral*.35
@@ -132,6 +171,7 @@ async function runRace(){
             if(Math.abs(error)>1)keys.add(error>0?'a':'d')
             if(ticks>=200 && ticks<280 && !seat)keys.add('shift')
             const sample=kernProbe.before(car,keys,1/120,road.course.id,road.roadPoint)
+            if(impacts.length)sample.impacts=impacts
             driving.driveCar(car,keys,1/120)
             kernProbe.after(sample,car,road.roadPoint)
             ticks++
@@ -143,7 +183,7 @@ async function runRace(){
     await wait(()=>session.status.players.every(p=>p.place),'finish',30000)
     await wait(()=>!kernProbe.report().pending,'drain')
     const report=kernProbe.report()
-    return {poses:session.poses,finish:session.status.phase==='lobby'&&report.ticks===ticks,ticks,max:report.maxDeltaM,workerMs:report.workerMs,legacyMs:report.legacyMs,overheadMs:report.overheadMs}
+    return {type:session.type,dropped:session.dropped,contacts:report.contacts||0,poses:session.poses,finish:session.status.phase==='lobby'&&report.ticks===ticks,ticks,max:report.maxDeltaM,workerMs:report.workerMs,legacyMs:report.legacyMs,overheadMs:report.overheadMs}
 }
 
 async function runDuel(){
@@ -153,7 +193,10 @@ async function runDuel(){
         await wait(()=>session.status.phase==='live'&&session.status.round===round,'live')
         const active=(round-1)%2
         inventory.restart()
-        send({type:'pose',round,index:1,x:0,y:0,z:(round+seat)%2?17:-17,yaw:0,pitch:0})
+        for(let i=session.stress?11:0;i>=0;i--){
+            send({type:'pose',round,index:1,x:i*.02,y:0,z:(round+seat)%2?17:-17,yaw:0,pitch:0})
+            if(session.stress)await new Promise(r=>setTimeout(r,55))
+        }
         await wait(()=>session.poses>=round,'peer pose')
         for(let shot=0;shot<6;shot++){
             const n=session.hits.length
@@ -179,6 +222,6 @@ async function runDuel(){
         for(const field of ['hp','shield','damage'])error=Math.max(error,Math.abs(predicted[field]-hit[field]))
         if(scores[i])for(const seat of [0,1])error=Math.max(error,Math.abs(predicted.scores[seat]-scores[i][seat]))
     }
-    return {finish:session.status.phase==='finished',poses:session.poses,hits:session.hits.length,error,simulationMs:predictions.at(-1).elapsed}
+    return {dropped:session.dropped,finish:session.status.phase==='finished',poses:session.poses,hits:session.hits.length,error,simulationMs:predictions.at(-1).elapsed}
 }
-for(const game of ['racing','shooter'])if(!process.argv[2]||process.argv[2]===game)await party(game)
+for(const game of ['racing','shooter'])if(!process.argv[2]||process.argv[2]==='--stress'||process.argv[2]===game)await party(game)

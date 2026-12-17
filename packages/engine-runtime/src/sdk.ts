@@ -84,6 +84,7 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
         shotBatch: (triangles: Float64Array, rays: Float64Array) => runtime.wasm.shot_batch(triangles,rays),
         roadPairs: (pairs: Float64Array, lap: number, dt: number) => runtime.wasm.road_pairs(pairs,lap,dt),
         roadEvents: (packet: Float64Array) => runtime.wasm.road_events(packet),
+        partyImpact: (packet: Float64Array, event: Float64Array) => runtime.wasm.party_impact(packet,event),
         roadTick: (packet: Float64Array) => runtime.wasm.road_tick(packet),
         bindSimulation, directionalInput, directionalProfile })
 }

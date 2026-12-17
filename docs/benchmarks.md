@@ -1,5 +1,19 @@
 # Benchmarks
 
+## Phase 37 · 17.12.2026
+
+Wie Phase 36 unter Windows x64, Ryzen 7 5700X, Node 25.8.1 und Edge 159 headless, WASM Release. Einzelne Läufe der Teilbefehle aus `test:phase37`. 60 ms Empfangsverzögerung auf Anwendungsebene, jede zehnte Positionsmeldung verworfen. WebSocket selbst bleibt zuverlässig.
+
+| Alpine | Schritte | verworfen | Kontaktmeldungen | Worker ms gesamt |
+|---|---:|---:|---:|---:|
+| Coupé | 6728 | 226 | 40 | 256,2 |
+| Muscle | 6764 | 226 | 95 | 260,1 |
+| Rally | 6836 | 225 | 73 | 254,6 |
+
+Alle drei kamen mit weniger als 1e-10 m maximaler Positionsabweichung ins Ziel. Das Duell lieferte pro Client 33 empfangene und drei verworfene Positionen, neun identische Schadensmeldungen. Beim Schließen eines Tabs im separaten Abbruchtest fuhren zwei Spieler weiter, der verbleibende Shooter-Client kehrte in die Lobby zurück. Sechs simulierte Netzprofile von 40 bis 300 ms RTT einschließlich einer 500-ms-Unterbrechung in den Verlustprofilen lieferten pro Spiel denselben Endhash.
+
+Der kombinierte Shooter-Test prüfte 120 Strahlen, sechs Schüsse, drei Treffer und zwei Wechsel in 164,4 ms einschließlich Referenz und Geometrieaufbereitung. Maximale Abweichung beim Herunterlaufen von der Deckung 0,165637 m. Die separaten 120.000 Schritte auf Momiji und Frostwerk lagen bei 0,0111 bzw. 0,0096 mm oder weniger. WASM-Speicher an beiden Messpunkten jeweils 1.179.648 Byte.
+
 ## Phase 36 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 headless, WASM Release mit SDK 0.11.0. Lokale Rust-Server im Debug-Build. Je ein Messlauf, teilweise parallele Tests. [Aufbau und Befehle](phase-36.md).

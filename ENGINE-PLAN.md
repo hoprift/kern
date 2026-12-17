@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 36 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 37 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -371,6 +371,17 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M186 | Sechs Waffenkombinationen über 30 Duellrunden vergleichen. |
 | M187 | Pro Spiel eine lokale Partie mit zwei automatisierten Browserclients abschließen. |
 | M188 | Rechenzeiten, WASM-Speicher und Abweichungen getrennt auswerten. |
+
+## Phase 37 · Mehrspieler unter Last
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M189 | Serverkontakte in Reihenfolge auf die unabhängige Fahrzeugkopie anwenden. |
+| M190 | Alpine mit drei Browserclients und drei unterschiedlichen Fahrzeugen fahren. |
+| M191 | Bewegtes Ziel gegen die Trefferprüfung des Shooters vergleichen. |
+| M192 | Klettern, Schießen und Waffenwechsel in einem Ablauf messen. |
+| M193 | Meldungen verzögern, Positionsupdates auslassen und Clients während der Partie schließen. |
+| M194 | Langzeitläufe und Abweichungen für beide Spiele auswerten. |
 
 ## Pflege
 

@@ -46,6 +46,11 @@ pub fn road_pairs(rows: &mut [f64], lap: f64, dt: f64) -> bool {
 }
 
 #[wasm_bindgen]
+pub fn party_impact(packet: &mut [f64], event: &[f64]) -> bool {
+    engine_core::traffic::party_impact(packet, event)
+}
+
+#[wasm_bindgen]
 pub fn road_events(packet: &mut [f64]) -> bool {
     engine_core::vehicle::road_events(packet)
 }

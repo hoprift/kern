@@ -18,6 +18,7 @@
     "shadow:racing": "node shadow/server.mjs racing",
     "shadow:shooter": "node shadow/server.mjs shooter",
     "build:party36": "cargo build --offline --locked --manifest-path ../../../racing/backend/Cargo.toml --target-dir ../../.engine/party36 && cargo build --offline --locked --manifest-path ../../../shooter/backend/Cargo.toml --target-dir ../../.engine/party36",
+    "test:phase37": "npm run build:party36 && node shadow/party36.mjs --stress && node shadow/party36.mjs --stress --cut && node ../../tools/fire37.mjs && node ../../tools/animated35.mjs && node ../../tools/latency34.mjs && node ../../tools/endurance34.mjs && node ../../tools/races34.mjs --traffic",
     "test:party36": "npm run build:party36 && node shadow/party36.mjs",
     "test:phase36": "node ../../tools/races34.mjs --garage && node ../../tools/races34.mjs --traffic && node ../../tools/arena36.mjs && npm run test:phase35 && npm run test:party36",
     "test:phase35": "node ../../tools/races34.mjs && node ../../tools/contacts35.mjs && node ../../tools/shots34.mjs && node ../../tools/animated35.mjs && node ../../tools/latency34.mjs && node ../../tools/endurance34.mjs && npm run test:shadow",

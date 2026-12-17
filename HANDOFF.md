@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 36 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 37 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 37 · Mehrspieler unter Last
+
+Lokale Belastungstests mit originalen Servern über `npm run test:phase37` nach `npm run test:migration`. Die Kontaktmeldungen kommen vom Server. Die Trefferprüfung mit bewegtem Ziel läuft separat in Node.
+
+Beim Verlassen einer Plattform wurde ein Positionsfehler von 16,6 cm gemessen. Keine Umstellung. [Messwerte](docs/benchmarks.md).
 
 ## Phase 36 · Strecken, KI-Rennen und lokale Duelle
 

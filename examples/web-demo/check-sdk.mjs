@@ -45,6 +45,7 @@ export function exercise(kern: Kern){
     const track=new Float64Array(80)
     track.set(extended);track[48]=62;track[61]=100
     if(!kern.roadTick(track)||!kern.roadEvents(track))throw Error('Track')
+    if(!kern.partyImpact(track,new Float64Array([.5,0,0,0,1,-5,5,500,0]))||track[3]<1)throw Error('Party impact')
     const pair=new Float64Array(19)
     if(!kern.roadPairs(pair,500,.05)||!pair[17])throw Error('Contacts')
     if(!kern.traffic(track,new Float64Array(16),500))throw Error('Traffic')

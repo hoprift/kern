@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 37 · Mehrspieler unter Last
+
+Lokale Belastungstests mit originalen Servern über `npm run test:phase37` nach `npm run test:migration`. Die Kontaktmeldungen kommen vom Server. Die Trefferprüfung mit bewegtem Ziel läuft separat in Node.
+
 ## Phase 36 · Strecken, KI-Rennen und lokale Duelle
 
 SDK 0.11.0 erweitert die Hintergrundsimulation um KI-Kontakte, bewegte Boxen und Duelle. Die lokalen Serverpartien nutzen automatisierte Testclients. Beide Spiele bleiben unverändert und behalten die Steuerung. [Vergleich](docs/phase-36.md).

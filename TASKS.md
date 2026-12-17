@@ -281,6 +281,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M187 · Pro Spiel eine lokale Partie mit zwei automatisierten Browserclients abschließen.
 - [x] M188 · Rechenzeiten, WASM-Speicher und Abweichungen getrennt auswerten.
 
+## Phase 37
+
+- [x] M189 · Serverkontakte in Reihenfolge auf die unabhängige Fahrzeugkopie anwenden.
+- [x] M190 · Alpine mit drei Browserclients und drei unterschiedlichen Fahrzeugen fahren.
+- [x] M191 · Bewegtes Ziel gegen die Trefferprüfung des Shooters vergleichen.
+- [x] M192 · Klettern, Schießen und Waffenwechsel in einem Ablauf messen.
+- [x] M193 · Meldungen verzögern, Positionsupdates auslassen und Clients während der Partie schließen.
+- [x] M194 · Langzeitläufe und Abweichungen für beide Spiele auswerten.
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Weitere Kombinationen aus Strecken und Fahrzeugen, Online-Rennen mit Spielerkollisionen, bewegliche Kletterkanten und der Aufwand für kontinuierliche Trefferprüfungen bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
