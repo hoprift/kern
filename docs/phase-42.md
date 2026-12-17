@@ -1,5 +1,7 @@
 # Phase 42 · Racing mit Kern als einziger Fahrphysik
 
+Die weitere Übernahme der Offline-Spielregeln ist in [Phase 43](phase-43.md) dokumentiert.
+
 [Lokales Rennen öffnen](http://127.0.0.1:5340/?track=coast2&opponents=medium). Eine bereits geöffnete Seite neu laden. Unter „Spielen“ lassen sich eine bis drei Runden, Gegner und die Modi „Klassisch“ oder „Action“ auswählen. Die Garage bestimmt das Fahrzeug. Der Parameter `pilot=1` ist entfallen. Alte Links funktionieren weiterhin.
 
 ## Was während einer Fahrt passiert

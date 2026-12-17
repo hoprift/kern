@@ -20,7 +20,7 @@ export async function connect(){
             import('./sdk/index.js').then(m=>m.init()),
             new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Zeitüberschreitung')),10000)})
         ])
-        if(sdk.version!=='0.11.0'||['raceMotion','raceGrid','raceContacts','raceItems'].some(k=>typeof sdk[k]!=='function'))
+        if(sdk.version!=='0.11.0'||['raceStage','raceMotion','raceGrid','raceContacts','raceItems'].some(k=>typeof sdk[k]!=='function'))
             throw Error('SDK inkompatibel')
         globalThis.kernRace=sdk
         const pilot=createPilot(fail)

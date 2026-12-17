@@ -30,6 +30,7 @@ mod hash;
 mod input;
 mod interaction;
 pub mod navigation;
+pub mod offline;
 pub mod physics;
 pub mod race;
 pub mod replay;

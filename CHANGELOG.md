@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 43 · Offline-Spiellogik für Racing
+
+Im [lokalen Racing-Server](docs/phase-43.md) verarbeitet Rust die Offline-Rennregeln einschließlich KI, Streckenereignissen, Items und Wertung. Der Browser liefert Streckendaten, Eingaben, Darstellung, Ton, Bildschirmwechsel und Speicherung. Beim Replay endet die Item-Sitzung und das restliche Feld fährt bei 120 Hz ins Ziel.
+
 ## Phase 42 · Racing ohne Rückfall auf die alte Fahrphysik
 
 Der [lokale Racing-Server](docs/phase-42.md) verwendet Kern ohne Parallelfahrt und ohne Umschalter. Rust übernimmt die Fahrbewegung, KI-Entscheidungen, Kontakte mit dem Spieler und Item-Bewegungen. Streckenereignisse, Trefferfolgen und Wertung bleiben im Spiel. Der frühere Rückfall ist in Git unter `00f6fe1` erhalten.

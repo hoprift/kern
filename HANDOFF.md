@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 42 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 43 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 43 · Offline-Spiellogik für Racing
+
+Im [lokalen Racing-Server](docs/phase-43.md) verarbeitet Rust die Offline-Rennregeln einschließlich KI, Streckenereignissen, Items und Wertung. Der Browser liefert Streckendaten, Eingaben, Darstellung, Ton, Bildschirmwechsel und Speicherung. Beim Replay endet die Item-Sitzung und das restliche Feld fährt bei 120 Hz ins Ziel.
+
+320 klassische Rennen, sechs Action-Läufe, zwei beschleunigte Browser-Rennen bis zum Ergebnis, 168 Rust- und 155 Node-Tests sowie 39 Validierungen bestanden. Formatierung, Clippy, Qualitätstest, SDK, Build und Playground geprüft. Keine Modulzyklen. [Messwerte](docs/benchmarks.md).
 
 ## Phase 42 · Racing ohne Rückfall auf die alte Fahrphysik
 

@@ -1,5 +1,17 @@
 # Kern für Browser und Node
 
+Die [Offline-Regeln](phase-43.md) verwenden `raceStage(stage, packet)` mit wiederverwendbaren Float64-Puffern. Der Rückgabewert `false` stoppt den Schritt. Die Nummern sind in `crates/engine-core/src/offline/mod.rs` definiert.
+
+| Nummer | Aufgabe |
+|---|---|
+| 1 | Streckendaten und 64 Werte je Fahrzeug für Streckenereignisse und Flug |
+| 2, 3 | Routenhinweise und Bewegung des KI-Feldes |
+| 4, 5 | Inventar, Abklingzeiten und Treffer |
+| 6, 7 | Driftpunkte, Stunts und Platzierung |
+| 8 | Ghost-Aufnahme, Wiedergabe und Rekordvergleich |
+| 9, 10 | Bremsprofil und Startbonus |
+| 11, 12, 13 | Routentempo, Sonderantrieb und Verteilung der KI-Fahrstile |
+
 Der [aktive Racing-Server](phase-42.md) verwendet vier zusätzliche SDK-Aufrufe. `raceMotion` führt das 80-Felder-Paket bis vor die Streckenereignisse und liefert in 44–47 Seitenkraft, Boost, Gas und Bremse. `raceGrid` liest zehn Kopffelder und 32 Werte je Gegner. `raceContacts` schreibt zusätzlich die KI-Geschwindigkeit in Feld 2 des jeweiligen Verkehrsblocks. `raceItems` verarbeitet zwölf Werte je Item. Die Layouts stehen in `crates/engine-core/src/race.rs` und `examples/web-demo/shadow/race42.mjs`.
 
 Für den [Racing-Piloten](phase-41.md) kennzeichnet Feld 66 mit Wert 2 eine geschlossene Bahnschranke. Feld 64 enthält dann die Halteposition. Der Verkehrsschritt erkennt am frisch auf 0,24 gesetzten Timer in Feld 56 einen Wandkontakt und unterdrückt in diesem Schritt den Windschatten.

@@ -1,4 +1,5 @@
 // Serve a local overlay. No configuration, cache or source files in the game are changed.
+import {offlineModule} from './offline43.mjs'
 import {instrumentPilot,instrumentDriving,instrumentAction} from './overlay40.mjs'
 import { createServer } from 'vite'
 import { readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
@@ -113,6 +114,7 @@ export async function serve(game,port=0,pilot=false){
                     if(file==='driving.js')return instrumentDriving(code)
                     if(file==='action.js')return instrumentAction(code)
                     if(file==='main.js')return instrumentPilot(code)
+                    if(['finish-order.js','stunts.js','ghost.js','records.js'].includes(file))return offlineModule(file,code)
                     return
                 }
                 if(game==='racing'&&relative(root,id.split('?')[0])==='driving.js'){

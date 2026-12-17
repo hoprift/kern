@@ -335,6 +335,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M223 · Umschalter und Parallelfahrt entfernen, bei Fehlern stoppen und Neuladen anbieten.
 - [x] M224 · Alle 320 klassischen Rennen und wiederholte Action-Rennen prüfen.
 
+## Phase 43
+
+- [x] M225 · Sprünge, Flugzustände und Landungen in Rust berechnen.
+- [x] M226 · Streckenereignisse, Hindernisse und Abkürzungen in Kern auswerten.
+- [x] M227 · KI-Routen, Bremsprofile und Fahrzeugkontakte im Feld übernehmen.
+- [x] M228 · Alle fünf Items einschließlich Treffer und Wirkungsdauer verarbeiten.
+- [x] M229 · Rundenzeiten, Platzierungen, Punkte, Stunts und Ghosts übernehmen.
+- [x] M230 · Rennserien und Browser-Zieleinlauf prüfen und gemeinsame Puffer für das Feld verwenden.
+
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Eine vollständige Online-Partie mit Kern prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.

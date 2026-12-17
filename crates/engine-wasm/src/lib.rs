@@ -36,6 +36,11 @@ pub fn duel_tick(packet: &mut [f64]) -> bool {
 }
 
 #[wasm_bindgen]
+pub fn race_stage(stage: u32, packet: &mut [f64]) -> bool {
+    engine_core::offline::step(stage, packet)
+}
+
+#[wasm_bindgen]
 pub fn race_motion(packet: &mut [f64]) -> bool {
     engine_core::vehicle::race_motion(packet)
 }

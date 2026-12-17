@@ -1,5 +1,18 @@
 # Benchmarks
 
+## Phase 43 · Offline-Spielregeln
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM, fester 120-Hz-Schritt. Vier lokale Node-Prozesse in `tools/offline43.mjs` verteilten die 20 Strecken untereinander. Pro Strecke fuhren acht Fahrzeuge je eine Runde allein und mit fünf Gegnern auf mittlerer Stufe.
+
+| Gegner | Zielankünfte | Schritte | Median der mittleren Zeiten pro Schritt |
+|---|---:|---:|---:|
+| 0 | 160 | 1.619.196 | 0,0282 ms |
+| 5 | 160 | 1.615.050 | 0,1460 ms |
+
+Die Zeiten enthalten Fahrregler, JavaScript-Adapter, WASM, Ghost-Aufzeichnung, Wertung und Zustandsprüfungen. Die nachlaufende Simulation der übrigen Gegner, Darstellung und Speicherung sind ausgeschlossen. Wegen der parallelen Ausführung und der erweiterten Prüfungen ist ein direkter Leistungsvergleich mit Phase 42 nicht belastbar.
+
+Sechs zusätzliche Action-Rennen auf Alpine waren paarweise reproduzierbar. Rundenzeiten, Punkte, Platz und alle KI-Zielzeiten stimmten pro Schwierigkeitsstufe überein. Nach der Korrektur des Replay-Übergangs lief die Kurzserie erneut. Edge mit SwiftShader bestätigte in zwei beschleunigten Rennen über je zwei Runden den Ergebnisbildschirm, die Speicherung eines klassischen Ghosts und die Zielzeiten aller fünf Action-Gegner.
+
 ## Phase 42 · Racing ohne Parallelfahrt
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM, fester 120-Hz-Schritt. Für jede der 20 Strecken und jedes der acht Fahrzeuge fuhr `node tools/pilot41.mjs` eine Runde allein und mit fünf Gegnern auf mittlerer Stufe. Alle 320 Läufe erreichten das Ziel.

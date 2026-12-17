@@ -23,8 +23,9 @@ function syncMotion(c,p){
 const powerRow=new Float64Array(12)
 const grids=new WeakMap()
 function gridStep(bots,car,elapsed,goal){
-    if(!grids.has(bots))grids.set(bots,{grid:new Float64Array(10+bots.length*32),contacts:new Float64Array(bots.length*16)})
-    const {grid,contacts}=grids.get(bots)
+    if(!grids.has(bots))grids.set(bots,{grid:new Float64Array(10+bots.length*32),contacts:new Float64Array(bots.length*16),
+        routes:new Float64Array(bots.length*24),motion:new Float64Array(bots.length*12),pace:new Float64Array(bots.length*6),power:new Float64Array(bots.length*12)})
+    const {grid,contacts,routes,motion}=grids.get(bots)
     grid.set([length,goal,elapsed,car.distance,car.x,car.v,handling.top,handling.nitroTop,handling.accel,handling.brake])
     for(const [i,b] of bots.entries()){
         const old=b.d,a=wrap(old),style=b.style??styles[b.i]
@@ -39,28 +40,26 @@ function gridStep(bots,car,elapsed,goal){
         b.gridD??=old
         b.reserve??=style==='strategist'?2.8:1.75
         if(car.launched&&!b.launched)launch(b,0)
-        const gap=relative(old,car.distance),counter=gap<0&&gap> -36&&elapsed<b.counterUntil
-        let lane
-        if(a>=layout.fork-108&&a<layout.fork+layout.span){
-            const upper=forked(old)?b.x*layout.side>0:style==='risk'||style==='technician'||counter&&car.x*layout.side<0
-            lane=upper?(deckGates.find(([offset])=>a<layout.fork+offset+3)??deckGates.at(-1))[1]:-3.3*layout.side
-        }
-        if(a>=layout.cut-88&&a<layout.cut+160)lane=style==='risk'||style==='hunter'&&(counter||dirt(old)&&b.x< -1.6)?-4.5:2
-        lane=eventLane(old,b.x,b.speed,elapsed,style)??lane
-        if(course.express&&a>=88&&a<258&&style==='risk')lane=gateLane(elapsed+(221-a)/Math.max(20,b.speed||0))>15?11.8:18.3
-        const side=b.i%2?1:-1
-        if(citySplit(old,78))lane=4.75*(citySplit(old,22)?Math.sign(b.x)||side:side)
+        const gate=deckGates.find(([offset])=>a<layout.fork+offset+3)??deckGates.at(-1)
+        routes.set([a,b.x,b.speed??0,elapsed,course.zone,styles.indexOf(style),layout.fork,layout.span,
+            layout.side,layout.cut,gate?.[1]??0,+!!course.express,+!!citySplit(old,78),+!!citySplit(old,22),
+            b.i,relative(old,car.distance),b.counterUntil??0,car.x],24*i)
         const block=approach(old,108)
         const center=block?laneAt(block,elapsed+(block.d-a)/Math.max(20,b.speed||0)):0
         const pad=pads.find(([d])=>wrap(d-old)<=36)
         row.set([styles.indexOf(style),paceByLevel[b.difficulty]??1,b.gridD,turn(old+12),turn(old+60),turn(old+65),
             (alternate(old,b.x)?upperPlans:plans)[b.i][index(old)]],3)
         row.set([grade(old),+!!b.air,b.counterUntil??0,b.reserve,b.turbo??0,b.shift??0,b.slip??0,b.bodyRoll??0,b.yaw??0,
-            +(lane!=null),lane??0,+!!block,center,block?block.w+1.6:0,pad?.[1]??0,pad?.[2]??0,
+            0,0,+!!block,center,block?block.w+1.6:0,pad?.[1]??0,pad?.[2]??0,
             +(!block&&!citySplit(old)&&!forked(old)&&!dirt(old))],12)
     }
+    stage(2,routes)
+    for(let i=0;i<bots.length;i++){
+        grid[31+i*32]=routes[18+i*24]
+        grid[32+i*32]=routes[19+i*24]
+    }
     if(!globalThis.kernRace.raceGrid(grid))throw Error('Ungültiges KI-Feld')
-    return {grid,contacts}
+    return grids.get(bots)
 }
 function resolveContacts(car,bots,contacts,elapsed){
     const p=state(car)
