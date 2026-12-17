@@ -1,7 +1,6 @@
-export function drive(road,surfaces,specials,queries,kern,car,input,hand,ticks){
+export function drive(road,surfaces,specials,queries,kern,car,input,hand,ticks,time=(ticks+1)/120){
     const [d,x,v]=car
     const wasAir=car[41]
-    const time=(ticks+1)/120
     const material=surfaces.roadContact(d,x,time)
     const limits=road.limits(d,x)
     if(material.curb && !wasAir){
@@ -33,7 +32,9 @@ export function drive(road,surfaces,specials,queries,kern,car,input,hand,ticks){
         if(obstacle && (!obstacle.vent||queries.eruption(obstacle,time)>0))
             car[65]=+(Math.abs(lane-queries.laneAt(obstacle,time))<obstacle.w+1)
         car[64]=queries.padAt(d,end,lane)
-        car[66]=+!!specials.specialHazard(d,end,lane,time)
+        const hazard=specials.specialHazard(d,end,lane,time)
+        car[66]=hazard==='GÜTERZUG'?2:+!!hazard
+        if(car[66]===2)car[64]=d+Math.max(0,specials.stopLine-at)
     }
     car[67]=+!!road.gateHit(d,end,lane,time)
     if(road.onDeck(d,x)&&car[69]){

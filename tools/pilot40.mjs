@@ -73,8 +73,8 @@ function run(fps,fault='none',overrides={}){
 }
 for(const option of [{online:true},{action:true},{bots:1},{laps:2}])run(60,'none',option)
 for(const variant of ['car','track','tuning','state']){
-    const car=driver.newDriver(variant==='car'?'muscle':'coupe')
-    if(variant==='track')driver.loadCourse(road.courses.find(c=>c.id==='mesa'))
+    const car=driver.newDriver(variant==='car'?'unknown':'coupe')
+    if(variant==='track')driver.loadCourse(road.courses.find(c=>c.id==='dubai'))
     if(variant==='tuning')car.spec={...car.spec,top:1}
     if(variant==='state')car.v=1
     const pilot=createPilot({driver,road,kern:{}})

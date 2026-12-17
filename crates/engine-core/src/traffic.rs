@@ -38,7 +38,9 @@ pub fn traffic(p: &mut [f64], rows: &mut [f64], lap: f64) -> bool {
         return false;
     }
     let relative = |d: f64| (d + lap * 0.5).rem_euclid(lap) - lap * 0.5;
-    let mut contact = false;
+    // road_tick decrements this timer before movement and resets it to
+    // exactly 0.24 on a wall contact. That tick cannot receive a draft.
+    let mut contact = p[56] == 0.24;
     for b in rows.as_chunks_mut::<16>().0 {
         b[13] = 0.;
         if b[8] == 0. {

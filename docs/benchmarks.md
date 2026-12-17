@@ -1,5 +1,13 @@
 # Benchmarks
 
+## Phase 41 · Klassische Rennen
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, lokales Release-WASM bei 120 Hz. `node tools/pilot41.mjs` fuhr jede Kombination aus elf Strecken und acht Serienfahrzeugen eine Runde allein und eine Runde mit fünf Gegnern auf mittlerer Stufe.
+
+Alle 176 Rennen endeten unter Kern. Über 1.699.245 Schritte betrug die größte Positionsabweichung des Spielers gegenüber Racing 3,56 × 10⁻¹¹ m (aufgerundet). In 851.934 Schritten mit Gegnern gab es 5.823 Heck- und 1.369 Seitenkontakte, gezählt je Fahrzeugpaar und Schritt. In 53.072 Schritten lag der Windschattenwert über 0,04.
+
+Zusätzlich wurden auf Alpine mit dem Rally-Fahrzeug auf jeder der drei Stufen der manuelle Wechsel und drei Fehlerfälle geprüft. Bei allen neun Fehlerläufen stimmten die erfassten Endwerte mit Racing überein. Drei kurze Browserfahrten in Edge 159 (headless, SwiftShader) prüften Start, Eingabe und Umschaltung. Die vollständigen Runden wurden in Node gefahren.
+
 ## Phase 40 · Nachprüfung der Fahrphysik
 
 Gleiche Umgebung und gleicher Grenzwert wie im ersten Lauf. Vor der Korrektur wechselte der Slalom in Schritt 3536 wegen 0,006109 Schlupfdifferenz zu Racing. Mit gehaltener Handbremse und Linkseinschlag lag die Differenz der Seitengeschwindigkeit in Schritt 581 bei 1,11 m/s. Beim Anfahren mit Gas und Handbremse betrug der Geschwindigkeitsfehler im ersten Schritt 0,0625 m/s.

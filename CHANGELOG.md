@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 41 · Klassische Rennen mit KI-Gegnern
+
+Der [lokale Racing-Pilot](docs/phase-41.md) unterstützt elf Strecken und acht Fahrzeuge, jeweils allein oder mit fünf KI-Gegnern. Kern berechnet die Spielerbewegung einschließlich Kontakten und Windschatten. Racing behält die KI-Steuerung und bleibt als Rückfalloption verfügbar. Alle 176 Vergleichsrennen erreichten das Ziel mit Kern.
+
 ## Phase 40 · Aktive Racing-Zeitfahrt mit Rückfalloption
 
 Korrektur für Wandkontakt, Anfahren mit gezogener Handbremse, Rückwärtsfahrt und Flugphasen. 13 zusätzliche Fahrtests. Manueller Wechsel in beide Richtungen mit laufender Prüfung. Automatische Rückfälle bleiben bis zum Neustart gesperrt für eine erneute Übernahme.

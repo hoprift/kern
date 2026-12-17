@@ -135,5 +135,5 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     const game=process.argv[2]
     const pilot=process.argv.includes('--pilot')
     const server=await serve(game,pilot?5340:game==='racing'?5332:5333,pilot)
-    console.log('Kern · '+game+' · '+server.resolvedUrls.local[0]+(pilot?'?pilot=1&track=alpine':'?kern=1'))
+    console.log('Kern · '+game+' · '+server.resolvedUrls.local[0]+(pilot?'?pilot=1&track=coast2&opponents=medium':'?kern=1'))
 }

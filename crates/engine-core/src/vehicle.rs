@@ -1033,7 +1033,12 @@ pub fn road_events(p: &mut [f64]) -> bool {
         p[2] *= if p[67] == 2. { 0.74 } else { 0.68 };
         p[51] = 0.32;
     }
-    if p[69] > 0. {
+    // The railway barrier holds the car even while the impact timer runs.
+    // The geometry adapter supplies the stop position instead of a pad.
+    if p[66] == 2. {
+        p[0] = p[64];
+        p[2] = 0.;
+    } else if p[69] > 0. {
         if p[64] > 0. {
             p[2] = p[2].max((p[2] + 8.).min(p[18]));
         }

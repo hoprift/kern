@@ -1,5 +1,7 @@
 # Kern für Browser und Node
 
+Für den [Racing-Piloten](phase-41.md) kennzeichnet Feld 66 mit Wert 2 eine geschlossene Bahnschranke. Feld 64 enthält dann die Halteposition. Der Verkehrsschritt erkennt am frisch auf 0,24 gesetzten Timer in Feld 56 einen Wandkontakt und unterdrückt in diesem Schritt den Windschatten.
+
 Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten.
 
 Die lokale Version 0.11.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.

@@ -317,6 +317,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M211 · Vier Bildraten, vier Fehlerarten und den Wechsel in der Oberfläche prüfen.
 - [x] M212 · Betriebsgrenzen und nächste Fahrtests dokumentieren.
 
+## Phase 41
+
+- [x] M213 · Elf Strecken und acht Serienfahrzeuge im lokalen Piloten freigeben.
+- [x] M214 · Fünf KI-Gegner auf drei Schwierigkeitsstufen einbinden.
+- [x] M215 · Kontaktpositionen und Windschatten gegen Racing prüfen.
+- [x] M216 · Wandkontakte und Bahnübergang auf Red Mesa korrigieren.
+- [x] M217 · Manuellen Wechsel und automatischen Rückfall mit Gegnern testen.
+- [x] M218 · 176 vollständige Rennen vergleichen und drei Browserfahrten prüfen.
+
 ## Offen
 - [ ] Weitere manuelle Racing-Fahrten mit der korrigierten Wandreaktion und der umschaltbaren Fahrphysik auf echter Grafikhardware beurteilen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.

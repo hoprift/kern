@@ -1,5 +1,7 @@
 # Phase 40 · Racing mit aktiver Kern-Fahrphysik
 
+[Phase 41](phase-41.md) erweitert den Piloten auf weitere Strecken, Fahrzeuge und KI-Gegner.
+
 [Lokale Zeitfahrt öffnen](http://127.0.0.1:5340/?pilot=1&track=alpine). „Spielen“ und „Klassisch“ wählen. Vorgesehen sind Alpine, Coupé, eine Runde und keine Gegner. Bei gespeicherter Fahrzeugwahl gegebenenfalls das Coupé in der Garage auswählen. Die Schaltfläche unten links zeigt an, wer die Fahrt berechnet.
 
 ## Umfang

@@ -14,12 +14,12 @@ export async function connect(){
     button.style.cssText='position:fixed;left:12px;bottom:12px;z-index:10000;background:#102131;color:white;border:1px solid #87d6bb;padding:9px 14px;border-radius:8px;font:600 13px system-ui'
     Object.assign(button.style,{width:'auto',height:'auto',maxWidth:'90vw',transform:'none',pointerEvents:'auto'})
     document.body.append(button)
-    const reasons={idle:'Alpine · Coupé · Klassisch · keine Gegner',excluded:'Modus ausgeschlossen',
+    const reasons={idle:'Klassisch · 1 Runde · mit oder ohne KI',excluded:'Modus ausgeschlossen',traffic:'KI-Abweichung',
         initial:'Startprüfung',manual:'manuell',simulation:'Simulation',invalid:'ungültiger Wert',
         context:'Strecke oder Takt',drift:'Abweichung',lap:'Rundenzeit'}
     function notify(reason,report){
         const label={distance:'Strecke',x:'Spur',v:'Tempo',lateral:'Seitentempo',yaw:'Winkel',
-            yawRate:'Drehrate',steer:'Lenkung',slip:'Schlupf',lift:'Höhe',gear:'Gang',air:'Flug'}
+            yawRate:'Drehrate',steer:'Lenkung',slip:'Schlupf',lift:'Höhe',gear:'Gang',air:'Flug',tow:'Windschatten'}
         const key=report?.difference&&Object.keys(report.difference).sort((a,b)=>
             Math.abs(report.difference[b])-Math.abs(report.difference[a]))[0]
         const detail=key?' · '+label[key]+' bei '+Math.round(report.at.distance)+' m':''

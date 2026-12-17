@@ -8,6 +8,11 @@
 
 import { VEHICLE_PARAMS } from './vehicle-params.ts';
 
+/** Position and velocity at a closed rail crossing in a road_events packet. */
+export function referenceRailStop(row: Float64Array) {
+  if(row[66]===2){row[0]=row[64];row[2]=0}
+}
+
 /** Test oracle for valid road_tick packets, including shift and countersteer transients. */
 export function referenceRoadTick(row: Float64Array) {
   const [d,x,v,lat,yaw,rate,oldSteer,oldSlip,load,oldLock,oldKick,oldDir,oldGear,oldShift,held,turbo,
