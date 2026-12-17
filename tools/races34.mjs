@@ -3,14 +3,17 @@ import * as road from '../../racing/route.js'
 import * as surfaces from '../../racing/chassis.js'
 import * as specials from '../../racing/specials.js'
 import {loadCourse,newDriver,driveCar,brakeSpeed,partyImpact} from '../../racing/driving.js'
+import * as obstacles from '../../racing/obstacles.js'
+import {padAt} from '../../racing/pads.js'
 import {drive} from '../examples/web-demo/shadow/road.mjs'
 import {loadNodeRuntime} from './node-runtime.ts'
 
 const {wasm,memory}=await loadNodeRuntime()
-const kern={roadTick:wasm.road_tick}
+const queries={brakeSpeed,padAt,get obstacles(){return obstacles.obstacles},laneAt:obstacles.laneAt,eruption:obstacles.eruption}
+const kern={roadTick:wasm.road_tick,roadEvents:wasm.road_events}
 const dt=1/120
 function packet(c){
-    const s=c.spec, a=new Float64Array(48)
+    const s=c.spec, a=new Float64Array(80)
     a.set([c.distance,c.x,c.v,0,0,0,0,0,0,0,0,0,1,0,0,0,
         s.accel,s.brake,s.top,s.grip,s.response,s.drift,s.rough,s.aero])
     a.set([c.nitro,s.nitroTop],36)
@@ -26,18 +29,19 @@ function controls(c){
     return keys
 }
 function predict(a,keys,t){
-    return drive(road,surfaces,specials,kern,a,{x:+keys.has('d')-keys.has('a'),
+    return drive(road,surfaces,specials,queries,kern,a,{x:+keys.has('d')-keys.has('a'),
         gas:+keys.has('w'),brake:+keys.has('s'),nitro:keys.has('shift')},0,t)
 }
 function race(id,observe){
     loadCourse(road.courses.find(c=>c.id===id))
     const c=newDriver('coupe',true), a=packet(c), laps=[], path=[]
-    let bytes=0
+    let seen=false,bytes=0,divergence=null
     let ticks=0,max=0,sum=0,air=0,first=null,ms=0,originalMs=0
     for(;ticks<120000 && c.lapTimes.length<3;ticks++){
         if(ticks===1200)bytes=memory.buffer.byteLength
         const keys=controls(c)
         if(ticks>=200 && ticks<280)keys.add('shift')
+        const previous=c.distance
         const before=performance.now()
         driveCar(c,keys,dt)
         originalMs+=performance.now()-before
@@ -49,16 +53,26 @@ function race(id,observe){
         const q=road.roadPoint(c.distance,c.x).p
         const delta=Math.hypot(p.x-q.x,p.z-q.z)
         assert.ok(Number.isFinite(delta))
+        if(process.env.TRACE && ticks>=Number(process.env.TRACE)){
+            const diffs=[c.distance,c.x,c.v,c.lateral,c.yaw,c.yawRate,c.steer,c.slip,c.transfer,c.lock||0,c.kick,c.driftDir,c.gear,c.shift,+c.brakeHeld,c.turbo].map((v,i)=>Math.abs(a[i]-v)>1e-8?i+':'+(a[i]-v).toPrecision(3):'').filter(Boolean)
+            if(diffs.length && !seen){seen=true;console.log(id,ticks+1,diffs.join(','),c.distance,c.x,c.air,c.unsettled,c.hit,c.turbo,c.limiter,c.recovery)}
+        }
+        if(!divergence && (delta>1e-4 || Math.abs(c.v-a[2])>1e-4))divergence={
+            tick:ticks+1,d:previous,delta,dv:a[2]-c.v,dx:a[1]-c.x,air:c.air,
+            pad:c.padTime,hit:c.hit,turbo:c.turbo,limiter:c.limiter,advice:brakeSpeed(previous+c.v*.3,c.x)}
         if(delta>.1)first??=ticks+1
         sum+=delta**2
         max=Math.max(max,delta)
         if(c.air)air++
-        if(c.lapTimes.length>laps.length)laps.push(Math.round(a[0]-c.distance))
+        if(c.lapTimes.length>laps.length)laps.push(a[0]-c.distance)
     }
     assert.equal(c.lapTimes.length,3)
     assert.equal(memory.buffer.byteLength,bytes)
-    if(observe)assert.ok(first===null||first>480)
-    return {path,stats:{id,bytes,ticks,max,rms:Math.sqrt(sum/ticks),first,laps,air,ms,originalMs}}
+    if(observe){
+        assert.ok(max<.001,id+' position error '+max)
+        assert.ok(laps.length===3 && laps.every(gap=>Math.abs(gap)<.001))
+    }
+    return {path,stats:{id,divergence,bytes,ticks,max,rms:Math.sqrt(sum/ticks),first,laps,air,ms,originalMs}}
 }
 loadCourse(road.courses[0])
 for(const event of ['nitro','jump','side','rear']){
@@ -82,7 +96,7 @@ for(const event of ['nitro','jump','side','rear']){
         if(event!=='jump'){
             for(const [j,value] of [[0,c.distance],[1,c.x],[2,c.v],[3,c.lateral],[5,c.yawRate],[36,c.nitro]])
                 assert.ok(Math.abs(a[j]-value)<.001,event+' '+i+' '+j+' '+a[j]+' vs '+value)
-            assert.ok(a.slice(44).every(v=>v===0))
+            assert.ok(a.slice(44,48).every(v=>v===0))
         }
     }
     console.log(JSON.stringify({event,flight,peak,liftError,fuel:a[36]}))

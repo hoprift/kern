@@ -26,6 +26,21 @@ use wasm_bindgen::prelude::*;
 pub const TRANSFORM_STRIDE: usize = 10;
 
 #[wasm_bindgen]
+pub fn shot_batch(faces: &[f64], rays: &mut [f64]) -> bool {
+    engine_core::shot::shot_batch(faces, rays)
+}
+
+#[wasm_bindgen]
+pub fn road_pairs(rows: &mut [f64], lap: f64, dt: f64) -> bool {
+    engine_core::vehicle::road_pairs(rows, lap, dt)
+}
+
+#[wasm_bindgen]
+pub fn road_events(packet: &mut [f64]) -> bool {
+    engine_core::vehicle::road_events(packet)
+}
+
+#[wasm_bindgen]
 pub fn road_tick(packet: &mut [f64]) -> bool {
     engine_core::vehicle::road_tick(packet)
 }

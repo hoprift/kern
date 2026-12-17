@@ -35,6 +35,7 @@ pub mod rewind;
 mod rng;
 pub mod round;
 pub mod scenarios;
+pub mod shot;
 mod signals;
 mod surface;
 pub mod vehicle;

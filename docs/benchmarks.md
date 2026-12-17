@@ -1,5 +1,59 @@
 # Benchmarks
 
+## Phase 35 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 headless mit SwiftShader, lokales Release-SDK 0.10.0. Messungen mit `npm run test:phase35` in `examples/web-demo`. Je ein Durchlauf, jedes Netzprofil zweimal. [Methode und Grenzen](phase-35.md).
+
+### Racing · drei Solorunden bei 120 Hz
+
+| Strecke | Erste Ursache in Phase 34 | Rückstand Phase 34 am Ziel | Maximaler X/Z-Abstand Phase 35 | Schritte |
+|---|---|---:|---:|---:|
+| Neon Coast | Bremsfeld bei Schritt 539 | 2 564 m | < 0,001 m | 24 524 |
+| Glacier Pass | Hindernis bei Schritt 1 089 | 2 030 m | < 0,001 m | 19 109 |
+| Red Mesa | Bremsfeld bei Schritt 656 | 3 519 m | < 0,001 m | 29 110 |
+
+Die erste Geschwindigkeitsabweichung ging dem Positionsfehler voraus. Bei allen neun Rundenübergängen blieb die ungerundete Differenz des Streckenfortschritts unter 1 mm. In den festen Browserfahrten einschließlich Nitro und Drift blieb der maximale Positionsabstand ebenfalls unter 1 mm. Die Tests verwenden dieselben Tasten und dieselben Streckendaten. Die Originalfahrten ergaben mit und ohne Beobachter identische aufgezeichnete Bewegungswerte.
+
+In den laufenden Browserclients mit zeitlich variablen Tastatureingaben betrug der maximale Abstand 1,60 cm bei Racing (143 Ticks) und 5,28 cm im Schießstand (396 Ticks). Diese Läufe sind von den festen Eingabefolgen oben zu unterscheiden. Beide Spiele liefen nach abgeschaltetem und absichtlich blockiertem Worker weiter.
+
+### Shooter · animierte Trefferflächen und Deckung
+
+| Detailstufe | Posen | Frei | Körper | Kopf | Tür | Am Auge blockiert |
+|---|---:|---:|---:|---:|---:|---:|
+| Hoch | 40 | 1 125 | 546 | 91 | 360 | 398 |
+| Reduziert | 40 | 1 067 | 583 | 121 | 360 | 389 |
+
+Alle 5 040 Kategorien stimmten mit dem Original überein. Der größte Abstand der Auftreffpunkte lag unter 0,001 mm. Die 733 statischen Teststrahlen aus Phase 34 bestanden ebenfalls.
+
+### Lokale Mehrspielersimulation · 120 Hz, vier Plätze, 20 Meldungen pro Sekunde
+
+P95 der horizontalen Positionsabstände in Metern. Die ersten beiden Messspalten vergleichen die jeweilige Anzeige mit dem Originalspiel. Die letzte Spalte misst die neue Anzeige gegen den aktuellen Stand des simulierten Servers. In beiden Verlustprofilen fehlen zusätzlich 500 ms lang alle Meldungen.
+
+| Spiel | Umlaufzeit / Verlust | Bisherige Anzeige | Neue Beobachteransicht | Abstand zum Server |
+|---|---:|---:|---:|---:|
+| Racing | 40 ms / 0 % | 0,332 | < 0,001 | 1,607 |
+| Racing | 160 ms / 5 % | 2,258 | < 0,001 | 1,971 |
+| Racing | 300 ms / 10 % | 3,780 | < 0,001 | 3,076 |
+| Shooter | 40 ms / 0 % | 0,099 | < 0,001 | 0,295 |
+| Shooter | 160 ms / 5 % | 0,332 | < 0,001 | 0,600 |
+| Shooter | 300 ms / 10 % | 0,474 | < 0,001 | 0,983 |
+
+Auch das Maximum gegenüber der Originalanzeige blieb in allen sechs Profilen unter 1 mm. Die Endzustände entsprachen dem jeweiligen Server-Hash. Die Verzögerung gegenüber der tatsächlichen Bewegung bleibt messbar.
+
+### Laufzeiten unter Node
+
+Kumulierte Zeiten in ms einschließlich Messaufwand, ohne Darstellung oder Worker-Transport. Wie in Phase 34 misst Racing auch Abfragen und Projektion, der Shooter auch das Auslesen des Zustands.
+
+| Ablauf | Original | Kern |
+|---|---:|---:|
+| Neon Coast | 222,4 | 235,4 |
+| Glacier Pass | 201,3 | 169,3 |
+| Red Mesa | 292,0 | 307,3 |
+| Momiji, 120 000 Schritte | 293,7 | 313,1 |
+| Frostwerk, 120 000 Schritte | 286,7 | 259,2 |
+
+Der maximale Abstand im Shooter-Dauerlauf blieb auf beiden Karten unter 0,012 mm. Der lineare WASM-Speicher lag in allen fünf Läufen nach der Aufwärmphase und am Ende bei 1 179 648 Bytes. Aus diesen Einzelmessungen folgt kein allgemeiner Geschwindigkeitsvorteil.
+
 ## Phase 34 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 headless mit SwiftShader, lokales Release-SDK 0.9.0. Ein Durchlauf von `npm run test:phase34` in `examples/web-demo`, Netzwerkprofile jeweils zweimal. [Methode und Grenzen](phase-34.md).

@@ -42,6 +42,14 @@ export function exercise(kern: Kern){
     extended.set(road)
     extended.set([35,74,1,0,0,0,200,21],36)
     if(!kern.roadTick(extended)||extended[36]>=35)throw Error('Nitro')
+    const track=new Float64Array(80)
+    track.set(extended);track[48]=62;track[61]=100
+    if(!kern.roadTick(track)||!kern.roadEvents(track))throw Error('Track')
+    const pair=new Float64Array(19)
+    if(!kern.roadPairs(pair,500,.05)||!pair[17])throw Error('Contacts')
+    const query=new Float64Array(14)
+    query[5]=-1
+    if(!kern.shotBatch(new Float64Array(0),query)||query[12]!==-125)throw Error('Shot')
     const sim=kern.physics(120)
     try {
         const w=sim.raw, id=w.spawn(0,1,0,1)

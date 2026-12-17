@@ -51,6 +51,8 @@ try {
         await page.keyboard.down('Shift')
         // The client may have advanced during pointer lock or key delivery.
         const advance=async count=>{
+            // Pointer lock can resolve before the first worker reply.
+            await wait(()=>Number.isFinite(kernProbe.report().ticks))
             const target=(await read()).ticks+count
             await page.waitForFunction(t=>kernProbe.report().ticks>=t,target,{timeout:90000})
         }

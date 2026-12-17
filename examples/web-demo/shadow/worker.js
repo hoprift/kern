@@ -6,7 +6,7 @@ import {characterArray} from './sdk/character.js'
 const PARKOUR=1<<8, FORWARD=1<<9
 
 let kern, sim, id, summary, start, elapsed, ticks, sum2, pressed
-let road, surfaces, specials, car
+let road, surfaces, specials, queries, car
 function reset(s){
     sim?.dispose()
     sim=kern.physics(120)
@@ -15,10 +15,11 @@ function reset(s){
     if(s.game==='racing'){
         const course=road.courses.find(c=>c.id===s.context)
         if(!course)throw Error('Unbekannte Strecke')
-        if(road.course!==course)road.selectCourse(course)
-        car=new Float64Array(48)
+        if(road.course!==course)queries.loadCourse(course)
+        car=new Float64Array(80)
         car.set(s.initial)
         car.set(s.flight,36)
+        car[63]=car[0]
     }else{
         if(w.add_static_boxes(s.boxes)!==s.boxes.length/7)throw Error('Ungültige Spielcollider')
         // Match the movement controller's implicit floor and world bounds.
@@ -53,7 +54,7 @@ function processSample(s){
             state=w.entity_info(id)
             px=state[0];pz=state[2];speed=Math.hypot(state[10],state[12])
         }else{
-            const p=drive(road,surfaces,specials,kern,car,input,pressed|input.actions,ticks)
+            const p=drive(road,surfaces,specials,queries,kern,car,input,pressed|input.actions,ticks)
             px=p.x;pz=p.z;speed=car[2]
             summary.liftM=car[39]
             summary.nitro=car[36]
@@ -106,6 +107,9 @@ try{
         road=await import('/route.js')
         surfaces=await import('/chassis.js')
         specials=await import('/specials.js')
+        const driver=await import('/driving.js'), pads=await import('/pads.js'), obstacles=await import('/obstacles.js')
+        queries={loadCourse:driver.loadCourse,brakeSpeed:driver.brakeSpeed,padAt:pads.padAt,
+            get obstacles(){return obstacles.obstacles},laneAt:obstacles.laneAt,eruption:obstacles.eruption}
     }
     kern=await init()
     self.onmessage=({data})=>{

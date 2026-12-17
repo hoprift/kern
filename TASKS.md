@@ -263,9 +263,18 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M175 · Vier Spieler mit Verzögerung, Ausfall und Respawn simulieren.
 - [x] M176 · Langzeitabweichungen, Laufzeiten und WASM-Speicher messen.
 
+## Phase 35
+
+- [x] M177 · Ersten Fehler je Strecke anhand von Position und Geschwindigkeit lokalisieren.
+- [x] M178 · Bremslast, Randsteine, Kurvenfahrt, Drift und Erholung im Rust-Modell abgleichen.
+- [x] M179 · Streckenereignisse und Impulse für Fahrzeugpaare und Kettenkontakte testen.
+- [x] M180 · Animierte Trefferflächen und bewegliche Deckung mit der Originalsicht vergleichen.
+- [x] M181 · Entfernte Spieler im Beobachter zeitlich an beide Spielanzeigen angleichen.
+- [x] M182 · Langzeitläufe, sechs Netzprofile, Kontaktfälle, Schüsse und Browserprüfungen wiederholen.
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
-- Erste Abweichung pro Rennstrecke isolieren, Fahrzeugpaare und Kettenkontakte testen. Bewegliche Kanten, animierte Trefferflächen und Online-Duelle bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
+- Weitere Rennstrecken und Fahrzeugtypen mit Gegnern vergleichen. Bewegliche Kletterplattformen, Online-Duelle und der Aufwand für kontinuierliche Trefferprüfungen bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 1. Fahrzeugneigung ist optional. Vor einer Spielintegration Rampenübergänge und Brücken in echten Strecken prüfen.
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.

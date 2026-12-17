@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 35 · Rennverlauf, animierte Treffer und entfernte Spieler
+
+Im [lokalen Vergleich](docs/phase-35.md) mit SDK 0.10.0 bleiben alle drei Solorennen über jeweils drei Runden unter 1 mm Positionsabweichung. 5 040 Schüsse auf animierte Originalfiguren stimmen in der Trefferklasse überein. Kern bleibt im Hintergrund.
+
 ## Phase 34 · Rennen, Hindernisse und Mehrspielerbetrieb
 
 Der [lokale Vergleich](docs/phase-34.md) mit SDK 0.9.0 zeigt erhebliche Rückstände über drei Rennrunden. Alle 733 Teststrahlen stimmten bei Trefferklasse und Blockierung überein. Beide Spiele behalten die Kontrolle.

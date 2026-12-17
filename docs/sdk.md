@@ -2,7 +2,13 @@
 
 Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten.
 
-Die lokale Version 0.9.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
+Die lokale Version 0.10.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
+
+## Lokale Vergleiche ab 0.10.0
+
+- `roadTick` unterstützt zusätzlich 80 Einträge. 48–51 enthalten Bremsempfehlung, Begrenzer, Eis und Kontaktzeit. 52–57 steuern Drift und Wandkontakt, 58–63 Fluglage, Landung, Kuppe und bisherigen Fortschritt. 64–67 sind Feld, Hindernis, Gefahr und Tor für `roadEvents`. 68–79 speichern Sperrzeit, neuen Fortschritt, Kurvenlinie und Driftzustand. Die Abfragen stehen in `shadow/road.mjs`.
+- `roadPairs(rows, lap, dt)` prüft bis zu 120 Paare im selben Schritt. Jede Zeile umfasst 19 Werte. Je Fahrzeug stehen Strecke, Spur, Geschwindigkeit und Höhe am Anfang. Es folgen Alter der zweiten Meldung, Ausschluss und Kontaktzeit. Die Ausgabe ab Index 11 enthält Seiten- und Geschwindigkeitsimpuls für das erste Fahrzeug, beide Rückversätze, Härte, Erstkontakt, Kontakt und Auffahrkontakt. Die ersten beiden Impulse gelten mit umgekehrtem Vorzeichen für das zweite Fahrzeug.
+- `shotBatch(faces, rays)` verarbeitet Weltkoordinaten als Float64-Daten. Pro Dreieck stehen Kategorie (1 Körper, 2 Kopf, 3 Deckung) und drei XYZ-Punkte. Pro Strahl folgen Ursprung, Richtung, Auge, Augenprüfung (0/1) sowie vier Ausgabefelder für Auftreffpunkt und Kategorie (0 frei, 4 am Auge blockiert). Maximal 100 000 Dreiecke, 1 024 Strahlen und acht Millionen Kombinationen pro Aufruf.
 
 ## Lokale Bewegungsvergleiche
 

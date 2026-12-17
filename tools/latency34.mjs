@@ -8,7 +8,7 @@ import {loadNodeRuntime} from './node-runtime.ts'
 const runtime=await loadNodeRuntime()
 function run(scene,rtt,loss){
     const hz=120, server=new Match(runtime,scene,4,hz,true)
-    const viewer=new Replica(runtime,scene,4,0,hz,true)
+    const viewer=new Replica(runtime,scene,4,0,hz,true,true)
     const cars=[], buffers=[], queue=[], seq=new Uint32Array(4)
     for(let i=0;i<4;i++){
         const [x,,z]=server.positions.subarray(i*7)
@@ -16,7 +16,7 @@ function run(scene,rtt,loss){
         buffers.push(createMotionBuffer())
     }
     let worst=null,previous=server.positions.slice(),largestStep=0
-    const differences=[]
+    const differences=[], adjusted=[], serverErrors=[]
     let seed=34175,base=0,dropped=0,frames=0,max=0,sum=0,ready=0
     const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
     function send(t){
@@ -60,6 +60,11 @@ function run(scene,rtt,loss){
                     const difference=Math.hypot(view[7*i]-pose.x,view[7*i+2]-pose.z)
                     assert.ok(Number.isFinite(difference))
                     if(difference>max)worst={t,i,client:pose.z,kern:view[7*i+2],received:previous[7*i+2]}
+                    const local=viewer.observePosition(i,now,1/hz)
+                    const error=Math.hypot(local[0]-pose.x,local[2]-pose.z)
+                    assert.ok(Number.isFinite(error))
+                    serverErrors.push(Math.hypot(local[0]-server.positions[i*7],local[2]-server.positions[i*7+2]))
+                    adjusted.push(error)
                     differences.push(difference)
                     max=Math.max(max,difference)
                     sum+=difference**2;frames++
@@ -71,7 +76,13 @@ function run(scene,rtt,loss){
         if(scene==='character')assert.ok(largestStep>50 && max<5)
         assert.equal(viewer.confirmed.hash,server.game.hash)
         differences.sort((a,b)=>a-b)
-        return {scene,rtt,loss,dropped,frames,max,worst,largestStep,p95:differences[Math.floor(.95*frames)],rms:Math.sqrt(sum/frames),hash:server.game.hash}
+        adjusted.sort((a,b)=>a-b)
+        const observerMax=adjusted.at(-1),observerP95=adjusted[Math.floor(.95*frames)]
+        serverErrors.sort((a,b)=>a-b)
+        const serverP95=serverErrors[Math.floor(.95*frames)]
+        assert.ok(Number.isFinite(serverP95) && serverP95>0)
+        assert.ok(observerMax<.001 && observerMax<max && observerP95<differences[Math.floor(.95*frames)])
+        return {scene,rtt,loss,dropped,frames,serverP95,observerMax,observerP95,max,worst,largestStep,p95:differences[Math.floor(.95*frames)],rms:Math.sqrt(sum/frames),hash:server.game.hash}
     }finally{viewer.dispose();server.game.dispose()}
 }
 for(const scene of ['racing','character']){

@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 34 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 35 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 35 · Rennverlauf, animierte Treffer und entfernte Spieler
+
+Im [lokalen Vergleich](docs/phase-35.md) mit SDK 0.10.0 bleiben alle drei Solorennen über jeweils drei Runden unter 1 mm Positionsabweichung. 5 040 Schüsse auf animierte Originalfiguren stimmen in der Trefferklasse überein. Kern bleibt im Hintergrund.
+
+153 Rust- und 153 Node-Tests, 39 Validierungen, Formatierung, Clippy, Build, SDK, Migration, Kurzprüfung, Phase-35-Vergleiche und Browserläufe einschließlich der drei Forma-Karten bestanden. Keine Modulzyklen. [Messwerte](docs/benchmarks.md) unterscheiden zwischen dem Abstand zur Spielanzeige und zum aktuellen Serverstand.
 
 ## Phase 34 · Rennen, Hindernisse und Mehrspielerbetrieb
 

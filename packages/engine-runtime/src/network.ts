@@ -1,3 +1,4 @@
+import { RemoteView } from './remote-view.ts'
 import type { EngineRuntime, Snapshot } from './engine-bridge.ts'
 import { GameSession, type Input } from './session.ts'
 import { multiplayerCourse } from './trials.ts'
@@ -148,6 +149,7 @@ export class Match {
 }
 
 export class Replica {
+    private observers?: RemoteView[]
     readonly confirmed: GameSession
     readonly predicted: GameSession
     readonly seat: number
@@ -183,12 +185,13 @@ export class Replica {
     resyncs = 0
     get predictionTicks() { return this.lead }
     done = false
-    constructor(runtime: EngineRuntime, scene: Trial, count: number, seat: number, hz = 60, interactions = false) {
+    constructor(runtime: EngineRuntime, scene: Trial, count: number, seat: number, hz = 60, interactions = false, observe = false) {
         if (!Number.isInteger(seat) || seat < 0 || seat >= count) throw Error('Invalid seat')
         const rules = trialRules(scene, hz)
         this.maxTicks = rules.countdownTicks + rules.limitTicks
         this.lead = hz / 20
         this.seat = seat
+        if (observe) this.observers = Array.from({length: count},()=>new RemoteView(scene==='racing'))
         this.confirmed = trialSession(runtime, scene, count, hz, interactions)
         this.predicted = trialSession(runtime, scene, count, hz, interactions)
         this.words = new Uint16Array(count).fill(neutral)
@@ -199,6 +202,7 @@ export class Replica {
     dispose() {
         this.frames.length = this.pending.length = this.predictionCount = 0
         this.current = undefined
+        this.observers = undefined
         this.confirmed.dispose()
         this.predicted.dispose()
     }
@@ -301,6 +305,7 @@ export class Replica {
             const deviation = Math.min(200, Math.abs(now - this.arrival - this.interval))
             this.jitter += (deviation - this.jitter) / 8
         }
+        this.observers?.forEach((view,i)=>view.push(next,i*7,ms,now))
         this.frames.push({ ms, poses: this.current })
         if (this.frames.length > 20) this.frames.shift()
         this.cursor = ms - this.bufferMs
@@ -343,6 +348,12 @@ export class Replica {
         const weight = Math.max(0, Math.min(1, 1 - (now - this.correctionAt) / 120))
         for (let k=0;k<3;k++) result[own+k] += weight * this.correction[k]
         return this.interpolate(result, own, age)
+    }
+    /** Borrowed xyz vector. Never changes the confirmed or predicted state. */
+    observePosition(seat: number, now: number, dt: number) {
+        const view = this.observers?.[seat]
+        if (!view) throw Error('Missing observer')
+        return view.sample(now,dt)
     }
     spectate(now: number, snapRespawns = false) {
         if (!Number.isFinite(now)) throw Error('Invalid sample time')

@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 34 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 35 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -349,6 +349,17 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M174 | Sicht, Treffer und Schulterperspektive mit 733 Teststrahlen vergleichen. |
 | M175 | Vier Spieler mit Verzögerung, Ausfall und Respawn simulieren. |
 | M176 | Langzeitabweichungen, Laufzeiten und WASM-Speicher messen. |
+
+## Phase 35 · Rennverlauf, animierte Treffer und entfernte Spieler
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M177 | Ersten Fehler je Strecke anhand von Position und Geschwindigkeit lokalisieren. |
+| M178 | Bremslast, Randsteine, Kurvenfahrt, Drift und Erholung im Rust-Modell abgleichen. |
+| M179 | Streckenereignisse und Impulse für Fahrzeugpaare und Kettenkontakte testen. |
+| M180 | Animierte Trefferflächen und bewegliche Deckung mit der Originalsicht vergleichen. |
+| M181 | Entfernte Spieler im Beobachter zeitlich an beide Spielanzeigen angleichen. |
+| M182 | Langzeitläufe, sechs Netzprofile, Kontaktfälle, Schüsse und Browserprüfungen wiederholen. |
 
 ## Pflege
 
