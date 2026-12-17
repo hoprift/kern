@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 44 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 45 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 45 · Racing für den Online-Testbetrieb
+
+Das [eigenständige Racing-Paket](docs/phase-45.md) enthält Browser, Server, Worker und SDK. Der Server unterstützt HTTPS/WSS, Zugangstickets, automatische Wiederverbindung, SQLite-Ergebnisse und kontrolliertes Herunterfahren. Standardmäßig nur Loopback. Kein Deployment und keine Änderungen an den Nachbarprojekten.
+
+In examples/web-demo mit `npm run build:racing` bauen, mit `npm run test:phase45` prüfen und mit `npm run start:racing` starten. 170 Rust-Tests, 155 Node-Tests und 39 Validierungen bestanden. [Lokale Messungen](docs/benchmarks.md). Vor einer öffentlichen Freigabe über getrennte Rechner und auf der Zielhardware testen.
 
 ## Phase 44 · Racing-Multiplayer mit Kern
 

@@ -9,11 +9,16 @@ function patch(source,changes){
     }
     return code
 }
-export function partyModule(source){
+export function partyModule(source,online=false){
+    if(online)source=patch(source,[
+        [' const old=socket',null,' forget()\n  const old=socket'],
+        [' function connect(type){',null,readFileSync(new URL('./connect45.mjs',import.meta.url),'utf8')+'\n function connect(type){'],
+        ['  const s=socket=new WebSocket(endpoint())','\n }\n function setup', '  dial({type,name,code:key,...game.config()})']
+    ])
     return patch(source,[
-        ['const endpoint=', 'export function initParty', "const endpoint=()=> 'ws://'+location.host+'/party-ws'\n"],
+        ['const endpoint=', 'export function initParty', "const endpoint=()=> (location.protocol==='https:'?'wss://':'ws://')+location.host+'/party-ws'\n"],
         ["   if(m.type==='impact'",'  }\n }\n function saveName', "   if(m.type==='frame')game.frame(m)\n"],
-        ['  item(event){','\n }\n}',"  input(data){send({...data,type:'input',race:room.race})}"]
+        ['  item(event){','\n }\n}',"  input(data){if(socket?.readyState!==WebSocket.OPEN)return false;send({...data,type:'input',race:room.race});return true}"]
     ])
 }
 export function raceModule(source){
@@ -28,7 +33,7 @@ globalThis.kernParty=Object.freeze({status:net44.status})`],
         [" if(online){networkStep(dt,goal);updateDraft(driver,bots,dt)}"," marks(driver)",
          " advanceBots(bots,driver,elapsed,dt,goal)\n rank=offlineField(driver,bots,goal)\n items?.step(dt)\n"],
         ["function networkStep(dt,goal){","function interpolateField",""],
-        [" item(message){items?.receive(message)}"," update(room,id){"," frame(message){net44.receive(message)},\n"],
+        [" item(message){items?.receive(message)}"," update(room,id){"," resume(seq){net44.resume(seq)}, frame(message){net44.receive(message)},\n"],
         ['  driver.id=id',null,'  driver.id=id;net44.reset()'],
         ['  count=online?',null,'  if(online)net44.count()\n  count=online?'],
         ['pilot.render(driver,()=>render(t))',null,'pilot.render(driver,()=>net44.render(()=>render(t)))']

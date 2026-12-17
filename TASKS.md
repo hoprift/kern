@@ -353,6 +353,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M235 · Zielzeiten, Plätze und Punkte serverseitig werten und unzulässige Eingaben verwerfen.
 - [x] M236 · Parallele Räume, sechs Fahrer, Zeitverzögerungen, Ausfälle und Browser-Zieleinlauf prüfen.
 
+## Phase 45 · Racing für den Online-Testbetrieb
+
+- [x] M237 · Eigenständiges Server- und Browserpaket mit identischem Kern-WASM bauen.
+- [x] M238 · Adresse, HTTPS und WSS konfigurieren und die Browser-Origin prüfen.
+- [x] M239 · Einmaltickets, optionalen Zugangscode, Limits und Prüfung der Eingaben einsetzen.
+- [x] M240 · Startplatz nach Verbindungsabbruch reservieren und Ergebnisse in SQLite sichern.
+- [x] M241 · Bereitschaft, Fehler und kontrolliertes Beenden für Neustarts unterstützen.
+- [x] M242 · Parallele Lobbys, Latenz, fehlende Nachrichten und Wiederverbindung lokal testen.
+
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.

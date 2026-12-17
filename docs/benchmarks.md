@@ -1,5 +1,14 @@
 # Benchmarks
 
+## Phase 45 · Racing für den Online-Testbetrieb
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM, Loopback. `npm run test:phase45` prüft das gebündelte Paket mit 120 Simulationsschritten und regulär 20 Zustandsmeldungen pro Sekunde.
+
+- `load45.mjs` startete vier Action-Rennen mit jeweils drei WebSocket-Clients auf Alpine, Mesa, Coast2 und erneut Alpine. Alle zwölf erreichten mindestens Tick 600. Die Sender verzögerten Nachrichten um 60 bis 88 ms und ließen jede siebte aus. Insgesamt entfielen 168 Nachrichten. Die kleinste bestätigte Sequenznummer war 97. Beim Herunterfahren wechselte die Bereitschaft auf HTTP 503. Nach dem Verlassen aller Fahrer blieben null aktive Räume.
+- `network44.mjs --online` startete drei Fahrer auf Alpine. Einer verließ das Rennen. Bei einem weiteren wurden 165 Eingaben vor dem Versand ausgelassen. Beide verbleibenden Clients meldeten dieselbe Wertung mit 10 und 8 Punkten. SQLite nahm genau ein Ergebnis an.
+
+Das sind kurze Funktionstests auf einem Rechner. Die fehlenden Eingaben simulieren Ausfälle vor dem Versand. TCP-Paketverlust, regionale Latenz und die maximale Serverkapazität wurden nicht gemessen.
+
 ## Phase 44 · Racing-Multiplayer
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1 und lokales Release-WASM bei 120 Hz. `shadow/test44.mjs` fuhr drei Szenarien mit je sechs simulierten Fahrern zweimal. Die Endzustände einschließlich aller Fahrzeugdaten stimmten pro Szenario überein. Kontakte zählen ausgelöste Paarreaktionen einschließlich wiederholter Korrekturen.

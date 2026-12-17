@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 45 · Racing für den Online-Testbetrieb
+
+Das [eigenständige Racing-Paket](docs/phase-45.md) enthält Browser, Server, Worker und SDK. Der Server unterstützt HTTPS/WSS, Zugangstickets, automatische Wiederverbindung, SQLite-Ergebnisse und kontrolliertes Herunterfahren. Standardmäßig nur Loopback. Kein Deployment und keine Änderungen an den Nachbarprojekten.
+
 ## Phase 44 · Racing-Multiplayer mit Kern
 
 Der [lokale Racing-Party-Server](docs/phase-44.md) läuft mit dem Piloten auf Port 5340. Der Server simuliert mit 120 Hz und überträgt 20 Zustände pro Sekunde sowie Zielmeldungen. Zwei bis sechs Fahrer können auf derselben lokalen Instanz spielen. Kein Deployment und keine Änderungen an den Nachbarprojekten.

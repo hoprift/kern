@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import {chromium} from '../../../../shooter/node_modules/playwright/index.mjs'
 import {serve} from './server.mjs'
 
-const server=await serve('racing',0,true)
+const online=process.argv.includes('--online')
+const server=online?await (await import('./probe45.mjs')).start():await serve('racing',0,true)
 const errors=[]
 let browser
 try{
@@ -12,6 +13,12 @@ try{
     })
     async function enter(name,code){
         const p=await browser.newPage({viewport:{width:1024,height:690}})
+        if(online)await p.addInitScript(()=>{
+            const WS=window.WebSocket
+            window.WebSocket=class extends WS{
+                constructor(...args){super(...args);window.partySocket=this}
+            }
+        })
         p.setDefaultTimeout(90000)
         p.on('pageerror',e=>{errors.push(e.message);console.error(name,e.message)})
         p.on('websocket',socket=>{
@@ -62,6 +69,11 @@ try{
         assert.ok(state.pilot.authority==='kern'&&state.pilot.action)
         await p.keyboard.up('w')
     }))
+    if(online){
+        const before=await a.evaluate(()=>{window.partySocket.close(4001);return kernParty.status()})
+        await a.waitForFunction(b=>kernParty.status().lastTick>b.lastTick+120&&kernParty.status().ack>b.ack,before)
+        assert.equal((await server.health()).resumed,1)
+    }
     if(process.argv.includes('--finish')){
         const ranks=await Promise.all([a,b].map(async p=>{
             await p.waitForFunction(()=>kernParty.status().mode==='end',null,{timeout:220000})

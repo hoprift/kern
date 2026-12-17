@@ -14,7 +14,7 @@ const project=resolve(here,'../../..')
 const prefix='/__kern32/'
 const read=(dir,file)=>JSON.parse(readFileSync(join(dir,file),'utf8'))
 
-function sdkFiles() {
+export function sdkFiles() {
     const dir=join(project,'.engine/sdk')
     const {filename,integrity,version}=read(dir,'verified.json')
     if(version!=='0.11.0'||filename!=='kern-runtime-0.11.0.tgz'||!read(dir,'verified.json').ok)

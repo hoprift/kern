@@ -6,7 +6,8 @@ import * as road from '../../../../racing/route.js'
 import {loadCourse,brakeSpeed} from '../../../../racing/driving.js'
 
 loadCourse(road.courses.find(c=>c.id==='alpine'))
-const server=await serve('racing',0,true)
+const online=process.argv.includes('--online')
+const server=online?await (await import('./probe45.mjs')).start():await serve('racing',0,true)
 const url=new URL('/party-ws',server.resolvedUrls.local[0].replace('http:','ws:'))
 const clients=[]
 const send=(c,m)=>{if(c.ws.readyState===1)c.ws.send(JSON.stringify(m))}
@@ -19,7 +20,7 @@ async function wait(check,ms=12000){
     }
 }
 async function connect(name,code){
-    const ws=new WebSocket(url)
+    const ws=online?await server.connect():new WebSocket(url)
     const c={ws,seq:0,frames:0,lost:0}
     clients.push(c)
     ws.on('message',bytes=>{
@@ -68,7 +69,7 @@ try{
     assert.equal(a.frame.seq,0);assert.equal(a.frame.self.distance,0)
     a.auto=b.auto=true;b.lag=true
     await wait(()=>a.frame.tick>140)
-    c.ws.close()
+    c.ws.close(1000)
     await wait(()=>a.room.players.length===2)
     assert.equal(a.room.phase,'racing')
     await wait(()=>a.room.phase==='lobby'&&b.room.phase==='lobby',180000)
@@ -77,6 +78,11 @@ try{
     assert.deepEqual(a.room.standings.map(s=>s.points),[10,8])
     assert.ok(a.room.standings.every(s=>s.time>25&&s.time<180))
     assert.ok(b.lost>10)
+    if(online){
+        const health=await server.health()
+        assert.equal(health.saved,1)
+        assert.ok(health.invalidInputs>=4)
+    }
     console.log(JSON.stringify({standings:a.room.standings,lost:b.lost,frames:a.frames}))
 }finally{
     clients.forEach(c=>c.ws.terminate())

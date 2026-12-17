@@ -27,13 +27,13 @@ function send(ws,data){
 }
 const points=[10,8,6,4,2,1]
 const now=()=>performance.timeOrigin+performance.now()
-export function installParty(http){
+export function installParty(http,options={}){
     const sockets=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:4096})
     const rooms=new Map()
     let lastId=0
     function broadcast(r,m){for(const p of r.players)send(p.ws,m)}
     function sync(r){
-        const players=r.players.map(({ws,seq,...data})=>data)
+        const players=r.players.map(({ws,seq,token,expiry,lastFrame,...data})=>data)
         const {track,laps,action,collisions,phase,race,completed,series,standings}=r
         broadcast(r,{type:'room',players,track,laps,action,collisions,phase,race,completed,series,standings,points})
     }
@@ -52,6 +52,8 @@ export function installParty(http){
         if(reason)broadcast(r,{type:'error',message:reason})
     }
     function complete(r){
+        try{options.save?.(r)}
+        catch{broadcast(r,{type:'error',message:'Ergebnis konnte nicht gespeichert werden.'})}
         stop(r)
         for(const p of r.players)p.points+=p.earned
         if(r.series.length){
@@ -73,14 +75,14 @@ export function installParty(http){
         r.timeout=setTimeout(()=>cancel(r,'Zeitlimit erreicht.'),15*60*1000)
     }
     function start(r){
-        if(r.players.length<2||!r.players.every(p=>p.lobbyReady))return
+        if(options.draining?.()||r.players.some(p=>p.expiry)||r.players.length<2||!r.players.every(p=>p.lobbyReady))return
         if(r.completed===r.series.length){
             r.completed=0;r.standings=[]
             if(r.series.length)Object.assign(r,r.series[0])
             for(const p of r.players)p.points=0
         }
-        r.race++;r.phase='loading';r.loaded=false
-        for(const p of r.players)Object.assign(p,{ready:false,lobbyReady:false,place:null,time:null,earned:0,seq:0})
+        r.run=randomBytes(16).toString('hex');r.race++;r.phase='loading';r.loaded=false
+        for(const p of r.players)Object.assign(p,{ready:false,lobbyReady:false,place:null,time:null,earned:0,seq:0,lastFrame:null})
         const {track,laps,action,collisions,race}=r
         const players=r.players.map(({id,car})=>({id,car}))
         const worker=r.worker=new Worker(new URL('./worker44.mjs',import.meta.url),{
@@ -99,7 +101,7 @@ export function installParty(http){
                 if(own.state.finish&&!p.place){
                     p.place=own.state.rank;p.time=own.state.finish;p.earned=own.state.earned;changed=true
                 }
-                send(p.ws,{type:'frame',race,tick:frame.tick,seq:own.seq,self:own.state,field:others,items:frame.items})
+                send(p.ws,p.lastFrame={type:'frame',race,tick:frame.tick,seq:own.seq,self:own.state,field:others,items:frame.items})
             }
             if(r.players.every(p=>p.place))complete(r)
             else if(changed)sync(r)
@@ -109,7 +111,7 @@ export function installParty(http){
     }
     function update(r,p,m){
         if(m.type==='input'){
-            if(r.phase!=='racing'||p.place||m.race!==r.race||!validInput(m,p.seq))return
+            if(r.phase!=='racing'||p.place||m.race!==r.race||!validInput(m,p.seq)){options.invalid?.();return}
             p.seq=m.seq;r.worker.postMessage({...m,id:p.id});return
         }
         const host=r.players[0]===p
@@ -134,21 +136,53 @@ export function installParty(http){
         }else return
         sync(r)
     }
-    sockets.on('connection',ws=>{
-        let r,p,budget=120,stamp=now()
+    sockets.on('connection',(ws,ip)=>{
+        let r,p,budget=120,lobbyBudget=20,stamp=now(),activity=stamp
+        const deadline=options.admit?setTimeout(()=>ws.close(1008),10000):null
+        function welcome(){
+            clearTimeout(deadline)
+            p.token=options.grace?randomBytes(32).toString('hex'):undefined
+            send(ws,{type:'welcome',code:r.code,id:p.id,token:p.token,seq:p.seq})
+            sync(r)
+        }
         const error=message=>send(ws,{type:'error',message})
+        ws.idle=()=>options.admit&&r?.phase==='lobby'&&now()-activity>20*60000
         ws.alive=true
         ws.on('pong',()=>ws.alive=true)
         ws.on('error',()=>ws.terminate())
         ws.on('message',(bytes,binary)=>{
             const t=now()
+            lobbyBudget=Math.min(20,lobbyBudget+(t-stamp)*.005)
             budget=Math.min(120,budget+(t-stamp)*.09)-1;stamp=t
+            if(ws.readyState!==WebSocket.OPEN)return
             if(binary||budget<0){ws.close(1008);return}
             let m
             try{m=JSON.parse(bytes.toString())}catch{return}
             if(!m||typeof m.type!=='string')return
             if(m.type==='ping'&&Number.isSafeInteger(m.at)){send(ws,{type:'pong',at:m.at});return}
-            if(p){update(r,p,m);return}
+            if(p){
+                if(p.ws!==ws)return
+                if(m.type==='leave'){p.token=null;ws.close(1000);return}
+                if(options.admit&&m.type!=='input'&&--lobbyBudget<0)return ws.close(1008)
+                activity=t
+                update(r,p,m);return
+            }
+            if(options.permit&&!options.permit(ip,2))return ws.close(1008)
+            if(m.type==='resume'&&options.grace){
+                const room=rooms.get(m.code)
+                const driver=room?.players.find(q=>q.token&&q.token===m.token)
+                if(!driver)return ws.close(1008)
+                r=room;p=driver
+                clearTimeout(p.expiry);p.expiry=null
+                const old=p.ws
+                p.ws=ws;old.terminate()
+                welcome()
+                if(p.lastFrame)send(ws,p.lastFrame)
+                if(r.phase==='racing')send(ws,{type:'clock',race:r.race,delay:r.start-now()})
+                options.event?.('resume')
+                return
+            }
+            if(options.draining?.())return error('Server wird neu gestartet.')
             if(!['create','join'].includes(m.type))return
             const name=typeof m.name==='string'?m.name.trim():''
             if(!name||name.length>16||/[\x00-\x1f]/.test(name))return error('Fahrername ungültig.')
@@ -166,11 +200,19 @@ export function installParty(http){
             }
             p={ws,id:++lastId,name,car:car(m.car),points:0,seq:0,lobbyReady:false,ready:false,place:null}
             r.players.push(p)
-            send(ws,{type:'welcome',code:r.code,id:p.id})
-            sync(r)
+            welcome()
         })
-        ws.on('close',()=>{
-            if(!p)return
+        ws.on('close',code=>{
+            clearTimeout(deadline)
+            if(!p||p.ws!==ws||!rooms.has(r.code))return
+            if(options.grace&&p.token&&code!==1008&&code!==1000){
+                p.expiry=setTimeout(remove,options.grace)
+                return
+            }
+            remove()
+        })
+        function remove(){
+            if(p.ws!==ws||rooms.get(r.code)!==r)return
             r.players=r.players.filter(q=>q!==p)
             if(!r.players.length){stop(r);rooms.delete(r.code);return}
             if(r.phase==='loading'||r.phase==='racing'&&now()<r.start){cancel(r);return}
@@ -179,25 +221,35 @@ export function installParty(http){
                 if(r.players.every(q=>q.place)){complete(r);return}
             }
             sync(r)
-        })
+        }
     })
     function upgrade(req,socket,head){
-        if(req.url!=='/party-ws')return
-        if(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host){socket.destroy();return}
-        sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws))
+        if(options.admit){
+            if(req.url!=='/party-ws'||sockets.clients.size>=128||!options.admit(req))return socket.destroy()
+        }else if(req.url!=='/party-ws')return
+        if(!options.admit&&req.headers.origin&&req.headers.origin!=='http://'+req.headers.host){socket.destroy();return}
+        sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req.socket.remoteAddress))
     }
     http.on('upgrade',upgrade)
     const heartbeat=setInterval(()=>{
         for(const ws of sockets.clients){
+            if(ws.idle()){ws.close(1008);continue}
             if(!ws.alive){ws.terminate();continue}
             ws.alive=false;ws.ping()
         }
     },12000)
     heartbeat.unref()
-    return ()=>{
+    function dispose(){
         clearInterval(heartbeat);http.off('upgrade',upgrade)
-        for(const room of rooms.values())stop(room)
+        for(const room of rooms.values()){
+            for(const p of room.players)clearTimeout(p.expiry)
+            stop(room)
+        }
+        rooms.clear()
         for(const ws of sockets.clients)ws.terminate()
         sockets.close()
     }
+    dispose.stats=()=>({clients:sockets.clients.size,rooms:rooms.size,
+        active:[...rooms.values()].filter(r=>r.phase!=='lobby').length})
+    return dispose
 }

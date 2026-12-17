@@ -26,7 +26,7 @@ function createNetworkRace(){
     function transmit(input){
         const now=performance.now()
         if(now<nextInput&&!fire)return
-        party.input({...input,seq:++sequence,fire})
+        if(party.input({...input,seq:sequence+1,fire}))sequence++
         nextInput=now+32
         fire=0
     }
@@ -113,6 +113,7 @@ function createNetworkRace(){
             }
         }
     }
-    return {reset,receive,step,render,inventory,count:()=>transmit(sample()),
+    function resume(seq){sequence=seq;history=[];fire=0}
+    return {resume,reset,receive,step,render,inventory,count:()=>transmit(sample()),
         status:()=>({sequence,ack,lastTick,localTick,finished,rank,mode,distance:driver.distance})}
 }

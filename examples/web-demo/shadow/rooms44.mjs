@@ -3,7 +3,8 @@ import {once} from 'node:events'
 import {WebSocket} from 'ws'
 import {serve} from './server.mjs'
 
-const server=await serve('racing',0,true)
+const online=process.argv.includes('--online')
+const server=online?await (await import('./probe45.mjs')).start():await serve('racing',0,true)
 const url=new URL('/party-ws',server.resolvedUrls.local[0].replace('http:','ws:'))
 const clients=[]
 async function until(test){
@@ -14,13 +15,13 @@ async function until(test){
     }
 }
 async function enter(track,code){
-    const ws=new WebSocket(url)
+    const ws=online?await server.connect():new WebSocket(url)
     const p={ws,send:data=>ws.send(JSON.stringify(data))}
     clients.push(p)
     ws.on('message',raw=>{
         const m=JSON.parse(raw)
         if(m.type==='welcome'){p.id=m.id;p.code=m.code}
-        if(m.type==='room')p.room=m
+        if(m.type==='room'){assert.ok(!m.players.some(p=>p.token||p.lastFrame));p.room=m}
         if(m.type==='frame')p.frame=m
         if(m.type==='error')p.error=m.message
     })
