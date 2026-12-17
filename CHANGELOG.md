@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 32 · Lokale Testintegration beider Spiele
+
+Die [lokale Testintegration](docs/phase-32.md) beobachtet Racing und Shooter in getrennten Testinstanzen. Die Spiele steuern weiterhin alle Zustände. Die normalen Spielstarts, alle drei Nachbarprojekte und die Produktionsserver bleiben unverändert.
+
 ## Phase 31 · Kompatibilität und Migrationsvorbereitung
 
 SDK 0.7.0 enthält einen abschaltbaren Beobachter. `npm run test:migration` prüft das lokale Paket und beide Bewegungsvergleiche. [Übergabe und Grenzen](docs/phase-31.md). Keine Integration, kein Deployment.

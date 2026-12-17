@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 31 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 32 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 32 · Lokale Testintegration beider Spiele
+
+Die [lokale Testintegration](docs/phase-32.md) beobachtet Racing und Shooter in getrennten Testinstanzen. Die Spiele steuern weiterhin alle Zustände. Die normalen Spielstarts, alle drei Nachbarprojekte und die Produktionsserver bleiben unverändert.
+
+`npm run test:shadow` bestand in Edge für beide Clients. Die Prüfläufe mit und ohne Beobachter ergaben identische Spielzustände für die verglichenen Felder. 149 Rust-Tests, 147 Node-Tests in Kern, 39 Validierungen, 138 Racing- und 66 Shooter-Tests bestanden. Build, Clippy, Modulgraph, Playground und Forma-Prüfung ohne erneuten Export sind grün. Die [Abweichungen](docs/benchmarks.md) sprechen gegen eine Übernahme der Steuerung.
 
 ## Phase 31 · Kompatibilität und Migrationsvorbereitung
 

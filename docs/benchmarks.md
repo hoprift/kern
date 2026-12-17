@@ -1,5 +1,24 @@
 # Benchmarks
 
+## Phase 32 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 im Headless-Betrieb mit SwiftShader, lokales Release-SDK 0.7.0. Ausgeführt mit `npm run test:shadow` in `examples/web-demo`. Die Tests nutzten die Bewegungsmodule der Nachbarprojekte über den lokalen Vite-Server. Jede Messung stammt aus einem Testlauf. [Methode und Bedienung](phase-32.md).
+
+| Vergleich | Kern-Ticks bei 120 Hz | Größter Positionsabstand |
+|---|---:|---:|
+| Racing, Neon Coast, Gas, Lenkung, Handbremse und Bremsen | 480 | 15,345 m |
+| Shooter, Momiji, Wandkontakt | 60 | unter 0,001 m |
+| Shooter, Frostwerk, Wandkontakt | 60 | unter 0,001 m |
+| Shooter, Momiji, Hochziehen | 60 | 0,751 m |
+| Shooter, Frostwerk, Hochziehen | 60 | 0,751 m |
+| Shooter, Schießstand mit Sprint, Rutschen, Ducken und Sprung im laufenden Client | 360 | 2,467 m |
+
+Im festen Racing-Lauf betrug der größte Geschwindigkeitsunterschied 7,60 m/s. Die erste Abweichung über 10 cm trat bei Tick 19 auf. Das im Spiel verwendete Modell folgte der Strecke. Kern nutzte den frei fahrenden Standardwagen. Der Abstand allein belegt daher keinen Fehler in der Zeitsteuerung.
+
+Für 480 Racing-Schritte summierten sich die gemessenen Zeiten des bisherigen Fahrmodells auf 9,0 ms, der Worker-Verarbeitung auf 10,1 ms und der Erfassung auf dem Hauptthread auf 8,2 ms. Am Schießstand waren es für 61 Spielschritte 12,2 ms, 23,8 ms und 7,3 ms. Der Worker läuft parallel. Die Werte werden nicht addiert. Die Worker-Messung umfasst den Vergleich und schließt das Laden und den Szenenaufbau aus. Die Messung im Hauptthread beinhaltet das Senden, aber weder das Empfangen noch die Anzeige in der Konsole. Die Zeitauflösung im Browser und die Last durch Software-Rendering begrenzen die Aussagekraft. Dies ist kein FPS-Vergleich.
+
+In den fünf festen Versuchen stimmten die verglichenen Felder des Originalspiels mit und ohne Beobachter pro Schritt überein. Beim Hochziehen unterschied sich die Bodenmeldung in beiden Karten in jeweils 16 von 60 Schritten. Die Eingaben am Schießstand wurden im Browser ausgelöst und können zwischen Läufen leicht variieren.
+
 ## Phase 31 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1 und Release-WASM. Der [Migrationscheck](phase-31.md) prüfte die unveränderten Bewegungsmodule der Nachbarprojekte. Bei 16 Shooter-Vergleichen mit Richtungsprofil betrug die größte gemeldete Abweichung 0,00016 m. Beide Startseiten, zwei Wege, Momiji und Frostwerk sowie 60 und 120 Hz sind enthalten. Bei Racing erreichte das bisherige Modell mit 120 Hz nach 30 Sekunden bei 30, 60 und 144 FPS jeweils 1 077,2525 m Streckendistanz, 1,331 m Querposition und 65,586 km/h. Auch eine Sekunde ohne Bilder änderte die Werte nach dem Aufholen nicht. Die separate Rust-Fahrt ergab über alle drei Bildraten denselben Hash.

@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import { chromium } from '../../../../shooter/node_modules/playwright/index.mjs'
+import { serve } from './server.mjs'
+import { checkArenas } from './arenas.mjs'
+import { checkDriving } from './driving.mjs'
+import {writeFileSync} from 'node:fs'
+
+const game=process.argv[2]
+const server=await serve(game)
+function stage(step){
+    writeFileSync(new URL('../../../.engine/probe-'+game+'.json',import.meta.url),JSON.stringify({step}))
+}
+stage('server')
+let browser
+try {
+    browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+        headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-background-timer-throttling']})
+    if(game==='shooter')await checkArenas(browser,server.resolvedUrls.local[0])
+    else await checkDriving(browser,server.resolvedUrls.local[0])
+    const page=await browser.newPage({viewport:{width:720,height:480},reducedMotion:'reduce'})
+    stage('page')
+    const failures=[]
+    page.on('pageerror',err=>{failures.push(err.message);console.error(err.message)})
+    page.on('console',msg=>{if(msg.type()==='error'||msg.text().startsWith('Kern'))console.log(msg.text().slice(0,200))})
+    page.on('requestfailed',req=>{if(req.url().includes('__kern32'))console.error(req.url(),req.failure())})
+    const read=()=>page.evaluate(()=>globalThis.kernProbe?.report())
+    async function wait(fn){
+        try{await page.waitForFunction(fn,null,{timeout:90000})}
+        catch(error){console.error(await read(),await page.locator('body').innerText().then(x=>x.slice(0,360)));throw error}
+    }
+    await page.goto(server.resolvedUrls.local[0]+'?kern=1',{waitUntil:'domcontentloaded',timeout:90000})
+    stage('loaded')
+    await wait(()=>globalThis.kernProbe?.report().status==='ready')
+    stage('ready')
+    console.log('SDK ready',await read())
+    if(game==='racing'){
+        await page.locator('#start').click({timeout:60000})
+        stage('start')
+        await page.locator('button[data-mode="classic"]').click({timeout:60000})
+        stage('classic')
+        await page.keyboard.down('w')
+        await wait(()=>kernProbe.report().ticks>=60)
+        await page.keyboard.down('d')
+        await wait(()=>kernProbe.report().ticks>=120)
+        await page.keyboard.up('d')
+    }else{
+        await page.locator('#play').click({timeout:60000})
+        stage('play')
+        await wait(()=>!!document.pointerLockElement)
+        await page.keyboard.down('w')
+        await page.keyboard.down('Shift')
+        await wait(()=>kernProbe.report().ticks>=60)
+        stage('sprint')
+        await page.keyboard.down('c')
+        await wait(()=>kernProbe.report().ticks>=100)
+        await page.keyboard.up('c')
+        await page.keyboard.up('Shift')
+        await page.keyboard.up('w')
+        await wait(()=>kernProbe.report().ticks>=200)
+        await page.keyboard.down('Space')
+        await wait(()=>kernProbe.report().ticks>=230)
+        await page.keyboard.up('Space')
+        await wait(()=>kernProbe.report().ticks>=350)
+        const {features,boxes}=await read()
+        assert.ok(boxes>0 && features.sprint && features.slide && features.air)
+    }
+    stage('active')
+    console.log('active',JSON.stringify(await read()))
+    assert.equal((await read()).status,'running')
+    await page.evaluate(()=>kernProbe.stop())
+    const stopped=await read()
+    await page.waitForTimeout(600)
+    assert.equal((await read()).ticks,stopped.ticks)
+    await page.evaluate(()=>kernProbe.start())
+    await wait(()=>kernProbe.report().ticks>=12)
+    console.log('restart',JSON.stringify(await read()))
+    await page.route('**/__kern32/worker.js',route=>route.abort())
+    await page.evaluate(()=>kernProbe.start())
+    await wait(()=>kernProbe.report().status==='worker-error')
+    console.log('fallback',await read())
+    if(game==='racing'){
+        const time=await page.locator('#time').innerText()
+        await page.waitForFunction(t=>document.getElementById('time').textContent!==t,time)
+    }else{
+        const ammo=await page.locator('.rt-ammo').innerText()
+        await page.mouse.click(360,240)
+        await page.waitForFunction(t=>document.querySelector('.rt-ammo')?.textContent!==t,ammo)
+    }
+    stage('fallback')
+    assert.deepEqual(failures,[])
+} finally {
+    await browser?.close()
+    await server.close()
+}

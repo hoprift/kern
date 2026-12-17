@@ -236,9 +236,18 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M157 · Bewegungsproben für Racing und Shooter zusammenführen
 - [x] M158 · Übergabe, Einstieg und Rückfall dokumentieren
 
+## Phase 32
+
+- [x] M159 · Racing über das geprüfte Kern SDK starten
+- [x] M160 · Fahrzeug im separaten Worker mit 120 Hz simulieren
+- [x] M161 · Fahrbewegung und Laufzeiten vergleichen
+- [x] M162 · Shooter mit dem SDK und den Spielcollidern verbinden
+- [x] M163 · Wandkontakt, Sprint, Sprung, Rutschen und Hochziehen vergleichen
+- [x] M164 · Abschalten, Neustart und Ausfall des Workers prüfen
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
-- Erst nach Freigabe Spiellogik im laufenden Spiel anbinden. Vor dem Wechsel echte Streckenregeln, Sonderbewegungen und Sicht prüfen.
+- Vor einer Übernahme Fahrmodell und Streckenführung angleichen. Rutschen, Hochziehen und Sicht mit den Originalspielen vergleichen. Steuerung erst nach gesonderter Freigabe umstellen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 1. Fahrzeugneigung ist optional. Vor einer Spielintegration Rampenübergänge und Brücken in echten Strecken prüfen.
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.

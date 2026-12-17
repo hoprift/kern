@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 31 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 32 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -316,6 +316,17 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M156 | Node und Edge mit drei Forma-Welten vergleichen |
 | M157 | Bewegungsproben für Racing und Shooter zusammenführen |
 | M158 | Übergabe, Einstieg und Rückfall dokumentieren |
+
+## Phase 32 · Lokale Testintegration beider Spiele
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M159 | Racing über das geprüfte Kern SDK starten |
+| M160 | Fahrzeug im separaten Worker mit 120 Hz simulieren |
+| M161 | Fahrbewegung und Laufzeiten vergleichen |
+| M162 | Shooter mit dem SDK und den Spielcollidern verbinden |
+| M163 | Wandkontakt, Sprint, Sprung, Rutschen und Hochziehen vergleichen |
+| M164 | Abschalten, Neustart und Ausfall des Workers prüfen |
 
 ## Pflege
 

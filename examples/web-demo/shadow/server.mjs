@@ -1,0 +1,98 @@
+// Serve a local overlay. No configuration, cache or source files in the game are changed.
+import { createServer } from 'vite'
+import { readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { resolve, join, relative } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const here=fileURLToPath(new URL('.',import.meta.url))
+const project=resolve(here,'../../..')
+const prefix='/__kern32/'
+const read=(dir,file)=>JSON.parse(readFileSync(join(dir,file),'utf8'))
+
+function sdkFiles() {
+    const dir=join(project,'.engine/sdk')
+    const {filename,integrity,version}=read(dir,'verified.json')
+    if(version!=='0.7.0'||filename!=='kern-runtime-0.7.0.tgz'||!read(dir,'verified.json').ok)
+        throw Error('SDK 0.7.0 zuerst mit npm run test:sdk prüfen')
+    const file=join(dir,filename)
+    if('sha512-'+createHash('sha512').update(readFileSync(file)).digest('base64')!==integrity)
+        throw Error('SDK-Prüfsumme stimmt nicht')
+    const tmp=mkdtempSync(join(dir,'shadow-'))
+    try {
+        execFileSync('tar',['-xf',file,'-C',tmp],{windowsHide:true})
+        const root=join(tmp,'package')
+        const files=new Map()
+        for(const name of Object.keys(read(root,'manifest.json').files)){
+            if(!/^[a-zA-Z0-9_/-]+\.(js|wasm)$/.test(name)) continue
+            files.set('sdk/'+name,readFileSync(join(root,name)))
+        }
+        if(!files.has('sdk/index.js') || !files.has('sdk/engine_wasm_bg.wasm')) throw Error('SDK unvollständig')
+        return files
+    } finally {rmSync(tmp,{recursive:true,force:true})}
+}
+
+const hooks={
+    racing: ['driveCar(driver,controls,dt)',`const kernBefore=globalThis.kernProbe?.before(driver,controls,dt,course.id,roadPoint)
+ driveCar(driver,controls,dt)
+ globalThis.kernProbe?.after(kernBefore,driver,roadPoint)`],
+    shooter:['if(live&&(active||equipment.open))player.update(dt,keys,yaw,event=>{',
+        `if(live&&(active||equipment.open)){
+    const kernBefore=globalThis.kernProbe?.before(player,keys,dt,world===solo?'solo':world.map,world===solo?boxes:arena.boxes,yaw,aim)
+    player.update(dt,keys,yaw,event=>{`]
+}
+
+export function instrument(game,source){
+    const [anchor,replacement]=hooks[game]
+    if(source.split(anchor).length!==2) throw Error('Messpunkt nicht eindeutig: '+game)
+    if(game==='shooter'){
+        const tail='},aim)'
+        if(source.split(tail).length!==2 || source.indexOf(tail)<source.indexOf(anchor))throw Error('Ende des Bewegungsschritts fehlt')
+        source=source.replace(tail,tail+'\n    globalThis.kernProbe?.after(kernBefore,player)\n  }')
+    }
+    return source.replace(anchor,replacement)
+}
+
+export async function serve(game,port=0){
+    if(!Object.hasOwn(hooks,game)) throw Error('Unbekanntes Spiel')
+    const root=resolve(project,'..',game)
+    const cacheDir=join(project,'.engine','vite-shadow-'+game)
+    mkdirSync(cacheDir,{recursive:true})
+    const files=sdkFiles()
+    for(const name of ['client.js','worker.js']) files.set(name,readFileSync(join(here,name)))
+    const server=await createServer({
+        configFile:false,envFile:false,root,cacheDir,logLevel:'error',
+        server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null,
+            fs:{strict:true,allow:[root,cacheDir]},cors:false},
+        plugins:[{
+            name:'kern-local-observer',enforce:'pre',
+            configureServer(vite){
+                vite.middlewares.use((req,res,next)=>{
+                    if(!req.url.startsWith(prefix))return next()
+                    const name=req.url.slice(prefix.length).split('?')[0]
+                    const file=files.get(name)
+                    if(!file){res.statusCode=404;res.end();return}
+                    res.setHeader('Cache-Control','no-store')
+                    res.setHeader('Content-Type',name.endsWith('.wasm')?'application/wasm':'text/javascript')
+                    res.end(file)
+                })
+            },
+            transformIndexHtml(){
+                return [{tag:'script',attrs:{src:prefix+'client.js','data-game':game,defer:true},injectTo:'head-prepend'}]
+            },
+            transform(code,id){
+                if(relative(root,id.split('?')[0])!=='main.js')return
+                try{return instrument(game,code)}
+                catch(error){console.warn(error.message);return code}
+            }
+        }]
+    })
+    await server.listen()
+    return server
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+    const game=process.argv[2]
+    const server=await serve(game,game==='racing'?5332:5333)
+    console.log('Kern · '+game+' · '+server.resolvedUrls.local[0]+'?kern=1')
+}
