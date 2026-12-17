@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 45 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 46 lokal umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -470,6 +470,19 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M240 | Startplatz nach Verbindungsabbruch reservieren und Ergebnisse in SQLite sichern. |
 | M241 | Bereitschaft, Fehler und kontrolliertes Beenden für Neustarts unterstützen. |
 | M242 | Parallele Lobbys, Latenz, fehlende Nachrichten und Wiederverbindung lokal testen. |
+
+## Phase 46 · Geschlossener Racing-Test auf einem PC
+
+Der Auftrag bleibt ausdrücklich lokal. Ein externer Test mit echten Spielern ist ausgeschlossen.
+
+| Nr. | Ziel |
+|---|---|
+| M243 | Lokale Testinstanz auf Port 5346 mit eigener SQLite-Datei starten. |
+| M244 | Anmeldung und private Raumlinks prüfen. |
+| M245 | Live-Dashboard mit Ping, Tickrate, Prozesslast und Verbindungen bereitstellen. |
+| M246 | Zwei Browserprofile und bis zu sechs simulierte Fahrer pro Raum lokal testen. |
+| M247 | Abbrüche, verzögerte Eingaben und parallele Räume prüfen. |
+| M248 | Ergebnisse dokumentieren und lokale Freigabe beurteilen. |
 
 ## Pflege
 

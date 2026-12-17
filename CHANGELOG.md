@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 46 · Geschlossener Racing-Test auf einem PC
+
+Die [lokale Testinstanz](docs/phase-46.md) auf Port 5346 verwendet eine eigene Datenbank, Passwortanmeldung, private Raumlinks und ein Dashboard. Zwei automatisierte Browserprofile und simulierte Fahrer wurden lokal geprüft. Kein Deployment und keine Änderungen an den Nachbarprojekten.
+
 ## Phase 45 · Racing für den Online-Testbetrieb
 
 Das [eigenständige Racing-Paket](docs/phase-45.md) enthält Browser, Server, Worker und SDK. Der Server unterstützt HTTPS/WSS, Zugangstickets, automatische Wiederverbindung, SQLite-Ergebnisse und kontrolliertes Herunterfahren. Standardmäßig nur Loopback. Kein Deployment und keine Änderungen an den Nachbarprojekten.

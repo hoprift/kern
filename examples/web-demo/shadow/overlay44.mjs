@@ -11,9 +11,11 @@ function patch(source,changes){
 }
 export function partyModule(source,online=false){
     if(online)source=patch(source,[
+        ["  history.replaceState(null,'',u)",null,"  if(invitation)u.hash='invite='+invitation;else if(u.hash.startsWith('#invite='))u.hash=''\n  history.replaceState(null,'',u)"],
+        ["room.players.length===1?'Teile deinen Link oder Code.",null,"room.players.length===1&&invitation?'Bitte den vollständigen Einladungslink teilen.':room.players.length===1?'Teile deinen Link oder Code."],
         [' const old=socket',null,' forget()\n  const old=socket'],
         [' function connect(type){',null,readFileSync(new URL('./connect45.mjs',import.meta.url),'utf8')+'\n function connect(type){'],
-        ['  const s=socket=new WebSocket(endpoint())','\n }\n function setup', '  dial({type,name,code:key,...game.config()})']
+        ['  const s=socket=new WebSocket(endpoint())','\n }\n function setup', '  dial({type,name,code:key,invite:invitation,...game.config()})']
     ])
     return patch(source,[
         ['const endpoint=', 'export function initParty', "const endpoint=()=> (location.protocol==='https:'?'wss://':'ws://')+location.host+'/party-ws'\n"],

@@ -3,10 +3,10 @@ import {once} from 'node:events'
 import {WebSocket} from 'ws'
 import {serve} from './server.mjs'
 
-const online=process.argv.includes('--online')
+const online=process.argv.includes('--online')||process.argv.includes('--closed')
 const server=online?await (await import('./probe45.mjs')).start():await serve('racing',0,true)
 const url=new URL('/party-ws',server.resolvedUrls.local[0].replace('http:','ws:'))
-const clients=[]
+const clients=[],invites=new Map()
 async function until(test){
     const limit=Date.now()+25000
     while(!test()){
@@ -20,13 +20,13 @@ async function enter(track,code){
     clients.push(p)
     ws.on('message',raw=>{
         const m=JSON.parse(raw)
-        if(m.type==='welcome'){p.id=m.id;p.code=m.code}
-        if(m.type==='room'){assert.ok(!m.players.some(p=>p.token||p.lastFrame));p.room=m}
+        if(m.type==='welcome'){p.id=m.id;p.code=m.code;invites.set(m.code,m.invite)}
+        if(m.type==='room'){assert.ok(!m.players.some(p=>p.token||p.lastFrame||p.invite));p.room=m}
         if(m.type==='frame')p.frame=m
         if(m.type==='error')p.error=m.message
     })
     await once(ws,'open')
-    p.send({type:code?'join':'create',track,laps:1,name:'P'+clients.length,code,car:{type:'coupe'}})
+    p.send({type:code?'join':'create',track,laps:1,name:'P'+clients.length,code,invite:invites.get(code),car:{type:'coupe'}})
     await until(()=>p.room||p.error)
     return p
 }

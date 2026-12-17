@@ -4,7 +4,7 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {start} from './probe45.mjs'
 
 const s=await start()
-const clients=[]
+const clients=[],invites=new Map()
 async function until(test){
     const end=Date.now()+20000
     while(!test()){
@@ -18,7 +18,7 @@ async function enter(track,code){
     clients.push(c)
     ws.on('message',raw=>{
         const m=JSON.parse(raw)
-        if(m.type==='welcome')c.code=m.code
+        if(m.type==='welcome'){c.code=m.code;invites.set(m.code,m.invite)}
         if(m.type==='room'){
             c.room=m
             if(m.phase==='loading'&&!c.loaded){
@@ -32,11 +32,11 @@ async function enter(track,code){
             c.ack=m.seq
             if(++c.seq%7===0){c.dropped++;return}
             const input={type:'input',race:1,axis:0,gas:1,brake:0,hand:false,nitro:false,fire:0,seq:c.seq}
-            setTimeout(()=>c.send(input),60+c.seq%5*7)
+            setTimeout(()=>c.send(input),s.closed?230+c.seq%5*17:60+c.seq%5*7)
         }
     })
     await once(ws,'open')
-    c.send({type:code?'join':'create',name:'P'+clients.length,code,track,laps:1,action:true})
+    c.send({type:code?'join':'create',name:'P'+clients.length,code,invite:invites.get(code),track,laps:1,action:true})
     await until(()=>c.room)
     return c
 }
@@ -55,9 +55,10 @@ try{
     assert.ok(clients.every(c=>c.ack>80&&c.dropped>=14))
     const health=await s.health()
     assert.equal(health.active,4)
+    if(s.closed)assert.ok(health.hz>0&&Number.isFinite(health.ping))
     console.log({...health,dropped:clients.reduce((n,c)=>n+c.dropped,0),minAck:Math.min(...clients.map(c=>c.ack))})
     const done=s.close(6000)
-    assert.equal((await fetch(s.origin+'/healthz')).status,503)
+    assert.equal((await s.health()).ready,false)
     await assert.rejects(s.connect(),/503/)
     for(const c of clients)c.ws.close(1000)
     await done

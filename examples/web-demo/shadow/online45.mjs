@@ -6,6 +6,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {randomBytes,timingSafeEqual} from 'node:crypto'
 import {DatabaseSync} from 'node:sqlite'
 import {once} from 'node:events'
+import {closedTest,telemetry} from './closed46.mjs'
+export const closedVersion=46
 import {installParty} from './party44.mjs'
 
 const web=join(dirname(fileURLToPath(import.meta.url)),'web')
@@ -40,7 +42,7 @@ export function config(env){
     const tls=secure?{key:readFileSync(env.KERN_KEY),cert:readFileSync(env.KERN_CERT),minVersion:'TLSv1.2'}:null
     return {host,port,origin,tls,file:resolve(env.KERN_DB||'racing.sqlite'),password:env.KERN_ACCESS}
 }
-export async function listen({host='127.0.0.1',port=0,origin,tls,file=':memory:',password,grace=20000,log=data=>console.log(JSON.stringify(data))}={}){
+export async function listen({host='127.0.0.1',port=0,origin,tls,file=':memory:',password,closed,grace=20000,log=data=>console.log(JSON.stringify(data))}={}){
     if(!['127.0.0.1','localhost'].includes(host)&&(!tls||!origin?.startsWith('https://')||file===':memory:'))
         throw Error('Öffentliche Bindung erfordert TLS, Origin und Datenbank')
     if(file!==':memory:'&&!relative(web,file).startsWith('..'))throw Error('Datenbank im Webverzeichnis')
@@ -49,6 +51,8 @@ export async function listen({host='127.0.0.1',port=0,origin,tls,file=':memory:'
         const path=join(web,name)
         if(mime[extname(name)]&&statSync(path).isFile())files.set('/'+name.replaceAll('\\','/'),path)
     }
+    const gate=closed===undefined?null:closedTest(closed,permit,!!tls)
+    const metrics=telemetry()
     const db=results(file)
     const tickets=new Map(),limits=new Map()
     let draining=false,failed=false,rejected=0,saved=0,resumed=0,invalidInputs=0
@@ -88,7 +92,7 @@ export async function listen({host='127.0.0.1',port=0,origin,tls,file=':memory:'
         const ip=req.socket.remoteAddress
         const key=req.headers['sec-websocket-protocol']
         const t=tickets.get(key)
-        if(!permit(ip,1)||!trusted(req)||!t||t.ip!==ip||t.until<=Date.now()){
+        if(gate&&!gate.authorized(req)||!permit(ip,1)||!trusted(req)||!t||t.ip!==ip||t.until<=Date.now()){
             rejected++;return false
         }
         tickets.delete(key)
@@ -99,12 +103,13 @@ export async function listen({host='127.0.0.1',port=0,origin,tls,file=':memory:'
         res.setHeader('Referrer-Policy','no-referrer')
         res.setHeader('Cache-Control','no-store')
         res.setHeader('X-Frame-Options','DENY')
+        if(gate?.route(req,res,origin))return
         if(req.url==='/party-ticket'&&req.method==='POST')return issue(req,res)
         if(req.method!=='GET'&&req.method!=='HEAD')return res.writeHead(405).end()
         if(req.url==='/healthz'){
             try{db.check()}catch{failed=true}
             return res.writeHead(draining||failed?503:200,{'Content-Type':'application/json'})
-                .end(JSON.stringify({ready:!draining&&!failed,...party.stats(),saved,resumed,rejected,invalidInputs}))
+                .end(JSON.stringify({ready:!draining&&!failed,...party.stats(),...(gate?metrics():{}),saved,resumed,rejected,invalidInputs}))
         }
         const key=req.url.split('?')[0],path=files.get(key==='/'?'/index.html':key)
         if(!path)return res.writeHead(404).end()
@@ -113,7 +118,7 @@ export async function listen({host='127.0.0.1',port=0,origin,tls,file=':memory:'
         createReadStream(path).on('error',()=>res.destroy()).pipe(res)
     })
     server.maxConnections=512
-    const party=installParty(server,{admit,grace,permit,draining:()=>draining||failed,
+    const party=installParty(server,{privateRooms:!!gate,admit,grace,permit,draining:()=>draining||failed,
         invalid(){invalidInputs++},
         event(type){if(type==='resume')resumed++;log({type})},
         save(room){

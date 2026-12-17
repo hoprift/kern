@@ -16,6 +16,8 @@
     "test:sdk": "npm run build:sdk && node check-sdk.mjs",
     "test:migration": "npm run test:sdk && node ../../tools/migration-check.mjs",
     "build:racing": "npm run test:sdk && node shadow/build45.mjs",
+    "start:closed": "node shadow/start46.mjs",
+    "test:phase46": "node shadow/test46.mjs && node shadow/rooms44.mjs --closed && node shadow/load45.mjs --closed && node shadow/network44.mjs --closed && node shadow/browser44.mjs --closed",
     "start:racing": "node shadow/start45.mjs",
     "test:phase45": "node shadow/test45.mjs && node shadow/load45.mjs && node shadow/rooms44.mjs --online && node shadow/network44.mjs --online && node shadow/browser44.mjs --online",
     "pilot:racing": "node shadow/server.mjs racing --pilot",

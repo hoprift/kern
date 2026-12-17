@@ -41,7 +41,7 @@ await build({...common,publicDir:false,ssr:{noExternal:["three"]},build:{ssr:tru
     rollupOptions:{input:{worker44:join(here,'worker44.mjs'),party44:join(here,'party44.mjs')},
         external:['ws','./web/__kern32/sdk/engine_wasm.js'],output:{entryFileNames:'[name].mjs'}}}})
 cpSync(join(here,'../node_modules/ws'),join(out,'node_modules/ws'),{recursive:true})
-cpSync(join(here,'online45.mjs'),join(out,'online45.mjs'))
+for(const name of ['online45.mjs','closed46.mjs','test46.html'])cpSync(join(here,name),join(out,name))
 writeFileSync(join(out,'package.json'),JSON.stringify({private:true,type:'module'}))
 writeFileSync(join(base,'racing-current.txt'),out)
 console.log(out)

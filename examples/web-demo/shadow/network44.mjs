@@ -6,10 +6,10 @@ import * as road from '../../../../racing/route.js'
 import {loadCourse,brakeSpeed} from '../../../../racing/driving.js'
 
 loadCourse(road.courses.find(c=>c.id==='alpine'))
-const online=process.argv.includes('--online')
+const online=process.argv.includes('--online')||process.argv.includes('--closed')
 const server=online?await (await import('./probe45.mjs')).start():await serve('racing',0,true)
 const url=new URL('/party-ws',server.resolvedUrls.local[0].replace('http:','ws:'))
-const clients=[]
+const clients=[],invites=new Map()
 const send=(c,m)=>{if(c.ws.readyState===1)c.ws.send(JSON.stringify(m))}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 async function wait(check,ms=12000){
@@ -26,6 +26,7 @@ async function connect(name,code){
     ws.on('message',bytes=>{
         const m=JSON.parse(bytes)
         if(m.type==='error')c.error=m.message
+        if(m.type==='welcome')invites.set(m.code,m.invite)
         if(m.type==='welcome')Object.assign(c,{id:m.id,code:m.code})
         if(m.type==='room'){
             c.room=m
@@ -46,7 +47,7 @@ async function connect(name,code){
         setTimeout(()=>send(c,msg),c.lag?65+(c.seq%4)*8:0)
     })
     await once(ws,'open')
-    send(c,{type:code?'join':'create',track:'alpine',laps:1,action:true,car:{type:'coupe'},name,code})
+    send(c,{type:code?'join':'create',track:'alpine',laps:1,action:true,car:{type:'coupe'},name,code,invite:invites.get(code)})
     await wait(()=>c.room||c.error)
     return c
 }

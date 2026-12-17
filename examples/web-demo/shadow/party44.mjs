@@ -30,7 +30,7 @@ const now=()=>performance.timeOrigin+performance.now()
 export function installParty(http,options={}){
     const sockets=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:4096})
     const rooms=new Map()
-    let lastId=0
+    let lastId=0,disconnects=0
     function broadcast(r,m){for(const p of r.players)send(p.ws,m)}
     function sync(r){
         const players=r.players.map(({ws,seq,token,expiry,lastFrame,...data})=>data)
@@ -68,7 +68,8 @@ export function installParty(http,options={}){
         if(!r.loaded||r.phase!=='loading'||!r.players.every(p=>p.ready))return
         clearTimeout(r.timeout)
         r.phase='racing'
-        r.start=now()+3000
+        r.rate=null;r.rateTick=0
+        r.start=now()+3000;r.sampleAt=r.start
         r.worker.postMessage({type:'go',at:r.start})
         sync(r)
         broadcast(r,{type:'go',race:r.race,delay:Math.max(0,r.start-now())})
@@ -81,7 +82,7 @@ export function installParty(http,options={}){
             if(r.series.length)Object.assign(r,r.series[0])
             for(const p of r.players)p.points=0
         }
-        r.run=randomBytes(16).toString('hex');r.race++;r.phase='loading';r.loaded=false
+        r.run=randomBytes(16).toString('hex');r.rate=null;r.race++;r.phase='loading';r.loaded=false
         for(const p of r.players)Object.assign(p,{ready:false,lobbyReady:false,place:null,time:null,earned:0,seq:0,lastFrame:null})
         const {track,laps,action,collisions,race}=r
         const players=r.players.map(({id,car})=>({id,car}))
@@ -94,6 +95,11 @@ export function installParty(http,options={}){
             if(r.worker!==worker)return
             if(frame.type==='loaded'){r.loaded=true;ready(r);return}
             if(r.phase!=='racing'||frame.race!==r.race)return
+            const stamp=now()
+            if(stamp-r.sampleAt>=1000){
+                r.rate=(frame.tick-r.rateTick)*1000/(stamp-r.sampleAt)
+                r.sampleAt=stamp;r.rateTick=frame.tick
+            }
             let changed=false
             const others=frame.drivers.map(({id,pose,kind,state})=>({id,pose,kind,power:state.power,finish:state.finish}))
             for(const p of r.players){
@@ -142,13 +148,20 @@ export function installParty(http,options={}){
         function welcome(){
             clearTimeout(deadline)
             p.token=options.grace?randomBytes(32).toString('hex'):undefined
-            send(ws,{type:'welcome',code:r.code,id:p.id,token:p.token,seq:p.seq})
+            send(ws,{type:'welcome',code:r.code,invite:r.invite,id:p.id,token:p.token,seq:p.seq})
             sync(r)
         }
         const error=message=>send(ws,{type:'error',message})
         ws.idle=()=>options.admit&&r?.phase==='lobby'&&now()-activity>20*60000
         ws.alive=true
-        ws.on('pong',()=>ws.alive=true)
+        ws.on('pong',data=>{
+            ws.alive=true
+            if(ws.probe&&data.toString()===ws.probe){
+                ws.rtt=performance.now()-ws.sentAt
+                ws.probe=null
+            }
+        })
+        if(options.privateRooms)probe(ws)
         ws.on('error',()=>ws.terminate())
         ws.on('message',(bytes,binary)=>{
             const t=now()
@@ -190,11 +203,11 @@ export function installParty(http,options={}){
                 if(rooms.size>=16||!course(m))return error('Raum nicht verfügbar.')
                 let code
                 do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code))
-                r={...course(m),code,action:m.action===true,collisions:true,series:[],standings:[],completed:0,race:0,phase:'lobby',players:[]}
+                r={...course(m),code,invite:options.privateRooms?randomBytes(24).toString('hex'):undefined,action:m.action===true,collisions:true,series:[],standings:[],completed:0,race:0,phase:'lobby',players:[]}
                 rooms.set(code,r)
             }else{
                 const target=rooms.get(m.code)
-                if(!target||target.phase!=='lobby'||target.players.length>=6||
+                if(!target||options.privateRooms&&m.invite!==target.invite||target.phase!=='lobby'||target.players.length>=6||
                     target.completed&&target.completed<target.series.length)return error('Raum nicht verfügbar.')
                 r=target
             }
@@ -206,6 +219,7 @@ export function installParty(http,options={}){
             clearTimeout(deadline)
             if(!p||p.ws!==ws||!rooms.has(r.code))return
             if(options.grace&&p.token&&code!==1008&&code!==1000){
+                disconnects++
                 p.expiry=setTimeout(remove,options.grace)
                 return
             }
@@ -231,11 +245,16 @@ export function installParty(http,options={}){
         sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req.socket.remoteAddress))
     }
     http.on('upgrade',upgrade)
+    function probe(ws){
+        ws.probe=randomBytes(6).toString('hex')
+        ws.sentAt=performance.now()
+        ws.ping(ws.probe)
+    }
     const heartbeat=setInterval(()=>{
         for(const ws of sockets.clients){
             if(ws.idle()){ws.close(1008);continue}
             if(!ws.alive){ws.terminate();continue}
-            ws.alive=false;ws.ping()
+            ws.alive=false;probe(ws)
         }
     },12000)
     heartbeat.unref()
@@ -249,7 +268,14 @@ export function installParty(http,options={}){
         for(const ws of sockets.clients)ws.terminate()
         sockets.close()
     }
-    dispose.stats=()=>({clients:sockets.clients.size,rooms:rooms.size,
-        active:[...rooms.values()].filter(r=>r.phase!=='lobby').length})
+    function mean(values){
+        const samples=values.filter(Number.isFinite)
+        return samples.length?Math.round(samples.reduce((a,b)=>a+b)/samples.length):null
+    }
+    dispose.stats=()=>{
+        const active=[...rooms.values()].filter(r=>r.phase!=='lobby')
+        return {clients:sockets.clients.size,rooms:rooms.size,active:active.length,disconnects,
+            ping:mean([...sockets.clients].map(ws=>ws.rtt)),hz:mean(active.map(r=>r.rate))}
+    }
     return dispose
 }

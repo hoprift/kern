@@ -362,6 +362,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M241 · Bereitschaft, Fehler und kontrolliertes Beenden für Neustarts unterstützen.
 - [x] M242 · Parallele Lobbys, Latenz, fehlende Nachrichten und Wiederverbindung lokal testen.
 
+## Phase 46 · Geschlossener Racing-Test auf einem PC
+
+- [x] M243 · Lokale Testinstanz auf Port 5346 mit eigener SQLite-Datei starten.
+- [x] M244 · Anmeldung und private Raumlinks prüfen.
+- [x] M245 · Live-Dashboard mit Ping, Tickrate, Prozesslast und Verbindungen bereitstellen.
+- [x] M246 · Zwei Browserprofile und bis zu sechs simulierte Fahrer pro Raum lokal testen.
+- [x] M247 · Abbrüche, verzögerte Eingaben und parallele Räume prüfen.
+- [x] M248 · Ergebnisse dokumentieren und lokale Freigabe beurteilen.
+
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.

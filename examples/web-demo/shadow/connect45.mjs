@@ -1,9 +1,10 @@
 // Injected into initParty. Keep the resume secret in this tab's memory only.
+let invitation=new URLSearchParams(location.hash.slice(1)).get("invite")
 let generation=0,secret,access,retry,started
 function forget(){
     generation++
     clearTimeout(retry)
-    secret=started=null
+    invitation=secret=started=null
     send({type:'leave'})
 }
 async function dial(initial,attempt=0){
@@ -52,7 +53,7 @@ async function dial(initial,attempt=0){
             const m=JSON.parse(e.data)
             if(m.type==='welcome'){
                 if(!initial)game.resume(m.seq)
-                secret=m.token;attempt=0
+                invitation=m.invite;secret=m.token;attempt=0
             }
             if(m.type==='go')started=m.race
             if(m.type==='clock'){

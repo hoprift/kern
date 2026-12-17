@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {chromium} from '../../../../shooter/node_modules/playwright/index.mjs'
 import {serve} from './server.mjs'
 
-const online=process.argv.includes('--online')
+const online=process.argv.includes('--online')||process.argv.includes('--closed')
 const server=online?await (await import('./probe45.mjs')).start():await serve('racing',0,true)
 const errors=[]
 let browser
@@ -12,7 +12,8 @@ try{
         headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding']
     })
     async function enter(name,code){
-        const p=await browser.newPage({viewport:{width:1024,height:690}})
+        const profile=await browser.newContext({viewport:{width:1024,height:690}})
+        const p=await profile.newPage()
         if(online)await p.addInitScript(()=>{
             const WS=window.WebSocket
             window.WebSocket=class extends WS{
@@ -46,7 +47,11 @@ try{
                 await route.fulfill({response,body:"import * as testRoad from '/route.js';let lastDraw=0;\n"+source})
             })
         }
-        await p.goto(server.resolvedUrls.local[0]+'?track=alpine'+(code?'&party='+code:''),{waitUntil:'domcontentloaded'})
+        await p.goto(server.closed&&code?code:server.resolvedUrls.local[0]+'?track=alpine'+(code?'&party='+code:''),{waitUntil:'domcontentloaded'})
+        if(server.closed){
+            await p.locator('input[type=password]').fill(server.closed)
+            await p.locator('form button').click()
+        }
         await p.waitForFunction(()=>!!globalThis.kernPilot)
         if(!code)await p.locator('#partyOpen').click()
         await p.locator('#nickname').fill(name)
@@ -55,7 +60,11 @@ try{
         return p
     }
     const a=await enter('Ada')
-    const b=await enter('Ben',await a.locator('#roomCode').innerText())
+    if(server.closed){
+        assert.match(await a.locator('#partyStatus').innerText(),/Einladungslink/)
+        assert.match(await a.locator('#invite').inputValue(),/#invite=[0-9a-f]{48}$/)
+    }
+    const b=await enter('Ben',server.closed?await a.locator('#invite').inputValue():await a.locator('#roomCode').innerText())
     await a.locator('#partyAction').click()
     await a.locator('#partyReady').click()
     await b.locator('#partyReady').click()
@@ -69,6 +78,15 @@ try{
         assert.ok(state.pilot.authority==='kern'&&state.pilot.action)
         await p.keyboard.up('w')
     }))
+    if(server.closed){
+        const dashboard=await a.context().newPage()
+        await dashboard.goto(server.origin+'/test')
+        await dashboard.locator('#board').waitFor()
+        await dashboard.waitForFunction(()=>document.querySelectorAll('strong')[3].textContent!=='–')
+        console.log('Dashboard',await dashboard.locator('strong').allTextContents())
+        assert.equal(await dashboard.locator('strong').first().innerText(),'2')
+        await dashboard.close()
+    }
     if(online){
         const before=await a.evaluate(()=>{window.partySocket.close(4001);return kernParty.status()})
         await a.waitForFunction(b=>kernParty.status().lastTick>b.lastTick+120&&kernParty.status().ack>b.ack,before)

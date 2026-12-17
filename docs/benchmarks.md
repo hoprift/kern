@@ -1,5 +1,13 @@
 # Benchmarks
 
+## Phase 46 · Geschlossener Racing-Test auf einem PC
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM, Loopback. Die folgenden Werte stammen aus lokalen Einzelversuchen.
+
+- `load45.mjs --closed` mit vier Räumen und je drei Clients erreichte bei allen Fahrern mindestens Tick 600. Die Sender verzögerten Eingaben um 230 bis 298 ms und ließen 168 Nachrichten vor dem Versand aus. Der Server verwarf außerdem 168 Eingaben. Die kleinste bestätigte Eingabenummer war 95. Momentaufnahme am Ende des Lasttests mit 120 Hz, 1 ms Ping, 174 MiB Prozessspeicher und 22 % eines logischen CPU-Kerns.
+- `network44.mjs --closed` startete drei Fahrer. Nach dem Ausstieg eines Teilnehmers erreichten beide anderen dieselbe Wertung mit 10 und 8 Punkten. 176 Eingaben wurden ausgelassen. Ein Ergebnis wurde gespeichert.
+- `browser44.mjs --closed` prüfte zwei getrennte Edge-Profile, das Dashboard mit zwei Verbindungen und einem aktiven Rennen sowie die Wiederaufnahme mit weiteren bestätigten Eingaben. `rooms44.mjs --closed` prüfte parallel eine volle Sechser-Lobby und ein Zweier-Rennen.
+
 ## Phase 45 · Racing für den Online-Testbetrieb
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM, Loopback. `npm run test:phase45` prüft das gebündelte Paket mit 120 Simulationsschritten und regulär 20 Zustandsmeldungen pro Sekunde.

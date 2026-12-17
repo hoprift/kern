@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 45 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 46 lokal umgesetzt
 
 ## Zustand
+
+## Phase 46 · Geschlossener Racing-Test auf einem PC
+
+Die [lokale Testinstanz](docs/phase-46.md) auf Port 5346 verwendet eine eigene Datenbank, Passwortanmeldung, private Raumlinks und ein Dashboard. Zwei automatisierte Browserprofile und simulierte Fahrer wurden lokal geprüft. Kein Deployment und keine Änderungen an den Nachbarprojekten.
+
+In examples/web-demo mit `npm run start:closed` starten. Passwort in `.engine/closed46/zugang.txt`. 170 Rust-Tests, 155 Node-Tests, 39 Validierungen, Build, Clippy, Playground und die lokalen Prüfungen aus Phase 46 bestanden. Keine Modulzyklen.
 
 ## Phase 45 · Racing für den Online-Testbetrieb
 
