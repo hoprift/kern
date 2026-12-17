@@ -35,8 +35,8 @@ function sdkFiles() {
 
 const hooks={
     racing: ['driveCar(driver,controls,dt)',`const kernBefore=globalThis.kernProbe?.before(driver,controls,dt,course.id,roadPoint)
- driveCar(driver,controls,dt)
- globalThis.kernProbe?.after(kernBefore,driver,roadPoint)`],
+ globalThis.kernProbe?.traffic(kernBefore,online?[]:bots)
+ driveCar(driver,controls,dt)`],
     shooter:['if(live&&(active||equipment.open))player.update(dt,keys,yaw,event=>{',
         `if(live&&(active||equipment.open)){
     const kernBefore=globalThis.kernProbe?.before(player,keys,dt,world===solo?'solo':world.map,world===solo?boxes:arena.boxes,yaw,aim)
@@ -46,6 +46,13 @@ const hooks={
 export function instrument(game,source){
     const [anchor,replacement]=hooks[game]
     if(source.split(anchor).length!==2) throw Error('Messpunkt nicht eindeutig: '+game)
+    if(game==='racing'){
+        const tail='else advanceBots(bots,driver,elapsed,dt,goal)'
+        const impact='partyImpact(driver,message)'
+        if([tail,impact].some(s=>source.split(s).length!==2))throw Error('Kontaktmesspunkt fehlt')
+        source=source.replace(tail,tail+'\n globalThis.kernProbe?.after(kernBefore,driver,roadPoint)')
+            .replace(impact,'globalThis.kernProbe?.impact(message,driver.boost);'+impact)
+    }
     if(game==='shooter'){
         const tail='},aim)'
         if(source.split(tail).length!==2 || source.indexOf(tail)<source.indexOf(anchor))throw Error('Ende des Bewegungsschritts fehlt')
@@ -68,6 +75,12 @@ export async function serve(game,port=0){
             fs:{strict:true,allow:[root,cacheDir]},cors:false},
         plugins:[{
             name:'kern-local-observer',enforce:'pre',
+            resolveId(id){
+                if(game==='shooter'&&id==='/arena39.js')return join(root,'arena39.js').replaceAll('\\','/')
+            },
+            load(id){
+                if(game==='shooter'&&relative(root,id)==='arena39.js')return readFileSync(join(here,'arena39.js'),'utf8')
+            },
             configureServer(vite){
                 vite.middlewares.use((req,res,next)=>{
                     if(!req.url.startsWith(prefix))return next()
@@ -83,6 +96,11 @@ export async function serve(game,port=0){
                 return [{tag:'script',attrs:{src:prefix+'client.js','data-game':game,defer:true},injectTo:'head-prepend'}]
             },
             transform(code,id){
+                if(game==='racing'&&relative(root,id.split('?')[0])==='driving.js'){
+                    const mark='b.previousGap=gap'
+                    if(code.split(mark).length!==2)throw Error('KI-Messpunkt fehlt')
+                    return code.replace(mark,'globalThis.kernProbe?.bot(b);'+mark)
+                }
                 if(relative(root,id.split('?')[0])!=='main.js')return
                 try{return instrument(game,code)}
                 catch(error){console.warn(error.message);return code}

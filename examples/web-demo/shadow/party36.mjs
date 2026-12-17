@@ -57,7 +57,7 @@ async function party(game){
                     if(msg.type==='welcome'||msg.type==='state')s.code=msg.code
                     if(msg.type==='room'||msg.type==='state')s.status=msg
                     if(msg.type==='go')s.go=performance.now()+msg.delay
-                    if(msg.type==='pose')s.poses++
+                    if(msg.type==='pose'){s.poses++;s.peer=msg}
                     if(msg.type==='hit')s.hits.push(msg)
                 }
                 socket.onopen=()=>send({type:seat?'join':'create',name:'Kern'+seat,code,track:'alpine',laps:1,car:{type:s.type}})
@@ -76,6 +76,7 @@ async function party(game){
                     s.driving.loadCourse(s.road.courses.find(c=>c.id==='alpine'))
                 }else{
                     s.game=await import('/gameplay.js')
+                    if(stress)s.trial=(await import('/arena39.js')).trial(seat)
                     s.worker=new Worker('/__kern32/duel-worker.js',{type:'module'})
                     s.predictions=[]
                     s.worker.onmessage=({data})=>{if(data.ready)s.ready=true;else s.predictions.push(data)}
@@ -137,8 +138,10 @@ async function party(game){
         for(const result of results){
             assert.ok(result.poses>0)
             if(racing)assert.ok(result.finish && result.ticks>1000 && result.max<.001)
-            else assert.ok(result.finish && result.hits>=6 && result.error===0)
+            else assert.ok(result.finish && result.hits>=6 && result.error===0 &&
+                (!stress||result.rays===result.hits&&result.max<.001&&result.ticks===result.hits*60))
         }
+        console.log('verified',JSON.stringify({game,stress,results}))
     }finally{
         try{await browser?.close()}finally{
             if(backend.exitCode===null){const exited=once(backend,'exit');backend.kill();await exited}
@@ -171,7 +174,8 @@ async function runRace(){
             if(Math.abs(error)>1)keys.add(error>0?'a':'d')
             if(ticks>=200 && ticks<280 && !seat)keys.add('shift')
             const sample=kernProbe.before(car,keys,1/120,road.course.id,road.roadPoint)
-            if(impacts.length)sample.impacts=impacts
+            for(const e of impacts)kernProbe.impact(e,e.boost)
+            kernProbe.traffic(sample,[])
             driving.driveCar(car,keys,1/120)
             kernProbe.after(sample,car,road.roadPoint)
             ticks++
@@ -193,20 +197,30 @@ async function runDuel(){
         await wait(()=>session.status.phase==='live'&&session.status.round===round,'live')
         const active=(round-1)%2
         inventory.restart()
-        for(let i=session.stress?11:0;i>=0;i--){
-            send({type:'pose',round,index:1,x:i*.02,y:0,z:(round+seat)%2?17:-17,yaw:0,pitch:0})
-            if(session.stress)await new Promise(r=>setTimeout(r,55))
+        if(!session.trial){
+            send({type:'pose',round,index:1,x:0,y:0,z:(round+seat)%2?17:-17,yaw:0,pitch:0})
+            await wait(()=>session.poses>=round,'peer pose')
         }
-        await wait(()=>session.poses>=round,'peer pose')
         for(let shot=0;shot<6;shot++){
             const n=session.hits.length
             if(shot===1)inventory.switchTo(1)
-            for(let t=0;t<60;t++)inventory.update(1/120)
-            worker.postMessage({seat:active,shot,distance:34,head:true})
+            for(let t=0;t<60;t++){
+                inventory.update(1/120)
+                if(session.trial){
+                    const pos=session.trial.move()
+                    if(t%6===5){
+                        send({type:'pose',round,index:inventory.index,...pos,yaw:0,pitch:0})
+                        await new Promise(r=>setTimeout(r,50))
+                    }
+                }
+            }
+            if(session.trial)await wait(()=>session.peer?.round===round,'live peer')
+            const aim=session.trial?.trace(session.peer,active)??{distance:34,head:true}
+            worker.postMessage({seat:active,shot,...aim},aim.ray?[aim.ray.buffer,aim.faces.buffer]:[])
             if(seat===active){
                 await new Promise(r=>setTimeout(r,500))
                 if(!inventory.shoot())throw Error('loadout')
-                send({type:'hit',round,index:inventory.index,head:true,sequence:shot+1})
+                send({type:'hit',round,index:inventory.index,head:aim.head,sequence:shot+1})
             }
             await wait(()=>session.hits.length>n,'hit')
             const hit=session.hits[n]
@@ -222,6 +236,9 @@ async function runDuel(){
         for(const field of ['hp','shield','damage'])error=Math.max(error,Math.abs(predicted[field]-hit[field]))
         if(scores[i])for(const seat of [0,1])error=Math.max(error,Math.abs(predicted.scores[seat]-scores[i][seat]))
     }
-    return {dropped:session.dropped,finish:session.status.phase==='finished',poses:session.poses,hits:session.hits.length,error,simulationMs:predictions.at(-1).elapsed}
+    await wait(()=>!kernProbe.report().pending,'movement')
+    const report=kernProbe.report()
+    return {ticks:report.ticks,max:report.maxDeltaM,rays:predictions.filter(p=>p.tag===2).length,
+        dropped:session.dropped,finish:session.status.phase==='finished',poses:session.poses,hits:session.hits.length,error,simulationMs:predictions.at(-1).elapsed}
 }
 for(const game of ['racing','shooter'])if(!process.argv[2]||process.argv[2]==='--stress'||process.argv[2]===game)await party(game)

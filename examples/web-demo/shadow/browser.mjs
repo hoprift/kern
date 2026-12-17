@@ -75,7 +75,10 @@ try {
         assert.ok(boxes>0 && features.sprint && features.slide && features.air,JSON.stringify(await read()))
     }
     stage('active')
-    console.log('active',JSON.stringify(await read()))
+    const active=await read()
+    console.log('active',JSON.stringify(active))
+    assert.ok(active.ticks>0&&Number.isFinite(active.maxDeltaM))
+    if(game==='racing')assert.ok(active.trafficTicks>0)
     assert.equal((await read()).status,'running')
     await page.evaluate(()=>kernProbe.stop())
     const stopped=await read()
@@ -84,6 +87,20 @@ try {
     await page.evaluate(()=>kernProbe.start())
     await wait(()=>kernProbe.report().ticks>=12)
     console.log('restart',JSON.stringify(await read()))
+    // One uninterrupted task prevents replies from draining the queue.
+    const overloaded=await page.evaluate(async game=>{
+        const driving=game==='racing'
+        const actor=driving?(await import('/driving.js')).newDriver():(await import('/movement.js')).createMovement([])
+        const route=driving?await import('/route.js'):null
+        const extra=route?.roadPoint||[]
+        for(let i=0;i<65;i++){
+            const s=kernProbe.before(actor,new Set(),1/120,route?.course.id||'solo',extra,0,0)
+            kernProbe.after(s,actor,extra)
+        }
+        return kernProbe.report()
+    },game)
+    assert.equal(overloaded.status,'overload')
+    assert.equal(overloaded.pending,0)
     await page.route('**/__kern32/worker.js*',route=>route.abort())
     await page.evaluate(()=>kernProbe.start())
     await wait(()=>kernProbe.report().status==='worker-error')
@@ -98,6 +115,7 @@ try {
     }
     stage('fallback')
     assert.deepEqual(failures,[])
+    console.log('verified',JSON.stringify({game,active,stop:true,restart:true,overload:true,fallback:true}))
 } finally {
     await browser?.close()
     await server.close()

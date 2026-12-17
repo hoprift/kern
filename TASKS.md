@@ -299,9 +299,18 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M199 · Die kombinierte Kletterfolge mit einem Millimeter Prüflimit absichern.
 - [x] M200 · Langzeitläufe und Browserprüfungen einschließlich Worker-Ausfall wiederholen.
 
+## Phase 39
+
+- [x] M201 · KI-Positionen und Serverkontakte im lokalen Racing-Beobachter erfassen.
+- [x] M202 · Drei Fahrzeuge mit Kontaktmeldungen über eine Runde vergleichen.
+- [x] M203 · Bewegung und animierte Ziele in beiden Duellclients verbinden.
+- [x] M204 · Schussstrahlen, Waffenwechsel und Punkte unabhängig im Worker vergleichen.
+- [x] M205 · Stoppen, Neustart, überfüllte Warteschlange und fehlenden Worker in beiden Oberflächen testen.
+- [x] M206 · Prüfbericht mit SDK-Prüfsumme erzeugen und Pilotversuch abgrenzen.
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
-- Weitere Kombinationen aus Strecken und Fahrzeugen, Online-Rennen mit Spielerkollisionen, bewegliche Kletterkanten und der Aufwand für kontinuierliche Trefferprüfungen bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
+- Variable Eingabezeiten und die abweichende Bodenprüfung im Shooter untersuchen. Weitere Strecken, bewegliche Kletterkanten und Mehrspielerpartien außerhalb der lokalen Testumgebung bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 1. Fahrzeugneigung ist optional. Vor einer Spielintegration Rampenübergänge und Brücken in echten Strecken prüfen.
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.

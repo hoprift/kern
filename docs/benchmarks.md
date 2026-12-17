@@ -1,5 +1,20 @@
 # Benchmarks
 
+## Phase 39 · 17.12.2026
+
+Ein Durchlauf von `npm run test:phase39` nach `test:migration`. Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159 headless, WASM Release. Lokale Spieloberflächen mit SwiftShader und automatisierter Tastatur. Die interaktiven Ausschnitte erfassen variable Schrittzeiten. Die Mehrspielerclients verwenden 120 Hz und übernehmen die Verzögerung und Auslassungen aus Phase 37.
+
+| Interaktiver Ausschnitt | Ticks | Größter Abstand | Besonderheit |
+|---|---:|---:|---|
+| Racing | 141 | 1,604 cm | 141 Schritte mit KI-Daten |
+| Shooter | 409 | 4,756 cm | 1 von 69 Bodenprüfungen abweichend |
+
+Die entsprechenden Spitzen des vorigen Browserlaufs in Phase 38 lagen bei 3,118 cm und 9,194 cm. Die kurzen, unterschiedlich langen Eingabefolgen erlauben keine Aussage über einen Geschwindigkeitsgewinn oder eine dauerhafte Verbesserung.
+
+Im lokalen Rennen auf Alpine erreichten Coupé, Muscle und Rally nach 6744, 6809 und 6825 Schritten das Ziel. Die Worker verarbeiteten 19, 73 und 72 Kontaktmeldungen. Maximaler Positionsfehler unter 1e-10 m. Die Worker benötigten insgesamt 428,2 / 465,6 / 413,6 ms. Der zusätzliche Aufwand im Hauptthread lag bei 293,9 / 262,4 / 263,4 ms über das gesamte Rennen.
+
+Im Duell verglich jeder Client 540 Bewegungsschritte, neun Strahlen und neun Treffer. Neun Positionsmeldungen je Client wurden ausgelassen, 81 zugestellt. Der maximale Bewegungsfehler betrug 0,00357 mm. Bei Schaden, Leben, Schild und Punkten gab es keine Abweichung. Die Duell-Worker benötigten insgesamt 6,5 bzw. 6,3 ms für Strahlprüfung und Schadenssimulation ohne Geometrieaufbereitung und Transport.
+
 ## Phase 38 · 17.12.2026
 
 Gleiche Umgebung wie Phase 37. `tools/fire37.mjs` meldete bei 360 Schritten nach der Korrektur 0,029 mm statt 165,64 mm maximale Positionsabweichung. Alle 120 Zielprüfungen stimmten überein. `tools/parity38.mjs` prüfte 48 Kontaktreaktionen einschließlich Rückwärtsfahrt und wiederholter Berührung. Die drei Bewegungsfolgen mit Zielzoom, Schleichen und Sprint blieben bei 0, 0,45 und −1,7 Radiant unter 0,015 mm (je 300 Schritte). Für alle kontrollierten Bewegungsvergleiche gilt ein Prüflimit von 1 mm. Variable Renderzeiten werden gesondert beurteilt.

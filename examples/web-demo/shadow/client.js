@@ -3,10 +3,35 @@
     const game=document.currentScript.dataset.game
     let worker, timer, owner, pending=0, generation=0, serial=0
     let report={game,status:'off'}, overhead=0
+    let activeBots, impacts=[]
+    function traffic(sample,bots){
+        if(!sample||!worker)return
+        try{
+            if(bots.length>16)return stop('unsupported-traffic')
+            sample.impacts=impacts
+            impacts=[]
+            sample.bots=bots.map(b=>[0,0,0,0,b.x,0,0,0,0,b.d])
+            activeBots=new Map(bots.map((b,i)=>[b,sample.bots[i]]))
+        }catch{stop('traffic-error')}
+    }
+    function bot(b){
+        const row=activeBots?.get(b)
+        if(row)try{
+            row[0]=b.d;row[1]=b.x;row[2]=b.speed;row[3]=b.lift||0
+            row[7]=+!!b.air;row[8]=1
+        }catch{stop('traffic-error')}
+    }
+    function impact(e,boost){
+        if(!worker||report.status==='loading')return
+        if(impacts.length>=64)return stop('overload')
+        impacts.push({dx:e.dx,dv:e.dv,back:e.back,hard:e.hard,fresh:e.fresh,boost:+!!boost})
+    }
     const stop=(reason='off')=>{
         clearTimeout(timer)
         worker?.terminate()
         worker=owner=undefined
+        activeBots=previous=undefined
+        impacts=[]
         pending=0
         report={...report,status:reason}
     }
@@ -81,6 +106,7 @@
         }catch{stop('capture-error')}
     }
     function after(sample,actor,extra){
+        activeBots=undefined
         if(!sample||!worker)return
         const end=performance.now()
         try{
@@ -92,7 +118,7 @@
             overhead+=sample.at-sample.begin+performance.now()-end
         }catch{stop('capture-error')}
     }
-    globalThis.kernProbe=Object.freeze({start,stop:()=>stop(),before,after,
+    globalThis.kernProbe=Object.freeze({start,stop:()=>stop(),before,after,traffic,bot,impact,
         report:()=>structuredClone({...report,pending,overheadMs:overhead})})
     addEventListener('pagehide',()=>stop())
     if(new URLSearchParams(location.search).get('kern')==='1')start()

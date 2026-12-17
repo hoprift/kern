@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 39 · Lokaler Parallelbetrieb und Übergabe
+
+Der [Übergabebericht](docs/phase-39.md) beschreibt den begrenzten Racing-Pilotversuch. `npm run test:phase39` nach `npm run test:migration` schreibt `.engine/review39.json`. Die Spiele behalten die Kontrolle. Interaktive Abweichungen und ein Unterschied beim Bodenkontakt bleiben offen.
+
 ## Phase 38 · Abweichungen eingrenzen und korrigieren
 
 Der kombinierte Kantentest bleibt jetzt unter 0,03 mm. Der lokale Arena-Eingabepfad nutzt 32 Bit. Variable Bildzeiten bleiben eine eigene Fehlerquelle.

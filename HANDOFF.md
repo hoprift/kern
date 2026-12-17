@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 38 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 39 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 39 · Lokaler Parallelbetrieb und Übergabe
+
+Der [Übergabebericht](docs/phase-39.md) beschreibt den begrenzten Racing-Pilotversuch. `npm run test:phase39` nach `npm run test:migration` schreibt `.engine/review39.json`. Die Spiele behalten die Kontrolle. Interaktive Abweichungen und ein Unterschied beim Bodenkontakt bleiben offen.
+
+157 Rust-Tests, 153 Node-Tests, 39 Validierungen, Formatierung, Clippy, Build, SDK, Kurzprüfung, beide lokalen Partien und alle drei Forma-Karten bestanden. Keine Modulzyklen. [Messwerte](docs/benchmarks.md).
 
 ## Phase 38 · Abweichungen eingrenzen und korrigieren
 

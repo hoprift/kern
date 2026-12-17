@@ -6,6 +6,7 @@ import {characterArray} from './sdk/character.js'
 
 let kern, sim, id, summary, start, elapsed, ticks, sum2, pressed
 let road, surfaces, specials, queries, car
+let traffic
 function reset(s){
     sim?.dispose()
     sim=kern.physics(120)
@@ -16,6 +17,7 @@ function reset(s){
         if(!course)throw Error('Unbekannte Strecke')
         if(road.course!==course)queries.loadCourse(course)
         car=new Float64Array(80)
+        traffic=undefined
         car.set(s.initial)
         car.set(s.flight,36)
         car[63]=car[0]
@@ -59,7 +61,18 @@ function processSample(s){
             state=w.entity_info(id)
             px=state[0];pz=state[2];speed=Math.hypot(state[10],state[12])
         }else{
-            const p=drive(road,surfaces,specials,queries,kern,car,input,pressed|input.actions,ticks)
+            let p=drive(road,surfaces,specials,queries,kern,car,input,pressed|input.actions,ticks)
+            if(s.bots?.length){
+                if(traffic?.length!==s.bots.length*16)traffic=new Float64Array(s.bots.length*16)
+                for(const [i,row] of s.bots.entries()){
+                    traffic.set(row,i*16)
+                    if(row[8])traffic.set(road.limits(row[0],row[1]),i*16+5)
+                }
+                car.set(road.limits(car[0],car[1]),33)
+                if(!kern.traffic(car,traffic,road.length))throw Error('KI-Vergleich fehlgeschlagen')
+                summary.trafficTicks=(summary.trafficTicks||0)+1
+                p=road.roadPoint(car[0],car[1]).p
+            }
             px=p.x;pz=p.z;speed=car[2]
             summary.liftM=car[39]
             summary.nitro=car[36]
