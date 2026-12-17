@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 44 · Racing-Multiplayer mit Kern
+
+Der [lokale Racing-Party-Server](docs/phase-44.md) läuft mit dem Piloten auf Port 5340. Der Server simuliert mit 120 Hz und überträgt 20 Zustände pro Sekunde sowie Zielmeldungen. Zwei bis sechs Fahrer können auf derselben lokalen Instanz spielen. Kein Deployment und keine Änderungen an den Nachbarprojekten.
+
 ## Phase 43 · Offline-Spiellogik für Racing
 
 Im [lokalen Racing-Server](docs/phase-43.md) verarbeitet Rust die Offline-Rennregeln einschließlich KI, Streckenereignissen, Items und Wertung. Der Browser liefert Streckendaten, Eingaben, Darstellung, Ton, Bildschirmwechsel und Speicherung. Beim Replay endet die Item-Sitzung und das restliche Feld fährt bei 120 Hz ins Ziel.

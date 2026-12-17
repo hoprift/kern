@@ -344,8 +344,17 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M229 · Rundenzeiten, Platzierungen, Punkte, Stunts und Ghosts übernehmen.
 - [x] M230 · Rennserien und Browser-Zieleinlauf prüfen und gemeinsame Puffer für das Feld verwenden.
 
+## Phase 44
+
+- [x] M231 · Rennen mit der gemeinsamen Rust/WASM-Simulation serverseitig bei 120 Hz ausführen.
+- [x] M232 · Private Räume, Streckenwahl, Meisterschaften und synchronisierten Start anbinden.
+- [x] M233 · Eingaben bestätigen, lokal vorhersagen und mit Serverzuständen abgleichen.
+- [x] M234 · Spielerkontakte, Windschatten und Item-Wirkung auf dem Server berechnen.
+- [x] M235 · Zielzeiten, Plätze und Punkte serverseitig werten und unzulässige Eingaben verwerfen.
+- [x] M236 · Parallele Räume, sechs Fahrer, Zeitverzögerungen, Ausfälle und Browser-Zieleinlauf prüfen.
+
 ## Offen
-- [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Eine vollständige Online-Partie mit Kern prüfen.
+- [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Variable Eingabezeiten und die abweichende Bodenprüfung im Shooter untersuchen. Weitere Strecken, bewegliche Kletterkanten und Mehrspielerpartien außerhalb der lokalen Testumgebung bleiben offen. Der lokale Racing-Pilot ist separat verfügbar. Vor einer Ausweitung Fahrgefühl und Bildzeiten auf echter Hardware prüfen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.

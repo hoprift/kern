@@ -1,5 +1,19 @@
 # Benchmarks
 
+## Phase 44 · Racing-Multiplayer
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1 und lokales Release-WASM bei 120 Hz. `shadow/test44.mjs` fuhr drei Szenarien mit je sechs simulierten Fahrern zweimal. Die Endzustände einschließlich aller Fahrzeugdaten stimmten pro Szenario überein. Kontakte zählen ausgelöste Paarreaktionen einschließlich wiederholter Korrekturen.
+
+| Strecke | Modus | Runden | Schritte | Kontakte | Item-Einsätze |
+|---|---|---:|---:|---:|---:|
+| Alpine | Klassisch | 1 | 6.673 | 571 | 0 |
+| Red Mesa | Action | 2 | 20.843 | 605 | 75 |
+| Coast2 | Action | 3 | 26.795 | 822 | 109 |
+
+Im Echtzeittest mit drei WebSocket-Clients verließ ein Fahrer das Rennen. Bei einem weiteren wurden Eingaben um 65 bis 89 ms verzögert und jede siebte Nachricht ausgelassen, insgesamt 168. Die verbleibenden Clients erhielten dieselben Zielzeiten von 57,003 und 59,020 Sekunden, zehn und acht Punkte und den nächsten Kurs. Die Verzögerung betraf die Eingaben vor dem Versand im lokalen Netz.
+
+Zwei getrennte Edge-Kontexte mit SwiftShader erreichten im automatisierten Action-Rennen auf Alpine den Ergebnisbildschirm mit Platz eins und zwei. Der Test begrenzte die Grafikaktualisierung und steuerte über die reguläre Eingabeschnittstelle. Ein weiterer Lauf prüfte den Start mit Tastatureingaben. Die Tests erlauben keine Aussage über Bildraten auf echter Hardware oder die Kapazität eines öffentlichen Servers.
+
 ## Phase 43 · Offline-Spielregeln
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM, fester 120-Hz-Schritt. Vier lokale Node-Prozesse in `tools/offline43.mjs` verteilten die 20 Strecken untereinander. Pro Strecke fuhren acht Fahrzeuge je eine Runde allein und mit fünf Gegnern auf mittlerer Stufe.

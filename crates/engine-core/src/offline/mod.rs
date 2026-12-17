@@ -2,6 +2,7 @@
 mod action;
 mod course;
 mod opponents;
+mod party;
 mod score;
 #[cfg(test)]
 mod tests;
@@ -24,8 +25,8 @@ pub fn step(stage: u32, p: &mut [f64]) -> bool {
         1 => course::step(p),
         2 => opponents::routes(p),
         3 => opponents::advance(p),
-        4 => action::collect(p),
-        5 => action::hits(p),
+        4 => action::collect(p, false),
+        5 => action::hits(p, false),
         6 => score::skills(p),
         7 => score::field(p),
         8 => score::ghost(p),
@@ -34,6 +35,9 @@ pub fn step(stage: u32, p: &mut [f64]) -> bool {
         11 => course::pace(p),
         12 => action::steer(p),
         13 => opponents::start(p),
+        14 => party::field(p),
+        15 => action::collect(p, true),
+        16 => action::hits(p, true),
         _ => false,
     };
     ok && valid(p)

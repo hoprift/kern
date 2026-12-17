@@ -1,0 +1,20 @@
+# Phase 44 · Racing-Multiplayer mit Kern
+
+[Racing lokal öffnen](http://127.0.0.1:5340/?track=alpine). Bereits offene Seiten neu laden. Unter „Party“ einen Namen eingeben und eine Party erstellen. Auf demselben Rechner den Einladungslink in einem zweiten Browserfenster öffnen, mit einem zweiten Namen beitreten und alle Fahrer bereit melden. Nach der Streckenauswahl erneut bereit melden. Der Host startet das Rennen.
+
+Der lokale Server bindet ausschließlich an 127.0.0.1. Ein Einladungscode gilt nur auf dieser Instanz. Es gibt keinen öffentlichen Server, keine Veröffentlichung und keine Änderungen am eigenständigen Racing-Projekt. Der alte Party-Server wird für diese Version nicht benötigt.
+
+## Ablauf
+
+- **M231** · Pro Rennen startet der Server einen eigenen Node-Worker mit der Rust/WASM-Simulation. Die Isolation trennt veränderliche Streckenbindungen, Hindernisse und Zeitverläufe. Browser und Worker verwenden denselben WASM-Build. Der Pilot prüft die Binärdatei beim Start. Der Worker lädt dieselben Fahrregeln und Streckenmodule wie Phase 43. Alle Fahrer nutzen die einheitliche Party-Abstimmung.
+- **M232** · Der WebSocket unter `/party-ws` verwaltet private Räume für zwei bis sechs Fahrer, Bereitschaft, Fahrzeuge, Strecken, ein bis drei Runden, Kollisionen, Klassisch und Action sowie Serien von zwei bis zehn Rennen. Nach Ladebestätigung aller Fahrer und des Workers folgt ein gemeinsamer Countdown von drei Sekunden. Der Browser berücksichtigt die gemessene halbe Pingzeit. Beim Abbruch während des Ladens oder des Countdowns geht es zurück in die Lobby.
+- **M233** · Der Browser sendet nummerierte Eingaben und berechnet die eigene Bewegung voraus. Der Server simuliert mit 120 Hz, überträgt alle sechs Schritte einen Zustand und meldet Zielankünfte sofort. Die Bestätigung enthält die zuletzt angenommene Eingabenummer. Der Client übernimmt den Zustand, spielt bis zu 24 offene Schritte nach und glättet kleine Abweichungen für die Anzeige. Entfernte Fahrzeuge werden zwischen den empfangenen Positionen interpoliert.
+- **M234** · Kern verarbeitet feste Fahrzeugpaare, Kontaktimpulse, Windschatten und das gemeinsame Item-Feld. Menschliche Fahrer entscheiden selbst über den Einsatz. Der Server prüft Besitz, Treffer und Wirkungsdauer. Andere Fahrer können keine Item-Art vorgeben.
+- **M235** · Nur der Server berechnet Rundenzeiten, Reihenfolge und Meisterschaftspunkte. Bei identischen Zeiten entscheidet der Startplatz. Ergebnisse bleiben im Arbeitsspeicher. Veraltete Rennnummern, doppelte Eingaben, ungültige Werte und zusätzliche Felder in Fahrbefehlen werden verworfen. Positions-, Treffer- und Zielmeldungen des alten Clients haben keine Wirkung. Nach 36 Schritten ohne Eingabe wird neutral gefahren. Nachrichten sind auf 4096 Byte begrenzt. Es gibt keine Erkennung automatisierter Eingaben.
+- **M236** · Der Netztest prüft verzögerte, fehlende und ungültige Eingaben sowie das Verlassen eines Rennens. Nach einer Trennung wird der Fahrer aus dem laufenden Feld genommen. Der erste verbleibende Fahrer übernimmt die Hostrolle. Eine Wiederaufnahme desselben Startplatzes ist nicht implementiert. Leere Räume werden geschlossen. Der Ladeabbruch greift nach 90 Sekunden, das Rennzeitlimit nach 15 Minuten.
+
+## Reproduktion
+
+In `examples/web-demo` nacheinander `npm run build`, `npm run test:migration` und `npm run test:phase44` ausführen. Für manuellen Betrieb `npm run pilot:racing` starten. Die Integration erfolgt beim Ausliefern der Module durch den lokalen Server. Der Pilot benötigt die benachbarte Racing-Installation und für die automatisierten Browserprüfungen die vorhandene lokale Testumgebung.
+
+Die Suite kombiniert sechs simulierte Fahrer, parallele Räume, ein Echtzeitrennen über WebSockets, zwei Browser mit Tastatureingaben und ein vollständiges Browser-Rennen mit automatischer Lenkung und gedrosselter Darstellung. Die Störungsprüfung lässt Nachrichten vor dem Versand aus. Sie simuliert keinen Paketverlust auf TCP-Ebene. Maßgeblich sind die [Messwerte](benchmarks.md). Tests über das öffentliche Internet und ein Produktionsbetrieb stehen aus.

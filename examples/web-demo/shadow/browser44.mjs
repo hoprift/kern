@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import {chromium} from '../../../../shooter/node_modules/playwright/index.mjs'
+import {serve} from './server.mjs'
+
+const server=await serve('racing',0,true)
+const errors=[]
+let browser
+try{
+    browser=await chromium.launch({
+        executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+        headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding']
+    })
+    async function enter(name,code){
+        const p=await browser.newPage({viewport:{width:1024,height:690}})
+        p.setDefaultTimeout(90000)
+        p.on('pageerror',e=>{errors.push(e.message);console.error(name,e.message)})
+        p.on('websocket',socket=>{
+            socket.on('framesent',({payload})=>{
+                const m=JSON.parse(payload)
+                if(m.type==='state'||m.pose||m.type==='finish')errors.push('client state')
+                if(!['input','ping'].includes(m.type))console.log(name,m.type)
+            })
+            socket.on('framereceived',({payload})=>{
+                const m=JSON.parse(payload)
+                if(m.type==='error')errors.push(m.message)
+            })
+        })
+        if(process.argv.includes('--finish')){
+            // Drive the real input channel using the same controller as the solo test.
+            await p.route(/\/main\.js(?:\?.*)?$/,async route=>{
+                const response=await route.fetch()
+                const source=(await response.text()).replace('function sample(){',`function sample(){
+                    const {distance:d,x,v,lateral}=latest?.self??driver
+                    const target=testRoad.forked(d)?(x>0?4.75:-4.75):testRoad.dirt(d)?(x< -1.6?-4.5:2.6):0
+                    const error=testRoad.drivingTurn(d+v*.18,x)*v*v*.285+(x-target)*2.7+lateral*.35
+                    const brake=+(v>brakeSpeed(d+9,x))
+                    return {axis:Math.abs(error)>1?-Math.sign(error):0,gas:1-brake,brake,hand:false,nitro:false}
+                `).replace('if(adaptive.available)drawFrame','if(adaptive.available&&(!online||mode!=="race"||performance.now()-lastDraw>800)&&(lastDraw=performance.now()))drawFrame')
+                await route.fulfill({response,body:"import * as testRoad from '/route.js';let lastDraw=0;\n"+source})
+            })
+        }
+        await p.goto(server.resolvedUrls.local[0]+'?track=alpine'+(code?'&party='+code:''),{waitUntil:'domcontentloaded'})
+        await p.waitForFunction(()=>!!globalThis.kernPilot)
+        if(!code)await p.locator('#partyOpen').click()
+        await p.locator('#nickname').fill(name)
+        await p.locator(code?'#joinParty':'#createParty').click()
+        await p.locator('#roomCode').waitFor()
+        return p
+    }
+    const a=await enter('Ada')
+    const b=await enter('Ben',await a.locator('#roomCode').innerText())
+    await a.locator('#partyAction').click()
+    await a.locator('#partyReady').click()
+    await b.locator('#partyReady').click()
+    await a.locator('#partyStart').click()
+    await Promise.all([a,b].map(async p=>{
+        await p.waitForFunction(()=>kernParty.status().mode==='race')
+        await p.keyboard.down('w')
+        await p.waitForFunction(()=>kernParty.status().lastTick>=240&&kernParty.status().distance>1&&kernParty.status().ack>0)
+        const state=await p.evaluate(()=>({net:kernParty.status(),pilot:kernPilot.status()}))
+        console.log(JSON.stringify(state))
+        assert.ok(state.pilot.authority==='kern'&&state.pilot.action)
+        await p.keyboard.up('w')
+    }))
+    if(process.argv.includes('--finish')){
+        const ranks=await Promise.all([a,b].map(async p=>{
+            await p.waitForFunction(()=>kernParty.status().mode==='end',null,{timeout:220000})
+            const state=await p.evaluate(()=>kernParty.status())
+            console.log('finish',JSON.stringify(state))
+            assert.ok(state.finished)
+            return state.rank
+        }))
+        assert.deepEqual(ranks.sort(),[1,2])
+    }
+    assert.deepEqual(errors,[])
+}finally{
+    await browser?.close()
+    await server.close()
+}

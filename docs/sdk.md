@@ -1,5 +1,7 @@
 # Kern für Browser und Node
 
+Der [Racing-Multiplayer](phase-44.md) verwendet zusätzlich die Stufen 14 bis 16 von `raceStage`. Stufe 14 berechnet Windschatten und Platzierungen aus einem gemeinsamen Feld mit zwölf Werten pro Fahrer. Die Stufen 15 und 16 verwenden das Inventar- und Trefferformat der Stufen 4 und 5 für menschliche Fahrer. Kontakte laufen über `roadPairs` und `partyImpact`.
+
 Die [Offline-Regeln](phase-43.md) verwenden `raceStage(stage, packet)` mit wiederverwendbaren Float64-Puffern. Der Rückgabewert `false` stoppt den Schritt. Die Nummern sind in `crates/engine-core/src/offline/mod.rs` definiert.
 
 | Nummer | Aufgabe |

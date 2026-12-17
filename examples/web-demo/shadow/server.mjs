@@ -1,4 +1,5 @@
 // Serve a local overlay. No configuration, cache or source files in the game are changed.
+import {partyModule,raceModule} from './overlay44.mjs'
 import {offlineModule} from './offline43.mjs'
 import {instrumentPilot,instrumentDriving,instrumentAction} from './overlay40.mjs'
 import { createServer } from 'vite'
@@ -74,6 +75,8 @@ export async function serve(game,port=0,pilot=false){
         files=sdkFiles()
         if(pilot){
             const dir=join(project,'.engine/sdk')
+            if(!files.get('sdk/engine_wasm_bg.wasm').equals(readFileSync(join(project,'crates/engine-wasm/pkg/engine_wasm_bg.wasm'))))
+                throw Error('Server und Browser verwenden unterschiedliche WASM-Builds')
             const migration=read(dir,'migration.json')
             if(!migration.ok||migration.integrity!==read(dir,'verified.json').integrity)throw Error('SDK-Prüfung fehlt')
             for(const name of ['pilot40.mjs','racing40.mjs'])files.set(name,readFileSync(join(here,name)))
@@ -113,7 +116,8 @@ export async function serve(game,port=0,pilot=false){
                     const file=relative(root,id.split('?')[0])
                     if(file==='driving.js')return instrumentDriving(code)
                     if(file==='action.js')return instrumentAction(code)
-                    if(file==='main.js')return instrumentPilot(code)
+                    if(file==='main.js')return raceModule(instrumentPilot(code))
+                    if(file==='party.js')return partyModule(code)
                     if(['finish-order.js','stunts.js','ghost.js','records.js'].includes(file))return offlineModule(file,code)
                     return
                 }
@@ -128,6 +132,12 @@ export async function serve(game,port=0,pilot=false){
             }
         }]
     })
+    if(pilot){
+        const {installParty}=await import('./party44.mjs')
+        const dispose=installParty(server.httpServer)
+        const close=server.close.bind(server)
+        server.close=()=>{dispose();return close()}
+    }
     await server.listen()
     return server
 }

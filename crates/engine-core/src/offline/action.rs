@@ -62,7 +62,7 @@ fn random(seed: &mut f64) -> f64 {
 }
 // Header: time, lap, seed, car count, throw input, five selection weights.
 // Car: d,x,v,lift,inactive,item,slow,release,power,remaining,throw,back,lat,slip,lo,hi.
-pub fn collect(p: &mut [f64]) -> bool {
+pub fn collect(p: &mut [f64], humans: bool) -> bool {
     if p.len() < 10
         || !(1.0..=16.).contains(&p[3])
         || p[3].fract() != 0.
@@ -103,7 +103,7 @@ pub fn collect(p: &mut [f64]) -> bool {
             c[2] *= (-DT * 0.65).exp()
         }
         if c[5] >= 0. {
-            if i == 0 && h[4] != 0. || i > 0 && time >= c[7] {
+            if i == 0 && h[4] != 0. || !humans && i > 0 && time >= c[7] {
                 let kind = c[5];
                 c[5] = -1.;
                 if kind >= 3. {
@@ -131,7 +131,7 @@ pub fn collect(p: &mut [f64]) -> bool {
             {
                 continue;
             }
-            if i > 0 && j == 1 && c[0] < lap {
+            if !humans && i > 0 && j == 1 && c[0] < lap {
                 break;
             }
             b[2] = time + 3.;
@@ -151,7 +151,7 @@ pub fn collect(p: &mut [f64]) -> bool {
     true
 }
 // Shots: kind,d,x,height,radius,age,velocity,limits,divider,owner,hit mask,expired.
-pub fn hits(p: &mut [f64]) -> bool {
+pub fn hits(p: &mut [f64], humans: bool) -> bool {
     if p.len() < 2 || !(1.0..=16.).contains(&p[0]) || p[0].fract() != 0. || p[1] <= 0. {
         return false;
     }
@@ -199,7 +199,7 @@ pub fn hits(p: &mut [f64]) -> bool {
             c[2] *= [0.74, 0.84, 0.65][s[0] as usize];
             if s[0] == 2. {
                 c[6] = 1.1
-            } else if i == 0 {
+            } else if humans || i == 0 {
                 c[12] += side * if ball { 17. } else { 10. };
                 if !ball {
                     c[13] = side * 0.65

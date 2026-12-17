@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 43 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 44 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 44 · Racing-Multiplayer mit Kern
+
+Der [lokale Racing-Party-Server](docs/phase-44.md) läuft mit dem Piloten auf Port 5340. Der Server simuliert mit 120 Hz und überträgt 20 Zustände pro Sekunde sowie Zielmeldungen. Zwei bis sechs Fahrer können auf derselben lokalen Instanz spielen. Kein Deployment und keine Änderungen an den Nachbarprojekten.
+
+170 Rust- und 155 Node-Tests, 39 Validierungen, Formatierung, Clippy, Qualitätstest, Build, SDK und Browserprüfungen bestanden. Zwei Browser erreichten den Ergebnisbildschirm. Keine Modulzyklen. [Messwerte](docs/benchmarks.md).
 
 ## Phase 43 · Offline-Spiellogik für Racing
 

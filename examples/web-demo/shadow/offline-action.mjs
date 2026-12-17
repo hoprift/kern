@@ -1,8 +1,10 @@
 // Offline inventory, projectile and hit packets. Preserve object identity for the renderer.
-function offlineAction(driver,bots){
+export function offlineAction(driver,bots,humans=false){
+    const speedKey=i=>i&&!humans?'speed':'v'
     const boxes=actionRows().flatMap(d=>[-5,0,5].map(x=>({d,x,ready:0})))
     const cars=[driver,...bots].map(car=>({car,kind:null,slow:0,release:0}))
     const shots=[]
+    let serial=0
     const offset=10+16*cars.length
     const inventory=new Float64Array(offset+boxes.length*3)
     inventory.set([0,length,driver.itemSeed??42,cars.length,0,...chances])
@@ -26,7 +28,7 @@ function offlineAction(driver,bots){
             c.power.left=r[9]
             entry.slow=r[6]
         }
-        if(r[10]>=0)shots.push({owner:entry,id:i,kind:r[10],back:!!r[11],d:r[0],x:r[1],speed:r[2],
+        if(r[10]>=0)shots.push({serial:++serial,owner:entry,id:i,kind:r[10],back:!!r[11],d:r[0],x:r[1],speed:r[2],
             lift:r[3],age:0,dx:r[1]>0?-12:12,mask:0})
     }
     function step(dt){
@@ -34,11 +36,11 @@ function offlineAction(driver,bots){
             inventory.set([distance(c),c.x,c.v??c.speed,c.lift??0,+!!(c.finish||c.gone),kind??-1,slow,release,
                 c.power?.kind??-1,c.power?.left??0,-1,0,c.lateral??0,c.slip??0,...limits(distance(c),c.x)],10+i*16)
         })
-        if(dt!==1/120||!globalThis.kernRace.raceStage(4,inventory))throw Error('Ungültiger Item-Zustand')
+        if(dt!==1/120||!globalThis.kernRace.raceStage(humans?15:4,inventory))throw Error('Ungültiger Item-Zustand')
         boxes.forEach((box,i)=>box.ready=inventory[offset+3*i+2])
         cars.forEach((entry,i)=>{
             const r=inventory.subarray(10+16*i,26+16*i),c=entry.car
-            c[i?'speed':'v']=r[2]
+            c[speedKey(i)]=r[2]
             entry.slow=r[6];entry.release=r[7]
             publish(entry,i,r)
             r[10]=-1
@@ -58,12 +60,12 @@ function offlineAction(driver,bots){
             hits.set([m[0],m[1],m[2],m[8],m[9],m[5],m[7],...limits(m[1],m[2]),
                 +!!(citySplit(m[1])||forked(m[1])),s.id,s.mask,0],start+13*i)
         })
-        if(!globalThis.kernRace.raceStage(5,hits))throw Error('Ungültiger Treffer')
+        if(!globalThis.kernRace.raceStage(humans?16:5,hits))throw Error('Ungültiger Treffer')
         cars.forEach((entry,i)=>{
             const c=entry.car,r=hits.subarray(2+i*16,18+i*16)
             if(r[10]<0)return
-            c.x=r[1];c[i?'speed':'v']=r[2];entry.slow=r[6]
-            if(!i){c.lateral=r[12];c.slip=r[13];c.notice=.85;c.message=names[r[10]]}
+            c.x=r[1];c[speedKey(i)]=r[2];entry.slow=r[6]
+            if(humans||!i){c.lateral=r[12];c.slip=r[13];c.notice=.85;c.message=names[r[10]]}
         })
         for(let i=shots.length-1;i>=0;i--){
             const s=shots[i],h=hits.subarray(start+13*i)

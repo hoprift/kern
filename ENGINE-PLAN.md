@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 17.12.2026 · Phase 43 in Kern umgesetzt**
+**Stand 17.12.2026 · Phase 44 in Kern umgesetzt**
 
 Racing und Shooter teilen sich künftig einen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -448,6 +448,17 @@ Der [Raumserver](docs/network.md) prüft Eingaben, speichert historische Kollisi
 | M228 | Alle fünf Items einschließlich Treffer und Wirkungsdauer verarbeiten. |
 | M229 | Rundenzeiten, Platzierungen, Punkte, Stunts und Ghosts übernehmen. |
 | M230 | Rennserien und Browser-Zieleinlauf prüfen und gemeinsame Puffer für das Feld verwenden. |
+
+## Phase 44 · Racing-Multiplayer mit Kern
+
+| Meilenstein | Ergebnis |
+|---|---|
+| M231 | Rennen mit der gemeinsamen Rust/WASM-Simulation serverseitig bei 120 Hz ausführen. |
+| M232 | Private Räume, Streckenwahl, Meisterschaften und synchronisierten Start anbinden. |
+| M233 | Eingaben bestätigen, lokal vorhersagen und mit Serverzuständen abgleichen. |
+| M234 | Spielerkontakte, Windschatten und Item-Wirkung auf dem Server berechnen. |
+| M235 | Zielzeiten, Plätze und Punkte serverseitig werten und unzulässige Eingaben verwerfen. |
+| M236 | Parallele Räume, sechs Fahrer, Zeitverzögerungen, Ausfälle und Browser-Zieleinlauf prüfen. |
 
 ## Pflege
 
