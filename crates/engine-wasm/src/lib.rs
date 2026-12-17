@@ -26,6 +26,26 @@ use wasm_bindgen::prelude::*;
 pub const TRANSFORM_STRIDE: usize = 10;
 
 #[wasm_bindgen]
+pub fn shooter_motion(packet: &mut [f64], boxes: &[f64]) -> bool {
+    engine_core::shooter_motion::shooter_motion(packet, boxes)
+}
+
+#[wasm_bindgen]
+pub fn shooter_weapon(op: u32, packet: &mut [f64]) -> bool {
+    engine_core::shooter_weapon::shooter_weapon(op, packet)
+}
+
+#[wasm_bindgen]
+pub fn shooter_sight(op: u32, packet: &mut [f64]) -> bool {
+    engine_core::shooter_sight::shooter_sight(op, packet)
+}
+
+#[wasm_bindgen]
+pub fn shooter_training(op: u32, packet: &mut [f64]) -> bool {
+    engine_core::shooter_training::shooter_training(op, packet)
+}
+
+#[wasm_bindgen]
 pub fn shot_batch(faces: &[f64], rays: &mut [f64]) -> bool {
     engine_core::shot::shot_batch(faces, rays)
 }

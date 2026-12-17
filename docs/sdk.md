@@ -22,6 +22,17 @@ Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-
 
 Die lokale Version 0.11.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
 
+## Shooter ab 0.12.0
+
+Die Version 0.12.0 erweitert das SDK bei unveränderter ABI 1. Der Shooter bindet das geprüfte npm-Archiv lokal ein. Die vier Funktionen nehmen wiederverwendbare Float64Array-Puffer entgegen und melden ungültige Pakete mit false.
+
+- `shooter_motion(packet, boxes)` simuliert Bewegung, Sprünge, Klettern und Kontakte. Die ersten 34 Werte bilden den Zustand für die Serverkorrektur.
+- `shooter_weapon(op, packet)` übernimmt Ausrüstung, Munition, Rückstoß, Streuung, Schaden und die Auswertung vorbeifliegender Schüsse.
+- `shooter_sight(op, packet)` prüft Deckung und Trefferreihenfolge. Three.js liefert die Dreiecksabfragen für sichtbare Geometrie.
+- `shooter_training(op, packet)` verarbeitet Hologramme, Scheiben, Wertung und Respawn.
+
+Die verbindlichen Layouts stehen in den gleichnamigen Modulen unter crates/engine-core/src. Die Spielintegration verwendet keine alte JavaScript-Simulation als Rückfall. Der bestehende Racing-Client bleibt bei seinem eigenen Archiv 0.11.0.
+
 ## Lokale Vergleiche ab 0.11.0
 
 - `partyImpact(car, event)` verarbeitet pro Kontakt ein Float64-Feld mit seitlicher Korrektur, Geschwindigkeitsänderung, Rückversatz, hartem Kontakt, Erstkontakt, linker und rechter Spurgrenze, Rundenlänge und Boost-Status. Ereignisse in Empfangsreihenfolge vor dem nächsten Schritt anwenden.

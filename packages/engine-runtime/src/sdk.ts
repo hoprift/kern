@@ -17,7 +17,7 @@ export { fixedInput, type TickHandler } from './fixed-input.ts'
 export { CHARACTER_ACTION } from './character.ts'
 import { observeSimulation, type ShadowOptions } from './shadow.ts'
 export type { ShadowOptions } from './shadow.ts'
-export const KERN_VERSION = '0.11.0'
+export const KERN_VERSION = '0.12.0'
 
 export interface FormaPin {
     world: { id: string; revision: number }
@@ -79,6 +79,10 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
     }
     function shadow(options: ShadowOptions | false) { return observeSimulation(open, options) }
     return Object.freeze({ version: KERN_VERSION, open, replay, verify, loadForma, physics, shadow,
+        shooter_motion: (packet: Float64Array, boxes: Float64Array) => runtime.wasm.shooter_motion(packet, boxes),
+        shooter_weapon: (op: number, packet: Float64Array) => runtime.wasm.shooter_weapon(op, packet),
+        shooter_sight: (op: number, packet: Float64Array) => runtime.wasm.shooter_sight(op, packet),
+        shooter_training: (op: number, packet: Float64Array) => runtime.wasm.shooter_training(op, packet),
         duelTick: (packet: Float64Array) => runtime.wasm.duel_tick(packet),
         traffic: (car: Float64Array, bots: Float64Array, lap: number) => runtime.wasm.traffic(car,bots,lap),
         shotBatch: (triangles: Float64Array, rays: Float64Array) => runtime.wasm.shot_batch(triangles,rays),
