@@ -209,10 +209,19 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M139 · Reibung und Rückprall je Oberfläche bestimmen
 - [x] M140 · Physik unter Last und Mehrspieler-Determinismus prüfen
 
+## Phase 29
+
+- [x] M141 · Streifkontakte schneller Kugeln mit dünnen Hindernissen
+- [x] M142 · Neigung und Hangabtrieb für Fahrzeuge
+- [x] M143 · Mitnahme auf geneigten Plattformen
+- [x] M144 · Materialabhängige Haftung für Figuren
+- [x] M145 · Ruhezustand und Aufwecken dynamischer Körper
+- [x] M146 · Lasttest und zwölf Mehrspielerszenarien mit Hindernissen
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Erst nach Freigabe Spiellogik im laufenden Spiel anbinden. Vor dem Wechsel echte Streckenregeln, Sonderbewegungen und Sicht prüfen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
-1. Fahrzeuge sind planar (nur Terrainhöhe, keine Neigung in der Simulation, Rampen als Wand).
+1. Fahrzeugneigung ist optional. Vor einer Spielintegration Rampenübergänge und Brücken in echten Strecken prüfen.
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.
 3. Bildzeiten ergänzend auf einem Rechner mit Hardwarebeschleunigung messen.

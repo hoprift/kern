@@ -1,11 +1,17 @@
 # Physik und Kollision
 
-Stand M140. Die folgenden Erweiterungen gelten für die Rust-Simulation und das lokale [SDK](sdk.md).
+Stand M146. Die folgenden Erweiterungen gelten für die Rust-Simulation und das lokale [SDK](sdk.md).
+
+## Gelände und Ruhe
+
+`sim.raw.set_motion_options(true, true)` aktiviert Bodenanpassung und Schlafen unabhängig voneinander. Beide sind standardmäßig aus und werden bei Reset zurückgesetzt. Der erste Schalter passt die Fahrzeugrotation auf Heightfields und befahrbaren Boxoberseiten an. Die Suche reicht 65 cm über und unter die bisherige Bodenhöhe. Die Schwerkraft wirkt anteilig hangabwärts. Bei Figuren beeinflusst die Reibung der Box das Beschleunigen und Bremsen. Die Modellierung nutzt einen zentralen Auflagepunkt und simuliert keine Einzelradaufhängung.
+
+Mit der zweiten Option überspringen ruhende dynamische Körper nach 30 unbewegten Tickanfängen die Integration. Sie bleiben im Kontaktlöser. Impulse und Bewegung wecken sie, Änderungen an Geometrie, Schwerkraft oder direkter Weltzugriff zum Schreiben setzen den Zähler zurück. `sleeping_count()` liefert die Anzahl. Die zusätzliche Bahnprüfung bei hoher Geschwindigkeit gilt für räumliche Kugeln gegen statische Boxen oder Kugeln.
 
 ## Dynamische Kontakte und Plattformen
 
 - Figuren treffen auf Körper mit Collider, einschließlich motorisierter Fahrzeuge. Die Korrektur verteilt sich nach inverser Masse. Ohne eigenen Körper wiegt die Figur dafür 80 kg. Filter, Trigger und der eingestiegene Fahrer werden berücksichtigt. Bei schnellen planaren Kugeln prüft Kern auch den Weg zwischen den Tickpositionen. Das ist keine allgemeine kontinuierliche Kollisionserkennung für beliebige Formen.
-- Bei Boxen prüft Kern mehrere Punkte entlang der Figurenkapsel. Auf einer waagerechten kinematischen Box folgt der Fußpunkt der Verschiebung und Drehung um Y. Absprung, Verlassen der Fläche und Entfernen der Plattform lösen die Bindung. Geneigte Boxen sind Hindernisse ohne diese Mitnahme.
+- Bei Boxen prüft Kern mehrere Punkte entlang der Figurenkapsel. Auf einer kinematischen Box folgt der Fußpunkt der Verschiebung und Drehung bis zur Steigungsgrenze der Figur. Absprung, Verlassen der Fläche und Entfernen der Plattform lösen die Bindung.
 - Eine OBB folgt der Rotation des Körpers. Für Box gegen Box prüft Kern bis zu 15 Trennachsen, für Kugel gegen Box den lokalen Abstand. Bei Zylindern, Kapseln, konvexen Hüllen und Terrain bleibt die Boxprüfung angenähert. AABBs behalten ihre bisherige Ausrichtung.
 - Ein Impuls am Weltpunkt ändert die lineare Geschwindigkeit und bei frei drehbaren Körpern über Hebelarm und Trägheit die Winkelgeschwindigkeit. Kräfte wirken für einen festen Tick. Planare Körper, Fahrzeuge und Controller behalten die Kontrolle über ihre Ausrichtung.
 - Statische Oberflächen können eigene Reibung und Rückprallwerte erhalten. Die Reibung ergibt sich aus dem geometrischen Mittel, der Rückprall aus dem größeren der beiden Werte. Ohne Material gilt die bisherige Reaktion. Diese Angaben gehören zur Kern-Szene. Formas bestehende Bodenprofile bleiben unverändert.

@@ -61,6 +61,7 @@ pub struct Engine {
     controller_scratch: crate::controller::ControllerScratch,
     physics_config: PhysicsConfig,
     physics: PhysicsState,
+    sleep: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -129,6 +130,7 @@ impl Engine {
             controller_scratch: Default::default(),
             physics_config: PhysicsConfig::default(),
             physics: PhysicsState::default(),
+            sleep: false,
         }
     }
 
@@ -136,12 +138,14 @@ impl Engine {
 
     /// Adds a static obstacle. `None` for invalid shapes.
     pub fn add_static(&mut self, shape: StaticShape) -> Option<ColliderId> {
+        self.wake_all();
         self.ground = None;
         self.statics.add(shape)
     }
 
     /// Like [`Self::add_static`] but tells why a shape was rejected.
     pub fn try_add_static(&mut self, shape: StaticShape) -> Result<ColliderId, ShapeError> {
+        self.wake_all();
         self.ground = None;
         self.statics.try_add(shape)
     }
@@ -149,6 +153,7 @@ impl Engine {
     /// Sets or removes the terrain. Vehicles then ride on its surface
     /// ([`VEHICLE_RIDE_HEIGHT`] above it); other colliders collide with it.
     pub fn set_terrain(&mut self, terrain: Option<Heightfield>) {
+        self.wake_all();
         self.ground = None;
         self.statics.set_terrain(terrain);
     }
@@ -175,7 +180,28 @@ impl Engine {
 
     /// Changes gravity, iterations etc. Part of the state hash once bodies exist.
     pub fn set_physics_config(&mut self, config: PhysicsConfig) {
+        self.wake_all();
         self.physics_config = config;
+    }
+
+    fn wake_all(&mut self) {
+        if self.sleep {
+            for e in self.world.iter_mut() {
+                e.idle = 0;
+            }
+        }
+    }
+
+    pub fn set_motion_options(&mut self, slopes: bool, sleep: bool) {
+        self.wake_all();
+        self.statics.slopes = slopes;
+        self.sleep = sleep;
+    }
+    pub fn sleeping_count(&self) -> usize {
+        self.world
+            .iter()
+            .filter(|e| e.idle >= 30 && e.velocity == Velocity::default())
+            .count()
     }
 
     /// Body events of the last tick (begin/end, trigger enter/exit).
@@ -204,6 +230,7 @@ impl Engine {
             return false;
         }
         e.velocity.linear = next;
+        e.idle = 0;
         if let Some(ch) = e.character.as_mut() {
             ch.state.velocity = next;
         }
@@ -250,6 +277,7 @@ impl Engine {
             return false;
         }
         e.velocity.linear = linear;
+        e.idle = 0;
         e.velocity.angular = angular;
         if let Some(ch) = e.character.as_mut() {
             ch.state.velocity = linear;
@@ -263,6 +291,7 @@ impl Engine {
     }
 
     pub fn remove_static(&mut self, id: ColliderId) -> bool {
+        self.wake_all();
         self.ground = None;
         self.statics.remove(id)
     }
@@ -290,6 +319,7 @@ impl Engine {
             .map(|g| g.probe(&self.statics, p, r, h))
     }
     pub fn clear_statics(&mut self) {
+        self.wake_all();
         self.ground = None;
         self.statics.clear();
     }
@@ -320,6 +350,7 @@ impl Engine {
     }
 
     pub fn world_mut(&mut self) -> &mut World {
+        self.wake_all();
         &mut self.world
     }
 
@@ -539,6 +570,25 @@ impl Engine {
         let mut bodies = false;
         for entity in self.world.iter_mut() {
             entity.previous_transform = entity.transform;
+            if self.sleep
+                && entity
+                    .body
+                    .is_some_and(|b| b.kind == BodyKind::Dynamic && !b.trigger)
+                && entity.collider.is_some()
+                && entity.vehicle.is_none()
+                && entity.character.is_none()
+                && entity.player.is_none()
+            {
+                if entity.velocity == Velocity::default() {
+                    entity.idle = (entity.idle + 1).min(30);
+                    if entity.idle == 30 {
+                        bodies = true;
+                        continue;
+                    }
+                } else {
+                    entity.idle = 0;
+                }
+            }
             let mut input = if let Some(r) = &self.round
                 && r.len() > 1
                 && (entity.character.is_some() || entity.vehicle.is_some() || entity.body.is_none())
@@ -603,6 +653,15 @@ impl Engine {
                     )
                 });
                 apply_vehicle(entity, input, dt, coeff);
+                if self.statics.slopes
+                    && let Some((_, n, grip)) = self.statics.support(
+                        entity.transform.position - Vec3::Y * VEHICLE_RIDE_HEIGHT,
+                        0.65,
+                    )
+                {
+                    let slide = (cfg.gravity - n * cfg.gravity.dot(n)) * dt;
+                    entity.velocity.linear += Vec3::new(slide.x, 0., slide.z) / (1. + grip);
+                }
             }
             if let Some(mut ch) = entity.character {
                 chars += 1;
@@ -684,6 +743,16 @@ impl Engine {
                 self.signals.emit(self.tick + 1, 3, id, 0);
             }
             if entity.vehicle.is_some()
+                && self.statics.slopes
+                && let Some((p, n, _)) = self.statics.support(
+                    entity.transform.position - Vec3::Y * VEHICLE_RIDE_HEIGHT,
+                    0.65,
+                )
+            {
+                entity.transform.position.y = p.y + VEHICLE_RIDE_HEIGHT;
+                entity.transform.rotation =
+                    Quat::from_rotation_arc(Vec3::Y, n) * entity.transform.rotation;
+            } else if entity.vehicle.is_some()
                 && let Some(t) = self.statics.terrain()
                 && t.inside(entity.transform.position.x, entity.transform.position.z)
                 && !t.is_hole(entity.transform.position.x, entity.transform.position.z)
@@ -911,6 +980,9 @@ impl Engine {
     pub fn state_hash(&self) -> u64 {
         let mut hasher = Fnv1a::new();
         hasher.write_u64(self.tick);
+        if self.sleep {
+            hasher.write_u64(0x534c454550);
+        }
         for entity in self.world.iter() {
             entity.hash_into(&mut hasher);
         }
@@ -958,6 +1030,8 @@ impl Engine {
 
     /// Removes all entities, clears input and restarts clock and ids.
     pub fn reset(&mut self) {
+        self.sleep = false;
+        self.statics.slopes = false;
         self.round = None;
         self.signals = Default::default();
         self.explore = None;
@@ -1048,6 +1122,16 @@ fn step_body(
         // Still too fast for the sub-steps: stop at the first static the
         // centre would cross (ray), the resolve below then bounces it.
         if body.kind == BodyKind::Dynamic
+            && travel.length() > size
+            && !collider.planar
+            && let crate::Shape::Sphere { radius } = collider.shape
+            && let Some(point) = statics.sweep_ball(entity.transform.position, travel, radius)
+            && statics
+                .raycast(entity.transform.position, travel, travel.length())
+                .is_none_or(|hit| hit.distance >= point.distance(entity.transform.position))
+        {
+            entity.transform.position = point;
+        } else if body.kind == BodyKind::Dynamic
             && travel.length() > size
             && let Some(hit) = statics.raycast(entity.transform.position, travel, travel.length())
         {

@@ -1,5 +1,11 @@
 # Benchmarks
 
+## Phase 29 · 17.12.2026
+
+Unter Windows x64, Ryzen 7 5700X, Node 25.8.1 und Release-WASM erreichte derselbe 100-Boxen-Test wie in Phase 28 bei 60 Hz 0,165 ms Median und 0,262 ms P95, bei 120 Hz 0,218 ms und 0,310 ms. Die Endhashes blieben gleich. Die beiden optionalen Bewegungseinstellungen waren aus. Unterschiedliche Parallelbelastung lässt daraus keinen Geschwindigkeitsgewinn ableiten.
+
+`npm run test:lag -- --physics` prüft vier Plätze mit beweglichen Hindernissen in beiden Testkursen bei 60 und 120 Hz. Alle zwölf Kombinationen aus Szene, Tickrate und simulierten Netzbedingungen (40/160/300 ms mit 0/5/10 Prozent Nachrichtenverlust) lieferten in zwei Durchläufen übereinstimmende Ergebnisse.
+
 ## Phase 28 · 17.12.2026
 
 `node tools/physics-stress.ts` unter Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM. 100 dynamische OBBs in zwei Lagen über einer statischen Materialfläche. Je Frequenz zwei Läufe mit jeweils zwei Sekunden Aufwärmzeit und zehn Sekunden Messzeit in Simulationszeit. Gemessen wurde nur `step()`. Die lokalen Browserprüfungen liefen parallel.

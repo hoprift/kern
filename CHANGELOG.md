@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 29 · Gelände und ruhende Körper
+
+Das lokale SDK 0.6.0 unterstützt optional Bodenanpassung und Ruhezustände. Bewegliche Plattformen tragen Figuren bis zur konfigurierten Steigungsgrenze. [Details](docs/physics.md).
+
 ## Phase 28 · Dynamische Physik
 
 Figuren können Kisten verschieben, von Fahrzeugen angestoßen werden und auf beweglichen Plattformen mitfahren. Drehbare Boxen folgen ihrer Ausrichtung bei Kollisionen. Kern unterstützt Kräfte und Impulse am Angriffspunkt sowie Materialwerte für statische Flächen. Das lokale [SDK 0.5.0](docs/sdk.md) ergänzt Physikszenen und optionale Testhindernisse mit Replay-Unterstützung.

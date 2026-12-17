@@ -5,11 +5,12 @@ import { loadNodeRuntime } from '../../tools/node-runtime.ts'
 import { Match, Replica, CommandGate, neutral } from '../../packages/engine-runtime/src/network.ts'
 
 const runtime = await loadNodeRuntime()
+const interactions = process.argv.includes('--physics')
 function run(scene,hz,delay,loss) {
     let seed=27134
     const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
-    const match=new Match(runtime,scene,4,hz)
-    const replicas=Array.from({length:4},(_,i)=>new Replica(runtime,scene,4,i,hz))
+    const match=new Match(runtime,scene,4,hz,interactions)
+    const replicas=Array.from({length:4},(_,i)=>new Replica(runtime,scene,4,i,hz,interactions))
     const gates=replicas.map(()=>new CommandGate())
     const seq=new Uint32Array(4), words=new Uint16Array(4).fill(neutral)
     const last=new Float64Array(4), queue=new Map(), ready=new Uint32Array(8)

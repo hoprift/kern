@@ -480,6 +480,7 @@ pub struct RayHit {
 /// All static obstacles of a world.
 #[derive(Debug, Default, Clone)]
 pub struct StaticColliders {
+    pub(crate) slopes: bool,
     items: Vec<StaticCollider>,
     next_id: u32,
     grid: Option<Grid>,
@@ -641,6 +642,9 @@ impl StaticColliders {
     /// Feeds every obstacle (id and exact shape) and the terrain digest into
     /// the engine state hash.
     pub(crate) fn hash_into(&self, h: &mut crate::hash::Fnv1a) {
+        if self.slopes {
+            h.write_u64(0x534c4f5045);
+        }
         for c in &self.items {
             h.write_u64(u64::from(c.id.0));
             c.shape.hash_into(h);
@@ -658,6 +662,77 @@ impl StaticColliders {
     /// Whether the grid is active (for diagnostics).
     pub fn uses_grid(&self) -> bool {
         self.grid.is_some() && !self.dirty
+    }
+
+    pub(crate) fn support(&self, feet: Vec3, range: f32) -> Option<(Vec3, Vec3, f32)> {
+        let hit = self.raycast(feet + Vec3::Y * range, -Vec3::Y, range * 2.)?;
+        if hit.id == ColliderId::TERRAIN {
+            return Some((hit.point, self.terrain()?.normal_at(feet.x, feet.z), 1.));
+        }
+        let c = self.items.iter().find(|c| c.id == hit.id)?;
+        let normal = match c.shape {
+            StaticShape::OrientedBox {
+                rotation,
+                center,
+                half,
+            } => {
+                let n = rotation * Vec3::Y;
+                if ((hit.point - center).dot(n) - half.y).abs() > 0.002 {
+                    return None;
+                }
+                n
+            }
+            StaticShape::Box { .. } => Vec3::Y,
+            _ => return None,
+        };
+        (normal.y >= 0.707).then_some((hit.point, normal, c.material.map_or(1., |m| m[0].min(2.))))
+    }
+
+    // Conservative advancement along the separating normal. A centre ray
+    // alone misses grazing spheres at the ends of thin barriers.
+    pub(crate) fn sweep_ball(&self, start: Vec3, travel: Vec3, radius: f32) -> Option<Vec3> {
+        let mut best = 1.0_f32;
+        let length = travel.length();
+        for c in &self.items {
+            let (origin, dir, half, r) = match c.shape {
+                StaticShape::Sphere {
+                    center,
+                    radius: other,
+                } => (start - center, travel, Vec3::ZERO, radius + other),
+                StaticShape::Box { center, half, yaw } => {
+                    let q = Quat::from_rotation_y(-yaw);
+                    (q * (start - center), q * travel, half, radius)
+                }
+                StaticShape::OrientedBox {
+                    center,
+                    half,
+                    rotation,
+                } => {
+                    let q = rotation.conjugate();
+                    (q * (start - center), q * travel, half, radius)
+                }
+                _ => continue,
+            };
+            let mut t = 0.;
+            for _ in 0..16 {
+                let p = origin + dir * t;
+                let delta = p - p.clamp(-half, half);
+                let gap = delta.length() - r;
+                let speed = -delta.normalize_or_zero().dot(dir);
+                if speed <= 0. {
+                    break;
+                }
+                if gap <= r * 1e-5 {
+                    best = best.min(t + (r * 0.0001) / length);
+                    break;
+                }
+                t += gap / speed;
+                if t >= best {
+                    break;
+                }
+            }
+        }
+        (best < 1.).then_some(start + travel * best)
     }
 
     pub fn set_material(&mut self, id: ColliderId, friction: f32, restitution: f32) -> bool {
@@ -853,6 +928,9 @@ impl StaticColliders {
                 return;
             };
             if collider.planar {
+                if self.slopes && hit.normal.y >= 0.707 {
+                    return;
+                }
                 hit.normal.y = 0.0;
                 let Some(n) = hit.normal.try_normalize() else {
                     return;
@@ -954,6 +1032,9 @@ impl StaticColliders {
                     return;
                 };
                 if collider.planar {
+                    if self.slopes && hit.normal.y >= 0.707 {
+                        return;
+                    }
                     hit.normal.y = 0.0;
                     let Some(n) = hit.normal.try_normalize() else {
                         return; // pure vertical contact: ignored for ground vehicles

@@ -36,6 +36,7 @@ pub struct Entity {
     pub character: Option<crate::controller::Character>,
     /// Transform at the start of the last tick, for render interpolation.
     pub(crate) previous_transform: Transform,
+    pub(crate) idle: u8,
 }
 
 impl Entity {
@@ -51,6 +52,7 @@ impl Entity {
             body: None,
             character: None,
             previous_transform: transform,
+            idle: 0,
         }
     }
 
@@ -62,6 +64,9 @@ impl Entity {
         let t = &self.transform;
         let v = &self.velocity;
         h.write_u64(u64::from(self.id.0));
+        if self.idle > 0 {
+            h.write_u64(0x49440000 + u64::from(self.idle));
+        }
         h.write_f32s(&t.position.to_array());
         h.write_f32s(&t.rotation.to_array());
         h.write_f32s(&t.scale.to_array());
@@ -90,6 +95,7 @@ impl Entity {
 
     /// Moves the entity without interpolating from the old place.
     pub fn teleport(&mut self, transform: Transform) {
+        self.idle = 0;
         self.transform = transform;
         self.previous_transform = transform;
     }

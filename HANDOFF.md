@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 28 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 29 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 29 · Gelände und ruhende Körper
+
+Das lokale SDK 0.6.0 unterstützt optional Bodenanpassung und Ruhezustände. Bewegliche Plattformen tragen Figuren bis zur konfigurierten Steigungsgrenze. [Details](docs/physics.md).
+
+Rust und Clippy, Build, 136 Node-Tests, 39 Validierungen, Kurzläufe und `npm run test:lag -- --physics` bestanden. Bestehende Spielprojekte unverändert.
 
 ## Phase 28 · [Dynamische Physik](docs/physics.md)
 

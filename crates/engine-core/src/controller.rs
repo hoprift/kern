@@ -523,7 +523,16 @@ fn character_substep(
     scratch: &mut ControllerScratch,
     dt: f32,
 ) -> (bool, bool) {
-    let cfg = ch.config;
+    let mut cfg = ch.config;
+    if statics.slopes
+        && ch.state.grounded
+        && let Some((_, n, grip)) = statics.support(*feet, 0.15)
+    {
+        cfg.ground_accel *= grip;
+        cfg.ground_decel *= grip;
+        let downhill = Vec3::NEG_Y + n * n.y;
+        ch.state.velocity += Vec3::new(downhill.x, 0., downhill.z) * cfg.gravity * dt;
+    }
     let mut world = World {
         statics,
         scratch,

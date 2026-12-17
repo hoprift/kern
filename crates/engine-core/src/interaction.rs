@@ -35,7 +35,15 @@ fn deck(
         Shape::Obb { half, rotation } => (half, prop.previous_transform.rotation, rotation),
         _ => return false,
     };
-    if (new * Vec3::Y).y < 0.99999 || (old * Vec3::Y).y < 0.99999 {
+    let up = new * Vec3::Y;
+    let slope = actor
+        .character
+        .unwrap()
+        .config
+        .max_slope_deg
+        .to_radians()
+        .cos();
+    if up.y < slope || (old * Vec3::Y).y < slope {
         return false;
     }
     let ch = actor.character.as_mut().unwrap();
@@ -52,16 +60,30 @@ fn deck(
         Vec3::ZERO
     };
     let target = actor.transform.position + offset;
-    let next = new.conjugate() * (target - prop.transform.position);
-    if !within(next) || local.y < half.y - 0.002 || next.y > half.y + 0.002 {
+    let height = prop.transform.position.y
+        + (half.y
+            - (target.x - prop.transform.position.x) * up.x
+            - (target.z - prop.transform.position.z) * up.z)
+            / up.y;
+    let next = new.conjugate() * (Vec3::new(target.x, height, target.z) - prop.transform.position);
+    if !within(next)
+        || local.y < half.y - 0.002
+        || target.y
+            > height
+                + if carried {
+                    ch.config.ground_snap
+                } else {
+                    0.002
+                }
+    {
         return false;
     }
     actor.transform.position = target;
-    actor.transform.position.y = prop.transform.position.y + half.y;
+    actor.transform.position.y = height;
     actor.velocity.linear.y = 0.;
     ch.state.velocity = actor.velocity.linear;
     ch.state.grounded = true;
-    ch.state.ground_normal = Vec3::Y;
+    ch.state.ground_normal = up;
     ch.state.air_time = 0.;
     ch.state.landed = !carried;
     correct_against_map(actor, statics, scratch);

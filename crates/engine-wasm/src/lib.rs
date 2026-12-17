@@ -1280,6 +1280,13 @@ impl WasmEngine {
             .apply_impulse(EntityId::from_bits(id), Vec3::new(x, y, z))
     }
 
+    pub fn set_motion_options(&mut self, slopes: bool, sleep: bool) {
+        self.engine.set_motion_options(slopes, sleep);
+    }
+    pub fn sleeping_count(&self) -> usize {
+        self.engine.sleeping_count()
+    }
+
     pub fn set_gravity(&mut self, x: f32, y: f32, z: f32) -> bool {
         if !finite(&[x, y, z]) {
             return false;

@@ -2,6 +2,8 @@
 
 Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten. Die Version 0.5.0 ist ein lokaler Teststand.
 
+Die aktuelle lokale Version 0.6.0 ergänzt [Gelände und Ruhezustände](physics.md).
+
 ## Eigene Physikszene
 
 `kern.physics(60)` oder `kern.physics(120)` erzeugt eine leere Simulation. Diese direkte Schnittstelle verwaltet keine Replays. Nach der Nutzung immer `dispose()` aufrufen.
