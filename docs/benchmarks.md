@@ -1,5 +1,16 @@
 # Benchmarks
 
+## Phase 30 · 17.12.2026
+
+`node tools/network-profile.ts` unter Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM. Vier Plätze mit Hindernissen auf dem Figurenparcours, ein lokaler Client mit Vorhersage, fünf simulierte Sekunden, kompakte Pakete mit 20 Hz. Median aus neun Durchläufen nach zwei Aufwärmläufen. Gemessen wurde der gesamte Ablauf ab dem ersten Paket ohne Sitzungsaufbau, Socket oder Grafik.
+
+| Tickrate | Vorher | Nachher | Endhash vorher und nachher |
+|---|---:|---:|---|
+| 60 Hz | 22,78 ms | 16,49 ms | `c32aac7a62ecc0e4` |
+| 120 Hz | 37,36 ms | 27,99 ms | `19e23a6255d89efd` |
+
+Der lineare WASM-Speicher blieb in allen vier Messreihen nach dem Aufwärmen bei 1 245 184 Byte. Das ist keine Messung des JavaScript-Heaps. Die Laufzeiten gelten für diesen lokalen Ablauf und schwanken mit der Systemlast.
+
 ## Phase 29 · 17.12.2026
 
 Unter Windows x64, Ryzen 7 5700X, Node 25.8.1 und Release-WASM erreichte derselbe 100-Boxen-Test wie in Phase 28 bei 60 Hz 0,165 ms Median und 0,262 ms P95, bei 120 Hz 0,218 ms und 0,310 ms. Die Endhashes blieben gleich. Die beiden optionalen Bewegungseinstellungen waren aus. Unterschiedliche Parallelbelastung lässt daraus keinen Geschwindigkeitsgewinn ableiten.

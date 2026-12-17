@@ -218,6 +218,15 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M145 · Ruhezustand und Aufwecken dynamischer Körper
 - [x] M146 · Lasttest und zwölf Mehrspielerszenarien mit Hindernissen
 
+## Phase 30
+
+- [x] M147 · Wiederholbares Laufzeitprofil mit Speicherprüfung
+- [x] M148 · Wiederverwendete Eingaben und Posen
+- [x] M149 · Begrenzter Vorhersagepuffer
+- [x] M150 · Kontrolle von Plätzen und Befehlsblöcken
+- [x] M151 · Fehlerhafte Zustände ablehnen und erneut empfangen
+- [x] M152 · Parallele Räume und simulierte Verbindungsstörungen
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
 - Erst nach Freigabe Spiellogik im laufenden Spiel anbinden. Vor dem Wechsel echte Streckenregeln, Sonderbewegungen und Sicht prüfen.

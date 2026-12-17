@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 29 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 30 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 30 · Mehrspielerleistung und Stabilität
+
+Kern prüft eintreffende Befehle und Zustände vor der Übernahme in die bestätigte Sitzung. Die Vorhersage nutzt feste Puffer. [Netzwerkvertrag](docs/network.md) und [Messung](docs/benchmarks.md).
+
+Rust und Clippy, Build, 141 Node-Tests, 39 Validierungen, vier parallele Räume sowie je zwölf wiederholte Netzszenarien mit und ohne Physikhindernisse bestanden. Der lokale Test erfasst den linearen WASM-Speicher.
 
 ## Phase 29 · Gelände und ruhende Körper
 

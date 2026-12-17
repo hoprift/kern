@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 30 · Mehrspielerleistung und Stabilität
+
+Kern prüft eintreffende Befehle und Zustände vor der Übernahme in die bestätigte Sitzung. Die Vorhersage nutzt feste Puffer. [Netzwerkvertrag](docs/network.md) und [Messung](docs/benchmarks.md).
+
 ## Phase 29 · Gelände und ruhende Körper
 
 Das lokale SDK 0.6.0 unterstützt optional Bodenanpassung und Ruhezustände. Bewegliche Plattformen tragen Figuren bis zur konfigurierten Steigungsgrenze. [Details](docs/physics.md).

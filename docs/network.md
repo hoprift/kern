@@ -1,5 +1,11 @@
 # Sprint und Parcours über lokale WebSockets
 
+## Phase 30 · Pakete und Puffer
+
+Der Client spielt den empfangenen Abschnitt zuerst in der Vorhersagesitzung ab. Erst nach gültigen Befehlen, passendem Hash und bei älteren Paketen übereinstimmenden Posen übernimmt er den Stand. Ein Fehler verwirft die spekulativen Schritte. Die bestätigte Ticknummer und die ausstehenden Befehle bleiben erhalten. Ein korrektes Paket mit derselben Basis kann anschließend verarbeitet werden. Die Prüfung schützt vor unbeabsichtigten Abweichungen und ersetzt keine Authentifizierung.
+
+Die Vorhersage speichert pro Tick drei Positionswerte in einem Puffer für eine halbe Sekunde. Eingaben und Zwischenposen werden wiederverwendet. `Match.positions` zeigt den aktuellen Stand. Wer ihn aufbewahren will, kopiert ihn mit `.slice()`. Der Raum verwirft unvollständige oder ungültige Befehlsblöcke vor dem Schreiben in die Historie. Das Netzwerkformat bleibt unverändert.
+
 [Lokale Profile, Spielverlauf und Wertung](profiles.md) stehen in beiden Netzwerkdemos zur Verfügung.
 
 ## Eine Runde starten
