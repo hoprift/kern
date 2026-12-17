@@ -309,6 +309,272 @@ pub(crate) fn step_on_surface(
     s.drifting = sliding;
 }
 
+/// Independent 120 Hz road-frame observer. Only the first 16 slots evolve.
+/// Position is arc length and signed lane offset. No feedback from measured poses.
+pub fn road_tick(packet: &mut [f64]) -> bool {
+    let &[
+        d,
+        x,
+        v,
+        lateral,
+        yaw,
+        rate,
+        steer,
+        slip,
+        transfer,
+        lock,
+        kick,
+        drift,
+        gear,
+        shift,
+        held,
+        turbo,
+        accel,
+        brake,
+        top,
+        grip,
+        response,
+        drift_scale,
+        rough,
+        aero,
+        input,
+        throttle,
+        pedal,
+        hand,
+        curve,
+        grade,
+        mu,
+        drag,
+        pull,
+        left,
+        right,
+        pace,
+    ] = &*packet
+    else {
+        return false;
+    };
+    if packet.iter().any(|a| !a.is_finite() || a.abs() > 1e8)
+        || left >= right
+        || !(1.0..=5.).contains(&gear.abs())
+        || gear.fract() != 0.
+        || gear < -1.
+        || v < 0.
+        || accel <= 0.
+        || brake <= 0.
+        || response <= 0.
+        || shift < 0.
+        || turbo < 0.
+        || mu <= 0.
+        || drift_scale <= 0.
+        || grip <= 0.
+        || top <= 0.
+        || pace <= 0.
+        || !(0.0..=1.).contains(&rough)
+        || aero < 0.
+        || input.abs() > 1.
+        || ![throttle, pedal, hand]
+            .iter()
+            .all(|n| (0.0..=1.).contains(n))
+    {
+        return false;
+    }
+    const DT: f64 = 1. / 120.;
+    let damp = |a: f64, b: f64, k: f64| a + (b - a) * (1. - (-k * DT).exp());
+    let smooth = |value: f64, lo: f64, hi: f64| {
+        let t = ((value - lo) / (hi - lo)).clamp(0., 1.);
+        t * t * (3. - 2. * t)
+    };
+    let mut gear = if v == 0. && pedal > 0. && throttle == 0. && held == 0. {
+        -1.
+    } else {
+        gear
+    };
+    let reverse = gear < 0.;
+    let sign = if reverse { -1. } else { 1. };
+    let braking = if reverse { throttle } else { pedal };
+    let gas = if braking > 0. {
+        0.
+    } else if reverse {
+        pedal
+    } else {
+        throttle
+    };
+    let hand = hand > 0. && v > 13.;
+    let mut shift = (shift - DT).max(0.);
+    let boost = turbo > 0. && gas > 0. && !reverse;
+    let thrust = if gas == 0. {
+        -5.6
+    } else if shift >= 0.085 {
+        -6.
+    } else {
+        accel * (1. - 0.82 * (v / 74.).powf(1.55)) * gas
+    };
+    let dv = if reverse {
+        if braking > 0. {
+            -brake * braking
+        } else if gas > 0. {
+            accel * gas + 9.81 * grade
+        } else {
+            -7.
+        }
+    } else if braking > 0. {
+        -brake * braking * mu.sqrt()
+    } else {
+        thrust + if boost { 11. } else { 0. } - 9.81 * grade - (v - top).max(0.) * 2.7
+    };
+    let loss = slip.abs()
+        * if gas > 0. { 3.2 } else { 8. }
+        * (0.88 + 0.12 * smooth(slip.abs(), 0.7, 0.95));
+    let mut speed =
+        (v + DT * (dv - loss - drag)).clamp(0., if reverse { 12. } else { top.max(v - 10. * DT) });
+    let gears = [0., 17., 30., 44., 59.];
+    if reverse {
+        if speed == 0. && gas == 0. {
+            gear = 1.;
+        }
+    } else if gear < 5. && speed >= gears[gear as usize] {
+        gear += 1.;
+        shift = 0.17;
+    } else if gear > 1. && speed < gears[gear as usize - 1] - 2.5 {
+        gear -= 1.;
+        shift = 0.14;
+    }
+    let straight = (1. - smooth(curve.abs(), 0.001, 0.004)) * (1. - smooth(slip.abs(), 0.05, 0.2));
+    let factor = if input * steer < 0. || input * slip < -0.1 {
+        if slip.abs() > 0.2 {
+            2.45
+        } else {
+            1.65 + 0.5 * straight
+        }
+    } else if input == 0. {
+        1.35
+    } else if steer.abs() < 0.24 && v > 32. {
+        0.72 + 0.38 * straight
+    } else {
+        1.
+    };
+    let steer = damp(
+        steer,
+        input,
+        response * factor * (1.15 - 0.32 * (v / 75.).min(1.)),
+    );
+    let transfer = damp(transfer, ((v - speed) / (16. * DT)).clamp(-1., 1.), 9.);
+    let nose = 0.5 + 0.115 * transfer;
+    let adhesion = grip * (mu + (1. - mu) * rough) * (1. + aero * (speed / 74.).powi(2));
+    let power = if gas > 0. {
+        ((speed - v) / DT).max(0.)
+    } else {
+        0.
+    };
+    let circle = |limit: f64, long: f64| {
+        (limit * limit - long * long)
+            .max((0.32 * limit).powi(2))
+            .sqrt()
+    };
+    let front = circle(adhesion * nose, 0.61 * braking * brake + 0.38 * power);
+    let rear = circle(
+        adhesion * (1. - nose),
+        0.39 * braking * brake + 0.62 * power,
+    );
+    let counter = steer * slip < -0.055;
+    let initiate = hand && steer.abs() > 0.16 && !reverse;
+    let mut drift = if initiate { steer.signum() } else { drift };
+    let catching = counter && drift != steer.signum();
+    let kick = if catching && steer.abs() > 0.52 {
+        0.
+    } else {
+        ((if initiate { 0.16 } else { kick }) - DT).max(0.)
+    };
+    let target = if kick > 0. {
+        drift
+            * if hand {
+                0.91 + 0.06 * gas
+            } else {
+                0.54 + 0.22 * gas
+            }
+    } else if drift != 0.
+        && curve.abs() > 0.003
+        && gas > 0.
+        && slip.abs() > 0.28
+        && steer.abs() > 0.08
+        && !catching
+    {
+        drift * gas * (0.46 + 0.37 * steer.abs()) * drift_scale
+    } else {
+        drift = 0.;
+        0.
+    };
+    let slip = damp(
+        slip,
+        target,
+        if catching || target * slip < 0. {
+            12.
+        } else if kick > 0. {
+            7.
+        } else {
+            4.7 / drift_scale
+        },
+    );
+    let bias = slip * 0.63;
+    let lock = damp(lock, bias, response * 0.55);
+    let path = lateral.atan2(speed.max(12.));
+    let axle = 1.35 * (sign * rate - curve * speed) / speed.max(12.);
+    let turn = steer * (0.27 - 0.08 * smooth(speed, 10., 65.));
+    let beta = sign * yaw - path - 0.14 * 3.85 * lateral / adhesion;
+    let f = front * ((beta - axle + turn - lock * 0.84) * 10.).tanh();
+    let r =
+        rear * ((beta + axle + turn * 0.62 - lock * 0.82) * 10.).tanh() * (1. - 0.68 * slip.abs());
+    let k = response * if catching { 1.45 } else { 1. };
+    let rate = rate
+        + DT * (sign * ((f - r) * 0.5 + (path * 0.88 + bias + steer * 0.078 - sign * yaw) * k * k)
+            - 1.6 * k * rate);
+    let yaw = (yaw + DT * rate).clamp(-1.05, 1.05);
+    let demand = curve * speed * speed;
+    let force = (speed / 12.).min(1.) * (f + r + pull);
+    let mut lat = (lateral + DT * (demand + force)).clamp(-speed.min(32.), speed.min(32.));
+    let excess = (demand.abs() - front - rear).max(0.);
+    speed = (speed - DT * (0.39 * excess + (0.9 * excess).min(11.))).max(0.);
+    let margin = (yaw.sin().abs() * 1.6).min((right - left) * 0.4);
+    let next = x + lat * DT;
+    let offset = next.clamp(left + margin, right - margin);
+    if next != offset {
+        speed *= 1. - 0.65 * smooth(lat.abs(), 1.5, 12.);
+        lat = (-0.1 * lat).clamp(-2.7, 2.7);
+    }
+    let distance = d + sign
+        * (speed * speed - lat * lat).max(0.4 * speed * speed).sqrt()
+        * DT
+        * if reverse { 1. } else { pace }
+        / (1. + curve * offset).clamp(0.84, 1.16);
+    let out = [
+        distance,
+        offset,
+        speed,
+        lat,
+        yaw,
+        rate,
+        steer,
+        slip,
+        transfer,
+        lock,
+        kick,
+        drift,
+        gear,
+        shift,
+        pedal,
+        if braking > 0. {
+            0.
+        } else {
+            (turbo - DT).max(0.)
+        },
+    ];
+    if !out.iter().all(|v| v.is_finite()) {
+        return false;
+    }
+    packet[..16].copy_from_slice(&out);
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

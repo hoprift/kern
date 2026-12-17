@@ -15,7 +15,7 @@
         report={game,status:'loading',samples:0}
         overhead=0
         try{
-            const w=worker=new Worker('/__kern32/worker.js',{type:'module'})
+            const w=worker=new Worker('/__kern32/worker.js?'+game,{type:'module'})
             timer=setTimeout(()=>stop('timeout'),30000)
             w.onerror=event=>{event.preventDefault();if(worker===w)stop('worker-error')}
             w.onmessageerror=()=>{if(worker===w)stop('message-error')}
@@ -69,9 +69,14 @@
             }
             let x=keys.axis||0
             for(const k of keys)if(k==='a'||k==='d')x=k==='d'?1:-1
-            const y=(keys.has('w')?1:keys.gas||0)-(keys.has('s')?1:keys.brake||0)
+            const gas=keys.has('w')?1:keys.gas||0, brake=keys.has('s')?1:keys.brake||0
+            const spec=actor.spec
+            const initial=reset?[actor.distance,actor.x,actor.v,actor.lateral,actor.yaw,actor.yawRate,
+                actor.steer,actor.slip,actor.transfer,actor.lock||0,actor.kick,actor.driftDir,
+                actor.gear,actor.shift,+actor.brakeHeld,actor.turbo,
+                spec.accel,spec.brake,spec.top,spec.grip,spec.response,spec.drift,spec.rough,spec.aero]:undefined
             return {game,generation,reset,serial:++serial,dt,context,begin,
-                from,input:{x,y,actions:+keys.has(' ')},at:performance.now()}
+                from,initial,input:{x,gas,brake,actions:+keys.has(' ')},at:performance.now()}
         }catch{stop('capture-error')}
     }
     function after(sample,actor,extra){

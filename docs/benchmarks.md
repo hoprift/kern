@@ -1,5 +1,21 @@
 # Benchmarks
 
+## Phase 33 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 headless mit SwiftShader, lokales Release-SDK 0.8.0. Je ein Lauf mit `npm run test:shadow` in `examples/web-demo`. [Aufbau und Grenzen](phase-33.md). Die Tabelle zeigt den größten Positionsabstand zum Original bei fest vorgegebenen Eingaben und 120 Hz.
+
+| Ablauf | Schritte je Lauf | Phase 32 | Phase 33 |
+|---|---:|---:|---:|
+| Racing, Neon Coast, Gas, Lenken, Handbremse und Bremsen | 480 | 15,345 m | < 1 mm |
+| Racing, Neon Coast, Kurveneinstieg | 128 | – | < 1 mm |
+| Shooter, Momiji und Frostwerk, Wandkontakt | je 60 | < 1 mm | < 1 mm |
+| Shooter, Momiji und Frostwerk, Hochziehen | je 60 | 0,751 m | < 1 mm |
+| Shooter, Momiji und Frostwerk, Sprint und Rutschen | je 60 | – | < 1 mm |
+
+Beim Hochziehen sank die Zahl abweichender Bodenmeldungen pro Karte von 16 auf 0. Auch bei Wandkontakt und Rutschen stimmten alle Bodenmeldungen überein. Im 480-Schritte-Test blieb die Geschwindigkeitsabweichung unter 0,001 m/s.
+
+Separater Durchlauf mit Tastatureingaben im laufenden Client. Racing erreichte bei 141 Ticks maximal 0,24 mm Abstand, der Schießstand bei 397 Ticks maximal 4,86 cm mit Sprint, Rutschen, Ducken und Sprung. Eingabezeitpunkte und Tickzahl schwanken. Diese Einzelwerte sind nicht direkt mit anderen Läufen vergleichbar und erlauben keine Aussage zur Bildrate.
+
 ## Phase 32 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 im Headless-Betrieb mit SwiftShader, lokales Release-SDK 0.7.0. Ausgeführt mit `npm run test:shadow` in `examples/web-demo`. Die Tests nutzten die Bewegungsmodule der Nachbarprojekte über den lokalen Vite-Server. Jede Messung stammt aus einem Testlauf. [Methode und Bedienung](phase-32.md).

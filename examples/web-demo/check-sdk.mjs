@@ -34,6 +34,10 @@ const probe = `
 import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
 export function exercise(kern: Kern){
     const results=[]
+    const road=new Float64Array(36)
+    road[12]=1
+    road.set([7.5,16,240/3.6,23,12,1,0,0,0,1,0,0,0,0,1,0,0,-10,10,1],16)
+    if(!kern.roadTick(road) || !(road[0]>0 && road[2]>0)) throw Error('Road integration')
     const sim=kern.physics(120)
     try {
         const w=sim.raw, id=w.spawn(0,1,0,1)

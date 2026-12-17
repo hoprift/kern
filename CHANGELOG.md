@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 33 · Bewegungsvergleich im Hintergrund
+
+Im [Bewegungsvergleich](docs/phase-33.md) blieb Kern bei allen acht festen Abläufen unter 1 mm Positionsabweichung. Beide Spiele behalten die Kontrolle. Der Vergleich läuft ausschließlich über die lokalen Testserver mit `?kern=1`.
+
 ## Phase 32 · Lokale Testintegration beider Spiele
 
 Die [lokale Testintegration](docs/phase-32.md) beobachtet Racing und Shooter in getrennten Testinstanzen. Die Spiele steuern weiterhin alle Zustände. Die normalen Spielstarts, alle drei Nachbarprojekte und die Produktionsserver bleiben unverändert.

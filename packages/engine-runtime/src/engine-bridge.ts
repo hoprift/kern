@@ -20,7 +20,7 @@ export interface EngineRuntime {
 export async function loadRuntime(wasm: WasmModule, source?: BufferSource): Promise<EngineRuntime> {
   const out = await wasm.default(source ? { module_or_path: source } : undefined);
   if (wasm.kern_abi?.() !== KERN_ABI || wasm.transform_stride?.() !== TRANSFORM_STRIDE ||
-      typeof wasm.WasmEngine?.prototype?.set_motion_options !== 'function' ||
+      typeof wasm.road_tick !== 'function' || typeof wasm.WasmEngine?.prototype?.set_motion_options !== 'function' ||
       typeof wasm.WasmEngine?.prototype?.apply_loads !== 'function')
     throw Error('Incompatible Kern WASM module. Rebuild the runtime and WASM together.');
   return { wasm, memory: out.memory };

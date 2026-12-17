@@ -1,17 +1,34 @@
 import {init} from './sdk/index.js'
 import {characterArray} from './sdk/character.js'
 
+// Local controller actions only. The room protocol is unchanged.
+const PARKOUR=1<<8, FORWARD=1<<9
+
 let kern, sim, id, summary, start, elapsed, ticks, sum2, pressed
+let road, surfaces, specials, car
+function drive(input,hand){
+    const [d,x,v]=car
+    const time=(ticks+1)/120
+    const material=surfaces.roadContact(d,x,time)
+    const slope=road.grade(d)+(x*road.layout.side>0?(road.deckHeight(d+1)-road.deckHeight(d-1))/2:0)
+    const pace=specials.routePace(d,x,time,road.onDeck(d,x),road.dirt(d)&&x< -1.6,
+        specials.beach(d,x)&&!specials.submerged(d,x,time))
+    car.set([input.x,input.gas,input.brake,hand,road.drivingTurn(d+v*0.085,x),slope,
+        material.grip,material.drag,material.pull,...road.limits(d,x),pace],24)
+    if(!kern.roadTick(car))throw Error('Ungültiger Fahrzustand')
+    return road.roadPoint(car[0],car[1]).p
+}
 function reset(s){
     sim?.dispose()
     sim=kern.physics(120)
     const w=sim.raw, [x,y,z]=s.from.p
     start=s.from
     if(s.game==='racing'){
-        const yaw=start.angle+Math.PI
-        id=w.spawn_vehicle(x,0.5,z,yaw)
-        const v=start.speed*(start.reverse?-1:1)
-        w.set_velocity(id,v*Math.sin(yaw),0,v*Math.cos(yaw))
+        const course=road.courses.find(c=>c.id===s.context)
+        if(!course)throw Error('Unbekannte Strecke')
+        if(road.course!==course)road.selectCourse(course)
+        car=new Float64Array(36)
+        car.set(s.initial)
     }else{
         if(w.add_static_boxes(s.boxes)!==s.boxes.length/7)throw Error('Ungültige Spielcollider')
         // Match the movement controller's implicit floor and world bounds.
@@ -19,9 +36,9 @@ function reset(s){
         w.add_static_box(0,-0.5,0,20,0.5,80,0)
         for(const side of [-1,1])w.add_static_box(side*16.5,0,0,0.5,40,80,0)
         for(const end of [minZ-0.5,21.5])w.add_static_box(0,0,end,20,40,0.5,0)
-        id=w.spawn_character(x,y,z,0,characterArray(kern.directionalProfile))
+        id=w.spawn_character(x,y,z,0,characterArray({...kern.directionalProfile,crouch_height:1.18}))
     }
-    if(!id)throw Error('Kein Akteur')
+    if(s.game==='shooter'&&!id)throw Error('Kein Akteur')
     elapsed=ticks=sum2=pressed=0
     summary={generation:s.generation,context:s.context,version:kern.version,samples:0,ticks:0,
         legacyMs:0,workerMs:0,maxDeltaM:0,maxSpeedDelta:0,firstOver10cm:null,features:{},
@@ -39,16 +56,25 @@ function processSample(s){
     const input=shooting?kern.directionalInput(s.input,s.yaw):s.input
     pressed|=input.actions
     while((ticks+1)/120<=elapsed+1e-10){
-        w.set_input(input.x,input.y,pressed|input.actions)
+        let state,px,pz,speed
+        if(shooting){
+            w.set_input(input.x,input.y,pressed|input.actions|PARKOUR|(s.input.y>0?FORWARD:0))
+            w.step()
+            state=w.entity_info(id)
+            px=state[0];pz=state[2];speed=Math.hypot(state[10],state[12])
+        }else{
+            const p=drive(input,pressed|input.actions)
+            px=p.x;pz=p.z;speed=car[2]
+            summary.predictedTrackM=car[0]-start.distance
+            summary.predictedLateralM=car[1]
+            summary.maxSlip=Math.max(summary.maxSlip||0,Math.abs(car[7]))
+        }
         pressed=0
-        w.step()
         ticks++
-        const state=w.entity_info(id)
         const f=Math.min(1,Math.max(0,(ticks/120-previous)/s.dt))
         const at=i=>s.from.p[i]+(s.to.p[i]-s.from.p[i])*f
-        const dx=state[0]-at(0), dz=state[2]-at(2)
+        const dx=px-at(0), dz=pz-at(2)
         const delta=Math.hypot(dx,dz,shooting?state[1]-at(1):0)
-        const speed=Math.hypot(state[10],state[12])
         const reference=s.from.speed+(s.to.speed-s.from.speed)*f
         if(!Number.isFinite(delta+speed+reference))throw Error('Nicht endlicher Vergleich')
         if(shooting){
@@ -84,6 +110,11 @@ function processSample(s){
 }
 
 try{
+    if(location.search==='?racing'){
+        road=await import('/route.js')
+        surfaces=await import('/chassis.js')
+        specials=await import('/specials.js')
+    }
     kern=await init()
     self.onmessage=({data})=>{
         try{processSample(data)}

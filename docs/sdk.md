@@ -2,7 +2,21 @@
 
 Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten.
 
-Die lokale Version 0.7.0 enthält [Gelände und Ruhezustände](physics.md) und einen [abschaltbaren Beobachter](phase-31.md) für Vergleiche. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
+Die lokale Version 0.8.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
+
+## Lokale Bewegungsvergleiche
+
+`kern.roadTick(packet)` berechnet genau einen Schritt bei 120 Hz. Der Aufrufer hält den Zustand in einem wiederverwendbaren `Float64Array(36)`. Bei Erfolg werden nur die ersten 16 Einträge ersetzt. Eine falsche Länge oder ungültige numerische Werte führen zu `false`. Die Daten stehen in SI-Einheiten, Winkel im Bogenmaß.
+
+| Index | Reihenfolge |
+|---|---|
+| 0–7 | Streckendistanz, Querposition, Geschwindigkeit, Quergeschwindigkeit, Gierwinkel relativ zur Fahrbahn, Gierrate, Lenkung, Schlupf |
+| 8–15 | Lastverlagerung, Lenkkorrektur, verbleibende Zeit des Driftimpulses, Driftrichtung, Gang, Schaltzeit, vorherige Bremse, verbleibende Turbozeit |
+| 16–23 | Beschleunigung, Bremskraft pro Masse, Höchstgeschwindigkeit, Haftung, Lenkansprechen, Driftfaktor, Ausgleich auf losem Boden, Abtrieb |
+| 24–27 | Lenkachse, Gas, Bremse, Handbremse |
+| 28–35 | Krümmung, Steigung, Bodenhaftung, Fahrwiderstand, Seitenbeschleunigung durch die Fahrbahn, linke und rechte Grenze, Streckenfaktor |
+
+Die Figur verwendet im lokalen Worker die Richtungssteuerung zusammen mit Aktionsbit 8 für Rutschen und Hochziehen. Bit 9 kennzeichnet vorwärts gerichtete Eingabe vor der Kameradrehung. Zum Hochziehen sind zusätzlich Sprung, Vorwärtsbewegung und eine erreichbare Kante nötig. Die beiden Zusatzbits gehören nicht zum kompakten Raumprotokoll. Die normale Eingabebelegung und die vorhandenen Sitzungen bleiben unverändert.
 
 ## Eigene Physikszene
 

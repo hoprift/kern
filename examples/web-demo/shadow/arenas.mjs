@@ -10,7 +10,7 @@ export async function checkArenas(browser,origin){
         await page.evaluate(()=>kernProbe.start())
         await page.waitForFunction(()=>kernProbe.report().status==='ready')
         for(const map of ['momiji','frostwerk']){
-            for(const action of ['wall','mantle']){
+            for(const action of ['wall','mantle','slide']){
                 const result=await page.evaluate(async ({map,action})=>{
                     const {createMovement}=await import('/movement.js')
                     const pack=await (await fetch('/worlds/'+map+'/colliders.json')).json()
@@ -26,13 +26,19 @@ export async function checkArenas(browser,origin){
                         const actor=createMovement(boxes,-21)
                         actor.position.set((cover.min.x+cover.max.x)/2,0,cover.max.z+0.4)
                         const keys=new Set(['KeyW'])
+                        if(action==='slide'){
+                            actor.position.set(0,0,17)
+                            keys.add('ShiftLeft')
+                        }
                         if(action==='mantle')keys.add('Space')
                         const path=[]
                         for(let i=0;i<60;i++){
+                            if(action==='slide' && i===28)keys.add('KeyC')
+                            if(action==='slide' && i===54)keys.clear()
                             const sample=observed&&kernProbe.before(actor,keys,1/120,map,boxes,0,0)
                             actor.update(1/120,keys,0)
                             if(observed)kernProbe.after(sample,actor)
-                            path.push([...actor.position.toArray(),...actor.velocity.toArray(),actor.mantle])
+                            path.push([...actor.position.toArray(),...actor.velocity.toArray(),actor.mantle,actor.slide])
                             if(action==='mantle')keys.clear()
                         }
                         return path
@@ -44,12 +50,15 @@ export async function checkArenas(browser,origin){
                 await page.waitForFunction(()=>kernProbe.report().pending===0)
                 const report=await page.evaluate(()=>kernProbe.report())
                 console.log(map,action,JSON.stringify({result,report}))
-                assert.ok(result.identical && (action==='wall'?result.stopped:result.climbed))
+                assert.ok(result.identical)
+                if(action==='wall')assert.ok(result.stopped)
+                if(action==='mantle')assert.ok(result.climbed && report.features.mantle>0)
+                if(action==='slide')assert.ok(report.features.slide>0)
                 assert.equal(report.status,'running')
                 assert.equal(report.ticks,60)
+                assert.equal(report.groundDifferences,0)
                 assert.equal(report.context,map)
-                if(action==='mantle')assert.ok(report.features.mantle>0)
-                else assert.ok(report.maxDeltaM<0.001)
+                assert.ok(report.maxDeltaM<0.001)
             }
         }
     }finally{await page.close()}

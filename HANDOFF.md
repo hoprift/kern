@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 32 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 33 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 33 · Bewegungsvergleich im Hintergrund
+
+Im [Bewegungsvergleich](docs/phase-33.md) blieb Kern bei allen acht festen Abläufen unter 1 mm Positionsabweichung. Beide Spiele behalten die Kontrolle. Der Vergleich läuft ausschließlich über die lokalen Testserver mit `?kern=1`.
+
+151 Rust- und 149 Node-Tests, 39 Validierungen, Clippy, Build, SDK, Migrationscheck, Kurzprüfung und Browserläufe beider Spiele bestanden. Keine Modulzyklen. [Messwerte](docs/benchmarks.md) und offene Grenzen im Bericht beachten.
 
 ## Phase 32 · Lokale Testintegration beider Spiele
 

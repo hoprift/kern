@@ -245,9 +245,18 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M163 · Wandkontakt, Sprint, Sprung, Rutschen und Hochziehen vergleichen
 - [x] M164 · Abschalten, Neustart und Ausfall des Workers prüfen
 
+## Phase 33
+
+- [x] M165 · Fahrzeugparameter und Startzustand in das separate Rust-Fahrmodell übernehmen.
+- [x] M166 · Streckenverlauf, Kurven, Steigung und Untergrund berücksichtigen.
+- [x] M167 · Beschleunigung, Bremsen, Gangwechsel und Drift abgleichen.
+- [x] M168 · Sprint, Rutschen und Ducken im lokalen Controller nachbilden.
+- [x] M169 · Greifbare Kanten prüfen und Hochziehen mit freiem Kopfraum simulieren.
+- [x] M170 · Acht feste Abläufe und beide laufenden Clients mit SDK 0.8.0 prüfen.
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
-- Vor einer Übernahme Fahrmodell und Streckenführung angleichen. Rutschen, Hochziehen und Sicht mit den Originalspielen vergleichen. Steuerung erst nach gesonderter Freigabe umstellen.
+- Längere Rennen mit Gegnerkontakten und Spezialeffekten sowie bewegliche Kanten, Sicht und Online-Duelle vergleichen. Steuerung erst nach gesonderter Freigabe umstellen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 1. Fahrzeugneigung ist optional. Vor einer Spielintegration Rampenübergänge und Brücken in echten Strecken prüfen.
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.

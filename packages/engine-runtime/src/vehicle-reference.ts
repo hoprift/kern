@@ -8,6 +8,69 @@
 
 import { VEHICLE_PARAMS } from './vehicle-params.ts';
 
+/** Test oracle for valid road_tick packets, including shift and countersteer transients. */
+export function referenceRoadTick(row: Float64Array) {
+  const [d,x,v,lat,yaw,rate,oldSteer,oldSlip,load,oldLock,oldKick,oldDir,oldGear,oldShift,held,turbo,
+    accel,brake,top,grip,response,drift,rough,aero,input,throttle,pedal,button,curve,grade,mu,drag,pull,left,right,pace] = row
+  const dt=1/120
+  const damp=(a:number,b:number,k:number)=>a+(b-a)*(1-Math.exp(-k*dt))
+  const clamp=(a:number,min:number,max:number)=>Math.max(min,Math.min(max,a))
+  function smooth(a:number,b:number,c:number) {
+    const t=clamp((a-b)/(c-b),0,1)
+    return t*t*(3-2*t)
+  }
+  let gear=!v && pedal && !throttle && !held ? -1 : oldGear
+  const rev=gear<0, sign=rev?-1:1, braking=rev?throttle:pedal, gas=braking?0:rev?pedal:throttle
+  const hand=button && v>13
+  let shift=Math.max(0,oldShift-dt)
+  const thrust=!gas?-5.6:shift>=.085?-6:accel*(1-.82*(v/74)**1.55)*gas
+  const dv=rev?(braking?-brake*braking:gas?accel*gas+9.81*grade:-7):
+    braking?-brake*braking*Math.sqrt(mu):thrust+(turbo>0&&gas?11:0)-9.81*grade-Math.max(0,v-top)*2.7
+  const loss=Math.abs(oldSlip)*(gas?3.2:8)*(.88+.12*smooth(Math.abs(oldSlip),.7,.95))
+  let speed=clamp(v+dt*(dv-loss-drag),0,rev?12:Math.max(top,v-10*dt))
+  const gears=[0,17,30,44,59]
+  if(rev){if(!speed&&!gas)gear=1}
+  else if(gear<5 && speed>=gears[gear]){gear++;shift=.17}
+  else if(gear>1 && speed<gears[gear-1]-2.5){gear--;shift=.14}
+  const straight=(1-smooth(Math.abs(curve),.001,.004))*(1-smooth(Math.abs(oldSlip),.05,.2))
+  const factor=input*oldSteer<0||input*oldSlip<-.1?(Math.abs(oldSlip)>.2?2.45:1.65+.5*straight):
+    !input?1.35:Math.abs(oldSteer)<.24&&v>32?.72+.38*straight:1
+  const steer=damp(oldSteer,input,response*factor*(1.15-.32*Math.min(1,v/75)))
+  const transfer=damp(load,clamp((v-speed)/(16*dt),-1,1),9), nose=.5+.115*transfer
+  const adhesion=grip*(mu+(1-mu)*rough)*(1+aero*(speed/74)**2)
+  const power=gas?Math.max(0,(speed-v)/dt):0
+  const circle=(limit:number,n:number)=>Math.sqrt(Math.max(limit**2-n**2,(.32*limit)**2))
+  const front=circle(adhesion*nose,.61*braking*brake+.38*power)
+  const rear=circle(adhesion*(1-nose),.39*braking*brake+.62*power)
+  const initiate=hand && Math.abs(steer)>.16 && !rev
+  let direction=initiate?Math.sign(steer):oldDir
+  const catching=steer*oldSlip<-.055 && direction!==Math.sign(steer)
+  const kick=catching&&Math.abs(steer)>.52?0:Math.max(0,(initiate?.16:oldKick)-dt)
+  let target=0
+  if(kick)target=direction*(hand?.91+.06*gas:.54+.22*gas)
+  else if(direction && Math.abs(curve)>.003 && gas && Math.abs(oldSlip)>.28 && Math.abs(steer)>.08 && !catching)
+    target=direction*gas*(.46+.37*Math.abs(steer))*drift
+  else direction=0
+  const slip=damp(oldSlip,target,catching||target*oldSlip<0?12:kick?7:4.7/drift)
+  const bias=slip*.63, lock=damp(oldLock,bias,response*.55)
+  const path=Math.atan2(lat,Math.max(12,speed)), axle=1.35*(sign*rate-curve*speed)/Math.max(12,speed)
+  const turn=steer*(.27-.08*smooth(speed,10,65)), beta=sign*yaw-path-.14*3.85*lat/adhesion
+  const f=front*Math.tanh((beta-axle+turn-lock*.84)*10)
+  const r=rear*Math.tanh((beta+axle+turn*.62-lock*.82)*10)*(1-.68*Math.abs(slip))
+  const k=response*(catching?1.45:1)
+  const omega=rate+dt*(sign*((f-r)*.5+(path*.88+bias+steer*.078-sign*yaw)*k*k)-1.6*k*rate)
+  const angle=clamp(yaw+dt*omega,-1.05,1.05), demand=curve*speed*speed
+  const max=Math.min(32,speed)
+  let lateral=clamp(lat+dt*(demand+Math.min(1,speed/12)*(f+r+pull)),-max,max)
+  const excess=Math.max(0,Math.abs(demand)-front-rear)
+  speed=Math.max(0,speed-dt*(.39*excess+Math.min(11,.9*excess)))
+  const margin=Math.min(Math.abs(Math.sin(angle))*1.6,(right-left)*.4)
+  const next=x+lateral*dt, offset=clamp(next,left+margin,right-margin)
+  if(next!==offset){speed*=1-.65*smooth(Math.abs(lateral),1.5,12);lateral=clamp(-.1*lateral,-2.7,2.7)}
+  const distance=d+sign*Math.sqrt(Math.max(speed**2-lateral**2,.4*speed**2))*dt*(rev?1:pace)/clamp(1+curve*offset,.84,1.16)
+  row.set([distance,offset,speed,lateral,angle,omega,steer,slip,transfer,lock,kick,direction,gear,shift,pedal,braking?0:Math.max(0,turbo-dt)])
+}
+
 export const HANDBRAKE = 1;
 
 /** Struct-of-arrays state for `count` vehicles (cache friendly, no objects per tick). */

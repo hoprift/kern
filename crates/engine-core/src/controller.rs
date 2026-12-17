@@ -166,6 +166,54 @@ impl CharacterConfig {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Traversal {
+    duck: bool,
+    crouch: f32,
+    buffer: f32,
+    slide: f32,
+    cooldown: f32,
+    reach: f32,
+    base: f32,
+    climb: f32,
+    origin: Vec3,
+    target: Vec3,
+}
+
+impl Traversal {
+    fn sliding_velocity(
+        &mut self,
+        mut v: Vec2,
+        dir: Vec2,
+        grounded: bool,
+        dt: f32,
+    ) -> Option<Vec2> {
+        let speed = v.length();
+        if self.buffer > 0. && grounded {
+            self.buffer = 0.;
+            if self.cooldown == 0. && speed > 6. {
+                self.slide = 0.78;
+                self.cooldown = 1.1;
+                v *= 1.28_f32.min(11. / speed);
+            }
+        }
+        self.buffer = (self.buffer - dt).max(0.);
+        if !self.duck || !grounded || speed < 3.2 {
+            self.slide = 0.;
+        }
+        if self.slide <= 0. {
+            return None;
+        }
+        self.slide = (self.slide - dt).max(0.);
+        let angle = if dir == Vec2::ZERO {
+            0.
+        } else {
+            v.perp_dot(dir).atan2(v.dot(dir)).clamp(-2.1 * dt, 2.1 * dt)
+        };
+        Some(Vec2::from_angle(angle).rotate(v) * (1. - 9. * dt / v.length()).max(0.))
+    }
+}
+
 /// Runtime state (part of the state hash).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CharacterState {
@@ -182,6 +230,7 @@ pub struct CharacterState {
     pub jump_held: bool,
     /// Previous directional substep lost velocity against a wall.
     pub wall_contact: bool,
+    pub traversal: Traversal,
     /// Last tick: climbed a step / jumped / landed (for animation).
     pub stepped: bool,
     pub jumped: bool,
@@ -212,6 +261,10 @@ impl Character {
     }
 
     pub fn current_height(&self) -> f32 {
+        if self.state.traversal.crouch > 0. {
+            return self.config.height
+                - (self.config.height - self.config.crouch_height) * self.state.traversal.crouch;
+        }
         if self.state.crouching {
             self.config.crouch_height
         } else {
@@ -259,6 +312,15 @@ impl Character {
             | u64::from(s.landed) << 5
             | u64::from(s.wall_contact) << 6;
         h.write_u64(flags);
+        let m = s.traversal;
+        if m != Traversal::default() {
+            h.write_u64(0x5041524b + u64::from(m.duck));
+            h.write_f32s(&[
+                m.crouch, m.buffer, m.slide, m.cooldown, m.reach, m.base, m.climb,
+            ]);
+            h.write_f32s(&m.origin.to_array());
+            h.write_f32s(&m.target.to_array());
+        }
     }
 }
 
@@ -277,6 +339,67 @@ struct World<'a> {
 }
 
 impl World<'_> {
+    // Only solid, level, axis-aligned covers are eligible. Require a supported
+    // base, a clear vertical lift and a clear capsule corridor over the lip.
+    fn ledge(&mut self, feet: Vec3, dir: Vec2, base: f32, cfg: CharacterConfig) -> Option<Vec3> {
+        let dir = Vec3::new(dir.x, 0., dir.y).try_normalize()?;
+        let statics = self.statics;
+        for item in statics.iter() {
+            if !matches!(item.shape, crate::StaticShape::Box { yaw: 0., .. }) {
+                continue;
+            }
+            let lo = item.bounds.min;
+            let hi = item.bounds.max;
+            let rise = hi.y - base;
+            if !(0.58..=1.72).contains(&rise)
+                || hi.y <= feet.y + 0.08
+                || hi.x - lo.x < 0.6
+                || hi.z - lo.z < 0.6
+            {
+                continue;
+            }
+            let near = feet + dir * 0.23;
+            let delta = near - near.clamp(lo, hi);
+            if delta.x * delta.x + delta.z * delta.z >= cfg.radius * cfg.radius {
+                continue;
+            }
+            if lo.y > base + cfg.step_height
+                && !statics.iter().any(|other| {
+                    let b = other.bounds;
+                    b.min.y <= base + cfg.step_height
+                        && (b.max.y - lo.y).abs() < 0.02
+                        && b.min.x < hi.x
+                        && b.max.x > lo.x
+                        && b.min.z < hi.z
+                        && b.max.z > lo.z
+                })
+            {
+                continue;
+            }
+            let proposed = feet + dir * 0.84;
+            // Rounded bounds of an exactly 60 cm wide box can invert the inset.
+            if lo.x + 0.3 > hi.x - 0.3 || lo.z + 0.3 > hi.z - 0.3 {
+                continue;
+            }
+            let target = Vec3::new(
+                proposed.x.clamp(lo.x + 0.3, hi.x - 0.3),
+                hi.y,
+                proposed.z.clamp(lo.z + 0.3, hi.z - 0.3),
+            );
+            let top = Vec3::new(feet.x, hi.y, feet.z);
+            let travel = target - top;
+            if travel.length() > 1.05
+                || travel.dot(dir) < travel.length() * 0.86
+                || !self.is_clear(feet, hi.y - feet.y + cfg.height, 0.)
+            {
+                continue;
+            }
+            if (0..=8).all(|i| self.is_clear(top.lerp(target, i as f32 / 8.), cfg.height, 0.)) {
+                return Some(target);
+            }
+        }
+        None
+    }
     /// Sphere centres of a capsule with its bottom at `feet`.
     fn spheres(&self, feet: Vec3, height: f32) -> impl Iterator<Item = Vec3> + use<> {
         let r = self.radius;
@@ -545,20 +668,90 @@ fn character_substep(
     st.jumped = false;
     st.landed = false;
 
+    let parkour =
+        input.has(InputState::ACTION_PARKOUR) && input.has(InputState::ACTION_DIRECTIONAL);
+    let dir = Vec2::new(input.move_axis.x, -input.move_axis.y).clamp_length_max(1.0);
+    let jump = input.has(InputState::ACTION_JUMP);
+    let duck = input.has(InputState::ACTION_CROUCH);
+    let m = &mut st.traversal;
+    if parkour {
+        m.cooldown = (m.cooldown - dt).max(0.);
+        if duck && !m.duck {
+            m.buffer = 0.12;
+        }
+        m.duck = duck;
+        if jump && !st.jump_held && (was_grounded || st.air_time <= cfg.coyote_time) {
+            m.reach = 0.35;
+            m.base = feet.y;
+        }
+        if !jump || duck || m.crouch > 0. || !input.has(InputState::ACTION_FORWARD) {
+            m.reach = 0.;
+        }
+        if m.reach > 0. && m.climb == 0. {
+            m.reach = (m.reach - dt).max(0.);
+            if let Some(target) = world.ledge(*feet, dir, m.base, cfg) {
+                m.origin = *feet;
+                m.target = target;
+                m.reach = 0.;
+                m.slide = 0.;
+                m.buffer = 0.;
+                m.climb = f32::EPSILON;
+            }
+        }
+        if m.climb > 0. {
+            let smooth = |x: f32| {
+                let v = x.clamp(0., 1.);
+                v * v * (3. - 2. * v)
+            };
+            m.climb += dt / (0.21 + 0.145 * (m.target.y - m.origin.y));
+            *feet = m.origin.lerp(m.target, smooth((m.climb - 0.58) / 0.42));
+            feet.y = m.origin.y + (m.target.y - m.origin.y) * smooth(m.climb / 0.58);
+            st.velocity = Vec3::ZERO;
+            st.jump_held = jump;
+            st.jump_buffer = 0.;
+            st.wall_contact = false;
+            st.grounded = m.climb >= 1.;
+            st.air_time = if st.grounded { 0. } else { st.air_time + dt };
+            if st.grounded {
+                *feet = m.target;
+                m.climb = 0.;
+                st.landed = true;
+                st.ground_normal = Vec3::Y;
+            }
+            return (false, false);
+        }
+    } else {
+        *m = Traversal::default();
+    }
+
     // Crouch: standing up needs headroom.
-    if input.has(InputState::ACTION_CROUCH) {
+    if parkour {
+        let next = (m.crouch + if duck { 10. * dt } else { -7. * dt }).clamp(0., 1.);
+        if duck
+            || m.crouch == 0.
+            || world.is_clear(
+                *feet,
+                cfg.height - next * (cfg.height - cfg.crouch_height),
+                0.,
+            )
+        {
+            m.crouch = next;
+        }
+        st.crouching = duck || m.crouch > 0.25;
+    } else if duck {
         st.crouching = true;
     } else if st.crouching && world.is_clear(*feet, cfg.height, cfg.crouch_height - cfg.radius) {
         st.crouching = false;
     }
-    let height = if st.crouching {
+    let height = if parkour {
+        cfg.height - m.crouch * (cfg.height - cfg.crouch_height)
+    } else if st.crouching {
         cfg.crouch_height
     } else {
         cfg.height
     };
 
     // Horizontal velocity towards the input (world space, y = −Z).
-    let dir = Vec2::new(input.move_axis.x, -input.move_axis.y).clamp_length_max(1.0);
     let speed = if st.crouching {
         cfg.crouch_speed
     } else if input.has(InputState::ACTION_RUN) {
@@ -576,7 +769,9 @@ fn character_substep(
         cfg.ground_decel
     };
     let directional = input.has(InputState::ACTION_DIRECTIONAL);
-    if directional && st.wall_contact && target.length_squared() > 0.0 {
+    if parkour && let Some(sliding) = m.sliding_velocity(hv, dir, was_grounded, dt) {
+        hv = sliding;
+    } else if directional && st.wall_contact && target.length_squared() > 0.0 {
         // The wall already cancelled the normal component. Avoid applying
         // turning grip a second time to the remaining tangent.
         let rate = if was_grounded {
@@ -592,7 +787,6 @@ fn character_substep(
     }
 
     // Jump: edge-triggered, buffered, with coyote time.
-    let jump = input.has(InputState::ACTION_JUMP);
     if jump && !st.jump_held {
         st.jump_buffer = cfg.jump_buffer.max(dt);
     }
@@ -745,6 +939,78 @@ mod tests {
         for _ in 0..ticks {
             e.step();
         }
+    }
+
+    #[test]
+    fn mantle_requires_supported_clear_cover_and_forward_jump() {
+        let flags =
+            InputState::ACTION_PARKOUR | InputState::ACTION_DIRECTIONAL | InputState::ACTION_JUMP;
+        for variant in [
+            "clear", "roof", "floating", "thin", "high", "sideways", "stacked",
+        ] {
+            let mut e = world();
+            let id = spawn(&mut e, Vec3::ZERO);
+            let mut block = |bottom: f32, top: f32, depth: f32| {
+                e.add_static(StaticShape::Box {
+                    center: Vec3::new(0., (top + bottom) / 2., -0.4 - depth / 2.),
+                    half: Vec3::new(1., (top - bottom) / 2., depth / 2.),
+                    yaw: 0.,
+                });
+            };
+            match variant {
+                "floating" => block(0.7, 1.3, 1.),
+                "thin" => block(0., 1.3, 0.2),
+                "high" => block(0., 2., 1.),
+                "stacked" => {
+                    block(0., 0.75, 1.);
+                    block(0.75, 1.3, 1.);
+                }
+                _ => block(0., 1.3, 1.),
+            }
+            if variant == "roof" {
+                block(2.2, 2.4, 1.);
+            }
+            run(
+                &mut e,
+                Vec2::Y,
+                flags
+                    | if variant == "sideways" {
+                        0
+                    } else {
+                        InputState::ACTION_FORWARD
+                    },
+                1,
+            );
+            let climbs = matches!(variant, "clear" | "stacked");
+            assert_eq!(state(&e, id).traversal.climb > 0., climbs, "{variant}");
+            if climbs {
+                run(
+                    &mut e,
+                    Vec2::ZERO,
+                    InputState::ACTION_PARKOUR | InputState::ACTION_DIRECTIONAL,
+                    30,
+                );
+                assert!(state(&e, id).grounded && (feet(&e, id).y - 1.3).abs() < 0.001);
+            }
+        }
+    }
+
+    #[test]
+    fn slide_has_speed_gate_release_and_cooldown() {
+        let mut e = world();
+        let id = spawn(&mut e, Vec3::ZERO);
+        let base = InputState::ACTION_PARKOUR | InputState::ACTION_DIRECTIONAL;
+        let crouch = base | InputState::ACTION_CROUCH;
+        run(&mut e, Vec2::Y, crouch, 2);
+        assert_eq!(state(&e, id).traversal.slide, 0.);
+        run(&mut e, Vec2::Y, base | InputState::ACTION_RUN, 30);
+        let v = state(&e, id).velocity.length();
+        run(&mut e, Vec2::Y, crouch, 1);
+        assert!(state(&e, id).traversal.slide > 0. && state(&e, id).velocity.length() > v);
+        run(&mut e, Vec2::Y, base | InputState::ACTION_RUN, 1);
+        run(&mut e, Vec2::Y, crouch, 1);
+        assert_eq!(state(&e, id).traversal.slide, 0.);
+        assert!(state(&e, id).traversal.cooldown > 0.);
     }
 
     #[test]

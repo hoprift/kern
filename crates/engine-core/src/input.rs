@@ -28,6 +28,9 @@ impl InputState {
     pub const ACTION_RESTART: u32 = 1 << 7;
     pub const ACTION_RESPAWN: u32 = 1 << 6;
     pub const ACTION_FOLLOW_ROUTE: u32 = 1 << 5;
+    /// Local comparison only. Forward refers to camera space before projecting the axes.
+    pub const ACTION_PARKOUR: u32 = 1 << 8;
+    pub const ACTION_FORWARD: u32 = 1 << 9;
 
     pub fn new(move_axis: Vec2) -> Self {
         Self::with_actions(move_axis, 0)

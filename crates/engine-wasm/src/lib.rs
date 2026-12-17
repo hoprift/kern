@@ -24,6 +24,11 @@ use wasm_bindgen::prelude::*;
 /// Floats per entity in the transform buffer:
 /// `px py pz | qx qy qz qw | sx sy sz`.
 pub const TRANSFORM_STRIDE: usize = 10;
+
+#[wasm_bindgen]
+pub fn road_tick(packet: &mut [f64]) -> bool {
+    engine_core::vehicle::road_tick(packet)
+}
 /// Floats per entity in the matrix buffer (column-major 4×4, like Three.js).
 pub const MATRIX_STRIDE: usize = 16;
 /// Floats per static collider in the debug export:

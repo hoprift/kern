@@ -1,5 +1,7 @@
 # Phase 32 · Kern als lokaler Beobachter
 
+Dieser Bericht beschreibt den Stand vor Phase 33. Die Startbefehle gelten weiterhin. Für das aktuelle [Vergleichsmodell](phase-33.md) wird SDK 0.8.0 verwendet.
+
 **Beide Spiele behalten die Kontrolle.** Kern berechnet parallel eine zweite Bewegung. Es gibt keinen Rückkanal für Positionskorrekturen, Spielbefehle, Treffer, Punkte oder Netzwerkdaten. Die Messergebnisse bleiben lokal.
 
 ## Start
