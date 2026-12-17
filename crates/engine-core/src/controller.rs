@@ -516,6 +516,75 @@ impl World<'_> {
         (ground, ceiling)
     }
 
+    // The local arena uses a flat-ended cylinder in flight. A rounded capsule
+    // can otherwise land on a wall edge while jumping beside a blocked ledge.
+    fn arena_air(
+        &self,
+        feet: &mut Vec3,
+        velocity: &mut Vec3,
+        height: f32,
+        gravity: f32,
+        dt: f32,
+    ) -> bool {
+        let r = self.radius;
+        let mut p = Vec2::new(feet.x, feet.z);
+        let mut v = Vec2::new(velocity.x, velocity.z);
+        p += v * dt;
+        let separation =
+            |p: Vec2, lo: Vec3, hi: Vec3| p - p.clamp(Vec2::new(lo.x, lo.z), Vec2::new(hi.x, hi.z));
+        for _ in 0..4 {
+            let mut changed = false;
+            for item in self.statics.iter() {
+                let b = item.bounds;
+                if b.max.y <= feet.y + 1e-6 || b.min.y >= feet.y + height - 1e-6 {
+                    continue;
+                }
+                let delta = separation(p, b.min, b.max);
+                if delta.length_squared() >= r * r - 1e-6 {
+                    continue;
+                }
+                let Some(normal) = delta.try_normalize() else {
+                    continue;
+                };
+                p += normal * (r - delta.length());
+                v -= normal * v.dot(normal).min(0.);
+                changed = true;
+            }
+            if !changed {
+                break;
+            }
+        }
+        feet.x = p.x;
+        feet.z = p.y;
+        velocity.x = v.x;
+        velocity.z = v.y;
+        let mut floor = f32::NEG_INFINITY;
+        let mut ceiling = f32::INFINITY;
+        for item in self.statics.iter() {
+            let b = item.bounds;
+            if separation(p, b.min, b.max).length_squared() >= r * r - 1e-6 {
+                continue;
+            }
+            if b.max.y <= feet.y + 1e-6 {
+                floor = floor.max(b.max.y);
+            }
+            if b.min.y >= feet.y + height - 1e-6 {
+                ceiling = ceiling.min(b.min.y);
+            }
+        }
+        feet.y += (velocity.y + 0.5 * gravity * dt) * dt;
+        if feet.y + height > ceiling {
+            feet.y = ceiling - height;
+            velocity.y = 0.;
+        }
+        if feet.y <= floor + 1e-6 && velocity.y <= 0. {
+            feet.y = floor;
+            velocity.y = 0.;
+            return true;
+        }
+        false
+    }
+
     /// Walkable ground within `distance` below the feet: (gap, normal).
     fn probe_ground(&mut self, feet: Vec3, distance: f32) -> Option<(f32, Vec3)> {
         let collider = Collider::sphere(self.radius);
@@ -769,19 +838,22 @@ fn character_substep(
         cfg.ground_decel
     };
     let directional = input.has(InputState::ACTION_DIRECTIONAL);
-    if parkour && let Some(sliding) = m.sliding_velocity(hv, dir, was_grounded, dt) {
+    // Take-off already uses air acceleration in the arena.
+    let takeoff = parkour && !st.crouching && ((jump && !st.jump_held) || st.jump_buffer > 0.);
+    let traction = was_grounded && !takeoff;
+    if parkour && let Some(sliding) = m.sliding_velocity(hv, dir, traction, dt) {
         hv = sliding;
     } else if directional && st.wall_contact && target.length_squared() > 0.0 {
         // The wall already cancelled the normal component. Avoid applying
         // turning grip a second time to the remaining tangent.
-        let rate = if was_grounded {
+        let rate = if traction {
             cfg.ground_accel * (76.0 / 60.0)
         } else {
             cfg.air_accel
         };
         hv += (target - hv).clamp_length_max(rate * dt);
     } else if directional {
-        hv = directional_velocity(hv, target, cfg, was_grounded, dt);
+        hv = directional_velocity(hv, target, cfg, traction, dt);
     } else {
         hv += (target - hv).clamp_length_max(rate * dt);
     }
@@ -811,7 +883,19 @@ fn character_substep(
     let mut velocity = Vec3::new(hv.x, vy, hv.y);
     let start = *feet;
     let delta = Vec3::new(hv.x, 0.0, hv.y) * dt;
-    let (mut ground, _) = world.slide(feet, height, delta, &mut velocity);
+    let arena = parkour
+        && (!was_grounded || st.jumped)
+        && world
+            .statics
+            .iter()
+            .all(|s| matches!(s.shape, crate::StaticShape::Box { yaw: 0., .. }));
+    let mut ground = if arena {
+        world
+            .arena_air(feet, &mut velocity, height, cfg.gravity, dt)
+            .then_some(Vec3::Y)
+    } else {
+        world.slide(feet, height, delta, &mut velocity).0
+    };
     let progress =
         |p: Vec3| Vec2::new(p.x - start.x, p.z - start.z).dot(Vec2::new(delta.x, delta.z));
     let wanted = delta.length_squared();
@@ -848,12 +932,14 @@ fn character_substep(
     if directional && (!was_grounded || st.jumped) && velocity.y == vy {
         vertical += 0.5 * cfg.gravity * dt;
     }
-    let (g, _) = world.slide(feet, height, Vec3::Y * vertical * dt, &mut velocity);
-    ground = g.or(ground);
+    if !arena {
+        let (g, _) = world.slide(feet, height, Vec3::Y * vertical * dt, &mut velocity);
+        ground = g.or(ground);
+    }
 
     // Ground check and snapping (not while moving up).
-    let mut grounded = false;
-    if velocity.y <= 0.0 {
+    let mut grounded = arena && ground.is_some();
+    if !arena && velocity.y <= 0.0 {
         let reach = if was_grounded && !st.jumped {
             cfg.ground_snap
         } else {

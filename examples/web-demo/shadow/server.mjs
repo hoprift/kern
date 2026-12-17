@@ -14,8 +14,8 @@ const read=(dir,file)=>JSON.parse(readFileSync(join(dir,file),'utf8'))
 function sdkFiles() {
     const dir=join(project,'.engine/sdk')
     const {filename,integrity,version}=read(dir,'verified.json')
-    if(version!=='0.8.0'||filename!=='kern-runtime-0.8.0.tgz'||!read(dir,'verified.json').ok)
-        throw Error('SDK 0.8.0 zuerst mit npm run test:sdk prüfen')
+    if(version!=='0.9.0'||filename!=='kern-runtime-0.9.0.tgz'||!read(dir,'verified.json').ok)
+        throw Error('SDK 0.9.0 zuerst mit npm run test:sdk prüfen')
     const file=join(dir,filename)
     if('sha512-'+createHash('sha512').update(readFileSync(file)).digest('base64')!==integrity)
         throw Error('SDK-Prüfsumme stimmt nicht')
@@ -60,7 +60,7 @@ export async function serve(game,port=0){
     const cacheDir=join(project,'.engine','vite-shadow-'+game)
     mkdirSync(cacheDir,{recursive:true})
     const files=sdkFiles()
-    for(const name of ['client.js','worker.js']) files.set(name,readFileSync(join(here,name)))
+    for(const name of ['client.js','worker.js','road.mjs']) files.set(name,readFileSync(join(here,name)))
     const server=await createServer({
         configFile:false,envFile:false,root,cacheDir,logLevel:'error',
         server:{host:'127.0.0.1',port,strictPort:true,hmr:false,watch:null,

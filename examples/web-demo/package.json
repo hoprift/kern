@@ -17,6 +17,7 @@
     "test:migration": "npm run test:sdk && node ../../tools/migration-check.mjs",
     "shadow:racing": "node shadow/server.mjs racing",
     "shadow:shooter": "node shadow/server.mjs shooter",
+    "test:phase34": "node ../../tools/races34.mjs && node ../../tools/shots34.mjs && node ../../tools/latency34.mjs && node ../../tools/endurance34.mjs && npm run test:shadow",
     "test:shadow": "node shadow/browser.mjs racing && node shadow/browser.mjs shooter",
     "test:browser": "node browser-test.mjs",
     "typecheck": "tsc --noEmit",

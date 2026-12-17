@@ -1,8 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 17.12.2026 · Phase 33 in Kern umgesetzt
+**Stand:** 17.12.2026 · Phase 34 in Kern umgesetzt
 
 ## Zustand
+
+## Phase 34 · Rennen, Hindernisse und Mehrspielerbetrieb
+
+Der [lokale Vergleich](docs/phase-34.md) mit SDK 0.9.0 zeigt erhebliche Rückstände über drei Rennrunden. Alle 733 Teststrahlen stimmten bei Trefferklasse und Blockierung überein. Beide Spiele behalten die Kontrolle.
+
+151 Rust- und 151 Node-Tests, 39 Validierungen, Formatierung, Clippy, Build, SDK, Migration, Kurzprüfung und Browserläufe bestanden. Keine Modulzyklen. Einzelheiten in den [Messwerten](docs/benchmarks.md).
 
 ## Phase 33 · Bewegungsvergleich im Hintergrund
 

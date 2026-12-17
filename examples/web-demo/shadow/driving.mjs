@@ -10,8 +10,10 @@ export async function checkDriving(browser,origin){
         assert.equal(await page.evaluate(()=>kernProbe.report().status),'off')
         await page.evaluate(()=>kernProbe.start())
         await page.waitForFunction(()=>kernProbe.report().status==='ready')
-        for(const bend of [false,true]){
-            const result=await page.evaluate(async bend=>{
+        for(const mode of ['standard','bend','nitro']){
+            const bend=mode==='bend'
+            const result=await page.evaluate(async mode=>{
+                const bend=mode==='bend'
                 const {driveCar,newDriver}=await import('/driving.js')
                 const {course,roadPoint,drivingTurn,length}=await import('/route.js')
                 let start=0
@@ -25,6 +27,7 @@ export async function checkDriving(browser,origin){
                     if(bend)Object.assign(driver,{distance:start,furthest:start,v:15})
                     for(let t=0;t<(bend?128:480);t++){
                         const keys=new Set(t<380?['w']:['s'])
+                        if(mode==='nitro' && t>=100 && t<200)keys.add('shift')
                         if(t>=300 && t<330)keys.add('d')
                         if(t>=315 && t<328)keys.add(' ')
                         if(t>=340 && t<355)keys.add('a')
@@ -43,13 +46,14 @@ export async function checkDriving(browser,origin){
                     return frames
                 }
                 const original=await run(false), measured=await run(true)
-                return {bend,start,identical:JSON.stringify(original)===JSON.stringify(measured),report:kernProbe.report()}
-            },bend)
+                return {mode,bend,start,identical:JSON.stringify(original)===JSON.stringify(measured),report:kernProbe.report()}
+            },mode)
             console.log('driving',JSON.stringify(result))
             assert.ok(result.identical)
             assert.equal(result.report.ticks,bend?128:480)
             assert.ok(result.report.trackM>0 && Number.isFinite(result.report.maxDeltaM))
             assert.ok(result.report.maxDeltaM<0.05)
+            if(mode==='nitro')assert.ok(result.report.features.boost>0 && result.report.nitro<35)
             if(bend)assert.ok(Math.abs(result.report.predictedLateralM)>0.01)
             else assert.ok(result.report.maxSlip>0.3 && result.report.features.drift>0)
         }

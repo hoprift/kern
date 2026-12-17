@@ -2,14 +2,19 @@
 
 Im Verzeichnis `examples/web-demo` erzeugt `npm run build:sdk` ein privates ESM-Paket unter `.engine/sdk/` im Projektstamm. Das Archiv enthält die JavaScript-Module, Typdeklarationen, WASM und eine Prüfsummenliste. Es gibt keine Laufzeitabhängigkeiten.
 
-Die lokale Version 0.8.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
+Die lokale Version 0.9.0 ergänzt ein separates Fahrmodell in Streckenkoordinaten und optionale Sonderbewegungen für den lokalen Vergleich. Die bisherigen Szenen, [Gelände und Ruhezustände](physics.md) sowie der [abschaltbare Beobachter](phase-31.md) bleiben verfügbar. `game.actorPosition()` liefert die aktuelle physische Position des Hauptakteurs als unabhängige Kopie. `kern.shadow(false)` öffnet keine Sitzung.
 
 ## Lokale Bewegungsvergleiche
 
 `kern.roadTick(packet)` berechnet genau einen Schritt bei 120 Hz. Der Aufrufer hält den Zustand in einem wiederverwendbaren `Float64Array(36)`. Bei Erfolg werden nur die ersten 16 Einträge ersetzt. Eine falsche Länge oder ungültige numerische Werte führen zu `false`. Die Daten stehen in SI-Einheiten, Winkel im Bogenmaß.
 
+Optional akzeptiert dieselbe Funktion ein `Float64Array(48)`. Dann werden zusätzlich der Nitrovorrat (36), Höhe, Vertikalgeschwindigkeit und Flugstatus (39–41) fortgeschrieben. Ein frischer Kontakt (44–47) wird nach dem Schritt gelöscht. Ohne Kontakt stehen dort vier Nullen.
+
 | Index | Reihenfolge |
 |---|---|
+| 36–38 | Nitrovorrat (0–100), Nitro-Höchstgeschwindigkeit, Nitro gedrückt (0/1) |
+| 39–43 | Höhe über der Fahrbahn, vertikale Geschwindigkeit, in der Luft (0/1), Distanz zur nächsten Rampenkante, positive Fallbeschleunigung |
+| 44–47 | Seitlicher Versatz, Geschwindigkeitsänderung, Rückversatz, harter Kontakt (0/1) |
 | 0–7 | Streckendistanz, Querposition, Geschwindigkeit, Quergeschwindigkeit, Gierwinkel relativ zur Fahrbahn, Gierrate, Lenkung, Schlupf |
 | 8–15 | Lastverlagerung, Lenkkorrektur, verbleibende Zeit des Driftimpulses, Driftrichtung, Gang, Schaltzeit, vorherige Bremse, verbleibende Turbozeit |
 | 16–23 | Beschleunigung, Bremskraft pro Masse, Höchstgeschwindigkeit, Haftung, Lenkansprechen, Driftfaktor, Ausgleich auf losem Boden, Abtrieb |

@@ -344,12 +344,25 @@ export class Replica {
         for (let k=0;k<3;k++) result[own+k] += weight * this.correction[k]
         return this.interpolate(result, own, age)
     }
-    spectate(now: number) {
+    spectate(now: number, snapRespawns = false) {
         if (!Number.isFinite(now)) throw Error('Invalid sample time')
         if (!this.current) throw Error('Missing initial state')
-        return this.done
-            ? this.current
-            : this.interpolate(this.current.slice(), -1, Math.max(0, now - this.arrival))
+        if (this.done) return this.current
+        const view = this.interpolate(this.current.slice(), -1, Math.max(0, now - this.arrival))
+        // In the arena the remote avatar resets immediately on teleport. Do not
+        // replay queued pre-respawn positions, or discard the other players' history.
+        if (snapRespawns) {
+            for (let j = 0; j < view.length; j += 7) {
+                for (let i = this.frames.length - 1; i > 0 && this.frames[i].ms > this.lastDisplay; i--) {
+                    const a = this.frames[i - 1].poses, b = this.frames[i].poses
+                    if (Math.hypot(a[j]-b[j], a[j+1]-b[j+1], a[j+2]-b[j+2]) > 5) {
+                        view.set(b.subarray(j, j + 7), j)
+                        break
+                    }
+                }
+            }
+        }
+        return view
     }
     private interpolate(result: Float32Array, own: number, age: number) {
         // Move monotonically through buffered server time, even when packets arrive in bursts.

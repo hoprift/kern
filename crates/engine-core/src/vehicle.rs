@@ -309,9 +309,41 @@ pub(crate) fn step_on_surface(
     s.drifting = sliding;
 }
 
-/// Independent 120 Hz road-frame observer. Only the first 16 slots evolve.
+/// Independent 120 Hz road-frame observer. Optional 48-slot variant includes nitro, flight and one contact.
 /// Position is arc length and signed lane offset. No feedback from measured poses.
 pub fn road_tick(packet: &mut [f64]) -> bool {
+    if !matches!(packet.len(), 36 | 48) || packet.iter().any(|a| !a.is_finite() || a.abs() > 1e8) {
+        return false;
+    }
+    let mut extra = [0.; 12];
+    if packet.len() == 48 {
+        extra.copy_from_slice(&packet[36..]);
+        if !(0.0..=100.).contains(&extra[0])
+            || extra[1] <= 0.
+            || extra[3] < 0.
+            || extra[7] <= 0.
+            || extra[10] < 0.
+            || [extra[2], extra[5], extra[11]]
+                .iter()
+                .any(|&v| v != 0. && v != 1.)
+        {
+            return false;
+        }
+    }
+    let [
+        fuel,
+        cap,
+        button,
+        height,
+        vertical,
+        flying,
+        lip,
+        gravity,
+        dx,
+        impulse,
+        back,
+        hard,
+    ] = extra;
     let &[
         d,
         x,
@@ -349,12 +381,11 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
         left,
         right,
         pace,
-    ] = &*packet
+    ] = &packet[..36]
     else {
         return false;
     };
-    if packet.iter().any(|a| !a.is_finite() || a.abs() > 1e8)
-        || left >= right
+    if left >= right
         || !(1.0..=5.).contains(&gear.abs())
         || gear.fract() != 0.
         || gear < -1.
@@ -402,12 +433,13 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
     let hand = hand > 0. && v > 13.;
     let mut shift = (shift - DT).max(0.);
     let boost = turbo > 0. && gas > 0. && !reverse;
-    let thrust = if gas == 0. {
+    let manual = button > 0. && fuel > 0. && !boost && !reverse && braking == 0. && flying == 0.;
+    let thrust = if gas == 0. && !manual {
         -5.6
     } else if shift >= 0.085 {
         -6.
     } else {
-        accel * (1. - 0.82 * (v / 74.).powf(1.55)) * gas
+        accel * (1. - 0.82 * (v / 74.).powf(1.55)) * if manual { 1. } else { gas }
     };
     let dv = if reverse {
         if braking > 0. {
@@ -420,13 +452,33 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
     } else if braking > 0. {
         -brake * braking * mu.sqrt()
     } else {
-        thrust + if boost { 11. } else { 0. } - 9.81 * grade - (v - top).max(0.) * 2.7
+        thrust
+            + if manual {
+                18.
+            } else if boost {
+                11.
+            } else {
+                -(v - top).max(0.) * 2.7
+            }
+            - 9.81 * grade
     };
     let loss = slip.abs()
         * if gas > 0. { 3.2 } else { 8. }
         * (0.88 + 0.12 * smooth(slip.abs(), 0.7, 0.95));
-    let mut speed =
-        (v + DT * (dv - loss - drag)).clamp(0., if reverse { 12. } else { top.max(v - 10. * DT) });
+    let mut speed = if flying > 0. {
+        v
+    } else {
+        (v + DT * (dv - loss - drag)).clamp(
+            0.,
+            if reverse {
+                12.
+            } else if manual {
+                cap
+            } else {
+                top.max(v - 10. * DT)
+            },
+        )
+    };
     let gears = [0., 17., 30., 44., 59.];
     if reverse {
         if speed == 0. && gas == 0. {
@@ -546,7 +598,7 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
         * DT
         * if reverse { 1. } else { pace }
         / (1. + curve * offset).clamp(0.84, 1.16);
-    let out = [
+    let mut out = [
         distance,
         offset,
         speed,
@@ -568,10 +620,71 @@ pub fn road_tick(packet: &mut [f64]) -> bool {
             (turbo - DT).max(0.)
         },
     ];
-    if !out.iter().all(|v| v.is_finite()) {
+    if packet.len() == 48 {
+        if manual {
+            extra[0] = (fuel - 29. * DT).max(0.);
+        }
+        let travel = distance - d;
+        let launch = (0.0..6.).contains(&lip) && travel > lip;
+        if flying > 0. || launch {
+            extra[4] = if flying > 0. { vertical } else { speed * 0.16 } - gravity * DT;
+            extra[3] = ((if flying > 0. { height } else { 1.6 }) + extra[4] * DT).max(0.);
+            extra[5] = f64::from(extra[3] > 0.);
+        } else {
+            extra[3] = 1.6 * (1. - (lip - travel) / 20.).clamp(0., 1.).powi(2);
+        }
+        // External party collision impulse, applied once after the driving step.
+        if dx != 0. || impulse != 0. || back != 0. || hard != 0. {
+            out[0] -= if speed > 0. { sign * back } else { 0. };
+            out[2] = (speed + sign * impulse).clamp(
+                0.,
+                if reverse {
+                    12.
+                } else if manual || boost {
+                    cap
+                } else {
+                    top.max(speed)
+                },
+            );
+            let side = dx.signum();
+            let closing = -side * lat;
+            if dx != 0. {
+                out[1] = (offset + dx).clamp(left, right);
+                let blocked = if dx > 0. {
+                    out[1] >= right
+                } else {
+                    out[1] <= left
+                };
+                if blocked {
+                    out[3] = side * (side * lat).max(0.);
+                } else {
+                    let bounce = if closing > 0. {
+                        (0.45 + closing * 0.18).min(2.6)
+                    } else {
+                        0.
+                    };
+                    out[3] = side * (side * lat).max(bounce).max((dx.abs() * 2.).min(1.6));
+                }
+            }
+            for _ in 0..(usize::from(hard > 0.) + usize::from(dx != 0. && closing > 5.)) {
+                out[7] *= 0.25;
+                out[9] *= 0.25;
+                out[10] = 0.;
+                out[11] = 0.;
+            }
+            if hard > 0. && impulse > 0. {
+                out[5] += ((if dx != 0. { dx } else { steer }) * impulse * 0.06).clamp(-1., 1.);
+            }
+        }
+        extra[8..].fill(0.);
+    }
+    if !out.iter().chain(&extra).all(|v| v.is_finite()) {
         return false;
     }
     packet[..16].copy_from_slice(&out);
+    if packet.len() == 48 {
+        packet[36..].copy_from_slice(&extra);
+    }
     true
 }
 

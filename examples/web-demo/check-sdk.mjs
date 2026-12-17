@@ -38,6 +38,10 @@ export function exercise(kern: Kern){
     road[12]=1
     road.set([7.5,16,240/3.6,23,12,1,0,0,0,1,0,0,0,0,1,0,0,-10,10,1],16)
     if(!kern.roadTick(road) || !(road[0]>0 && road[2]>0)) throw Error('Road integration')
+    const extended=new Float64Array(48)
+    extended.set(road)
+    extended.set([35,74,1,0,0,0,200,21],36)
+    if(!kern.roadTick(extended)||extended[36]>=35)throw Error('Nitro')
     const sim=kern.physics(120)
     try {
         const w=sim.raw, id=w.spawn(0,1,0,1)

@@ -1,3 +1,4 @@
+import {drive} from './road.mjs'
 import {init} from './sdk/index.js'
 import {characterArray} from './sdk/character.js'
 
@@ -6,18 +7,6 @@ const PARKOUR=1<<8, FORWARD=1<<9
 
 let kern, sim, id, summary, start, elapsed, ticks, sum2, pressed
 let road, surfaces, specials, car
-function drive(input,hand){
-    const [d,x,v]=car
-    const time=(ticks+1)/120
-    const material=surfaces.roadContact(d,x,time)
-    const slope=road.grade(d)+(x*road.layout.side>0?(road.deckHeight(d+1)-road.deckHeight(d-1))/2:0)
-    const pace=specials.routePace(d,x,time,road.onDeck(d,x),road.dirt(d)&&x< -1.6,
-        specials.beach(d,x)&&!specials.submerged(d,x,time))
-    car.set([input.x,input.gas,input.brake,hand,road.drivingTurn(d+v*0.085,x),slope,
-        material.grip,material.drag,material.pull,...road.limits(d,x),pace],24)
-    if(!kern.roadTick(car))throw Error('Ungültiger Fahrzustand')
-    return road.roadPoint(car[0],car[1]).p
-}
 function reset(s){
     sim?.dispose()
     sim=kern.physics(120)
@@ -27,8 +16,9 @@ function reset(s){
         const course=road.courses.find(c=>c.id===s.context)
         if(!course)throw Error('Unbekannte Strecke')
         if(road.course!==course)road.selectCourse(course)
-        car=new Float64Array(36)
+        car=new Float64Array(48)
         car.set(s.initial)
+        car.set(s.flight,36)
     }else{
         if(w.add_static_boxes(s.boxes)!==s.boxes.length/7)throw Error('Ungültige Spielcollider')
         // Match the movement controller's implicit floor and world bounds.
@@ -63,8 +53,10 @@ function processSample(s){
             state=w.entity_info(id)
             px=state[0];pz=state[2];speed=Math.hypot(state[10],state[12])
         }else{
-            const p=drive(input,pressed|input.actions)
+            const p=drive(road,surfaces,specials,kern,car,input,pressed|input.actions,ticks)
             px=p.x;pz=p.z;speed=car[2]
+            summary.liftM=car[39]
+            summary.nitro=car[36]
             summary.predictedTrackM=car[0]-start.distance
             summary.predictedLateralM=car[1]
             summary.maxSlip=Math.max(summary.maxSlip||0,Math.abs(car[7]))

@@ -1,5 +1,49 @@
 # Benchmarks
 
+## Phase 34 · 17.12.2026
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 headless mit SwiftShader, lokales Release-SDK 0.9.0. Ein Durchlauf von `npm run test:phase34` in `examples/web-demo`, Netzwerkprofile jeweils zweimal. [Methode und Grenzen](phase-34.md).
+
+### Node · je drei Solorunden bei 120 Hz
+
+| Strecke | Ticks | Erstmals über 10 cm bei Tick | Größter Abstand in X/Z | Rückstand entlang der Strecke nach Runde 1 / 2 / 3 |
+|---|---:|---:|---:|---:|
+| Neon Coast | 24 524 | 541 | 858,65 m | 595 / 1 444 / 2 564 m |
+| Glacier Pass | 19 109 | 1 090 | 990,30 m | 386 / 1 315 / 2 030 m |
+| Red Mesa | 29 110 | 657 | 911,30 m | 1 000 / 2 338 / 3 519 m |
+
+Der Abstand auf der Karte kann auf einer Rundstrecke viel kleiner sein als der fehlende Streckenfortschritt. Die Ziellinie bezieht sich auf das Original. Im isolierten Rampentest dauerte der Flug 87 Schritte, der Scheitel lag bei 2,318 m und der Höhenfehler unter 1 mm. Nitro wurde vollständig verbraucht. Frische Seiten- und Auffahrimpulse bestanden die Zustandsprüfung mit 0,001 Toleranz.
+
+### Node · Simulationsaufwand
+
+Kumulierte Laufzeiten der einzelnen Schritte mit `performance.now()` einschließlich Messaufwand. Bei Racing enthält der Kern-Wert die Streckenabfragen und Projektion, beim Shooter den Zustandsabruf. Kein Rendering oder Worker-Transport. Die verglichenen Modelle decken unterschiedlich viele Funktionen ab.
+
+| Test | Original gesamt | Kern gesamt |
+|---|---:|---:|
+| Neon Coast | 221,0 ms | 195,0 ms |
+| Glacier Pass | 183,2 ms | 142,9 ms |
+| Red Mesa | 198,8 ms | 184,9 ms |
+| Momiji, 120 000 Schritte | 287,4 ms | 294,8 ms |
+| Frostwerk, 120 000 Schritte | 306,3 ms | 272,1 ms |
+
+Der lineare WASM-Speicher blieb ab 1 200 Schritten bis zum Ende in allen fünf Läufen bei 1 179 648 Bytes. Im wiederholten Bewegungsablauf lag der maximale Abstand auf Momiji bei 0,0111 mm und auf Frostwerk bei 0,0096 mm (aufgerundet). Alle 733 Teststrahlen lieferten dieselbe Trefferklasse und Blockierung wie im Spiel. Der größte Abstand der Auftreffpunkte blieb unter 0,004 mm.
+
+### Node · Vier Spieler und 20 Zustandsmeldungen pro Sekunde
+
+Abstand der angezeigten X/Z-Positionen von drei entfernten Spielern zwischen Kern und den Originalpuffern. P95 bezeichnet den Wert, den 95 % der Stichproben nicht überschreiten. Beide Verlustprofile enthalten zusätzlich eine Unterbrechung von 500 ms. Die Verzögerung pro Zustellung liegt zwischen einem Viertel und drei Vierteln der nominalen Umlaufzeit.
+
+| Umlaufzeit / Verlust | Racing P95 / Maximum | Shooter P95 / Maximum |
+|---|---:|---:|
+| 40 ms / 0 % | 0,332 / 0,723 m | 0,099 / 0,220 m |
+| 160 ms / 5 % | 2,258 / 6,387 m | 0,332 / 2,071 m |
+| 300 ms / 10 % | 3,780 / 6,063 m | 0,474 / 2,071 m |
+
+Vor der optionalen Respawn-Korrektur lag das Shooter-Maximum bei 40 ms bei 85,328 m. Alle sechs Profile endeten nach der Korrektur reproduzierbar mit dem jeweiligen Server-Hash.
+
+### Browser · Lokaler Beobachter
+
+Die drei Racing- und zwölf Shooter-Abläufe ließen die gemessenen Originalzustände unverändert. Im kombinierten Nitro- und Drifttest betrug der maximale Abstand 3,47 cm. Alle zwölf Shooter-Fälle blieben unter 1 mm ohne abweichende Bodenmeldungen. Beim interaktiven Tastaturtest erreichte Racing über 131 Ticks maximal 1,29 cm und der Schießstand über 396 Ticks maximal 5,39 cm. Zeitpunkte der Tastendrücke schwanken.
+
 ## Phase 33 · 17.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 headless mit SwiftShader, lokales Release-SDK 0.8.0. Je ein Lauf mit `npm run test:shadow` in `examples/web-demo`. [Aufbau und Grenzen](phase-33.md). Die Tabelle zeigt den größten Positionsabstand zum Original bei fest vorgegebenen Eingaben und 120 Hz.

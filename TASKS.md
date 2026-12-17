@@ -254,9 +254,18 @@ Stand 17.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 - [x] M169 · Greifbare Kanten prüfen und Hochziehen mit freiem Kopfraum simulieren.
 - [x] M170 · Acht feste Abläufe und beide laufenden Clients mit SDK 0.8.0 prüfen.
 
+## Phase 34
+
+- [x] M171 · Drei vollständige Solorennen mit je drei Runden im Hintergrund vergleichen.
+- [x] M172 · Nitro, Rampensprung, Seitenkontakt und Auffahren separat prüfen.
+- [x] M173 · Gestapelte, überdachte und schwebende Deckungen auf beiden Karten testen.
+- [x] M174 · Sicht, Treffer und Schulterperspektive mit 733 Teststrahlen vergleichen.
+- [x] M175 · Vier Spieler mit Verzögerung, Ausfall und Respawn simulieren.
+- [x] M176 · Langzeitabweichungen, Laufzeiten und WASM-Speicher messen.
+
 ## Offen
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
-- Längere Rennen mit Gegnerkontakten und Spezialeffekten sowie bewegliche Kanten, Sicht und Online-Duelle vergleichen. Steuerung erst nach gesonderter Freigabe umstellen.
+- Erste Abweichung pro Rennstrecke isolieren, Fahrzeugpaare und Kettenkontakte testen. Bewegliche Kanten, animierte Trefferflächen und Online-Duelle bleiben offen. Steuerung erst nach gesonderter Freigabe umstellen.
 - Hardware-Test mit Controller und Hörprobe für die Mischprofile.
 1. Fahrzeugneigung ist optional. Vor einer Spielintegration Rampenübergänge und Brücken in echten Strecken prüfen.
 2. Flächenfreigaben für die beiden Karten ohne Navigationsboden mit den Weltverantwortlichen klären. Wasser bleibt eine Navigationsgrenze ohne feste Kollision.

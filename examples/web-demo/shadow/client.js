@@ -76,7 +76,8 @@
                 actor.gear,actor.shift,+actor.brakeHeld,actor.turbo,
                 spec.accel,spec.brake,spec.top,spec.grip,spec.response,spec.drift,spec.rough,spec.aero]:undefined
             return {game,generation,reset,serial:++serial,dt,context,begin,
-                from,initial,input:{x,gas,brake,actions:+keys.has(' ')},at:performance.now()}
+                from,initial,flight:reset?[actor.nitro,spec.nitroTop,0,actor.lift,actor.vertical||0,+actor.air]:undefined,
+                input:{x,gas,brake,nitro:keys.has('shift'),actions:+keys.has(' ')},at:performance.now()}
         }catch{stop('capture-error')}
     }
     function after(sample,actor,extra){

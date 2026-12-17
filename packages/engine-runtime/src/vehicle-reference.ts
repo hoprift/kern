@@ -23,11 +23,14 @@ export function referenceRoadTick(row: Float64Array) {
   const rev=gear<0, sign=rev?-1:1, braking=rev?throttle:pedal, gas=braking?0:rev?pedal:throttle
   const hand=button && v>13
   let shift=Math.max(0,oldShift-dt)
-  const thrust=!gas?-5.6:shift>=.085?-6:accel*(1-.82*(v/74)**1.55)*gas
+  const [fuel,cap,buttonNitro,height,vertical,flying,lip,gravity,dx,impulse,back,hard]=row.subarray(36)
+  const free=turbo>0&&gas&&!rev
+  const manual=buttonNitro&&fuel&&!free&&!rev&&!braking&&!flying
+  const thrust=!gas&&!manual?-5.6:shift>=.085?-6:accel*(1-.82*(v/74)**1.55)*(manual?1:gas)
   const dv=rev?(braking?-brake*braking:gas?accel*gas+9.81*grade:-7):
-    braking?-brake*braking*Math.sqrt(mu):thrust+(turbo>0&&gas?11:0)-9.81*grade-Math.max(0,v-top)*2.7
+    braking?-brake*braking*Math.sqrt(mu):thrust+(manual?18:free?11:-Math.max(0,v-top)*2.7)-9.81*grade
   const loss=Math.abs(oldSlip)*(gas?3.2:8)*(.88+.12*smooth(Math.abs(oldSlip),.7,.95))
-  let speed=clamp(v+dt*(dv-loss-drag),0,rev?12:Math.max(top,v-10*dt))
+  let speed=flying?v:clamp(v+dt*(dv-loss-drag),0,rev?12:manual?cap:Math.max(top,v-10*dt))
   const gears=[0,17,30,44,59]
   if(rev){if(!speed&&!gas)gear=1}
   else if(gear<5 && speed>=gears[gear]){gear++;shift=.17}
@@ -69,6 +72,30 @@ export function referenceRoadTick(row: Float64Array) {
   if(next!==offset){speed*=1-.65*smooth(Math.abs(lateral),1.5,12);lateral=clamp(-.1*lateral,-2.7,2.7)}
   const distance=d+sign*Math.sqrt(Math.max(speed**2-lateral**2,.4*speed**2))*dt*(rev?1:pace)/clamp(1+curve*offset,.84,1.16)
   row.set([distance,offset,speed,lateral,angle,omega,steer,slip,transfer,lock,kick,direction,gear,shift,pedal,braking?0:Math.max(0,turbo-dt)])
+  if(row.length===48){
+    if(manual)row[36]=Math.max(0,fuel-29*dt)
+    if(flying||(lip>=0&&lip<6&&distance-d>lip)){
+      row[40]=(flying?vertical:speed*.16)-gravity*dt
+      row[39]=Math.max(0,(flying?height:1.6)+row[40]*dt)
+      row[41]=+(row[39]>0)
+    }else row[39]=1.6*clamp(1-(lip-distance+d)/20,0,1)**2
+    if(dx||impulse||back||hard){
+      row[0]-=speed?sign*back:0
+      row[2]=clamp(speed+sign*impulse,0,rev?12:manual||free?cap:Math.max(speed,top))
+      const side=Math.sign(dx), closing=-side*lateral
+      if(dx){
+        row[1]=clamp(offset+dx,left,right)
+        const blocked=dx>0?row[1]>=right:row[1]<=left
+        row[3]=side*Math.max(side*lateral,blocked?0:Math.min(1.6,Math.abs(dx)*2),
+          blocked||closing<=0?0:Math.min(2.6,.45+closing*.18))
+      }
+      for(let i=0;i<hard+Number(closing>5);i++){
+        row[7]*=.25;row[9]*=.25;row[10]=row[11]=0
+      }
+      if(hard&&impulse>0)row[5]+=clamp((dx||steer)*impulse*.06,-1,1)
+    }
+    row.fill(0,44)
+  }
 }
 
 export const HANDBRAKE = 1;

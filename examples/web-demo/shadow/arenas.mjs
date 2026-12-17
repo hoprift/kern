@@ -10,7 +10,7 @@ export async function checkArenas(browser,origin){
         await page.evaluate(()=>kernProbe.start())
         await page.waitForFunction(()=>kernProbe.report().status==='ready')
         for(const map of ['momiji','frostwerk']){
-            for(const action of ['wall','mantle','slide']){
+            for(const action of ['wall','mantle','slide','stack','roof','floating']){
                 const result=await page.evaluate(async ({map,action})=>{
                     const {createMovement}=await import('/movement.js')
                     const pack=await (await fetch('/worlds/'+map+'/colliders.json')).json()
@@ -22,6 +22,16 @@ export async function checkArenas(browser,origin){
                     const cover=boxes.find(({min,max})=>Math.abs(min.y)<0.001&&max.y>0.8&&max.y<1.6&&
                         max.x-min.x>=2&&max.z-min.z>=0.9&&max.z<19)
                     if(!cover)throw Error('Missing low cover')
+                    // Modify only in-memory fixtures, keeping the pinned world untouched.
+                    if(action==='stack'){
+                        const cut=cover.max.y/2
+                        boxes.push({min:{...cover.min},max:{...cover.max,y:cut}})
+                        cover.min.y=cut
+                    }
+                    if(action==='roof')boxes.push({min:{...cover.min,y:cover.max.y+1.55},
+                        max:{...cover.max,y:cover.max.y+1.75}})
+                    if(action==='floating')cover.min.y=.55
+                    const jumping=['mantle','stack','roof','floating'].includes(action)
                     const run=async observed=>{
                         const actor=createMovement(boxes,-21)
                         actor.position.set((cover.min.x+cover.max.x)/2,0,cover.max.z+0.4)
@@ -30,7 +40,7 @@ export async function checkArenas(browser,origin){
                             actor.position.set(0,0,17)
                             keys.add('ShiftLeft')
                         }
-                        if(action==='mantle')keys.add('Space')
+                        if(jumping)keys.add('Space')
                         const path=[]
                         for(let i=0;i<60;i++){
                             if(action==='slide' && i===28)keys.add('KeyC')
@@ -39,7 +49,7 @@ export async function checkArenas(browser,origin){
                             actor.update(1/120,keys,0)
                             if(observed)kernProbe.after(sample,actor)
                             path.push([...actor.position.toArray(),...actor.velocity.toArray(),actor.mantle,actor.slide])
-                            if(action==='mantle')keys.clear()
+                            if(jumping)keys.clear()
                         }
                         return path
                     }
@@ -52,7 +62,8 @@ export async function checkArenas(browser,origin){
                 console.log(map,action,JSON.stringify({result,report}))
                 assert.ok(result.identical)
                 if(action==='wall')assert.ok(result.stopped)
-                if(action==='mantle')assert.ok(result.climbed && report.features.mantle>0)
+                if(action==='roof'||action==='floating')assert.ok(!result.climbed && !report.features.mantle)
+                if(action==='mantle'||action==='stack')assert.ok(result.climbed && report.features.mantle>0)
                 if(action==='slide')assert.ok(report.features.slide>0)
                 assert.equal(report.status,'running')
                 assert.equal(report.ticks,60)

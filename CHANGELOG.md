@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 34 · Rennen, Hindernisse und Mehrspielerbetrieb
+
+Der [lokale Vergleich](docs/phase-34.md) mit SDK 0.9.0 zeigt erhebliche Rückstände über drei Rennrunden. Alle 733 Teststrahlen stimmten bei Trefferklasse und Blockierung überein. Beide Spiele behalten die Kontrolle.
+
 ## Phase 33 · Bewegungsvergleich im Hintergrund
 
 Im [Bewegungsvergleich](docs/phase-33.md) blieb Kern bei allen acht festen Abläufen unter 1 mm Positionsabweichung. Beide Spiele behalten die Kontrolle. Der Vergleich läuft ausschließlich über die lokalen Testserver mit `?kern=1`.
