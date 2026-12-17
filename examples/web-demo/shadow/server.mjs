@@ -120,7 +120,11 @@ export async function serve(game,port=0,pilot=false){
     })
     if(pilot){
         const {installParty}=await import('../../../../racing/server/party.mjs')
-        const dispose=installParty(server.httpServer)
+        // Ephemeral loopback harness only. The regular server uses its ticket gate.
+        const dispose=installParty(server.httpServer,{admit(req){
+            const host='127.0.0.1:'+server.httpServer.address().port
+            return req.headers.host===host&&(!req.headers.origin||req.headers.origin==='http://'+host)
+        }})
         const close=server.close.bind(server)
         server.close=()=>{dispose();return close()}
     }

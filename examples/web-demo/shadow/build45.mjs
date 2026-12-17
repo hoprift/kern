@@ -1,5 +1,6 @@
 // Compatibility entry for Kern's local lab. Racing owns browser and server sources.
 import {build} from 'vite'
+import {racingAssets} from '../../../../racing/build-assets.js'
 import {cpSync,writeFileSync,mkdtempSync,mkdirSync,readFileSync,readdirSync} from 'node:fs'
 import {join,dirname,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -9,7 +10,7 @@ const base=resolve(here,'../../../.engine')
 mkdirSync(base,{recursive:true})
 const out=mkdtempSync(join(base,'racing-')),dist=join(out,'dist')
 const common={configFile:false,envFile:false,root,cacheDir:join(base,'vite47'),logLevel:'error'}
-await build({...common,build:{outDir:dist,target:'esnext',reportCompressedSize:false}})
+await build({...common,plugins:[racingAssets()],build:{outDir:dist,target:'esnext',reportCompressedSize:false}})
 const binary=readdirSync(join(dist,'assets')).find(name=>name.endsWith('.wasm'))
 const sdk=join(root,'node_modules/@kern/runtime')
 if(!binary||!readFileSync(join(dist,'assets',binary)).equals(readFileSync(join(sdk,'engine_wasm_bg.wasm'))))
