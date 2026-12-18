@@ -36,7 +36,8 @@ export const exploreScene: SceneDefinition = {
     const engine = new EngineBridge(ctx.runtime, layout.halfExtent, ctx.tickRate);
     const raw = engine.raw;
     let setup;
-    try { setup = setupValley(engine,layout,version); }
+    const carBox=ctx.playback ? ctx.playback.carBox : true;
+    try { setup = setupValley(engine,layout,version,carBox); }
     catch (error) { engine.dispose(); world.dispose(); throw error; }
     const {vehicleId:vehicle, ids} = setup;
     const ground = loaded.profile && version === MATERIAL_SETUP ? new GroundQueries(loaded.profile, () => raw) : undefined;
@@ -90,7 +91,7 @@ export const exploreScene: SceneDefinition = {
     return {
       engine,
       replayMeta: () => ({format:'engine-replay', version:1, scene:'explore', world:worldKey(map),
-        setup:version, tickRate:raw.tick_rate}),
+        setup:version, carBox, tickRate:raw.tick_rate}),
       apply,
       cameraTarget: target,
       clearTrails() { v.rig.resetChase(); env.sound?.resetVehicle(); },

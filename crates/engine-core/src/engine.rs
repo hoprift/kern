@@ -1341,7 +1341,11 @@ fn step_body(
                 scratch,
                 response,
                 (entity.vehicle.is_none()
-                    && !(sleep && matches!(collider.shape, crate::Shape::Obb { .. })))
+                    && !(sleep
+                        && matches!(
+                            collider.shape,
+                            crate::Shape::Obb { .. } | crate::Shape::Aabb { .. }
+                        )))
                 .then_some(&mut entity.velocity.angular),
             );
         }

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Korrekturen nach Phase 88 · 18.12.2026
+
+- Angestoßene Kisten verlieren am Boden Drehgeschwindigkeit und kommen zur Ruhe.
+- Neue Fahrten im Playground verwenden eine mitdrehende Karosseriebox für Front, Heck und Seiten. Ältere Aufnahmen behalten ihre bisherige Kollisionsform.
+- In Kern Valley folgen die Reifen am Brunnen der Höhe des Pflasters.
+
 ## Phase 88 · 18.12.2026
 
 - Der Interaktionsparcours in der Physik-Sandbox bietet eine animierte Figur und ein steuerbares Fahrzeug. Beide können dieselben Kisten schieben und anstoßen.

@@ -11,7 +11,7 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import type { ReplayMeta } from '../../../../packages/engine-runtime/src/replay.ts';
 import { RACING_SETUP, setupRacing, testTrack, type Obstacle, type Pose, type TrackLayout } from '../../../../packages/engine-runtime/src/track.ts';
 import { touringParams, VEHICLE_PARAMS, checkParamLayout } from '../../../../packages/engine-runtime/src/vehicle-params.ts';
-import { VEHICLE_COLLIDER } from '../../../../packages/engine-runtime/src/collision.ts';
+import { CAR_SIZE, VEHICLE_COLLIDER } from '../../../../packages/engine-runtime/src/collision.ts';
 import { colliderRing, staticCollidersDebug } from '../debug-draw.ts';
 import type { InputSample } from '../input.ts';
 import { checkbox, byId, button, row, section, slider, selectInput } from '../ui.ts';
@@ -55,7 +55,8 @@ export class RacingScene implements DemoScene {
   input(sample: InputSample): InputSample {
     return this.autopilot ? {x:0,y:0,actions:32} : sample;
   }
-  private readonly ring = colliderRing(VEHICLE_COLLIDER.radius);
+  private readonly outline:THREE.Line;
+  protected readonly carBox?:true;
   private readonly sceneKind: 'racing' | 'forma';
   private readonly ground?: GroundQueries;
   private readonly material?: MaterialId;
@@ -114,7 +115,8 @@ export class RacingScene implements DemoScene {
       enabled.id = 'forma-wheels';
       ctx.settings.append(section('Fahrwerk', row('Vier Radkontakte', enabled)));
     }
-    try {this.vehicleId = setupRacing(this.engine, track, tunedParams ?? undefined, this.setup, this.material);}catch(e){this.engine.dispose();throw e}
+    this.carBox=ctx.playback ? ctx.playback.carBox : true;
+    try {this.vehicleId = setupRacing(this.engine, track, tunedParams ?? undefined, this.setup, this.material,this.carBox);}catch(e){this.engine.dispose();throw e}
     if (track.profile && this.setup >= MATERIAL_SETUP) this.ground = new GroundQueries(track.profile, () => raw);
     if (this.setup === WHEEL_SETUP) {
       this.showWheels = wheelPanel(ctx.settings);
@@ -123,7 +125,10 @@ export class RacingScene implements DemoScene {
     }
     this.car = new CarModel();
     ctx.viewport.root.add(this.car.root);
-    ctx.viewport.debug.add(staticCollidersDebug(this.engine, ctx.runtime.memory), this.ring);
+    this.outline=this.carBox ? new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(CAR_SIZE.width,.98,CAR_SIZE.length)),
+      new THREE.LineBasicMaterial({color:0x5aa9ff,depthTest:false})) : colliderRing(VEHICLE_COLLIDER.radius);
+    ctx.viewport.debug.add(staticCollidersDebug(this.engine, ctx.runtime.memory), this.outline);
     this.telemetry = new Float32Array(ctx.runtime.memory.buffer, raw.telemetry_ptr(), 9);
     this.hud.hidden = false;
 
@@ -154,7 +159,8 @@ export class RacingScene implements DemoScene {
       const o = i * s.stride;
       this.car.root.position.set(d[o], d[o + 1], d[o + 2]);
       this.car.root.quaternion.set(d[o + 3], d[o + 4], d[o + 5], d[o + 6]);
-      this.ring.position.set(d[o], d[o + 1], d[o + 2]);
+      this.outline.position.copy(this.car.root.position);
+      this.outline.quaternion.copy(this.car.root.quaternion);
     }
   }
 
@@ -193,7 +199,7 @@ export class RacingScene implements DemoScene {
     }
     this.ctx.atmosphere.surface = surface;
     this.ctx.atmosphere.vehicle(this.car.root,t.speed,t.forwardSpeed,t.drifting,hit,this.trails ? this.contacts : undefined);
-    (this.ring.material as THREE.LineBasicMaterial).color.setHex(hit ? 0xff5a5a : 0x5aa9ff);
+    (this.outline.material as THREE.LineBasicMaterial).color.setHex(hit ? 0xff5a5a : 0x5aa9ff);
     // DOM updates at most 20×/s and only when the text changed.
     this.hudAge += dt;
     if (this.hudAge < 0.05) return;
@@ -240,6 +246,7 @@ export class RacingScene implements DemoScene {
       version: 1,
       scene: this.sceneKind,
       setup: this.setup,
+      carBox:this.carBox,
       material: this.material,
       ...this.replayExtra,
       tickRate: this.engine.raw.tick_rate,
@@ -323,18 +330,18 @@ export class CarModel {
     const paint = new THREE.MeshStandardMaterial({ color: 0xe0483e, roughness: 0.35, metalness: 0.2 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.8 });
     const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4ff, roughness: 0.1, metalness: 0.5 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.5, 4.2), paint);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(CAR_SIZE.width, 0.5, CAR_SIZE.length), paint);
     body.position.y = 0.35;
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 2), glass);
     cabin.position.set(0, 0.8, -0.3);
     body.castShadow = cabin.castShadow = true;
     this.root.add(body, cabin);
-    const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.3, 16).rotateZ(Math.PI / 2);
+    const wheelGeo = new THREE.CylinderGeometry(CAR_SIZE.axleHeight, CAR_SIZE.axleHeight, 0.3, 24).rotateZ(Math.PI / 2);
     for (const [x, z, front] of [[0.95, 1.35, true], [-0.95, 1.35, true], [0.95, -1.35, false], [-0.95, -1.35, false]] as const) {
       const wheel = new THREE.Mesh(wheelGeo, dark);
       wheel.castShadow = true;
       const pivot = new THREE.Group();
-      pivot.position.set(x, -0.1, z);
+      pivot.position.set(x, CAR_SIZE.axleHeight-CAR_SIZE.rideHeight, z);
       pivot.add(wheel);
       this.root.add(pivot);
       this.wheels.push(wheel);
@@ -345,13 +352,13 @@ export class CarModel {
   suspend(data: Float32Array, halfBase: number) {
     for (let i=0; i<4; i++) {
       const pivot = this.wheels[i].parent!;
-      pivot.position.y = -0.12 + data[6 + 3*i];
+      pivot.position.y = CAR_SIZE.axleHeight-CAR_SIZE.rideHeight + data[6 + 3*i];
       pivot.position.z = i < 2 ? halfBase : -halfBase;
     }
   }
 
   update(forwardSpeed: number, steer: number, dt: number): void {
-    this.spin += (forwardSpeed / 0.38) * dt;
+    this.spin += (forwardSpeed / CAR_SIZE.axleHeight) * dt;
     for (const w of this.wheels) w.rotation.x = this.spin;
     // Steering right (+) turns the wheels towards −X.
     for (const p of this.frontPivots) p.rotation.y = -steer;

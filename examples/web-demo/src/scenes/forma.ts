@@ -122,11 +122,10 @@ class FormaScene extends RacingScene {
 
   override apply(s: Snapshot): void {
     super.apply(s);
-    // Visual only: the simulated vehicle is planar (yaw); on terrain the
-    // body is tilted to the surface normal under it.
+    // Legacy recordings only store yaw. New cars already follow their support.
     const car = this.cameraTarget();
     const raw = this.engine.raw;
-    if (this.setup === WHEEL_SETUP || !raw.has_terrain) return;
+    if (this.carBox || this.setup === WHEEL_SETUP || !raw.has_terrain) return;
     const n = raw.normal_at(car.position.x, car.position.z);
     if (n.length !== 3) return;
     this.tilt.setFromUnitVectors(this.up, this.normal.set(n[0], n[1], n[2]));

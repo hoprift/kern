@@ -2,7 +2,7 @@
 // tests and `benchmark_run --suite physics` build exactly the same worlds.
 // The physics itself lives in Rust (engine-core::physics).
 
-import { addStatics, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw } from './collision.ts';
+import { addStatics, fitCar, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw } from './collision.ts';
 import { MATERIALS } from './materials.ts';
 import { characterArray } from './character.ts';
 
@@ -96,6 +96,7 @@ export function spawnCarBody(raw: PhysicsRaw, x: number, z: number, yaw: number,
   const id = powered ? raw.spawn_vehicle(x, 0.5, z, yaw) : raw.spawn(x, 0.5, z, 1);
   raw.set_collider_sphere(id, VEHICLE_COLLIDER.radius, VEHICLE_COLLIDER.restitution, true);
   raw.set_collider_span(id, VEHICLE_SPAN.base, VEHICLE_SPAN.step, VEHICLE_SPAN.height);
+  fitCar(raw,id,yaw);
   raw.set_body(id, BODY_KIND.dynamic, mass, 0.5, 0.2, 0, powered ? 0 : 0.4);
   return id;
 }
@@ -124,7 +125,6 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
     raw.set_motion_options(false,true);
     const actor=raw.spawn_character(-3.6,0,6,Math.PI,characterArray());
     car=add(spawnCarBody(raw,3.6,8,Math.PI),'car',0);
-    raw.set_collider_obb(car,new Float32Array([.9,.49,2.1,0,1,0,0]));
     for (const [x,z,mass] of [[-3.32,1,6],[-6,1,60],[-1,1,240],[3.95,0,60],[1.8,-4,6],[3.6,-4,60],[5.4,-4,240]]) {
       const id=spawnBody(raw,'box',[x,.65,z],1.3,[0,0,0],{mass,friction:.46,restitution:.08,damping:.08});
       raw.set_collider_obb(id,new Float32Array([.65,.65,.65,0,0,0,1]));
@@ -148,6 +148,7 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
     crate([-5,.6,5],6,.8,4);
   } else if (scenario === 'interaction') {
     half=13;
+    raw.set_motion_options(false,true);
     floorAndWalls(raw,half);
     const angle=Math.PI/10;
     addStatics(raw,[{kind:'obb',center:[-5,1.05,-3],half:[2,.2,4],
@@ -172,6 +173,7 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
     }
     car = add(spawnCarBody(raw, 0, -8, 0), 'car', 0);
   } else if (scenario.startsWith('pit-')) {
+    raw.set_motion_options(false,true);
     const n = Number(scenario.slice(4));
     half = Math.max(12, Math.ceil(Math.sqrt(n) * 1.6));
     floorAndWalls(raw, half);
@@ -199,7 +201,7 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
     raw.set_velocity(car, 0, 0, 18);
   } else if (scenario === 'pileup') {
     floorAndWalls(raw, half);
-    for (let i = 0; i < 7; i++) parked((i % 2) * 0.6 - 0.3, -4 + i * 3.2, 0);
+    for (let i = 0; i < 7; i++) parked((i % 2) * 0.6 - 0.3, -4 + i * 4.5, 0);
     car = add(spawnCarBody(raw, 0, -22, 0), 'car', 0);
     raw.set_velocity(car, 0, 0, 25);
   } else if (scenario === 'high-speed') {
@@ -208,6 +210,7 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
     add(spawnBody(raw, 'sphere', [0, 1, -20], 0.4, [0, 0, 300], { restitution: 0.3 }), 'sphere', 0.4);
     car = add(spawnCarBody(raw, -10, -20, 0), 'car', 0);
   } else {
+    raw.set_motion_options(false,true);
     floorAndWalls(raw, half);
     for (let i = 0; i < 5; i++) add(spawnBody(raw, 'sphere', [-6 + i * 1.5, 0.5, -4], 1), 'sphere', 1);
     for (let i = 0; i < 4; i++) add(spawnBody(raw, 'box', [4, 0.5 + i, 2], 1, [0, 0, 0], { mass: 10 }), 'box', 1);

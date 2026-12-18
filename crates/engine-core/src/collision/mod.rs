@@ -1208,6 +1208,36 @@ pub fn contact(shape: Shape, position: Vec3, obstacle: &StaticShape) -> Option<C
                     hit.normal = -hit.normal;
                     hit
                 }
+                // Upright cylinders against yaw boxes: test the rounded XZ
+                // footprint and the cap separately, not a circumscribed ball.
+                StaticShape::Cylinder {
+                    center,
+                    radius,
+                    half_height,
+                    rotation: q,
+                } if (q * Vec3::Y).y.abs() > 0.999999
+                    && (rotation * Vec3::Y).y.abs() > 0.999999 =>
+                {
+                    let p = inv * (center - position);
+                    let overlap = half.y + half_height - p.y.abs();
+                    if overlap <= 0. {
+                        return None;
+                    }
+                    let mut side = sphere_vs_local_box(
+                        Vec3::new(p.x, 0., p.z),
+                        radius,
+                        Vec3::new(half.x, f32::MAX, half.z),
+                    )?;
+                    side.normal = -side.normal;
+                    if overlap < side.depth {
+                        Contact {
+                            normal: if p.y > 0. { -Vec3::Y } else { Vec3::Y },
+                            depth: overlap,
+                        }
+                    } else {
+                        side
+                    }
+                }
                 StaticShape::Box {
                     center,
                     half: b,

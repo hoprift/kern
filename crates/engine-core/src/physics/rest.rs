@@ -109,7 +109,7 @@ impl Islands {
             }
             let v = &mut e.velocity;
             if e.collider
-                .is_some_and(|c| matches!(c.shape, Shape::Obb { .. }))
+                .is_some_and(|c| matches!(c.shape, Shape::Obb { .. } | Shape::Aabb { .. }))
             {
                 // Approximate a broad contact patch resisting residual spin.
                 let drag = self.drag[i] * dt;

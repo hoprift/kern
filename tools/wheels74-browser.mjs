@@ -93,6 +93,24 @@ try {
   await ready();
   await page.selectOption('#forma-map', 'kern-valley');
   await ready();
+  // Reproduce the approach to the fountain in the Valley screenshot.
+  const pose=await page.evaluate(async()=>{
+    const {scene,measure}=window.playground;
+    const raw=scene.engine.raw;
+    raw.set_input(0,1,0);
+    for(let i=0;i<37;i++) raw.step();
+    await measure(3);
+    const car=scene.car.root;
+    const corners=[-.9,.9].map(x=>car.localToWorld(car.position.clone().set(x,0,2.1)).z);
+    const gaps=scene.car.wheels.map(w=>{
+      const p=w.getWorldPosition(car.position.clone());
+      const ground=raw.raycast(p.x,p.y+1,p.z,0,-1,0,3)[3];
+      return p.y-w.geometry.parameters.radiusTop-ground;
+    });
+    return {front:Math.min(...corners),gaps};
+  });
+  assert.ok(Math.abs(pose.front-3.6)<.002,JSON.stringify(pose));
+  assert.ok(pose.gaps.every(g=>Math.abs(g)<.002),JSON.stringify(pose));
   await page.check('#forma-wheels');
   await ready();
   await page.click('#btn-step');

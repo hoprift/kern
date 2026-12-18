@@ -6,8 +6,61 @@ import { loadNodeRuntime } from '../../../tools/node-runtime.ts';
 import { EngineBridge } from '../src/engine-bridge.ts';
 import { buildSandbox, CONTROL_TARGET, readEvents, SANDBOX_SCENARIOS, spawnBody, spawnCarBody, type SandboxScenario } from '../src/physics.ts';
 import { CHARACTER_ACTION, characterArray } from '../src/character.ts';
+import { buildReplayScene, encodeMeta, runReplay, type ReplayMeta } from '../src/replay.ts';
+import { RACING_SETUP } from '../src/track.ts';
 
 const runtime = await loadNodeRuntime();
+
+test('racing replays preserve both legacy and bodywork contacts', () => {
+  for (const carBox of [undefined, true] as const) {
+    const meta: ReplayMeta = { format: 'engine-replay', version: 1, scene: 'racing', setup: RACING_SETUP, tickRate: 60, carBox };
+    const { engine, vehicleId } = buildReplayScene(runtime, meta);
+    try {
+      assert.equal(engine.raw.entity_info(vehicleId)[16], carBox ? 3 : 1);
+      engine.raw.start_recording(encodeMeta(meta), 30);
+      for (let i = 0; i < 60; i++) engine.raw.step();
+      const replay = runReplay(runtime, engine.raw.stop_recording());
+      assert.ok(replay.ok, replay.error);
+      assert.equal(replay.ticks, 60);
+    } finally { engine.dispose(); }
+  }
+});
+
+test('front, rear and side contacts follow the rotated bodywork',()=>{
+  for (const yaw of [0, Math.PI/2]) for (const sign of [-1,1]) {
+    const engine=new EngineBridge(runtime,0,60);
+    const raw=engine.raw;
+    try {
+      const car=spawnCarBody(raw,0,0,yaw);
+      const x=Math.sin(yaw),z=Math.cos(yaw);
+      raw.add_static_box(sign*x*2.5,1,sign*z*2.5,4,1,.5,yaw);
+      raw.add_static_cylinder(z*1.3,1,-x*1.3,.5,1,0,0,0,1);
+      raw.step();
+      const p=raw.entity_info(car);
+      assert.equal(p[16],3);
+      assert.ok(Math.abs((p[0]*x+p[2]*z)*sign+.1)<.002);
+      assert.ok(Math.abs(p[0]*z-p[2]*x+.1)<.002);
+    } finally {engine.dispose();}
+  }
+});
+
+for (const hz of [60,120]) test('impulse course: off-centre hit spins then stops on the floor at '+hz+' Hz',()=>{
+  const engine=new EngineBridge(runtime,0,hz);
+  const raw=engine.raw;
+  try {
+    const {entities,car}=buildSandbox(raw,'interaction');
+    assert.equal(raw.entity_info(car)[16],3);
+    const id=entities.filter(e=>e.mass===6).at(-1)!.id;
+    const [x,y,z]=raw.entity_info(id);
+    raw.apply_loads([id,0,12,-34,x+.48,y+.32,z+.6],false);
+    assert.ok(Math.abs(raw.entity_info(id)[14])>1);
+    for(let i=0;i<10*hz;i++) raw.step();
+    const rest=raw.entity_info(id);
+    assert.ok(rest.slice(13,16).every(v=>v===0));
+    for(let i=0;i<hz;i++) raw.step();
+    assert.deepEqual(raw.entity_info(id),rest);
+  } finally {engine.dispose();}
+});
 
 for (const hz of [60,120]) test('yard: exclusive input, mass and off-centre impulses at '+hz+' Hz',()=>{
   function impact(car:boolean, offset:number, mass=6, run=false) {
@@ -18,7 +71,6 @@ for (const hz of [60,120]) test('yard: exclusive input, mass and off-centre impu
       raw.add_static_box(0,-.5,0,20,.5,20,0);
       const actor=raw.spawn_character(car?8:0,0,6,Math.PI,characterArray());
       const vehicle=spawnCarBody(raw,car?0:8,8,Math.PI);
-      raw.set_collider_obb(vehicle,[.9,.49,2.1,0,1,0,0]);
       const id=spawnBody(raw,'box',[offset,.65,0],1.3,[0,0,0],{mass,friction:.46,restitution:.08});
       raw.set_collider_obb(id,[.65,.65,.65,0,0,0,1]);
       raw.set_input(0,1,car?CONTROL_TARGET.car:CONTROL_TARGET.foot|CHARACTER_ACTION.directional|(run?CHARACTER_ACTION.run:0));

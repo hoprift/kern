@@ -26,6 +26,8 @@ export interface ReplayMeta {
   tickRate: number;
   /** Racing setup version (`RACING_SETUP`); missing = 1 (phase 1). */
   setup?: number;
+  /** Absent in legacy recordings using the circular vehicle footprint. */
+  carBox?: true;
   material?: MaterialId;
   wheelCourse?: WheelCourse;
   /** Vehicle parameters used during recording. */
@@ -44,6 +46,8 @@ export function decodeMeta(runtime: EngineRuntime, bytes: Uint8Array): ReplayMet
   const raw = runtime.wasm.replay_meta(bytes);
   if (!raw) throw new Error('Keine gültige Replay-Datei');
   const meta = JSON.parse(decoder.decode(raw)) as ReplayMeta;
+  if (meta.carBox!==undefined && (meta.carBox!==true || !['racing','forma','explore'].includes(meta.scene)))
+    throw Error('Ungültige Fahrzeugform');
   if (meta.courseStart !== undefined && (meta.scene !== 'character' || typeof meta.courseStart !== 'string' ||
       !Object.hasOwn(COURSE_STARTS, meta.courseStart))) throw Error('Ungültiger Parcoursstart');
   if (meta.wheelCourse !== undefined && (meta.scene !== 'racing' || meta.setup !== WHEEL_SETUP ||
@@ -63,8 +67,8 @@ export function isValley(world?: string) {
     /^[a-f0-9]{64}$/.test(world.slice(VALLEY.length + 1)));
 }
 
-export function setupValley(engine: EngineBridge, layout: TrackLayout, setup = RACING_SETUP) {
-  const vehicleId = setupRacing(engine, explorationLayout(layout), touringParams(), setup);
+export function setupValley(engine: EngineBridge, layout: TrackLayout, setup = RACING_SETUP, carBox=false) {
+  const vehicleId = setupRacing(engine, explorationLayout(layout), touringParams(), setup,undefined,carBox);
   const ids = engine.raw.start_exploring(vehicleId);
   if (ids.length !== 2) throw new Error('Kein freier Einstieg oder Patrouillenweg.');
   return { vehicleId, ids };
@@ -131,7 +135,7 @@ function buildActors(runtime:EngineRuntime,meta:ReplayMeta,formaTrack?:TrackLayo
     if (!formaTrack || !isValley(meta.world)) throw new Error('Valley r1 fehlt');
     const engine = new EngineBridge(runtime, formaTrack.halfExtent, meta.tickRate);
     try {
-      const {vehicleId,ids} = setupValley(engine, formaTrack, meta.setup);
+      const {vehicleId,ids} = setupValley(engine, formaTrack, meta.setup, meta.carBox);
       return {engine,vehicleId,characterId:ids[0]};
     } catch (e) { engine.dispose(); throw e; }
   }
@@ -140,7 +144,7 @@ function buildActors(runtime:EngineRuntime,meta:ReplayMeta,formaTrack?:TrackLayo
     const track = meta.scene === 'forma' ? formaTrack! : testTrack(meta.wheelCourse);
     const engine = new EngineBridge(runtime, track.halfExtent, meta.tickRate);
     try {
-      const vehicleId = setupRacing(engine, track, meta.vehicleParams, meta.setup ?? 1, meta.material);
+      const vehicleId = setupRacing(engine, track, meta.vehicleParams, meta.setup ?? 1, meta.material,meta.carBox);
       return { engine, vehicleId };
     } catch (e) { engine.dispose(); throw e; }
   }

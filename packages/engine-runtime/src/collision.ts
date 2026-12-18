@@ -22,6 +22,13 @@ export type StaticShapeInput =
 
 /** Vehicle collider: planar sphere (response stays in the XZ plane). */
 export const VEHICLE_COLLIDER = { radius: 1.2, restitution: 0.2 } as const;
+/** Shared dimensions of the Playground bodywork, facing local +Z. */
+export const CAR_SIZE = {width:1.8,length:4.2,axleHeight:.38,rideHeight:.5} as const;
+
+export function fitCar(raw:{set_collider_obb(id:number,data:Float32Array):boolean},id:number,yaw:number) {
+  const box=new Float32Array([CAR_SIZE.width/2,.49,CAR_SIZE.length/2,0,Math.sin(yaw/2),0,Math.cos(yaw/2)]);
+  if (!raw.set_collider_obb(id,box)) throw Error('Fahrzeugkollision konnte nicht eingerichtet werden');
+}
 /**
  * Vertical band of the vehicle collider (racing setup 2+): obstacles up to
  * 0.3 m above the wheels are driven over, from 2 m up they pass overhead.

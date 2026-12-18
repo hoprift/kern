@@ -1,7 +1,7 @@
 // Renderer-free test track for the racing prototype. Simple geometry only;
 // production tracks will come from Forma world packages.
 
-import { addStatics, setTerrain, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw, type StaticShapeInput, type TerrainHeights, type TerrainRaw } from './collision.ts';
+import { addStatics, fitCar, setTerrain, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw, type StaticShapeInput, type TerrainHeights, type TerrainRaw } from './collision.ts';
 
 export interface Pose {
   x: number;
@@ -90,6 +90,8 @@ export function testTrack(wheelCourse?: WheelCourse): TrackLayout {
 export const RACING_SETUP = 3;
 
 export interface RacingRaw extends CollisionRaw, TerrainRaw, GroundPacket {
+  set_collider_obb(id:number,data:Float32Array):boolean;
+  set_motion_options(slopes:boolean,sleep:boolean):void;
   enable_suspension?(id: number): boolean;
   set_route?(points: Float32Array): boolean;
   set_collider_span(id: number, base: number, step: number, height: number): boolean;
@@ -100,7 +102,7 @@ export interface RacingRaw extends CollisionRaw, TerrainRaw, GroundPacket {
 
 /**
  * Builds the racing world in an engine: the track obstacles as static
- * colliders and one vehicle (planar sphere collider) at the spawn pose,
+ * colliders and one vehicle at the spawn pose,
  * optionally with custom parameters. Shared by the playground, replays and
  * tools so every frontend produces the same initial state hash.
  */
@@ -110,6 +112,7 @@ export function setupRacing(
   vehicleParams?: ArrayLike<number>,
   setup: number = track.wheelCourse ? WHEEL_SETUP : track.profile?PROFILE_SETUP:RACING_SETUP,
   material?: MaterialId,
+  carBox=false,
 ): number {
   if (setup >= 3) engine.raw.set_route?.(Float32Array.from((track.botLine ?? track.centerLine).flat()));
   const {added,rejected}=addStatics(engine.raw, track.obstacles);
@@ -134,5 +137,9 @@ export function setupRacing(
   if (vehicleParams) engine.raw.set_vehicle_params(id, Float32Array.from(vehicleParams));
   engine.raw.set_collider_sphere(id, VEHICLE_COLLIDER.radius, VEHICLE_COLLIDER.restitution, true);
   if (setup >= 2) engine.raw.set_collider_span(id, VEHICLE_SPAN.base, VEHICLE_SPAN.step, VEHICLE_SPAN.height);
+  if (carBox) {
+    fitCar(engine.raw,id,yaw);
+    if (track.terrain && setup!==WHEEL_SETUP) engine.raw.set_motion_options(true,false);
+  }
   return id;
 }

@@ -424,7 +424,7 @@ impl PhysicsState {
         if e.vehicle.is_some()
             || (sleep
                 && e.collider
-                    .is_some_and(|c| matches!(c.shape, Shape::Obb { .. })))
+                    .is_some_and(|c| matches!(c.shape, Shape::Obb { .. } | Shape::Aabb { .. })))
         {
             return (0., 0.);
         }

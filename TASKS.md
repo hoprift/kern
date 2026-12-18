@@ -538,6 +538,8 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 ## Phase 88 · Interaktionsparcours
 
+- [x] Nachtrag zum Playground. Kisten nach versetztem Stoß zur Ruhe bringen, Front, Heck und Seiten der Karosserie prüfen und die Reifen am Brunnen in Kern Valley auf das Pflaster setzen.
+
 - [x] Figur und Fahrzeug getrennt steuern und im selben Parcours Kisten verschiedener Massen bewegen.
 - [x] Gehen, Sprint, mittige und seitliche Fahrzeugtreffer sowie Drehrichtung bei 60 und 120 Hz prüfen.
 

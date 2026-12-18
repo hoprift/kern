@@ -4,6 +4,10 @@
 
 ## Phase 88
 
+Nachtrag zum Playground. In Kern Valley lag das Pflaster am Brunnen 8 cm über der Geländeoberfläche. Bei neuen Fahrten berücksichtigt die Bodenabfrage die befahrbare Auflage. Modell und Karosseriebox teilen sich die Maße. Die Box nutzt die vorhandenen Forma-Kollisionsformen. Für alte Replays ohne `carBox` bleibt der bisherige Aufbau aktiv.
+
+Mit laufendem Playground prüft `node tools/wheels74-browser.mjs` nach 37 Schritten in Kern Valley die Front am Brunnen und die Bodenhöhe unter allen vier Rädern. Die Physiktests prüfen zusätzlich die Abbremsung nach einem versetzten Stoß bei 60 und 120 Hz.
+
 WASM neu bauen. Physik-Sandbox → Szenario „Interaktionsparcours“ → Play. Links mit W und dann nach Reset mit Umschalt + W die grüne Kiste treffen. Unter „Steuern“ zum Fahrzeug wechseln und rechts auf die versetzte Kiste zufahren. Beim Wechsel rollt ein fahrendes Auto weiter. Die farbigen Kisten wiegen 6, 60 und 240 kg. Die Box der Fahrzeugkarosserie ist 1,8 m breit und 4,2 m lang. Der neue Kontakt berechnet die Drehung der Kiste um die Hochachse. Die Fahrzeuglenkung bleibt beim Fahrmodell.
 
 Prüfen mit `node --test packages/engine-runtime/test/physics.test.ts` bei 60 und 120 Hz sowie `node tools/physics86-browser.mjs` mit laufendem Playground. Die Sandbox hat weiterhin keine Replay-Aufnahme.
