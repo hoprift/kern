@@ -4,9 +4,53 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadNodeRuntime } from '../../../tools/node-runtime.ts';
 import { EngineBridge } from '../src/engine-bridge.ts';
-import { buildSandbox, readEvents, SANDBOX_SCENARIOS, type SandboxScenario } from '../src/physics.ts';
+import { buildSandbox, readEvents, SANDBOX_SCENARIOS, spawnBody, type SandboxScenario } from '../src/physics.ts';
 
 const runtime = await loadNodeRuntime();
+
+for (const hz of [60,120]) test('stacks: settling, friction and selective wake at '+hz+' Hz',()=>{
+  const engine=new EngineBridge(runtime,0,hz);
+  const raw=engine.raw;
+  try {
+    const {entities}=buildSandbox(raw,'stacks');
+    const states=()=>entities.map(e=>raw.entity_info(e.id));
+    for(let i=0;i<5*hz;i++) raw.step();
+    assert.equal(raw.sleeping_count(),14);
+    const rest=states();
+    for(const [i,s] of rest.slice(0,12).entries()) {
+      assert.ok(Math.abs(s[1]-(.6+i%4*1.2))<.012);
+      assert.equal(s[0],(Math.floor(i/4)-1)*4);
+      assert.equal(s[2],-2);
+      assert.ok(s.slice(10,16).every(n=>n===0));
+    }
+    // Both crates start at -5 m with 4 m/s. Stopping distance = v²/(2 μ g).
+    for (const [i,mu] of [.15,.8].entries())
+      assert.ok(Math.abs(rest[12+i][0]+5-8/(mu*9.81))<.04);
+    for(let i=0;i<5*hz;i++) raw.step();
+    assert.deepEqual(states(),rest);
+    raw.apply_impulse(entities[3].id,4,0,0);
+    raw.step();
+    assert.equal(raw.sleeping_count(),10);
+    assert.deepEqual(states().slice(4),rest.slice(4));
+    raw.despawn(entities[8].id);
+    for(let i=0;i<hz/4;i++) raw.step();
+    assert.ok(raw.entity_info(entities[9].id)[1]<rest[9][1]-.1);
+  } finally {engine.dispose();}
+});
+
+test('a moving ball wakes only the stack it hits',()=>{
+  const engine=new EngineBridge(runtime,0,60);
+  const raw=engine.raw;
+  try {
+    const {entities}=buildSandbox(raw,'stacks');
+    spawnBody(raw,'sphere',[-4,9,-2],1,[0,-1,0],{gravityScale:0,mass:6,damping:0});
+    for(let i=0;i<205;i++) raw.step();
+    assert.equal(raw.sleeping_count(),14);
+    for(let i=0;i<60 && raw.sleeping_count()===14;i++) raw.step();
+    assert.equal(raw.sleeping_count(),10);
+    assert.ok(raw.entity_info(entities[3].id)[11]<0);
+  } finally {engine.dispose();}
+});
 
 for (const hz of [60,120]) test('interaction: ramp, mass, torque and radial impulse at '+hz+' Hz',()=>{
   const hashes=[];

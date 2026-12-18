@@ -16,13 +16,13 @@ try {
   await page.evaluate(()=>window.playground.measure(3));
   const hash=()=>page.evaluate(()=>window.playground.scene.engine.raw.state_hash());
   const initial=await hash();
-  const clickBox=async()=>{
-    const [x,y]=await page.evaluate(()=>{
+  const clickBox=async(position=[.35,.76,3])=>{
+    const [x,y]=await page.evaluate(position=>{
       const view=window.playground.viewport;
-      const p=view.camera.position.clone().set(.35,.76,3).project(view.camera);
+      const p=view.camera.position.clone().set(...position).project(view.camera);
       const rect=view.renderer.domElement.getBoundingClientRect();
       return [rect.left+(p.x+1)*rect.width/2,rect.top+(1-p.y)*rect.height/2];
-    });
+    },position);
     await page.mouse.click(x,y);
   };
   await page.selectOption('#impulse-tool','inspect');
@@ -48,6 +48,18 @@ try {
   assert.equal(await hash(),initial);
   await page.selectOption('#scene-settings select:first-of-type >> nth=0','materials');
   await page.waitForFunction(()=>window.playground.scene?.engine.raw.entity_count===4);
+  await page.selectOption('#scene-settings select:first-of-type >> nth=0','stacks');
+  await page.waitForFunction(()=>window.playground.scene?.engine.raw.entity_count===14);
+  await page.click('#btn-play');
+  await page.waitForFunction(()=>document.querySelector('#stack-rest')?.textContent==='14 / 14');
+  await page.click('#btn-play');
+  await page.screenshot({path:'.engine/physics86/stacks.png'});
+  await clickBox([-4,4.2,-2]);
+  await page.evaluate(()=>window.playground.step());
+  await page.waitForFunction(()=>document.querySelector('#stack-rest')?.textContent==='10 / 14');
+  await page.click('#btn-reset');
+  await page.waitForFunction(()=>document.querySelector('#stack-rest')?.textContent==='0 / 14');
+  console.log('Stack sleep, selective wake and reset OK');
   assert.deepEqual(errors,[]);
   console.log('Selection, torque, radial impulse, reset and scenario change OK');
 } finally { await browser.close(); }

@@ -567,7 +567,11 @@ impl Engine {
     }
 
     pub fn despawn(&mut self, id: EntityId) -> bool {
-        self.world.despawn(id)
+        let removed = self.world.despawn(id);
+        if removed {
+            self.wake_all();
+        }
+        removed
     }
 
     pub fn input(&self) -> InputState {
@@ -725,24 +729,9 @@ impl Engine {
         let mut bodies = false;
         for entity in self.world.iter_mut() {
             entity.previous_transform = entity.transform;
-            if self.sleep
-                && entity
-                    .body
-                    .is_some_and(|b| b.kind == BodyKind::Dynamic && !b.trigger)
-                && entity.collider.is_some()
-                && entity.vehicle.is_none()
-                && entity.character.is_none()
-                && entity.player.is_none()
-            {
-                if entity.velocity == Velocity::default() {
-                    entity.idle = (entity.idle + 1).min(30);
-                    if entity.idle == 30 {
-                        bodies = true;
-                        continue;
-                    }
-                } else {
-                    entity.idle = 0;
-                }
+            if self.sleep && entity.idle >= 30 && entity.velocity == Velocity::default() {
+                bodies = true;
+                continue;
             }
             let mut input = if let Some(r) = &self.round
                 && r.len() > 1
@@ -884,12 +873,12 @@ impl Engine {
                     bodies = true;
                     contacts += step_body(
                         entity,
-                        body,
-                        collider,
+                        (body, collider),
                         &self.statics,
                         &mut self.scratch,
                         &cfg,
                         dt,
+                        self.sleep,
                     );
                 }
                 _ => {
@@ -961,9 +950,13 @@ impl Engine {
             );
         }
         if bodies {
-            contacts += self
-                .physics
-                .step(self.world.as_mut_slice(), &self.statics, &cfg, dt);
+            contacts += self.physics.step(
+                self.world.as_mut_slice(),
+                &self.statics,
+                &cfg,
+                dt,
+                self.sleep,
+            );
             if chars > 0 {
                 contacts += crate::interaction::contacts(
                     self.world.as_mut_slice(),
@@ -1281,12 +1274,12 @@ fn apply_vehicle(entity: &mut Entity, input: InputState, dt: f32, coeff: [f32; 2
 /// Fast bodies are moved in sub-steps so they cannot pass thin walls.
 fn step_body(
     entity: &mut Entity,
-    body: crate::physics::Body,
-    collider: crate::collision::Collider,
+    (body, collider): (crate::physics::Body, crate::collision::Collider),
     statics: &StaticColliders,
     scratch: &mut Vec<u32>,
     cfg: &PhysicsConfig,
     dt: f32,
+    sleep: bool,
 ) -> u32 {
     if body.kind == BodyKind::Static {
         entity.velocity = Default::default();
@@ -1342,10 +1335,9 @@ fn step_body(
                 &mut entity.velocity.linear,
                 scratch,
                 response,
-                entity
-                    .vehicle
-                    .is_none()
-                    .then_some(&mut entity.velocity.angular),
+                (entity.vehicle.is_none()
+                    && !(sleep && matches!(collider.shape, crate::Shape::Obb { .. })))
+                .then_some(&mut entity.velocity.angular),
             );
         }
     }

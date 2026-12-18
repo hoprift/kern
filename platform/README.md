@@ -9,7 +9,7 @@ Die drei Repositories liegen nebeneinander. Verwende die zusammengehörigen Änd
 ```text
 Projects/
 ├── gameengine/     Hoprift, Konten, API, Datenbank und Startskript
-├── racing/         Apex Rush mit Node-Spielserver
+├── racing/         Apex Rush mit Rust-Spielserver und Node-Gateway
 └── shooter/        Riptide mit Rust-Spielserver
 ```
 

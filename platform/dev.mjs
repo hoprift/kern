@@ -104,6 +104,9 @@ if (mode !== 'auth') {
         await new Promise((resolve) => setTimeout(resolve, 150))
     }
     try {
+        if (!mode) {
+            execFileSync('cargo', ['build', '--locked', '--manifest-path', '../racing/backend/Cargo.toml'], { stdio: 'inherit' })
+        }
         execFileSync('cargo', ['build', '--locked', '--manifest-path', 'platform/api/Cargo.toml'], {
             stdio: 'inherit',
         })

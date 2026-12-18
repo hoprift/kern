@@ -23,6 +23,7 @@ use crate::collision::{Aabb, Contact, Shape, StaticColliders, StaticShape, conta
 use crate::entity::{Entity, EntityId};
 
 pub use crate::components::{Body, BodyKind};
+mod rest;
 
 /// Global solver settings.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -148,6 +149,7 @@ pub struct PhysicsState {
     /// Accumulated impulses of the last tick's resting contacts, sorted by key.
     warm: Vec<(WarmKey, f32, Vec3)>,
     warm_keys: Vec<WarmKey>,
+    islands: rest::Islands,
     /// Pair candidates tested in the last tick (diagnostics).
     pub candidates: u32,
 }
@@ -205,17 +207,27 @@ impl PhysicsState {
         statics: &StaticColliders,
         cfg: &PhysicsConfig,
         dt: f32,
+        sleep: bool,
     ) -> u32 {
         self.events.clear();
         self.collect(entities, dt);
         self.narrow(entities, cfg, dt);
         self.static_contacts(entities, statics, cfg);
-        self.solve(entities, cfg, dt);
-        self.finish_events(entities);
-        self.contacts
+        let count = self
+            .contacts
             .iter()
             .filter(|c| c.b != STATIC && c.depth > 0.0)
-            .count() as u32
+            .count() as u32;
+        if sleep {
+            self.islands
+                .prepare(entities, &mut self.contacts, cfg.gravity);
+        }
+        self.solve(entities, cfg, sleep);
+        if sleep {
+            self.islands.settle(entities, dt);
+        }
+        self.finish_events(entities);
+        count
     }
 
     fn collect(&mut self, entities: &[Entity], dt: f32) {
@@ -388,20 +400,23 @@ impl PhysicsState {
 
     // Lever along the normal. Exact inertia for a sphere, isotropic
     // approximation for an axis-aligned box (collision bounds stay fixed).
-    fn spin(entities: &[Entity], index: u32, inv: f32) -> (f32, f32) {
+    fn spin(entities: &[Entity], index: u32, inv: f32, sleep: bool) -> (f32, f32) {
         if inv == 0.0 || index == STATIC {
             return (0., 0.);
         }
         let e = &entities[index as usize];
-        if e.vehicle.is_some() {
+        if e.vehicle.is_some()
+            || (sleep
+                && e.collider
+                    .is_some_and(|c| matches!(c.shape, Shape::Obb { .. })))
+        {
             return (0., 0.);
         }
         let (r, k) = e.collider.map_or((0., 0.), |c| c.spin_factors());
         (r, k * inv)
     }
 
-    fn solve(&mut self, entities: &mut [Entity], cfg: &PhysicsConfig, dt: f32) {
-        let _ = dt;
+    fn solve(&mut self, entities: &mut [Entity], cfg: &PhysicsConfig, sleep: bool) {
         let vel = |entities: &[Entity], i: u32| {
             if i == STATIC {
                 Vec3::ZERO
@@ -414,7 +429,7 @@ impl PhysicsState {
                 if inv == 0. {
                     continue;
                 }
-                let (radius, k) = Self::spin(entities, i, inv);
+                let (radius, k) = Self::spin(entities, i, inv, sleep);
                 let v = &mut entities[i as usize].velocity;
                 v.linear += j * (sign * inv);
                 if radius > 0. {
@@ -459,7 +474,7 @@ impl PhysicsState {
                 let mut vt = rel - c.normal * rel.dot(c.normal);
                 let mut kt = k;
                 for (i, inv) in [(c.a, c.inv_a), (c.b, c.inv_b)] {
-                    let (radius, extra) = Self::spin(entities, i, inv);
+                    let (radius, extra) = Self::spin(entities, i, inv, sleep);
                     if radius > 0. {
                         vt += c.normal.cross(entities[i as usize].velocity.angular) * radius;
                         kt += extra;
@@ -492,11 +507,17 @@ impl PhysicsState {
                 entities[i as usize].transform.position
             }
         };
-        for _ in 0..POSITION_ITERATIONS {
+        let passes = if sleep {
+            POSITION_ITERATIONS * 3
+        } else {
+            POSITION_ITERATIONS
+        };
+        let slop = if sleep { cfg.slop.min(0.001) } else { cfg.slop };
+        for _ in 0..passes {
             for c in &self.contacts {
                 let moved = (pos(entities, c.a) - c.pa) - (pos(entities, c.b) - c.pb);
                 let depth = c.depth - moved.dot(c.normal);
-                let excess = depth - cfg.slop;
+                let excess = depth - slop;
                 if excess <= 0.0 {
                     continue;
                 }

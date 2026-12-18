@@ -1,0 +1,14 @@
+[package]
+name = "kern-multiplayer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["time"] }
+
+[lints.rust]
+unsafe_code = "forbid"

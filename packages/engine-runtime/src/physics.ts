@@ -21,6 +21,7 @@ export interface PhysicsRaw extends CollisionRaw {
   set_body(id: number, kind: number, mass: number, friction: number, restitution: number, gravityScale: number, damping: number): boolean;
   set_body_filter(id: number, layer: number, mask: number, trigger: boolean): boolean;
   set_gravity(x: number, y: number, z: number): boolean;
+  set_motion_options(slopes:boolean,sleep:boolean):void;
   sync_events(): number;
   events_ptr(): number;
 }
@@ -54,6 +55,7 @@ export interface Sandbox {
 
 export const SANDBOX_SCENARIOS = {
   interaction: 'Impulsparcours',
+  stacks: 'Stapel und Reibung',
   materials: 'Falltest von links nach rechts · Sand, Holz, Metall',
   'pit-10': '10 Kugeln fallen in eine Grube',
   'pit-100': '100 Kugeln fallen in eine Grube',
@@ -110,7 +112,22 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
-  if (scenario === 'interaction') {
+  if (scenario === 'stacks') {
+    half=11;
+    floorAndWalls(raw,half);
+    raw.set_motion_options(false,true);
+    const shape=new Float32Array([.6,.6,.6,0,0,0,1]);
+    function crate(p:V3,mass:number,friction:number,speed=0) {
+      const id=spawnBody(raw,'box',p,1.2,[speed,0,0],{mass,friction,restitution:0,damping:0});
+      raw.set_collider_obb(id,shape);
+      entities.push({id,shape:'box',size:1.2,mass});
+    }
+    for (const [i,masses] of [[6,6,6,6],[18,6,6,2],[2,6,6,18]].entries()) {
+      masses.forEach((mass,j)=>crate([(i-1)*4,.6+j*1.2,-2],mass,.65));
+    }
+    crate([-5,.6,3],6,.15,4);
+    crate([-5,.6,5],6,.8,4);
+  } else if (scenario === 'interaction') {
     half=13;
     floorAndWalls(raw,half);
     const angle=Math.PI/10;

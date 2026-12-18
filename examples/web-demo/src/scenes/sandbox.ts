@@ -46,6 +46,7 @@ class SandboxScene implements DemoScene {
   private walls: THREE.Group | null = null;
   private readonly info = el('span');
   private readonly feedback = el('output',{id:'impulse-result'});
+  private readonly rest = el('output',{id:'stack-rest'});
   private readonly arrow = new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(),3,0xffed85);
   private readonly zone = new THREE.Mesh(new THREE.SphereGeometry(1,24,12),
     new THREE.MeshBasicMaterial({color:0x74deff,wireframe:true,transparent:true,opacity:.25,depthWrite:false}));
@@ -80,12 +81,17 @@ class SandboxScene implements DemoScene {
         this.log,
       ),
     );
-    if (state.scenario==='interaction') {
+    const stacks=state.scenario==='stacks';
+    if (stacks) ctx.settings.append(section('Stapeltest',
+      row('In Ruhe',this.rest),
+      el('p',{},'Links gleiche Massen, mittig schwerer Fuß, rechts schwere Spitze. Vorne starten zwei Kisten mit 4 m/s und Reibwerten von 0,15 und 0,8.')));
+    if (state.scenario==='interaction' || stacks) {
       const tools=selectInput([['push','Gezielter Stoß'],['radial','Radialer Impuls'],['inspect','Auswählen']],
         this.tool,v=>{this.tool=v; this.clearImpulse();});
       tools.id='impulse-tool';
       ctx.settings.append(section('Impulse',
-        el('p',{},'Play starten und Kugel oder Kiste anklicken. Ein Stoß am Rand erzeugt Drehung. Mit WASD fahren.'),
+        el('p',{},stacks ? 'Play starten, bis alle Kisten ruhen. Eine Kiste anklicken, um den Stapel aufzuwecken.' :
+          'Play starten und Kugel oder Kiste anklicken. Ein Stoß am Rand erzeugt Drehung. Mit WASD fahren.'),
         row('Werkzeug',tools),
         row('Impuls (N·s)',slider(this.strength,1,80,1,v=>this.strength=v)),
         row('Radius (m)',slider(this.radius,1,10,.5,v=>this.radius=v)),
@@ -103,7 +109,7 @@ class SandboxScene implements DemoScene {
     this.sandbox = buildSandbox(raw, state.scenario);
     const half = this.sandbox.halfExtent;
     this.ctx.viewport.setGround(half, { color: 0x2a2e36 });
-    this.ctx.viewport.frame(state.scenario==='interaction' ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
+    this.ctx.viewport.frame(state.scenario==='interaction' || state.scenario==='stacks' ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
     this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory));
     this.walls?.removeFromParent();
     this.walls = this.wallMeshes();
@@ -152,7 +158,7 @@ class SandboxScene implements DemoScene {
     // Instance matrices carry the entity scale = diameter / edge length.
     this.spheres = make(new THREE.SphereGeometry(0.5, 16, 10), nS, 0x5aa9ff);
     this.boxes = make(new THREE.BoxGeometry(1, 1, 1), nB, 0xd9a441);
-    if (state.scenario==='interaction') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0xffffff);
+    if (state.scenario==='interaction' || state.scenario==='stacks') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0xffffff);
     let iS = 0;
     let iB = 0;
     for (const e of this.sandbox.entities) {
@@ -233,6 +239,7 @@ class SandboxScene implements DemoScene {
     const tick=this.engine.raw.tick;
     if (tick===this.lastEventTick) return;
     this.lastEventTick=tick;
+    if (state.scenario==='stacks') this.rest.textContent=this.engine.raw.sleeping_count()+' / '+this.sandbox.entities.length;
     // Events of the last tick (the app runs 0..n ticks per frame; enough for a log).
     const events = readEvents(this.engine.raw, this.ctx.runtime.memory);
     for (const ev of events) {
@@ -257,7 +264,7 @@ class SandboxScene implements DemoScene {
     const hit = this.ctx.viewport.pick(x, y, [this.spheres, this.boxes].filter((m): m is THREE.InstancedMesh => !!m));
     if (hit?.instanceId === undefined) return 0;
     for (const [id, slot] of this.slots) if (slot.mesh === hit.object && slot.index === hit.instanceId) {
-      if (state.scenario==='interaction' && this.tool!=='inspect') this.push(id,hit.point);
+      if ((state.scenario==='interaction' || state.scenario==='stacks') && this.tool!=='inspect') this.push(id,hit.point);
       return id;
     }
     return 0;
