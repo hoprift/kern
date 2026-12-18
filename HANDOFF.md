@@ -1,10 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 71 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 72 · Kern 0.21.0
+
+## Phase 72
+
+[Live-Inspektor und Replay-Debugger](docs/phase-72.md) im Playground. WASM neu bauen, damit `advance_playback` verfügbar ist. Edge mit SwiftShader prüfte die acht Szenen und den Hash nach einem Rücksprung in Racing. SDK-Paket, Racing und Shooter bleiben unverändert.
 
 ## Phase 71
 
-Im Playground rechts den Live-Profiler öffnen. Anhalten friert die Messung ein, das Spiel läuft weiter. [Anleitung und Referenzmessung](docs/benchmarks.md). Edge mit SwiftShader geprüft. Messungen auf echter GPU bleiben offen. Für Phase 72 ist die Verknüpfung von Profiler, Entity-Inspektor und Replay über den Simulationstick vorgeschlagen.
+Im Playground rechts den Live-Profiler öffnen. Anhalten friert die Messung ein, das Spiel läuft weiter. [Anleitung und Referenzmessung](docs/benchmarks.md). Edge mit SwiftShader geprüft. Messungen auf echter GPU bleiben offen.
 
 ## Zustand
 

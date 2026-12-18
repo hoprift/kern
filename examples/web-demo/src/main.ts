@@ -11,7 +11,7 @@ import { GameHud } from './hud.ts';
 import { buildProfiler } from './profiler.ts';
 import { preferences, readSettings } from './preferences.ts';
 import { PlayerInput, isTyping } from './input.ts';
-import { renderInspector } from './inspector.ts';
+import { buildInspector } from './inspector.ts';
 import { buildReplayControls } from './replay-controls.ts';
 import { exploreScene } from './scenes/explore.ts';
 import { formaScene } from './scenes/forma.ts';
@@ -45,7 +45,6 @@ const ui = {
   status: byId('status'),
   perf: byId('perf'),
   settings: byId('scene-settings'),
-  inspector: byId('inspector'),
   sidebar: byId('sidebar'),
 };
 
@@ -54,8 +53,9 @@ let sceneId = new URLSearchParams(location.search).get('scene') ?? SCENES[0].id;
 let running = false;
 let selectedId = 0;
 let tickRate = Number(ui.tick.value);
+const inspector = buildInspector(viewport.scene, runtime.memory, id => { selectedId = id; });
 const profiler = buildProfiler(viewport.renderer.getContext() as WebGL2RenderingContext,
-  () => ({ scene: sceneId, tickRate, running }));
+  () => ({ scene: sceneId, tickRate, running }), tick => replay.jump(tick));
 
 // --- Scene management ---------------------------------------------------
 let loading: AbortController | null = null;
@@ -73,7 +73,7 @@ function lockSetup(locked:boolean) {
   }
 }
 
-async function loadScene(id: string): Promise<void> {
+async function loadScene(id: string, seeking = false): Promise<void> {
   lockSetup(false);
   const def = SCENES.find((s) => s.id === id) ?? SCENES[0];
   loading?.abort();
@@ -85,7 +85,8 @@ async function loadScene(id: string): Promise<void> {
   ui.status.textContent = 'lädt…';
   atmosphere.reset(def.id);
   ui.settings.replaceChildren();
-  selectedId = 0;
+  if (!seeking) selectedId = 0;
+  inspector.clear(seeking);
   sceneId = def.id;
   ui.scene.value = def.id;
   perf.clear();
@@ -139,15 +140,16 @@ function setRunning(value: boolean): void {
 }
 
 function step(): void {
-  if (!scene) return;
+  if (!scene || replay.busy()) return;
   setRunning(false);
-  applyInput();
+  if (!scene.engine.raw.playback_status()[0]) applyInput();
   scene.engine.raw.step();
 }
 
 function reset(): void {
   if(ui.reset.disabled) return;
   scene?.reset();
+  inspector.clear();
   profiler.reset();
   selectedId = 0;
 }
@@ -192,16 +194,16 @@ ui.camera.addEventListener('change', () => {
   ui.camera.blur();
 });
 ui.debug.addEventListener('change', () => (viewport.debug.visible = ui.debug.checked));
-buildReplayControls(byId('replay-controls'), {
+const replay = buildReplayControls(byId('replay-controls'), {
   runtime,
   scene: () => scene,
   sceneId: () => sceneId,
-  async reload(id, rate) {
+  async reload(id, rate, seeking) {
     if (rate) {
       tickRate = rate;
       ui.tick.value = String(rate);
     }
-    await loadScene(id);
+    await loadScene(id, seeking);
   },
   setRunning,lockSetup,
 });
@@ -324,7 +326,7 @@ function frame(now: number): void {
   let applyMs = 0;
   if (scene) {
     perf.steps = 0;
-    if (running) {
+    if (running && !replay.busy()) {
       applyInput(dt);
       const t0 = performance.now();
       perf.steps = scene.engine.raw.update(frameMs / 1000);
@@ -338,6 +340,9 @@ function frame(now: number): void {
     const t3 = performance.now();
     transferMs = t2 - t1;
     applyMs = t3 - t2;
+    if (++inspectorTimer % 6 === 0 || (!running && ui.debug.checked)) {
+      inspector.update(scene.engine.raw, snapshot.ids, selectedId, ui.debug.checked);
+    }
     scene.frame?.(dt);
     const target=scene.cameraTarget?.();
     if(sceneId!=='stress') viewport.updateCamera(dt,target,freeMove,freeFast);
@@ -346,7 +351,7 @@ function frame(now: number): void {
     const heading=Math.atan2(-2*(q.x*q.z+q.w*q.y),1-2*(q.y*q.y+q.x*q.x));
     hud.update(now,ui.scene.selectedOptions[0].text,keyboard.connected,target?heading:undefined,scene.hudMode?.()??'');
   }
-  const query = scene ? profiler.begin() : false;
+  const query = scene && !replay.busy() ? profiler.begin() : false;
   const r0 = performance.now();
   viewport.render();
   const renderMs = performance.now() - r0;
@@ -375,9 +380,6 @@ function frame(now: number): void {
     perfTimer = now;
     showPerf();
     profiler.refresh();
-  }
-  if (scene && ++inspectorTimer % 6 === 0) {
-    renderInspector(ui.inspector, scene.engine.raw, selectedId);
   }
   requestAnimationFrame(frame);
 }

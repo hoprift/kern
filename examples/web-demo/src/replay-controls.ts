@@ -4,14 +4,14 @@ import { installRound } from '../../../packages/engine-runtime/src/round.ts';
 import { setCourseProfile } from './scenes/character.ts';
 import { setTunedParams } from './scenes/racing.ts';
 import type { DemoScene } from './scenes/types.ts';
-import { button, el } from './ui.ts';
+import { button, byId, el } from './ui.ts';
 
 interface Deps {
   runtime: EngineRuntime;
   scene(): DemoScene | null;
   sceneId(): string;
   /** Rebuilds a scene from scratch, optionally with a fixed tick rate. */
-  reload(id: string, tickRate?: number): Promise<void>;
+  reload(id: string, tickRate?: number, seeking?: boolean): Promise<void>;
   setRunning(running: boolean): void;
   lockSetup(locked:boolean):void;
 }
@@ -19,12 +19,18 @@ interface Deps {
 const STORAGE_KEY = 'engine-playground-replay';
 
 /** Top-bar replay controls: record, stop, play, save, load. */
-export function buildReplayControls(target: HTMLElement, deps: Deps): void {
+export function buildReplayControls(target: HTMLElement, deps: Deps) {
+  const timeline = byId('timeline');
+  const range = byId<HTMLInputElement>('tick-range');
+  const number = byId<HTMLInputElement>('tick-number');
+  const label = byId('tick-label');
+  let seeking = false;
+  let dragging = false;
   let lastReplay: Uint8Array | null = loadStored();
   const status = el('span', { className: 'status mono' });
   const fileInput = el('input', { type: 'file', accept: '.rply,application/octet-stream', hidden: true });
 
-  const say = (text: string) => (status.textContent = text);
+  const say = (text: string) => { status.textContent = text; };
 
   const record = button('● Rec', async () => {
     if (!deps.scene()?.replayMeta) return say('Szene ohne Replay-Unterstützung');
@@ -56,14 +62,14 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
     }
   }, 'Aufnahme/Wiedergabe stoppen');
 
-  const play = (bytes: Uint8Array) => async () => {
+  const play = (bytes: Uint8Array, paused = false) => async () => {
     try {
       const meta = decodeMeta(deps.runtime, bytes);
       if(meta.players) return say('Mehrspieler-Replay bitte in '+(meta.scene==='racing'?'Sprint':'Parcours')+' laden')
       if (meta.scene === 'drive') return say(`Szene „${meta.scene}“ hier nicht abspielbar`);
       if (meta.scene === 'character') setCourseProfile(meta.character);
       if (meta.scene === 'racing' || meta.scene === 'forma') setTunedParams(meta.vehicleParams);
-      await deps.reload(meta.scene, meta.tickRate);
+      await deps.reload(meta.scene, meta.tickRate, paused);
       const scene=deps.scene();
       if(!scene || deps.sceneId()!==meta.scene) return say('Wiedergabe abgebrochen');
       if(meta.rules){
@@ -74,7 +80,8 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
       if (error) return say(`Fehler: ${error}`);
       deps.lockSetup(true);
       wasActive = true;
-      deps.setRunning(true);
+      deps.setRunning(!paused);
+      return scene;
     } catch (e) {
       say(`Fehler: ${(e as Error).message}`);
     }
@@ -104,12 +111,64 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
   target.append(record, stop, playButton, save, load, fileInput, status);
 
   let wasActive = false;
+  function display(cursor: number, length: number) {
+    timeline.hidden = false;
+    range.max = number.max = String(length);
+    label.textContent = 'Tick ' + cursor + ' / ' + length;
+    if (!dragging) range.value = String(cursor);
+    if (document.activeElement !== number) number.value = String(cursor);
+  }
+
+  async function seek(tick: number) {
+    let scene = deps.scene();
+    if (!scene || !lastReplay || seeking || !Number.isSafeInteger(tick)) return;
+    const [loaded, , current, length] = scene.engine.raw.playback_status();
+    if (!loaded) return;
+    tick = Math.max(0, Math.min(tick, length));
+    seeking = true;
+    deps.setRunning(false);
+    try {
+      let cursor = current;
+      if (tick < current) {
+        const fresh = await play(lastReplay, true)();
+        if (!fresh) return;
+        scene = fresh;
+        cursor = 0;
+      }
+      while (cursor < tick) {
+        if (scene !== deps.scene()) return;
+        const next = scene.engine.raw.advance_playback(tick);
+        if (next <= cursor) return;
+        cursor = next;
+        if (cursor < tick) await new Promise(requestAnimationFrame);
+      }
+      display(cursor, length);
+      number.value = String(cursor);
+    } finally {
+      seeking = false;
+    }
+  }
+  range.oninput = () => {
+    dragging = true;
+    label.textContent = 'Ziel ' + range.value;
+  };
+  range.onchange = () => { dragging = false; void seek(range.valueAsNumber); };
+  range.onblur = () => { dragging = false; };
+  byId('tick-go').onclick = () => void seek(number.valueAsNumber);
+  number.onkeydown = e => { if (e.key === 'Enter') void seek(number.valueAsNumber); };
+  byId('tick-back').onclick = () => void seek((deps.scene()?.engine.raw.tick ?? 0) - 1);
+  byId('tick-next').onclick = () => void seek((deps.scene()?.engine.raw.tick ?? 0) + 1);
+
   setInterval(() => {
     const raw = deps.scene()?.engine.raw;
+    if (seeking) return;
+    timeline.hidden = !raw || raw.is_recording;
     if (!raw) return;
     if (raw.is_recording) return say(`● REC ${(raw.sim_time).toFixed(1)} s`);
     const [loaded, active, cursor, length, checked, diverged, divTick] = raw.playback_status();
-    if (!loaded) {wasActive=false; return;}
+    if (!loaded) {timeline.hidden=true; wasActive=false; return;}
+    if (!dragging) display(cursor, length);
+    else timeline.hidden = false;
     // Freeze the end state so it can be inspected (live input would change it).
     if (wasActive && !active) deps.setRunning(false);
     wasActive = active === 1;
@@ -124,6 +183,14 @@ export function buildReplayControls(target: HTMLElement, deps: Deps): void {
   function summary(bytes: Uint8Array): { ok: boolean; ticks?: number; error?: string } {
     return JSON.parse(deps.runtime.wasm.replay_summary(bytes));
   }
+  return {
+    busy: () => seeking,
+    jump(tick: number) {
+      if (seeking || !deps.scene()?.engine.raw.playback_status()[0]) return false;
+      void seek(tick);
+      return true;
+    },
+  };
 }
 
 function store(bytes: Uint8Array): void {

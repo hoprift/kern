@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 72 · 18.12.2026
+
+- Der Live-Inspektor bietet eine ID-Suche, Vergleichspunkte für Position und Geschwindigkeit sowie Pfeile für Bewegung und Kontaktbeginn.
+- Einzelspieler-Replays unterstützen Tickauswahl, Schritte in beide Richtungen und Sprünge aus dem Profiler. [Bedienung und Grenzen](docs/phase-72.md)
+
 ## Phase 71 · 18.12.2026
 
 - Der Kern Playground zeigt die letzten 240 Bilder im Live-Profiler und exportiert Messungen als JSON.

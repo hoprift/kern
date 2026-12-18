@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 71 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 72 · Kern 0.21.0**
+
+## Phase 72 · Live-Inspektor und Replay-Debugger
+
+Der [Playground](docs/phase-72.md) verbindet Entity-Auswahl, Zustandsvergleich und Profiler über den Simulationstick. Rücksprünge nutzen den vorhandenen Szenenaufbau und die aufgezeichneten Eingaben.
 
 ## Phase 71 · Live-Profiler und reproduzierbare Leistungstests
 

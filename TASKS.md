@@ -443,10 +443,10 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Live-Profiler mit Verlauf, CPU-Phasen, optionalen GPU-Zeiten und JSON-Export im Browser prüfen.
 - [x] Wiederholbare Schwarm- und Fahrzeugmessung mit Vergleich und dokumentierter Referenz.
 
-## Phase 72 · Vorschlag
+## Phase 72
 
-- [ ] Bestehenden Inspektor um die tickgenaue Untersuchung einer ausgewählten Entity erweitern.
-- [ ] Im Replay zu einem auffälligen Bild springen und den Zustand gegen die lineare Wiedergabe prüfen.
+- [x] Bestehenden Inspektor um ID-Suche, Bewegungs- und Kontaktpfeile und den Vergleich einer ausgewählten Entity erweitern.
+- [x] Im Replay zu einem auffälligen Bild springen und den Zustand gegen die lineare Wiedergabe prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

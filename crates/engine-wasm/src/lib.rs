@@ -880,6 +880,20 @@ impl WasmEngine {
             })
     }
 
+    /// Advance playback in bounded chunks so the UI can yield between calls.
+    pub fn advance_playback(&mut self, target: u32) -> u32 {
+        let Some(status) = self.engine.playback_status() else {
+            return 0;
+        };
+        let end = (target as usize)
+            .min(status.length)
+            .min(status.cursor + 120);
+        for _ in status.cursor..end {
+            self.step();
+        }
+        status.cursor.max(end) as u32
+    }
+
     /// Runs the remaining playback as fast as possible (benchmarks, tests).
     pub fn run_playback_to_end(&mut self) {
         self.engine.run_playback_to_end();
@@ -1798,6 +1812,15 @@ mod tests {
 
         let (mut b, car) = setup();
         assert_eq!(b.start_playback(&bytes), "");
+        assert_eq!(b.advance_playback(53), 53);
+        assert_eq!(b.advance_playback(20), 53);
+        let (mut linear, _) = setup();
+        assert_eq!(linear.start_playback(&bytes), "");
+        for _ in 0..53 {
+            linear.step();
+        }
+        assert_eq!(b.state_hash(), linear.state_hash());
+        assert_eq!(b.advance_playback(999), 120);
         b.run_playback_to_end();
         let status = b.playback_status();
         assert_eq!(&status[..6], &[1.0, 0.0, 120.0, 120.0, 8.0, 0.0]);

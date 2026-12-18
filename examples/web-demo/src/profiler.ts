@@ -1,7 +1,7 @@
 import { FrameProfile, type FrameSample } from '../../../packages/engine-runtime/src/profiler.ts';
 import { byId } from './ui.ts';
 
-export function buildProfiler(gl: WebGL2RenderingContext, context: () => object) {
+export function buildProfiler(gl: WebGL2RenderingContext, context: () => object, jump: (tick: number) => boolean) {
   const panel = byId<HTMLDetailsElement>('profiler');
   const chart = byId<HTMLCanvasElement>('profile-chart');
   const ctx = chart.getContext('2d')!;
@@ -12,6 +12,16 @@ export function buildProfiler(gl: WebGL2RenderingContext, context: () => object)
   let ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null = null;
   let frozen = false;
   let skip = true;
+  let visible: FrameSample[] = [];
+  chart.onclick = event => {
+    const rect = chart.getBoundingClientRect();
+    const index = visible.length - Math.ceil((rect.right - event.clientX) * chart.width / rect.width / 2);
+    const row = visible[index];
+    if (!row) return;
+    const linked = jump(row.tick);
+    byId('profile-point').textContent = 'Tick ' + row.tick + ' · ' + row.frameMs.toFixed(2) + ' ms' +
+      (linked ? '' : ' · Sprung nur im Replay');
+  };
 
   function discard() {
     for (const q of pending.keys()) gl.deleteQuery(q);
@@ -22,6 +32,7 @@ export function buildProfiler(gl: WebGL2RenderingContext, context: () => object)
   function refresh() {
     const report = profile.report();
     const { rows, frame, gpu, budgetMs } = report;
+    visible = rows;
     const last = rows.at(-1);
     save.disabled = !last;
     const { width, height } = chart;
@@ -55,6 +66,8 @@ export function buildProfiler(gl: WebGL2RenderingContext, context: () => object)
   function reset() {
     discard();
     profile.clear();
+    visible = [];
+    byId('profile-point').textContent = 'Balken im Replay anklicken, um zum Tick zu springen.';
     if (panel.open) refresh();
   }
 
