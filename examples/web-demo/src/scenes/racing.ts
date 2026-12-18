@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { batchStatics } from '@kern/renderer-three';
 import { MATERIALS, type MaterialId } from '../../../../packages/engine-runtime/src/materials.ts';
 import { GroundQueries } from '../../../../packages/engine-runtime/src/forma/ground.ts';
 import { MATERIAL_SETUP, WHEEL_SETUP, type WheelCourse } from '../../../../packages/engine-runtime/src/track.ts';
@@ -78,7 +79,7 @@ export class RacingScene implements DemoScene {
     if (opts.ground !== false) ctx.viewport.setGround(track.halfExtent, { color: 0x24272e });
     ctx.viewport.frame(40);
     if (track.centerLine.length) ctx.viewport.root.add(trackLine(track.centerLine));
-    if (opts.obstacleMeshes !== false) for (const o of track.obstacles) ctx.viewport.root.add(obstacleMesh(o));
+    if (opts.obstacleMeshes !== false) ctx.viewport.root.add(trackObstacles(track));
 
     this.setup = ctx.playback ? ctx.playback.setup ?? 1 :
       this.sceneKind === 'racing' || (track.profile && formaWheels) ? WHEEL_SETUP : track.profile ? MATERIAL_SETUP : RACING_SETUP;
@@ -311,8 +312,17 @@ function trackLine(points: [number, number][]): THREE.Object3D {
   return new THREE.Line(geo, new THREE.LineDashedMaterial({ color: 0x8a93a6, dashSize: 2, gapSize: 2 })).computeLineDistances();
 }
 
-export function obstacleMesh(o: Obstacle): THREE.Mesh {
-  const material = new THREE.MeshStandardMaterial({ color: o.kind === 'sphere' ? 0xd9a441 : 0x8a6d4b, roughness: 0.7 });
+export function trackObstacles(track: TrackLayout) {
+  const group = new THREE.Group();
+  const palette = new Map<number, THREE.Material>();
+  for (const obstacle of track.obstacles) group.add(obstacleMesh(obstacle, palette));
+  return batchStatics(group);
+}
+
+export function obstacleMesh(o: Obstacle, palette = new Map<number, THREE.Material>()): THREE.Mesh {
+  const color = o.kind === 'sphere' ? 0xd9a441 : 0x8a6d4b;
+  const material = palette.get(color) ?? new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+  palette.set(color, material);
   let geometry: THREE.BufferGeometry;
   switch (o.kind) {
     case 'box':

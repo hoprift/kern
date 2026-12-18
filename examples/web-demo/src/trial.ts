@@ -11,7 +11,8 @@ import { GameSession } from '../../../packages/engine-runtime/src/session.ts'
 import { buildCourse } from '../../../packages/engine-runtime/src/character.ts'
 import { testTrack } from '../../../packages/engine-runtime/src/track.ts'
 import { Figure, courseMeshes } from './scenes/character.ts'
-import { CarModel, obstacleMesh } from './scenes/racing.ts'
+import { CarModel, trackObstacles } from './scenes/racing.ts'
+import { batchStatics, createRenderer, disposeObject, resizeRenderer } from '@kern/renderer-three'
 
 const query = new URLSearchParams(location.search)
 const network = query.has('net')
@@ -19,16 +20,13 @@ const probe = !network && query.has('kern-test')
 const car = document.body.dataset.scene === 'racing'
 const scene = car ? 'racing' : 'character'
 const runtime = await loadRuntime(wasm)
-const renderer = new T.WebGLRenderer({ canvas: document.querySelector('canvas')!, antialias: true })
+const renderer = createRenderer(document.querySelector('canvas')!)
 const view = new T.Scene()
 view.background = new T.Color(0xc5e1ed)
 view.fog = new T.FogExp2(0xc5e1ed, car ? 0.014 : 0.026)
 const camera = new T.PerspectiveCamera(54, 1, 0.05, 280)
 function resize() {
-    camera.aspect = innerWidth / innerHeight
-    camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(1.5, devicePixelRatio))
-    renderer.setSize(innerWidth, innerHeight, false)
+    resizeRenderer(renderer, camera, innerWidth, innerHeight, Math.min(1.5, devicePixelRatio))
 }
 resize()
 addEventListener('resize', resize)
@@ -80,14 +78,14 @@ for (const zone of rules.forbidden!)
 if (car) {
     box(0, -0.11, 0, 220, 0.2, 220, new T.MeshStandardMaterial({ color: 0x568b83 }))
     box(60, -0.05, 0, 23, 0.1, 218, concrete)
-    for (const item of testTrack().obstacles) view.add(obstacleMesh(item))
+    view.add(trackObstacles(testTrack()))
     for (const x of [49, 71]) {
         box(x, 0.02, 0, 0.2, 0.03, 218, paint)
         for (let z = -10; z < 106; z += 4) box(x, 0.04, z, 0.6, 0.04, 2, glow)
     }
     for (let z = -10; z < 100; z += 7) box(60, 0.02, z, 0.18, 0.01, 3, paint)
 } else {
-    view.add(courseMeshes(buildCourse()))
+    view.add(batchStatics(courseMeshes(buildCourse())))
     for (let z = 3; z > -27; z -= 2) box(0, 0.01, z, 0.08, 0.01, 0.75, paint)
 }
 // Low-poly skyline outside the playable lane.
@@ -519,6 +517,8 @@ addEventListener('pagehide', (e) => {
     if (!e.persisted) {
         game.dispose()
         effects?.dispose()
+        removeEventListener('resize', resize)
+        disposeObject(view)
         renderer.dispose()
     }
 })

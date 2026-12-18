@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 75 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 76 · Kern 0.21.0
+
+## Phase 76
+
+Im Playground unter Einstellungen → Anzeige das Grafikprofil wählen. Hoch ist der Standard. Das lokale Quellpaket `packages/renderer-three` nutzt die Three.js-Installation der Demo. Sprint und Parcours teilen Renderer-Erzeugung, Größenanpassung und statische Geometrie mit dem Playground. Ihre eigenen Kameras bleiben erhalten.
+
+`batchStatics` vor dem ersten Zeichnen nur auf eigene, unveränderte Grundformen ohne Einzelauswahl anwenden. Material, Schatten und Raumzelle bestimmen die Gruppe. Die Fahrplattform bleibt einzeln beweglich. Textur-Caches verwaltet weiter der jeweilige Lader. [Browserprüfung und Messwerte](docs/benchmarks.md). Vor weiteren Effekten Bildzeiten auf echter GPU nachmessen.
 
 ## Phase 75
 

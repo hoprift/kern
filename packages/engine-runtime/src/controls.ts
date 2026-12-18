@@ -15,7 +15,9 @@ export const weather = ['clear', 'rain', 'mist'] as const;
 export type Weather = (typeof weather)[number];
 export const mix = ['natural', 'quiet', 'focus'] as const;
 export type Mix = (typeof mix)[number];
+import { isGraphicsLevel, type GraphicsLevel } from './graphics.ts';
 export interface Settings {
+  quality: GraphicsLevel;
   version: 1;
   keys: typeof bindings;
   sensitivity: number;
@@ -60,6 +62,7 @@ export function settings(value: unknown = null): Settings {
   }
   return {
     version: 1,
+    quality: isGraphicsLevel(x.quality) ? x.quality : 'high',
     keys,
     sensitivity: num(x.sensitivity, 1, 0.2, 3),
     deadzone: num(x.deadzone, 0.16, 0, 0.5),

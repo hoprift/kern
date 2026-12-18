@@ -5,7 +5,7 @@
 // directory inside the engine project, need the current `revision` and
 // support `dryRun`. Error results carry a stable `code`.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { AnimationGraph, ANIMATION_PRESETS, checkRig, validateGraph, type GraphDef, type Params } from '../packages/engine-runtime/src/animation/index.ts';
 import { CAMERA_PRESETS, CameraRig, createMode, findPreset, validatePreset, type CameraPreset, CHASE_DEFAULTS, THIRD_PERSON_DEFAULTS } from '../packages/engine-runtime/src/camera/index.ts';
 import { addCourse, buildCourse, CHARACTER_ACTION, CHARACTER_PARAMS, DEFAULT_CHARACTER, characterArray, readCharacter, type CharacterConfig } from '../packages/engine-runtime/src/character.ts';
@@ -108,8 +108,8 @@ function writeDoc<T>(kind: Kind, id: string, data: T, o: WriteOpts) {
 function unitOf(file: string): { area: string; unit: string } | null {
   let m = /^crates\/(engine-core|engine-wasm)\/src\/([^/.]+)/.exec(file);
   if (m) return { area: m[1], unit: m[2] === 'lib' ? m[1] : m[2] };
-  m = /^packages\/engine-runtime\/src\/([^/.]+)/.exec(file);
-  if (m) return { area: 'engine-runtime', unit: m[1] };
+  m = /^packages\/(engine-runtime|renderer-three)\/src\/([^/.]+)/.exec(file);
+  if (m) return { area: m[1], unit: m[2] };
   return null;
 }
 
@@ -204,13 +204,15 @@ export function engine_dependencies(opts: CommonOptions & { module?: string } = 
             if (m[2] && m[2] !== 'crate' && m[2] !== 'std' && m[2] !== 'super' && m[2] !== 'self') ext.add(m[2].replace(/_/g, '-'));
           }
         } else {
-          for (const m of text.matchAll(/(?:from|import)\s+'([^']+)'/g)) {
+          // Type-only declarations disappear before runtime and cannot form import cycles.
+          const runtime = text.replace(/^\s*(?:import|export)\s+type\s+(?:\{[^}]*\}|\w+)\s+from\s+['"][^'"]+['"]/gm, '');
+          for (const m of runtime.matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)) {
             const spec = m[1];
             if (!spec.startsWith('.')) {
               ext.add(spec.startsWith('node:') ? 'node' : spec.split('/').slice(0, spec.startsWith('@') ? 2 : 1).join('/'));
               continue;
             }
-            const target = unitOf(resolve(ROOT, dirname(file), spec).slice(ROOT.length + 1).split(sep).join('/'));
+            const target = unitOf(relative(ROOT, resolve(ROOT, dirname(file), spec)).split(sep).join('/'));
             if (target) out.add(`${target.area}:${target.unit}`);
           }
         }

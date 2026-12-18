@@ -6,6 +6,11 @@ const levels = {
     ultra:  { scale: 1,   shadow: 4096, detail: 1.3, bloom: .21,  reflection: .45, flash: 1.7, haze: .95 },
 } as const
 
+export type GraphicsLevel = keyof typeof levels;
+export function isGraphicsLevel(name: unknown): name is GraphicsLevel {
+    return typeof name === 'string' && Object.hasOwn(levels,name)
+}
+
 export function graphicsProfile(name: string) {
     return Object.hasOwn(levels,name) ? levels[name as keyof typeof levels] : levels.medium
 }

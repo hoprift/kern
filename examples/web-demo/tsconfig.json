@@ -20,6 +20,9 @@
     "skipLibCheck": true,
     "noEmit": true,
     "paths": {
+      "@kern/renderer-three": ["../../packages/renderer-three/src/index.ts"],
+      "three": ["./node_modules/@types/three/index.d.ts"],
+      "three/examples/jsm/*": ["./node_modules/@types/three/examples/jsm/*"],
       "@engine-wasm": [
         "../../crates/engine-wasm/pkg/engine_wasm"
       ]

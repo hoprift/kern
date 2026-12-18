@@ -3,7 +3,7 @@ import type { materialFor } from '../../../packages/engine-runtime/src/materials
 
 import { EFFECTS, lighting } from '../../../packages/engine-runtime/src/environment.ts';
 import type { Settings } from '../../../packages/engine-runtime/src/controls.ts';
-import type { Viewport } from './viewport.ts';
+import type { Viewport } from '@kern/renderer-three';
 
 import { SpatialAudio } from '../../../packages/engine-runtime/src/spatial-audio.ts';
 

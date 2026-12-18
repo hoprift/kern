@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { CameraRig } from '../../../packages/engine-runtime/src/camera/rig.ts';
-import { applyPreset, findPreset } from '../../../packages/engine-runtime/src/camera/presets.ts';
-import { orbit } from '../../../packages/engine-runtime/src/camera/modes.ts';
-import type { CameraInput, CameraSubject } from '../../../packages/engine-runtime/src/camera/types.ts';
+import { CameraRig } from '../../engine-runtime/src/camera/rig.ts';
+import { applyPreset, findPreset } from '../../engine-runtime/src/camera/presets.ts';
+import { orbit } from '../../engine-runtime/src/camera/modes.ts';
+import type { CameraInput, CameraSubject } from '../../engine-runtime/src/camera/types.ts';
+import { graphicsProfile, type GraphicsLevel } from '../../engine-runtime/src/graphics.ts';
+import { createRenderer, resizeRenderer, disposeObject } from './resources.ts';
 
 /** `orbit` (OrbitControls over the scene) or a camera preset id. */
 export type CameraMode = string;
@@ -38,17 +40,17 @@ export class Viewport {
   private readonly tmp = new THREE.Vector3();
   private readonly raycaster = new THREE.Raycaster();
 
-  constructor(container: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+  private readonly events = new AbortController();
+  private readonly observer: ResizeObserver;
+  private quality?: GraphicsLevel;
+  get profile() { return graphicsProfile(this.quality ?? 'high'); }
+
+  constructor(container: HTMLElement, quality: GraphicsLevel = 'high') {
+    this.renderer = createRenderer();
     container.appendChild(this.renderer.domElement);
 
     this.scene.background = new THREE.Color(0x111318);
     this.scene.add(this.fill);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
     this.scene.add(this.sun, this.sun.target, this.root, this.debug);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -56,8 +58,37 @@ export class Viewport {
     this.controls.maxPolarAngle = Math.PI * 0.49;
     this.bindCameraInput(this.renderer.domElement);
 
-    new ResizeObserver(() => this.resize()).observe(container);
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(container);
+    this.setQuality(quality);
+  }
+
+  setQuality(level: GraphicsLevel) {
+    if (level === this.quality) return;
+    this.quality = level;
+    const { shadow } = this.profile;
+    const light = this.sun.shadow;
+    if (light.map) {
+      light.map.dispose();
+      light.map = null;
+    }
+    this.renderer.shadowMap.enabled = this.sun.castShadow = shadow > 0;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    light.mapSize.setScalar(Math.min(shadow || 1, this.renderer.capabilities.maxTextureSize));
+    light.needsUpdate = true;
     this.resize();
+  }
+
+  dispose() {
+    if (this.events.signal.aborted) return;
+    this.events.abort();
+    this.observer.disconnect();
+    this.controls.dispose();
+    this.clearScene();
+    this.sun.dispose();
+    disposeObject(this.scene);
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
   }
 
   /** Ground plane with grid; also frames camera, fog and shadows. */
@@ -109,11 +140,10 @@ export class Viewport {
   clearScene(): void {
     this.removeGround();
     for (const group of [this.root, this.debug]) {
-      for (const child of [...group.children]) {
-        group.remove(child);
-        disposeObject(child);
-      }
+      disposeObject(group);
+      group.clear();
     }
+    this.renderer.renderLists.dispose();
   }
 
   /**
@@ -178,18 +208,20 @@ export class Viewport {
   /** Mouse drag = look, wheel = zoom while a rig camera is active. */
   private bindCameraInput(el: HTMLElement): void {
     let drag: { x: number; y: number } | null = null;
-    el.addEventListener('pointerdown', (e) => {if(e.button===0) drag = { x: e.clientX, y: e.clientY };});
-    window.addEventListener('pointerup', () => (drag = null));
+    const { signal } = this.events;
+    el.addEventListener('pointerdown', (e) => {if(e.button===0) drag = { x: e.clientX, y: e.clientY };}, { signal });
+    window.addEventListener('pointerup', () => (drag = null), { signal });
+    window.addEventListener('pointercancel', () => (drag = null), { signal });
     el.addEventListener('pointermove', (e) => {
       if (!drag || this.cameraMode === 'orbit') return;
       this.look((e.clientX-drag.x)*.005,(drag.y-e.clientY)*.005);
       drag = { x: e.clientX, y: e.clientY };
-    });
+    }, { signal });
     el.addEventListener('wheel', (e) => {
       if (this.cameraMode === 'orbit') return;
       this.cameraInput.zoom += Math.sign(e.deltaY);
       e.preventDefault();
-    }, { passive: false });
+    }, { passive: false, signal });
   }
 
   /** Raycast from a canvas pixel. */
@@ -208,22 +240,8 @@ export class Viewport {
   }
 
   private resize(): void {
-    const parent = this.renderer.domElement.parentElement!;
-    const w = Math.max(1, parent.clientWidth);
-    const h = Math.max(1, parent.clientHeight);
-    this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    const parent = this.renderer.domElement.parentElement;
+    if (parent) resizeRenderer(this.renderer, this.camera, parent.clientWidth, parent.clientHeight,
+      Math.min(window.devicePixelRatio, 2) * this.profile.scale);
   }
-}
-
-export function disposeObject(object: THREE.Object3D): void {
-  object.traverse((child) => {
-    const mesh = child as THREE.Mesh;
-    if (mesh.geometry) mesh.geometry.dispose();
-    const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-    if (Array.isArray(material)) material.forEach((m) => m.dispose());
-    else material?.dispose();
-    if (child instanceof THREE.InstancedMesh) child.dispose();
-  });
 }

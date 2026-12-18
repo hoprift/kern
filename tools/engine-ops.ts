@@ -78,6 +78,7 @@ export const MODULES: Record<string, string> = {
   'engine-core': 'crates/engine-core/src',
   'engine-wasm': 'crates/engine-wasm/src',
   'engine-runtime': 'packages/engine-runtime/src',
+  'renderer-three': 'packages/renderer-three/src',
   'runtime-tests': 'packages/engine-runtime/test',
   playground: 'examples/web-demo/src',
   tools: 'tools',

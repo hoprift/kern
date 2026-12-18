@@ -5,7 +5,7 @@ import { arenaBorder } from './foundation.ts';
 import type { DemoScene, SceneContext, SceneDefinition } from './types.ts';
 
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { InstanceBatches } from '../instances.ts';
+import { InstanceBatches } from '@kern/renderer-three';
 
 export const STRESS_COUNTS = [100, 1_000, 10_000] as const;
 const state = { count: 1_000, seed: 1 };
@@ -82,7 +82,7 @@ class StressScene implements DemoScene {
 
   apply(s: Snapshot): void {
     const { lod, cull } = this.ctx.atmosphere.cfg;
-    const v = this.batches.update(s, this.ctx.viewport.camera, lod, cull, Math.sqrt(3) / 2);
+    const v = this.batches.update(s, this.ctx.viewport.camera, lod * this.ctx.viewport.profile.detail, cull, Math.sqrt(3) / 2);
     const text = [v.nearCount, v.farCount, s.count - v.nearCount - v.farCount].join(' / ');
     if (this.counts.textContent !== text) this.counts.textContent = text;
   }

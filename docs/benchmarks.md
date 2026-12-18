@@ -1,5 +1,19 @@
 # Benchmarks
 
+## Phase 76 · Three.js vor und nach der Umstellung am 18.12.2026
+
+Windows x64, AMD Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 mit SwiftShader ohne MSAA für die Bildauslese. Produktionsbuild, Fenster 1100 × 660, Zeichenfläche 800 × 591, Profil Hoch, pausierter Startzustand mit festen Kameras. Je ein Lauf mit 12 Aufwärmbildern und 30 Messbildern. Links steht Phase 75 (`d021f6d`), rechts Phase 76.
+
+| Szene | Draw Calls | Dreiecke | Geometrien | Texturen | Bildzeit p50 in ms | p95 in ms | CPU für Renderaufruf p50 in ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Racing | 82 → 36 | 21850 → 21850 | 42 → 19 | 3 → 3 | 33,34 → 41,67 | 37,51 → 45,84 | 1,04 → 1,36 |
+| Parcours | 76 → 25 | 5888 → 5900 | 42 → 16 | 4 → 4 | 37,50 → 41,67 | 37,51 → 45,85 | 1,16 → 1,27 |
+| Stress mit 1000 Objekten | 10 → 10 | 193106 → 193106 | 10 → 10 | 4 → 3 | 54,17 → 62,51 | 58,34 → 66,68 | 0,83 → 0,91 |
+
+Die Zähler stammen aus `renderer.info` einschließlich Schattenpass. Die Ressourcen sind Objektzahlen. Gruppierte Objekte werden gemeinsam auf Sichtbarkeit geprüft, im Parcours kamen zwölf Dreiecke hinzu. Alle drei Start-Hashes stimmen überein. Mittlere absolute Abweichung pro RGB-Kanal auf der Skala 0–255 in Tabellenreihenfolge rund 0,028 / 0,0006 / 0. Die Bildzeiten stiegen auch in der bereits instanzierten Stressszene. Der Einzelvergleich mit Software-Rendering belegt weniger Zeichenaufrufe, ein FPS-Gewinn auf der GPU bleibt offen.
+
+Aus dem Projektstamm `node examples/web-demo/renderer76.mjs before` mit dem alten Demo-Build in `dist` ausführen. Anschließend in `examples/web-demo` mit `npm run build` neu bauen und aus dem Stamm das Skript mit `after` starten. PNGs und JSON liegen lokal in `.engine/renderer76`. Der Modus `dev` prüft mit laufendem `npm run dev` auf Port 5173 zusätzlich Profilwechsel, Neuladen, Fenstergröße, Kamerafahrt, Szenenwechsel und Abbau. Nach drei Runden Racing → Parcours → Stress jeweils zehn Geometrien und drei Texturen. Der Test nutzt wie die Fahrtests das lokal installierte Playwright aus dem benachbarten Shooter-Projekt lesend.
+
 ## Phase 71 · Live-Profiler und Referenzlauf am 18.12.2026
 
 In `examples/web-demo` mit `npm run dev` starten. Im [Playground](http://127.0.0.1:5173/?run) rechts den Live-Profiler öffnen. Die weiße Linie markiert 1000/60 ms. Orange Balken liegen darüber. Ein einzelner Überschritt kann durch die Taktung des Browsers entstehen. Der Verlauf umfasst bis zu 240 sichtbare Bilder. Anhalten friert nur die Messung ein. Szenenwechsel, Wechsel zwischen Play und Pause, Reset und Tickratenwechsel leeren sie. JSON enthält Einzelbilder mit Tick und Zusammenfassung.

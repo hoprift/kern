@@ -9,6 +9,8 @@ import { loadNodeRuntime } from '../../../tools/node-runtime.ts';
 import { courseCheck } from '../../../tools/shared-check.ts';
 
 test('settings migration, invalid storage and conflicting bindings', () => {
+  assert.equal(settings({ version: 1, quality: 'ultra' }).quality, 'ultra');
+  assert.equal(settings({ version: 1, quality: '__proto__' }).quality, 'high');
   assert.deepEqual(settings({ version: 0, volume: 0.3 }), settings());
   const cfg = settings({ version: 1, keys: { left: 42 }, deadzone: Infinity, volume: 2, weather: 'bad' });
   assert.equal(cfg.deadzone, 0.16);

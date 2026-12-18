@@ -466,11 +466,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Bodenkontakt, Stufen, variable Sprunghöhe und eine bewegliche Plattform im Controller prüfen.
 - [x] Fußplatzierung über inverse Kinematik an Gefälle und Stufen anpassen und mit Replays testen.
 
-## Phase 76 · Vorschlag
+## Phase 76
 
-- [ ] Feste Kamerafahrten für Referenzbilder, Bildzeiten, Draw Calls und Ressourcenverbrauch vorbereiten.
-- [ ] Gemeinsame Three.js-Darstellung in ein eigenes Paket auslagern. Core und Runtime bleiben rendererfrei.
-- [ ] Playground schrittweise anbinden und Szenenwechsel, Größenänderungen, Speicherfreigabe und Replay-Hashes prüfen.
+- [x] Feste Referenzansichten für Bildzeiten, Draw Calls und Ressourcenverbrauch sowie Kamerafahrt im Stresstest.
+- [x] Gemeinsame Three.js-Darstellung in ein eigenes Paket auslagern. Core und Runtime bleiben rendererfrei.
+- [x] Playground anbinden und Szenenwechsel, Größenänderungen, Ressourcen und Replay-Hashes prüfen.
+
+## Phase 77 · Vorschlag
+
+- [ ] Auf echter GPU Referenzläufe wiederholen und die Kosten des Schattenpasses getrennt erfassen.
+- [ ] Sonnenlicht und Schatten an den sichtbaren Bereich anpassen und Flimmern bei Kamerafahrten prüfen.
+- [ ] Nebel und Wetter mit Lichtprofilen abstimmen. Optionales Bloom je Grafikprofil einzeln messen und abschaltbar machen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

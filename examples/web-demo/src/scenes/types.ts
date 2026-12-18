@@ -1,7 +1,7 @@
 import type { EngineBridge, EngineRuntime, Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import type { ReplayMeta } from '../../../../packages/engine-runtime/src/replay.ts';
 import type { InputSample } from '../input.ts';
-import type { CameraMode, Viewport } from '../viewport.ts';
+import type { CameraMode, Viewport } from '@kern/renderer-three';
 
 export interface SceneContext {
   playback?: ReplayMeta;
@@ -21,8 +21,8 @@ export interface SceneContext {
   progress?:(loaded:number,total:number,bytes:number)=>void;
 }
 
-export type { CameraTarget } from '../viewport.ts';
-import type { CameraTarget } from '../viewport.ts';
+export type { CameraTarget } from '@kern/renderer-three';
+import type { CameraTarget } from '@kern/renderer-three';
 
 /**
  * One playground scene. The app owns the frame loop and timing; a scene

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 76 · 18.12.2026
+
+- Gemeinsames Three.js-Paket für Viewport, Kamera, Instanzen und Ressourcenfreigabe. Racing und Parcours bündeln statische Hindernisse.
+- Vier gespeicherte Grafikprofile steuern Auflösung, Schatten und die Detaildistanz im Stresstest.
+- Browservergleich mit Referenzbildern und Simulations-Hashes. Die Modulprüfung erkennt relative TypeScript-Importe auch bei abschließendem Verzeichnistrenner und lässt reine Typdeklarationen aus.
+
 ## Phase 75 · 18.12.2026
 
 - Der [Character-Parcours](docs/phase-75.md) unterstützt variable Sprunghöhe, geschwindigkeitsabhängige Gangübergänge und eine getrennte Fußplatzierung für beide Beine.

@@ -21,15 +21,15 @@ import { setStressCount, stressScene } from './scenes/stress.ts';
 import type { DemoScene, SceneDefinition, SceneContext } from './scenes/types.ts';
 import { buildTools } from './tools.ts';
 import { byId } from './ui.ts';
-import { Viewport, type CameraMode } from './viewport.ts';
+import { Viewport, type CameraMode } from '@kern/renderer-three';
 import { CAMERA_PRESETS } from '../../../packages/engine-runtime/src/camera/presets.ts';
 import { engineCollide } from '../../../packages/engine-runtime/src/camera/engine-collide.ts';
 
 const SCENES: SceneDefinition[] = [foundationScene, stressScene, racingScene, formaScene, exploreScene, sandboxScene, characterScene, animationScene];
 
 const runtime = await loadRuntime(wasm);
-const viewport = new Viewport(byId('viewport'));
 const cfg=readSettings();
+const viewport = new Viewport(byId('viewport'), cfg.quality);
 const atmosphere=new Atmosphere(viewport,cfg);
 const keyboard=new PlayerInput(viewport.renderer.domElement,cfg);
 const hud=new GameHud(byId('game-strip'));
@@ -385,6 +385,14 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
+window.addEventListener('pagehide', event => {
+  if (event.persisted) return;
+  loading?.abort();
+  scene?.dispose();
+  scene = null;
+  atmosphere.sound?.dispose();
+  viewport.dispose();
+});
 await loadScene(sceneId);
 setRunning(new URLSearchParams(location.search).has('run'));
 requestAnimationFrame(frame);

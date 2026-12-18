@@ -66,7 +66,11 @@ export default defineConfig({
     configurePreviewServer(s) { return setupRooms(s.httpServer) },
   }],
   resolve: {
-    alias: { '@engine-wasm': wasmPkg },
+    dedupe: ['three'],
+    alias: {
+      '@engine-wasm': wasmPkg,
+      '@kern/renderer-three': fileURLToPath(new URL('../../packages/renderer-three/src/index.ts', import.meta.url)),
+    },
   },
   server: {
     port: 5173,

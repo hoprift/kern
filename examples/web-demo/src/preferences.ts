@@ -10,7 +10,8 @@ import { SpatialAudio } from '../../../packages/engine-runtime/src/spatial-audio
 import type { Atmosphere } from './ambience.ts';
 import { byId, button, checkbox, el, row, section, selectInput, slider } from './ui.ts';
 import type { PlayerInput } from './input.ts';
-import type { Viewport } from './viewport.ts';
+import type { Viewport } from '@kern/renderer-three';
+import { isGraphicsLevel } from '../../../packages/engine-runtime/src/graphics.ts';
 
 const storageKey = 'kern.playground.v1';
 export function readSettings() {
@@ -56,6 +57,7 @@ export function preferences(
   const audioState = el('span');
   let resume = false;
   const refresh = () => {
+    view.setQuality(cfg.quality);
     view.sensitivity = cfg.sensitivity;
     view.invertY = cfg.invertY;
     env.sound?.configure(cfg);
@@ -213,8 +215,16 @@ export function preferences(
         }),
       ),
     );
+    const quality = selectInput([['low','Niedrig'],['medium','Mittel'],['high','Hoch'],['ultra','Ultra']], cfg.quality, level => {
+      if (isGraphicsLevel(level)) {
+        cfg.quality = level;
+        save();
+      }
+    });
+    quality.id = 'graphics-quality';
     const display = section(
       'Anzeige',
+      row('Grafikprofil', quality),
       row(
         'Spielanzeigen',
         checkbox(cfg.hud, (v) => {
@@ -245,7 +255,7 @@ export function preferences(
       ),
       el('p', {
         className: 'muted',
-        textContent: 'LOD und Culling betreffen die Instanzen im Stresstest. Forma verwaltet die Geländedetails selbst.',
+        textContent: 'Das Profil steuert Auflösung, Schatten und die LOD-Distanz im Stresstest. Forma verwaltet die Geländedetails selbst.',
       }),
     );
     const control = section(

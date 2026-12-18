@@ -1,0 +1,7 @@
+{
+  "name": "@kern/renderer-three",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "peerDependencies": { "three": "^0.187.0" }
+}

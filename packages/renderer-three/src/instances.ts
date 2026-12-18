@@ -1,6 +1,6 @@
 import * as T from 'three';
-import type { Snapshot } from '../../../packages/engine-runtime/src/engine-bridge.ts';
-import { Visibility } from '../../../packages/engine-runtime/src/visibility.ts';
+import type { Snapshot } from '../../engine-runtime/src/engine-bridge.ts';
+import { Visibility } from '../../engine-runtime/src/visibility.ts';
 
 export class InstanceBatches {
   private visibility: Visibility;

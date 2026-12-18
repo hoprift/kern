@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 75 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 76 · Kern 0.21.0**
+
+## Phase 76 · Gemeinsame Three.js-Darstellung
+
+Das lokale Paket `@kern/renderer-three` übernimmt Kamera, Szenenwechsel, Grafikprofile und die Bündelung von Geometrie. Core und Runtime bleiben rendererfrei. [Messverfahren und Ergebnisse](docs/benchmarks.md) bilden die Grundlage für Licht, Schatten und Atmosphäre in Phase 77.
 
 ## Phase 75 · Charakterbewegung und Animation
 

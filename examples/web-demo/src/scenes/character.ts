@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { batchStatics } from '@kern/renderer-three';
 import {
   addCourse,
   buildCourse,
@@ -147,7 +148,7 @@ class CharacterScene implements DemoScene {
       this.platformOutline = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color:0x5ad19a }));
       this.ctx.viewport.debug.add(this.platformOutline);
     }
-    this.ctx.viewport.root.add(meshes, this.figure.root);
+    this.ctx.viewport.root.add(batchStatics(meshes, this.platform), this.figure.root);
     this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory, index));
     const cam = this.ctx.viewport.camera;
     cam.position.set(x, y + 4, z + 8);
