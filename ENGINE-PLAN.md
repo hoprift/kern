@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 68 · Kern 0.20.0**
+**Stand 18.12.2026 · Phase 69 · Kern 0.21.0**
+
+## Phase 69 · Multiplayer
+
+[Frühere Eingabeübertragung und adaptive Darstellung](docs/phase-69.md) für beide Spiele. Die Autorität bleibt beim Server.
 
 ## Phase 68 · Bildzeiten auf Low
 

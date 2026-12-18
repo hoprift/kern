@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 69 · Kern 0.21.0
+
+- Racing sendet gehaltene Eingaben seltener und reagiert früher auf Richtungswechsel. Die Glättung gegnerischer Fahrzeuge passt sich der Verbindung an.
+- Der Shooter bündelt wiederholte Eingaben verlustfrei und sendet Tastenwechsel früher. Die neue Kodierung wird pro Verbindung ausgehandelt. [Protokoll und Messungen](docs/phase-69.md)
+
 ## Phase 68 · Bildzeiten auf Low
 
 - Racing verwendet bei identischer Kamera die Sichtbarkeit der statischen Kulisse erneut und bereitet die Materialien der Startaufstellung beim Countdown vor.

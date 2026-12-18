@@ -73,3 +73,33 @@ for(const [profile,lag,variation,skip] of [
     clock.reset()
     assert.equal(clock.sample(200),145)
 })
+
+test('packed movement negotiates per connection and never depends on earlier messages',()=>{
+    const link=networkLink()
+    link.pong(25,1,true)
+    for(let i=0;i<144;i++){
+        const frame=[.01,.003,.5,i%3-1,Math.floor(i/3)%3-1,...[1,2,4,8].map(bit=>Number(!!(Math.floor(i/9)&bit)))]
+        const pose={type:'pose',inputs:[frame,[.02,...frame.slice(1)],[.01,2,...frame.slice(2)]]}
+        const encoded=JSON.parse(link.encode(pose))
+        assert.equal(encoded[0],'p2')
+        assert.deepEqual(encoded[10],[[.01,.003,.5,i],.02,[.01,2,.5,i]])
+    }
+    assert.equal(JSON.parse(link.encode({type:'pose',inputs:[[0]]}))[0],'p1')
+    link.reset()
+    link.pong(10,1)
+    assert.equal(JSON.parse(link.encode({type:'pose',inputs:[]}))[0],'p1')
+})
+
+test('stable playback saves delay and restores headroom on a burst without rewinding',()=>{
+    const c=playbackClock(50,12)
+    for(let t=0;t<=1000;t+=50){c.observe(t,t);c.sample(t)}
+    assert.equal(c.sample(1000),962)
+    c.observe(1050,1120)
+    assert.ok(c.sample(1120)<=1070)
+    const previous=c.sample(1120)
+    c.observe(800,1200)
+    assert.equal(c.sample(NaN),previous)
+    assert.equal(c.sample(1080),previous)
+    c.reset()
+    assert.equal(c.sample(100),50)
+})

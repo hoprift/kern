@@ -1,5 +1,29 @@
 # Benchmarks
 
+## Phase 69 · Multiplayer am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, Node 25.8.1. Lokale Tests mit Edge und zwei Clients je Spiel über Loopback. [Methodik und Kompatibilität](phase-69.md). Alle Byteangaben betreffen die JSON-Nutzdaten des jeweiligen Nachrichtentyps vor WebSocket-Framing, TLS und eventueller Kompression.
+
+### Racing
+
+`node tools/network69.mjs` simuliert zehn Sekunden mit 120 Eingabeabfragen pro Sekunde, gehaltenem Gas und wechselnder Lenkung alle 61 Schritte. Referenz ist der bisherige Sendeabstand von 32 ms. Das Modell nimmt an, dass der Transport Pakete sofort annimmt.
+
+| Messgröße | Phase 68 | Phase 69 |
+|---|---:|---:|
+| Eingabepakete | 300 | 109 |
+| Eingabedaten | 9.562 Byte | 3.404 Byte (−64,4 %) |
+| Mittlere Wartezeit bis zum Versand bei 20 Lenkzuständen | 12,5 ms | 4,2 ms |
+| Maximale Wartezeit in dieser Folge | 25,0 ms | 8,3 ms |
+| Darstellungsverzug bei konstanten 20 m/s | 71,6 ms | 63,3 ms |
+
+Der letzte Wert nutzt 100 Aktualisierungen pro Sekunde über zehn Sekunden mit einer Sekunde Aufwärmzeit und alle 50 ms einer neuen Position ohne Transportzeit. Der Vergleichswert verwendet die alte exponentielle Glättung. Eine Verkürzung des Puffers auf 38 ms hätte bei 1.160 von 5.800 Abfragen eine Vorhersage erfordert. Die ausgelieferte Version behält deshalb 50 ms bei. Der Browserlauf mit Wiederverbindung erfasste 107 Eingabepakete mit 3.299 Byte. Die prozentuale Einsparung stammt ausschließlich aus der reproduzierbaren Eingabefolge.
+
+### Shooter
+
+Im lokalen Duell wurden alle 1.245 Bewegungspakete im neuen Format übertragen. Dieselben Daten nach Rekonstruktion im bisherigen kompakten Format belegten 1.114.352 Byte gegenüber 631.420 Byte auf der neuen Verbindung (−43,3 %). Die Einsparung hängt von der Anzahl und Ähnlichkeit der Eingaben ab. Sie gilt weder für die gesamte Verbindung noch für Serverantworten.
+
+Bei 50 ms Paketabstand sinkt der Wiedergabepuffer nach dem Einlaufen auf einer gleichmäßigen Testverbindung von 55 auf 51 ms. Im synthetischen Test mit 20 bzw. 60 ms variabler Verzögerung blieb er im Mittel bei 72,0 bzw. 106,4 ms wie zuvor. Bei jeweils 5.800 Abfragen lagen unverändert null bzw. eine hinter der letzten verfügbaren Position. Die Messungen treffen keine Aussage über den Internet-Ping.
+
 ## Phase 68 · Bildzeiten auf Low am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11. Lokales Vite, 1920 × 1080, intern 1440 × 810. Ohne VSync und Browserlimit. Racing 6a9b83b → 4643be7, Shooter 5484d63 → c953663. [Versuchsaufbau und Befehle](phase-68.md)

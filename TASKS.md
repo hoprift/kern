@@ -6,6 +6,8 @@ Offen bleiben die Streuung bei Racing Low während der Fahrt und die 1%-Lows des
 
 ## Erledigt
 
+- [x] [Phase 69](docs/phase-69.md) · Eingabeversand, verlustfreie Bewegungspakete, adaptive Gegnerdarstellung und lokale Duelltests.
+
 - [x] [Phase 68](docs/phase-68.md) · Kamerazustand wiederverwenden, inaktive Waffen aus der Szene entfernen, Effektmaterialien vorbereiten und längere Low-Vergleiche ermöglichen.
 
 - [x] [Phase 67](docs/phase-67.md) · Renderabschnitte messen, Radtransformationen und Weltmatrizen wiederverwenden, Effektpools und Pufferübertragungen begrenzen.
