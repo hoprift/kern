@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 65 · Kern 0.18.0
+
+- Gemeinsamer Takt für optische Updates, Rust-Vorauswahl für Treffer im Training und wiederverwendbare Puffer in beiden Spielen.
+- Racing berechnet Kurvenrichtungen direkt und zeichnet die Minikarte bei Änderungen. Shooter bündelt die Vorauswahl der Trainingsziele und berechnet Winkeldifferenzen beim Empfang.
+- [Messanleitung](docs/phase-65.md) und [Vergleich](docs/benchmarks.md) mit 1%-Lows, Callback-Zeiten und Prüfung der Messstreuung.
+
 ## Phase 64 · Kern 0.17.0
 
 - Gemeinsame Regelung für adaptive Auflösung, FPS-Ziel und die Wiederverwendung von Schattenkarten.

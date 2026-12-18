@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {graphicsProfile,detailCount} from '../src/graphics.ts'
+import {graphicsProfile,detailCount,presentationClock} from '../src/graphics.ts'
 
 test('quality budgets keep low inexpensive and unknown profiles safe',()=>{
     const levels=['low','medium','high','ultra'].map(graphicsProfile)
@@ -35,4 +35,16 @@ test('shadow refresh is bounded and camera cuts invalidate the cache',()=>{
     assert.ok(!tick(.2,false))
     assert.ok(tick(0,false,true))
     assert.equal(Array.from({length:240},()=>tick(1/240,true)).filter(Boolean).length,60)
+})
+
+test('presentation clock preserves cadence across refresh rates and drops stalls',()=>{
+    for(const hz of [60,144,240,600]){
+        const due=presentationClock()
+        assert.ok(due(0,30))
+        assert.equal(Array.from({length:hz},()=>due(1/hz,30)).filter(Boolean).length,30)
+        assert.ok(due(2,30))
+        assert.ok(!due(1/600,30))
+        assert.ok(due(0,30,true))
+        assert.ok(!due(NaN,30))
+    }
 })

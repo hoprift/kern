@@ -2,7 +2,11 @@
 
 Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
+Offen aus Phase 65 bleibt die stabile Bestätigung der Bildrate auf Racing Low. Die [Messreihen](docs/benchmarks.md) überschritten die Streuungsgrenze.
+
 ## Erledigt
+
+- [x] [Phase 65](docs/phase-65.md) · Minikarte und HUD, KI-Kurven, Bewegungs- und Kontaktpuffer, Trainingsziele, A/B-Vergleich und automatische Auswertung.
 
 - [x] [Phase 64](docs/phase-64.md) · GPU-Zeitmessung, Instancing, Schatten, Shader, Texturen, Nachbearbeitung, adaptive Auflösung und Bildvergleich.
 

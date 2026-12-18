@@ -50,3 +50,16 @@ export function shadowClock() {
         return true
     }
 }
+
+// Seconds of render time only. Keep fractional progress, drop missed updates.
+export function presentationClock() {
+    let first=true, phase=0
+    return (dt:number,hz:number,cut=false)=>{
+        if(first||cut){ first=false; phase=0; return true }
+        if(!Number.isFinite(dt*hz)||dt<=0||hz<=0)return false
+        phase+=dt*hz
+        if(phase<1-1e-8)return false
+        phase=Math.max(0,phase-Math.floor(phase+1e-8))
+        return true
+    }
+}

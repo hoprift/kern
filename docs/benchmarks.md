@@ -1,5 +1,41 @@
 # Benchmarks
 
+## Phase 65 · CPU und Bildzeiten am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11, lokales Vite, 1920 × 1080, Low intern 1440 × 810. Ohne VSync und Browserlimit. Vergleich gegen Racing 48e6087 und Shooter fc5788c. [Aufbau und Kommandos](phase-65.md).
+
+### Einzelne Berechnungen
+
+Node 25.8.1. Median der mittleren Laufzeit pro Vorgang aus neun abwechselnd ausgeführten Durchgängen nach einem Aufwärmdurchgang. Die summierten Ergebnisse stimmten jeweils überein. Das sind isolierte Messungen ohne Zeichnen und Netzverkehr.
+
+| Vorgang | Umfang pro Durchgang | Phase 64 | Phase 65 | Zeitersparnis |
+| --- | ---: | ---: | ---: | ---: |
+| Kurve auf Glacier Pass | 50.000 Abfragen | 2,67 µs | 1,20 µs | 55,1 % |
+| Fahrer und fünf KI-Fahrzeuge | 960 Ticks, alle 240 Ticks Neustart | 73,39 µs | 49,94 µs | 32,0 % |
+| Strahl gegen 20 Trainingsziele | 10.000 Abfragen, abwechselnd Treffer und Fehlschuss | 47,48 µs | 44,38 µs | 6,5 % |
+
+### Browser
+
+Je drei Messungen pro Stand, Reihenfolge alt/neu, neu/alt, alt/neu. Die FPS sind gezeichnete Bilder pro Sekunde. Das 1%-Low ist der Kehrwert der mittleren Dauer des langsamsten Prozents der Bilder. Callback-Zeiten enthalten Wartezeiten des Browsers. GPU-Zeiten stammen aus WebGL-Timerabfragen. Jede Tabellenspalte zeigt den jeweiligen Median.
+
+| Szene | FPS | 1%-Low | Callback in ms | GPU in ms | Bewertung |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Racing im Stand | 418,6 → 408,3 | 148,9 → 167,4 | 1,9 → 2,0 | 1,172 → 1,132 | hohe Streuung |
+| Racing mit fünf KI-Fahrzeugen | 113,5 → 147,5 | 82,6 → 103,3 | 7,6 → 6,0 | 4,094 → 3,351 | hohe Streuung |
+| Shooter im Training | 869,0 → 868,6 | 221,9 → 227,7 | 0,5 → 0,5 | 0,270 → 0,258 | hohe Streuung |
+
+Die Einzelwerte der Racing-Fahrten reichten von 111,7 bis 202,2 FPS in Phase 64 und von 113,7 bis 218,1 FPS in Phase 65. Die sechs Fahrten endeten zwischen Tick 1084 und 1087. Die Medianwerte der aktiven Szenen beschreiben diese Stichprobe. Wegen der Streuung lässt sich daraus keine sichere FPS-Steigerung für Spieler ableiten.
+
+Im Stand nach 480 Aufwärmbildern jeweils 1.200 Bilder ohne Gegner. 272 Zeichenaufrufe je Bild bei beiden Versionen. Beim Bildvergleich überschritten 0,32 % der Pixel die Differenzschwelle von 32 Farbwerten. Das liegt unter der vorab festgelegten Grenze von 8 %. Animierte Inhalte und HUD sind eingeschlossen.
+
+Mit Bewegung jeweils vier Sekunden ab Tick 600 mit fünf Gegnern und gedrücktem Gas auf Glacier Pass bzw. nach fünf Sekunden im Schießstand mit Seitwärtsbewegung und gedrückter Feuertaste. Ein Vorlauf mit 480 Aufwärmbildern statt festem Startzeitpunkt endete in Racing zwischen Tick 750 und 1045 und verglich damit unterschiedliche Streckenabschnitte. Er wurde verworfen. Die gemessenen Szenen decken weder ein komplettes Rennen noch ein Online-Duell ab.
+
+### Racing Low im Detail
+
+Beim A/B-Test innerhalb einer geladenen Szene wurde nur das Zeichnen der Minikarte umgeschaltet. Mit erzwungenem Neuzeichnen in jedem Bild lagen die Mediane bei 609,8 FPS und 0,849 ms GPU-Zeit. Mit der neuen Logik waren es 618,1 FPS und 0,755 ms. Die 1%-Lows lagen bei 330,6 bzw. 280,4 FPS. Auch diese Reihe überschritt die Streuungsgrenze. Die Minikarte ist ein vermeidbarer Aufwand. Eine alleinige Ursache für den früheren Unterschied von 640 zu 483 FPS lässt sich daraus nicht ableiten.
+
+Ein ergänzender Standvergleich nach fünf Sekunden Wartezeit verwendete je eine geladene Szene mit drei Fenstern zu 1.200 Bildern. Reihenfolge Phase 63 (78ca759), 65, 64. Die Mediane lagen bei 203,7 / 222,6 / 251,8 FPS, die 1%-Lows bei 133,6 / 151,1 / 131,7 FPS. Die neue Version lag in diesem Versuch 9,3 % über Phase 63 und 11,6 % unter Phase 64. Schon ihre drei Fenster streuten von 195 bis 300 FPS. Beide Vergleiche meldeten REPEAT. Der alte absolute Wert von 640 FPS wurde in dieser Reihe auch mit Phase 63 nicht erreicht. Die Behebung des früheren Rückgangs ist damit offen.
+
 ## Phase 64 · GPU-Messungen am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, NVIDIA GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11. Vite lokal, jeweils leerer Browserkontext. Glacier Pass an der Startlinie ohne Gegner und Cala Sol am Start im Einzelspiel. Vorgängerversionen 78ca759 und e3348e5. [Reproduktion](phase-64.md).

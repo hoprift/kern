@@ -12,18 +12,33 @@ const profiles=process.argv.slice(2)
 if(!profiles.length||profiles.some(p=>!['before','low','medium','high','ultra'].includes(p)))throw Error('Profil angeben')
 const games=process.env.KERN_GAME?[process.env.KERN_GAME]:['racing','shooter']
 if(games.some(g=>!['racing','shooter'].includes(g)))throw Error('Unbekanntes Spiel')
+const action=process.env.KERN_ACTIVE==='1'
 const full=process.env.KERN_FULLHD==='1'
+const steady=process.env.KERN_STEADY==='1'
+const mapTest=process.env.KERN_MAP_AB==='1'
+const paired=process.env.KERN_PAIRED==='1'
+if(steady&&(action||mapTest||process.env.KERN_GPU!=='1'))throw Error('Steady runs require idle GPU measurement')
+if(mapTest&&process.env.KERN_GPU!=='1')throw Error('Map A/B needs GPU timing')
+if(mapTest&&(paired||action||games.length!==1||games[0]!=='racing'||process.env.KERN_ARCHIVE==='64'||process.env.KERN_ARCHIVE==='1'))throw Error('Use current idle Racing for map A/B')
 const browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:process.env.KERN_GPU==='1'?[...(full?['--disable-frame-rate-limit','--disable-gpu-vsync']:[]),'--enable-gpu','--use-angle=d3d11','--disable-software-rasterizer']:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 console.log(browser.version())
 try{
  for(const game of games){
   const race=game==='racing'
-  const dir=resolve(root,process.env.KERN_ARCHIVE==='1'?'.engine/phase63':'..',game)
+  const runs=paired?profiles.flatMap((profile,i)=>(i%2?['0','64']:['64','0']).map(archive=>({archive,list:[profile]}))):[{archive:process.env.KERN_ARCHIVE,list:profiles}]
+  for(const {archive,list} of runs){
+  const dir=resolve(root,archive==='1'?'.engine/phase63':archive==='64'?'.engine/phase64':'..',game)
   process.chdir(dir)
-  const server=await createServer({root:dir,resolve:{preserveSymlinks:true},server:{fs:{allow:[dir,resolve(root,'..',game,'node_modules')]},host:'127.0.0.1',port:5283,hmr:false,watch:null},logLevel:'error'})
+  const server=await createServer({root:dir,plugins:mapTest?[{
+   name:'minimap-ab',enforce:'pre',transform(code,id){
+    if(!id.endsWith('/main.js'))return
+    if(!code.includes('function drawMap(dt){')||!code.includes('ctx.drawImage(mapBase'))throw Error('Map hook missing')
+    return code.replace('function drawMap(dt){','function drawMap(dt){if(window.forceMap){ctx.clearRect(0,0,400,230);ctx.drawImage(mapBase,0,0);drawMarkers(ctx,mapXY,bots,player,startFlag);return}')
+   }
+  }]:[],resolve:{preserveSymlinks:true},server:{fs:{allow:[dir,resolve(root,'..',game,'node_modules')]},host:'127.0.0.1',port:5283,hmr:false,watch:null},logLevel:'error'})
   try{
    await server.listen()
-   for(const profile of profiles){
+   for(const profile of list){
     const page=await browser.newPage({viewport:full?{width:1920,height:1080}:{width:960,height:600}})
     const errors=[]
     page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
@@ -41,7 +56,10 @@ try{
      const raf=window.requestAnimationFrame.bind(window)
      const pending=[],samples=[]
      let active=false,disjoint=0
-     window.gpuStats={samples,get disjoint(){return disjoint}}
+     window.gpuStats={samples,cpu:[],get disjoint(){return disjoint},reset(){
+      for(const q of pending)window.gl.deleteQuery(q)
+      pending.length=samples.length=this.cpu.length=disjoint=0
+     }}
      window.requestAnimationFrame=callback=>raf(time=>{
       const g=window.gl
       if(!g||!window.measureGPU)return callback(time)
@@ -62,7 +80,9 @@ try{
       const q=g.createQuery()
       active=true
       g.beginQuery(ext.TIME_ELAPSED_EXT,q)
+      const start=performance.now()
       try{return callback(time)}finally{
+       if(window.calls>before)window.gpuStats.cpu.push(performance.now()-start)
        g.endQuery(ext.TIME_ELAPSED_EXT)
        active=false
        if(window.calls>before)pending.push(q)
@@ -70,11 +90,12 @@ try{
       }
      })
     })
-    await page.goto(server.resolvedUrls.local[0]+(race?'?track=alpine&opponents=none':''))
+    await page.goto(server.resolvedUrls.local[0]+(race?action?'?track=alpine':'?track=alpine&opponents=none':''))
     if(race){
      await page.click('#start')
      await page.click('button[data-mode="classic"]')
      await page.waitForFunction(()=>kernPilot.status().ticks>60)
+     if(action&&!(await page.evaluate(()=>kernPilot.status().bots>0)))throw Error('Missing AI cars')
     }else{
      await page.click('#mode')
      await page.click('.lb-choice')
@@ -84,28 +105,44 @@ try{
      }
      await page.click('#play')
      await page.waitForSelector('.rt-score:visible')
+     if(action)await page.waitForFunction(()=>!!document.pointerLockElement)
     }
-    const result=await page.evaluate(async longRun=>{
+    if(action){
+     if(race)await page.waitForFunction(()=>kernPilot.status().ticks>=600)
+     else await page.waitForTimeout(5000)
+    }
+    if(action){await page.keyboard.down(race?'w':'d');if(!race)await page.mouse.down()}
+    if(steady||mapTest)await page.waitForTimeout(5000)
+    for(const force of steady?[false,false,false]:mapTest?[true,false,false,true,true,false]:[false]){
+    if(mapTest||steady)await page.evaluate(force=>{window.forceMap=force;window.gpuStats.reset()},force)
+    const result=await page.evaluate(async ({longRun,action})=>{
      const frame=()=>new Promise(requestAnimationFrame)
-     const n=longRun?1200:window.gpuStats?180:60
-     for(let i=0;i<(longRun?480:window.gpuStats?150:20);i++)await frame()
+     const limit=longRun?1200:window.gpuStats?180:60
+     for(let i=0;i<(action?2:longRun?480:window.gpuStats?150:20);i++)await frame()
      window.measureGPU=true
      let last=await frame(),draws=0
      window.calls=0
      const times=[]
-     const deadline=performance.now()+120000
-     while(times.length<n){
+     const start=performance.now(),deadline=start+120000
+     while(action?times.length<60||performance.now()-start<4000:times.length<limit){
       if(performance.now()>deadline)throw Error('No rendered frames')
       const t=await frame()
       if(window.calls){times.push(t-last);last=t;draws+=window.calls;window.calls=0}
      }
      window.measureGPU=false
      const gpu=window.gpuStats?.samples.sort((a,b)=>a-b)??[]
+     const cpu=window.gpuStats?.cpu.sort((a,b)=>a-b)??[]
+     times.sort((a,b)=>a-b)
+     const n=times.length
+     const tail=times.slice(-Math.ceil(n/100))
      const adapter=gl.getExtension('WEBGL_debug_renderer_info')
-     return {adapter:adapter&&gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL),gpuMs:gpu[Math.floor(gpu.length/2)],gpu95:gpu[Math.ceil(gpu.length*.95)-1],samples:gpu.length,disjoint:window.gpuStats?.disjoint,fps:1000*n/times.reduce((a,b)=>a+b),p95:times.sort((a,b)=>a-b)[Math.ceil(n*.95)-1],calls:draws/n,size:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
-    },process.env.KERN_LONG==='1')
-    console.log(JSON.stringify({game,profile,...result,errors}))
-    await page.screenshot({path:resolve(root,'.engine',capture+game+'-'+profile+'.png')})
+     return {frames:n,cpuMs:cpu[Math.floor(cpu.length/2)],cpu95:cpu[Math.ceil(cpu.length*.95)-1],oneLow:1000*tail.length/tail.reduce((a,b)=>a+b),adapter:adapter&&gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL),gpuMs:gpu[Math.floor(gpu.length/2)],gpu95:gpu[Math.ceil(gpu.length*.95)-1],samples:gpu.length,disjoint:window.gpuStats?.disjoint,fps:1000*n/times.reduce((a,b)=>a+b),p95:times[Math.ceil(n*.95)-1],calls:draws/n,size:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
+    },{longRun:process.env.KERN_LONG==='1',action})
+    if(race)result.race=await page.evaluate(()=>{const {ticks,bots}=kernPilot.status();return {ticks,bots}})
+    if(action){await page.keyboard.up(race?'w':'d');if(!race)await page.mouse.up()}
+    console.log(JSON.stringify({game,profile,capture,archive,action,force,...result,errors}))
+    }
+    await page.screenshot({path:resolve(root,'.engine',capture+(paired?archive:'')+game+'-'+profile+'.png')})
     if(profile!=='before'){
      const key=race?'apex-preferences-v1':'riptide.settings.v1'
      const selector=race?'#graphics':'#rt-settings select[name=graphics]'
@@ -134,5 +171,6 @@ try{
     if(errors.length)throw Error(errors.join())
    }
   }finally{await server.close()}
+  }
  }
 }finally{await browser.close()}

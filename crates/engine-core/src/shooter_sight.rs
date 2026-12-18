@@ -37,6 +37,7 @@ fn disc(origin: DVec3, dir: DVec3, row: &[f64]) -> Option<f64> {
 /// Op 1 reserves two outputs (signed ID, head) then appends 8-value records.
 /// Positive IDs are triangle hits, negative IDs are oriented target discs.
 /// Op 2 tests whether nearby cover blocks the eye-to-reticle segment.
+/// Op 3 filters world AABBs (min, max, candidate flag) against the covered ray.
 pub fn shooter_sight(op: u32, p: &mut [f64]) -> bool {
     if !p.iter().all(|n| n.is_finite()) {
         return false;
@@ -52,6 +53,22 @@ pub fn shooter_sight(op: u32, p: &mut [f64]) -> bool {
     let dir = DVec3::from_slice(&p[3..]);
     let mut limit = p[6];
     match op {
+        3 if (p.len() - 7).is_multiple_of(7) => {
+            let rows = &mut p[7..];
+            if limit < 0.
+                || rows
+                    .as_chunks::<7>()
+                    .0
+                    .iter()
+                    .any(|r| (0..3).any(|i| r[i] > r[i + 3]))
+            {
+                return false;
+            }
+            for row in rows.as_chunks_mut::<7>().0 {
+                row[6] = f64::from(wall(origin, dir, row).is_some_and(|t| t <= limit));
+            }
+            return true;
+        }
         0 if (p.len() - 7).is_multiple_of(6) => {
             if dir.y < 0. {
                 limit = limit.min(-origin.y / dir.y);
@@ -92,6 +109,19 @@ pub fn shooter_sight(op: u32, p: &mut [f64]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filter_preserves_tangents_and_rejects_occluded_targets() {
+        let mut p = [
+            0., 1., 0., 0., 0., 1., 5., -1., 0., 5., 0., 2., 6., 0., -1., 0., 6., 1., 2., 7., 1.,
+            1., 0., 0., 2., 2., 3., 1.,
+        ];
+        assert!(shooter_sight(3, &mut p));
+        assert_eq!([p[13], p[20], p[27]], [1., 0., 0.]);
+        assert!(!shooter_sight(3, &mut p[..27]));
+        p[7] = 3.;
+        assert!(!shooter_sight(3, &mut p));
+    }
 
     #[test]
     fn parallel_slabs_and_start_inside() {

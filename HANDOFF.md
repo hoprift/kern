@@ -1,10 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 64 · Kern 0.17.0
+**Stand:** 18.12.2026 · Phase 65 · Kern 0.18.0
 
 ## Zustand
 
-Beide Spiele verwenden Kern 0.17.0. [GPU-Optimierungen und Prüfanleitung](docs/phase-64.md) · [Messwerte](docs/benchmarks.md)
+Beide Spiele verwenden Kern 0.18.0. [Phase 65 und Prüfanleitung](docs/phase-65.md) · [Messwerte und Grenzen](docs/benchmarks.md)
+
+## Phase 64
+
+[GPU-Optimierungen und Prüfanleitung](docs/phase-64.md)
 
 ## Phase 63
 

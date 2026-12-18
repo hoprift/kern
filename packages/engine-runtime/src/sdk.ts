@@ -17,7 +17,7 @@ export { fixedInput, type TickHandler } from './fixed-input.ts'
 export { CHARACTER_ACTION } from './character.ts'
 import { observeSimulation, type ShadowOptions } from './shadow.ts'
 export type { ShadowOptions } from './shadow.ts'
-export const KERN_VERSION = '0.17.0'
+export const KERN_VERSION = '0.18.0'
 
 export interface FormaPin {
     world: { id: string; revision: number }
@@ -101,5 +101,5 @@ export type Kern = Awaited<ReturnType<typeof createKern>>
 
 export { encodeControls, networkLink, playbackClock, retryDelay, correctionWeight } from './network60.ts'
 
-export { graphicsProfile, detailCount, frameBudget, shadowClock } from './graphics.ts'
+export { graphicsProfile, detailCount, frameBudget, presentationClock, shadowClock } from './graphics.ts'
 export { effectPool, roomResponse, soundPath, surfaceEffect } from './feedback.ts'

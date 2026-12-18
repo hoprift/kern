@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 64 · Kern 0.17.0**
+**Stand 18.12.2026 · Phase 65 · Kern 0.18.0**
+
+## Phase 65 · Bildzeiten und Simulation
+
+[Racing auf Low und Shooter im Training](docs/phase-65.md) mit getakteten Anzeigeelementen, wiederverwendbaren Puffern, optimierter Kurvenberechnung, Treffer-Vorauswahl in Rust und wiederholten Browsermessungen.
 
 ## Phase 64 · GPU-Leistung
 

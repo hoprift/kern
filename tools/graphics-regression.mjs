@@ -6,24 +6,25 @@ import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'})
 try{
  const page=await browser.newPage()
- for(const game of ['racing','shooter'])for(const profile of ['low','medium','high','ultra']){
-  const pair=['pre','post'].map(prefix=>{
+ const still=process.env.KERN_STILL==='1'
+ for(const game of still?['racing']:['racing','shooter'])for(const profile of still?['low']:['low','medium','high','ultra']){
+  const pair=(still?['still6564','still650']:['pre','post']).map(prefix=>{
    const data=readFileSync(new URL('../.engine/'+prefix+game+'-'+profile+'.png',import.meta.url))
    return 'data:image/png;base64,'+data.toString('base64')
   })
-  const result=await page.evaluate(async urls=>{
+  const result=await page.evaluate(async ({urls,still})=>{
    const canvas=document.createElement('canvas')
    const ctx=canvas.getContext('2d',{willReadFrequently:true})
-   canvas.width=960
-   canvas.height=600
+   const w=canvas.width=still?1920:960
+   const h=canvas.height=still?1080:600
    const images=[]
    for(const url of urls){
     const img=new Image()
     img.src=url
     await img.decode()
-    if(img.width!==960||img.height!==600)throw Error('Unexpected image size')
+    if(img.width!==w||img.height!==h)throw Error('Unexpected image size')
     ctx.drawImage(img,0,0)
-    images.push(ctx.getImageData(0,0,960,600).data)
+    images.push(ctx.getImageData(0,0,w,h).data)
    }
    const [a,b]=images
    let sum=0,large=0
@@ -32,8 +33,8 @@ try{
     sum+=error
     if(error>32)large++
    }
-   return {mean:sum/(960*600),largeFraction:large/(960*600)}
-  },pair)
+   return {mean:sum/(w*h),largeFraction:large/(w*h)}
+  },{urls:pair,still})
   console.log({game,profile,...result})
   // Allow animated HUD, smoke and moving targets. Review all frames visually too.
   assert.ok(result.mean<8&&result.largeFraction<.08,'Review visual changes in '+game+' '+profile)
