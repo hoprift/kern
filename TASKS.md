@@ -3,6 +3,7 @@
 Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 ## Erledigt
+- [x] Phase 59 · Gemeinsame SDK-Version, Paketbau, Update, Serverabgleich, Regressionstests, lokale Rückkehr und MCP. Siehe [Update-Ablauf](docs/phase-59.md).
 - [x] README mit eigenem Kern-Banner, Playground-Screenshots und Schnellstart für Valley gestalten.
 - [x] Namen **Kern** in Dokumentation, Playground und MCP-Anzeige übernehmen.
 - [x] M1 Foundation: Workspace, Core (fester Zeitschritt, Entities, Transform/Velocity, Eingabe, Reset, Tick/Sim-Zeit), WASM-Bridge mit gebündeltem Export, Three.js-Demo, Tests, Doku

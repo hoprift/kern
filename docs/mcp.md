@@ -9,7 +9,7 @@ Der Server meldet den Anzeigenamen **Kern** und die technische ID `gameengine`.
 `tools/engine-mcp.ts`: Model-Context-Protocol-Server über **stdio** (JSON-RPC 2.0, eine Nachricht pro Zeile).
 - Protokollversion 2025-06-18; 2025-03-26 und 2024-11-05 werden bei der Aushandlung akzeptiert.
 - Ohne Abhängigkeiten: Es gibt kein SDK, Node ≥ 23 führt die TS-Datei direkt aus.
-- Die Werkzeuge sind dieselben Funktionen wie in der CLI (`tools/engine-ops.ts`, `tools/engine-ops-ext.ts`).
+- Die Basiswerkzeuge verwenden dieselben Funktionen wie die CLI (`tools/engine-ops.ts`, `tools/engine-ops-ext.ts`).
 - **Forma und Engine haben getrennte MCP-Server.** Dieser kennt Forma nur über die Weltpakete in `forma.config.json`.
 
 ## Einrichtung
@@ -29,10 +29,12 @@ Claude Desktop (`claude_desktop_config.json`): wie oben, aber mit absolutem Pfad
 
 Optional `ENGINE_CONTENT_DIR`: Ablage für schreibende Werkzeuge, relativ zum Engine-Projekt; Standard `content/`. Ein Pfad außerhalb des Projekts wird abgelehnt.
 
-## Werkzeuge (22)
+## Werkzeuge (24)
 
 | Werkzeug | Art | Zweck |
 |---|---|---|
+| `kern_status` | lesend | Pins, geprüftes SDK, letzte lokale Sicherung und Revision |
+| `kern_update` | Vorschau oder freigegebene Änderung | Gemeinsames Update oder Rollback gemäß [Phase 59](phase-59.md) |
 | `engine_outline` | lesend | Module und öffentliche Items mit stabilen IDs |
 | `engine_status` | lesend | Build-, Paket- und Konfigurationsstatus, WASM-Smoke-Lauf |
 | `engine_diff` | schreibt `.engine/baseline.json` nur mit `save` | API- und Dateiänderungen gegen die Baseline |
@@ -60,17 +62,17 @@ Optional `ENGINE_CONTENT_DIR`: Ablage für schreibende Werkzeuge, relativ zum En
   - Werkzeugfehler: `isError: true` und ein stabiler `code`, z. B. `NOT_FOUND`, `ALREADY_EXISTS`, `REVISION_REQUIRED`, `REVISION_CONFLICT`, `ID_INVALID`, `PATH_OUTSIDE_PROJECT`, `CONTROLLER_PARAM_UNKNOWN`, `CONTROLLER_INVALID`, `CAMERA_ID_RESERVED`, `CAMERA_PARAM_UNKNOWN`, `ANIM_CLIP_MISSING`, `ANIM_TRANSITION_UNKNOWN`, `SCENE_UNKNOWN`.
   - Protokollfehler: −32700 Parse, −32600 Request, −32601 Methode, −32602 Werkzeug oder Argumente.
 - **Schreiben:**
-  - Nur in die Content-Ablage im Engine-Projekt und den Cache `.engine/`.
+  - Die Inhaltswerkzeuge schreiben in die Content-Ablage und den Cache `.engine/`.
   - IDs nach `^[a-z0-9][a-z0-9.-]{0,63}$` (kein Pfad möglich).
   - Bestehende Einträge brauchen `expectedRevision`; `dryRun` zeigt die Änderungen als Pfad, alt, neu, ohne zu schreiben.
   - Schreiben erfolgt atomar (tmp + rename). Eingebaute Presets können nicht überschrieben werden.
-- **Kein Shell-Zugriff, kein freier Dateizugriff:** Dateipfade (Replays) müssen im Engine-Projekt liegen. Der einzige externe Prozess ist `cargo test` bei `game_validate rust=true`.
+- **Kein Shell-Zugriff, kein freier Dateizugriff:** Dateipfade (Replays) müssen im Engine-Projekt liegen. `kern_status` liest zusätzlich die beiden festen Nachbarprojekte. `kern_update` darf dort nur bei explizit aktiviertem Schreibzugriff die lokalen Build- und Testskripte ausführen. Nur vertrauenswürdige Checkouts verwenden.
 - **stdout** führt nur Protokollnachrichten. `console.*` wird auf stderr umgeleitet. Anfragen werden der Reihe nach abgearbeitet.
 
 ## Tests
 
 `packages/engine-runtime/test/mcp.test.ts` (5 Tests) startet den Server als echten Kindprozess und spricht ihn wie ein MCP-Client an:
-- Handshake (initialize mit Versionsaushandlung, `notifications/initialized`), `tools/list` mit allen 22 Werkzeugen, Schemas und Annotationen, `ping`.
+- Handshake (initialize mit Versionsaushandlung, `notifications/initialized`), `tools/list` mit allen 24 Werkzeugen, Schemas und Annotationen, `ping`.
 - Protokollfehler: unbekannte Methode und unbekanntes Werkzeug, ungültige Argumente, Parse-Fehler.
 - Lesende Werkzeuge:
   - Abhängigkeiten ohne Zyklen.

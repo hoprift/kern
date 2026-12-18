@@ -76,6 +76,11 @@ export declare function init(source?:BufferSource):Promise<import('./sdk.js').Ke
         exports: { '.': { types: './index.d.ts', import: './index.js' }, './wasm': './engine_wasm_bg.wasm' },
     })
     copyFileSync('../../docs/sdk.md', join(folder, 'README.md'))
+    // Ship the matching native subset in the same integrity-locked archive.
+    mkdirSync(join(folder, 'native'))
+    for (const name of ['shooter_motion.rs', 'shooter_weapon.rs']) {
+        write('native/' + name, readFileSync('../../crates/engine-core/src/' + name, 'utf8').replaceAll('\r\n', '\n'))
+    }
     const files = {}
     for (const name of readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) =>
         e.isFile()

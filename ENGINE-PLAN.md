@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 57 lokal umgesetzt**
+**Stand 18.12.2026 · Phase 59 · gemeinsame SDK-Updates**
 
 Racing und Shooter verwenden einen gemeinsamen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
@@ -522,3 +522,7 @@ Für diese Integration ist die Arbeit im Racing-Repo ausdrücklich freigegeben. 
 ## Pflege
 
 Bei jeder Planänderung aktualisieren wir diese Datei und das Standdatum. Sie beschreibt jeweils den aktuell vereinbarten Weg.
+
+## Phase 59 · Gemeinsame SDK-Updates
+
+Das SDK 0.12.1 mit ABI 1 bündelt Browser-WASM und die nativen Bewegungs- und Waffenmodule. Racing und Shooter bleiben eigenständig baubar. Die Übernahme beider Pins, Prüfungen, Wiederherstellung und MCP-Freigabe beschreibt die [Update-Anleitung](docs/phase-59.md). Die manuelle Online-Abnahme aus Phase 58 übernimmt der Nutzer.

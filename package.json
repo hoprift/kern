@@ -1,0 +1,13 @@
+{
+  "name": "kern-workspace",
+  "private": true,
+  "scripts": {
+    "kern:release": "npm --prefix examples/web-demo run test:sdk",
+    "kern:status": "node tools/kern-update.mjs status",
+    "kern:update": "node tools/kern-update.mjs update",
+    "kern:rollback": "node tools/kern-update.mjs rollback",
+    "kern:check": "node tools/kern-update.mjs check",
+    "test": "node --test tools/kern-update.test.mjs"
+  },
+  "type": "module"
+}

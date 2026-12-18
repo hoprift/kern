@@ -4,10 +4,12 @@
 //
 //   node tools/engine-mcp.ts
 //
-// Safety: no shell, no free file access. File inputs must lie inside the
+// kern_update is opt-in and limited to the two trusted sibling games.
+// Other tools: no free file access. File inputs must lie inside the
 // engine project; writes go only to the content directory (`content/`,
 // revision-checked, with dryRun) or the tool cache `.engine/`. stdout
 // carries protocol messages only; all logging goes to stderr.
+import { kernStatus, kernUpdate } from './kern-mcp.ts';
 import {sharedBench} from './shared-bench.ts';
 import { exploreCheck } from './explore-check.ts';
 import { createInterface } from 'node:readline';
@@ -60,6 +62,8 @@ type AnyOp = (a: object) => Promise<{ ok: boolean }>;
 const op = (name: keyof typeof BASE_OPS | keyof typeof EXT_OPS): AnyOp => ((BASE_OPS as Record<string, AnyOp>)[name] ?? (EXT_OPS as Record<string, AnyOp>)[name]);
 
 export const TOOLS: ToolDef[] = [
+  {name:'kern_status',title:'Kern-Versionen',readOnly:true,description:'Pins beider Spiele, geprüftes SDK und letzte Sicherung anzeigen.',inputSchema:obj({}),run:kernStatus},
+  {name:'kern_update',title:'Kern in beiden Spielen aktualisieren',readOnly:false,description:'Geprüftes SDK übernehmen oder letzte Änderung zurücknehmen. Standard ist Vorschau. Schreiben erfordert KERN_ALLOW_GAME_UPDATES=1 und führt lokale Projektskripte aus.',inputSchema:obj({action:{type:'string',enum:['update','rollback']},expectedRevision:str('Revision aus kern_status',{pattern:'^[a-f0-9]{64}$'}),dryRun:bool('Nur Vorschau')},['action','expectedRevision']),run:kernUpdate},
   {name:'shared_bench',title:'Sichtabfragen messen',readOnly:true,description:'30 Durchläufe mit je 256 Strahlen in Valley und Sichtbarkeit von 10.000 Instanzen, Laufzeiten in ms.',inputSchema:obj({}),run:sharedBench},
   {name:'shared_check',title:'Gemeinsame Module prüfen',readOnly:true,description:'Strecken-Bot, Kontakte, Replay und Controller-Eingaben prüfen.',inputSchema:obj({}),run:op('shared_check')},
   {name:'shared_presets',title:'Gemeinsame Vorgaben',readOnly:true,description:'Eingabe-, Ton-, Wetter- und Effektbibliothek anzeigen.',inputSchema:obj({}),run:op('shared_presets')},
@@ -180,7 +184,7 @@ export async function handle(msg: Request): Promise<object | null> {
           title: t.title,
           description: t.description,
           inputSchema: t.inputSchema,
-          annotations: { title: t.title, readOnlyHint: t.readOnly, destructiveHint: false, idempotentHint: t.readOnly, openWorldHint: false },
+          annotations: { title: t.title, readOnlyHint: t.readOnly, destructiveHint: t.name === 'kern_update', idempotentHint: t.readOnly, openWorldHint: false },
         })),
       });
     case 'tools/call': {

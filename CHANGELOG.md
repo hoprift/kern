@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 59 · Kern 0.12.1
+
+Das SDK bündelt WASM und native Shooter-Module. Ein gemeinsamer Befehl aktualisiert beide Spiele, prüft die Builds und sichert den vorherigen Stand lokal. MCP unterstützt Vorschau und freigeschaltete Updates. [Anleitung](docs/phase-59.md)
+
 ## Phase 57 · Shooter
 
 Der Duellserver entscheidet über Trefferzonen, Streuung und Nachladen. Er misst die Netzlaufzeit selbst. Für geschlossene Tests unterstützt Riptide eine feste Frontend-Origin und ein gemeinsames Testpasswort. [Prüfungen und Grenzen](docs/phase-57.md)

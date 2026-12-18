@@ -13,9 +13,9 @@ const read=(dir,file)=>JSON.parse(readFileSync(join(dir,file),'utf8'))
 
 export function sdkFiles() {
     const dir=join(project,'.engine/sdk')
-    const {filename,integrity,version}=read(dir,'verified.json')
-    if(version!=='0.12.0'||filename!=='kern-runtime-0.12.0.tgz'||!read(dir,'verified.json').ok)
-        throw Error('SDK 0.12.0 zuerst mit npm run test:sdk prüfen')
+    const {filename,integrity,version,abi,ok}=read(dir,'verified.json')
+    if(!/^\d+\.\d+\.\d+$/.test(version)||filename!=='kern-runtime-'+version+'.tgz'||abi!==1||!ok)
+        throw Error('SDK mit ABI 1 zuerst mit npm run test:sdk prüfen')
     const file=join(dir,filename)
     if('sha512-'+createHash('sha512').update(readFileSync(file)).digest('base64')!==integrity)
         throw Error('SDK-Prüfsumme stimmt nicht')

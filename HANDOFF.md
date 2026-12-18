@@ -1,8 +1,10 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 57 lokal umgesetzt
+**Stand:** 18.12.2026 · Phase 59 · Kern 0.12.1
 
 ## Zustand
+
+Racing und Shooter verwenden Kern 0.12.1 mit ABI 1. Der Shooter benötigt seit dem öffentlichen Release 182acb6 kein Testpasswort mehr. Die folgenden älteren Abschnitte dokumentieren den damaligen Stand. Phase 58 übernimmt der Nutzer. [Anleitung und Grenzen für Updates](docs/phase-59.md)
 
 ## Phase 57 · Shooter
 
