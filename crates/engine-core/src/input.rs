@@ -33,6 +33,8 @@ impl InputState {
     pub const ACTION_FORWARD: u32 = 1 << 9;
     /// Arena observer only. Bits 16..31 encode the aim fraction.
     pub const ACTION_SILENT: u32 = 1 << 10;
+    /// Releasing jump early reduces upward velocity once.
+    pub const ACTION_VARIABLE_JUMP: u32 = 1 << 11;
 
     pub fn new(move_axis: Vec2) -> Self {
         Self::with_actions(move_axis, 0)

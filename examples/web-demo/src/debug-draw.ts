@@ -7,7 +7,7 @@ import { STATIC_KIND, STATIC_STRIDE } from '../../../packages/engine-runtime/src
  * built from the engine's own export – shows exactly what Rust collides
  * with, not what the scene thinks it added.
  */
-export function staticCollidersDebug(engine: EngineBridge, memory: WebAssembly.Memory): THREE.LineSegments {
+export function staticCollidersDebug(engine: EngineBridge, memory: WebAssembly.Memory, skipIndex?: number): THREE.LineSegments {
   const raw = engine.raw;
   const count = raw.sync_statics();
   const data = new Float32Array(memory.buffer, raw.statics_ptr(), count * STATIC_STRIDE);
@@ -17,6 +17,7 @@ export function staticCollidersDebug(engine: EngineBridge, memory: WebAssembly.M
   const seg = 24;
   const circle = (k: number) => [Math.cos((k / seg) * Math.PI * 2), Math.sin((k / seg) * Math.PI * 2)];
   for (let i = 0; i < count; i++) {
+    if (i === skipIndex) continue;
     const o = i * STATIC_STRIDE;
     const kind = data[o + 1];
     const [cx, cy, cz, a, b, c] = [data[o + 2], data[o + 3], data[o + 4], data[o + 5], data[o + 6], data[o + 7]];

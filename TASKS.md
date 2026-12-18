@@ -460,11 +460,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Federweg, Dämpfung und Radlasten für Bremsen, Beschleunigen und Kurvenfahrt modellieren.
 - [x] Radkontakte im Playground darstellen und gemischte Beläge, Rampen und Replays prüfen.
 
-## Phase 75 · Vorschlag
+## Phase 75
 
-- [ ] Anfahren, Abbremsen und Richtungswechsel der Spielfigur mit den Animationsübergängen abstimmen.
-- [ ] Bodenkontakt, Stufen und bewegliche Plattformen im Controller prüfen.
-- [ ] Fußplatzierung über inverse Kinematik an Gefälle und Stufen anpassen und mit Replays testen.
+- [x] Anfahren, Abbremsen und Richtungswechsel der Spielfigur mit den Animationsübergängen abstimmen.
+- [x] Bodenkontakt, Stufen, variable Sprunghöhe und eine bewegliche Plattform im Controller prüfen.
+- [x] Fußplatzierung über inverse Kinematik an Gefälle und Stufen anpassen und mit Replays testen.
+
+## Phase 76 · Vorschlag
+
+- [ ] Feste Kamerafahrten für Referenzbilder, Bildzeiten, Draw Calls und Ressourcenverbrauch vorbereiten.
+- [ ] Gemeinsame Three.js-Darstellung in ein eigenes Paket auslagern. Core und Runtime bleiben rendererfrei.
+- [ ] Playground schrittweise anbinden und Szenenwechsel, Größenänderungen, Speicherfreigabe und Replay-Hashes prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

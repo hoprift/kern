@@ -1,6 +1,10 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 74 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 75 · Kern 0.21.0
+
+## Phase 75
+
+[Character-Parcours und Prüfungen](docs/phase-75.md). WASM neu bauen. Im Playground die Bewegungsanalyse öffnen und den Start wählen. Plattformfahrt und Sprungfreigabe sind Teil der Simulation. Die Fußplatzierung bleibt visuell. Keine Änderungen an den externen Spielen, Forma-Paketen oder dem SDK-Archiv. Als Nächstes ist eine getrennte Three.js-Darstellungsschicht vorgeschlagen.
 
 ## Phase 74
 

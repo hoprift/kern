@@ -52,6 +52,7 @@ pub struct Engine {
     recording: Option<Replay>,
     playback: Option<Playback>,
     ground: Option<crate::surface::Ground>,
+    shuttle: Option<(ColliderId, f32)>,
     statics: StaticColliders,
     last_contacts: u32,
     round: Option<crate::round::Roster>,
@@ -122,6 +123,7 @@ impl Engine {
             recording: None,
             playback: None,
             ground: None,
+            shuttle: None,
             statics: StaticColliders::default(),
             last_contacts: 0,
             round: None,
@@ -295,10 +297,63 @@ impl Engine {
     pub fn move_platform(&mut self, id: ColliderId, delta: Vec3) -> bool {
         if self.playback.is_some()
             || self.recording.is_some()
-            || self.ground.is_some()
-            || !delta.is_finite()
-            || delta.length() > 0.125
+            || self.shuttle.is_some_and(|(key, _)| key == id)
         {
+            return false;
+        }
+        self.translate_platform(id, delta)
+    }
+
+    /// Course shuttle: six metres along -Z and back in six seconds.
+    pub fn set_shuttle(&mut self, id: ColliderId) -> bool {
+        if self.tick != 0
+            || self.playback.is_some()
+            || self.recording.is_some()
+            || self.ground.is_some()
+        {
+            return false;
+        }
+        let Some(item) = self.statics.iter().find(|c| c.id == id) else {
+            return false;
+        };
+        let StaticShape::Box {
+            center, yaw: 0., ..
+        } = item.shape
+        else {
+            return false;
+        };
+        self.shuttle = Some((id, center.z));
+        true
+    }
+
+    pub fn shuttle_z(&self) -> Option<f32> {
+        let (id, _) = self.shuttle?;
+        self.statics
+            .iter()
+            .find(|s| s.id == id)
+            .map(|s| (s.bounds.min.z + s.bounds.max.z) * 0.5)
+    }
+
+    fn advance_shuttle(&mut self) {
+        let Some((id, start)) = self.shuttle else {
+            return;
+        };
+        let phase = (((self.tick + 1) as f64 * self.config.fixed_dt) % 6.) as f32;
+        let target = start - 2. * (3. - (phase - 3.).abs());
+        if let Some(z) = self.shuttle_z() {
+            let dz = (target - z).clamp(-0.125, 0.125);
+            self.translate_platform(id, Vec3::Z * dz);
+        }
+    }
+
+    /// Centre and normal of walkable support near a rendered foot.
+    pub fn foot_support(&self, p: Vec3) -> Option<(Vec3, Vec3)> {
+        let (point, normal, _) = self.statics.support(p, 0.38)?;
+        Some((point, normal))
+    }
+
+    fn translate_platform(&mut self, id: ColliderId, delta: Vec3) -> bool {
+        if self.ground.is_some() || !delta.is_finite() || delta.length() > 0.125 {
             return false;
         }
         let Some(platform) = self.statics.iter().find(|s| s.id == id) else {
@@ -347,6 +402,9 @@ impl Engine {
     }
 
     pub fn remove_static(&mut self, id: ColliderId) -> bool {
+        if self.shuttle.is_some_and(|(key, _)| key == id) {
+            self.shuttle = None;
+        }
         self.wake_all();
         self.ground = None;
         self.statics.remove(id)
@@ -375,6 +433,7 @@ impl Engine {
             .map(|g| g.probe(&self.statics, p, r, h))
     }
     pub fn clear_statics(&mut self) {
+        self.shuttle = None;
         self.wake_all();
         self.ground = None;
         self.statics.clear();
@@ -610,6 +669,7 @@ impl Engine {
             self.after_step(inputs);
             return;
         }
+        self.advance_shuttle();
         let cfg = self.physics_config;
         if self.explore.as_ref().is_some_and(|x| {
             [x.driver, x.car, x.npc]
@@ -1063,6 +1123,11 @@ impl Engine {
             entity.hash_into(&mut hasher);
         }
         self.statics.hash_into(&mut hasher);
+        if let Some((id, start)) = self.shuttle {
+            hasher.write_u64(0x53485554544c45);
+            hasher.write_u64(u64::from(id.to_bits()));
+            hasher.write_f32s(&[start]);
+        }
         if let Some(g) = &self.ground {
             hasher.write_u64(g.digest());
         }
@@ -1106,6 +1171,7 @@ impl Engine {
 
     /// Removes all entities, clears input and restarts clock and ids.
     pub fn reset(&mut self) {
+        self.shuttle = None;
         self.sleep = false;
         self.statics.slopes = false;
         self.round = None;
@@ -1704,6 +1770,32 @@ mod tests {
         assert_eq!(engine.height_at(0.0, 0.0), Some(5.0));
         assert!(engine.normal_at(0.0, 0.0).unwrap().z < 0.0);
         assert_eq!(engine.height_at(100.0, 0.0), None);
+    }
+
+    #[test]
+    fn shuttle_carries_rider_and_resets() {
+        let mut a = engine();
+        let platform = a
+            .add_static(StaticShape::Box {
+                center: Vec3::ZERO,
+                half: Vec3::ONE,
+                yaw: 0.,
+            })
+            .unwrap();
+        let id = a.spawn_character(Vec3::Y, 0., Default::default()).unwrap();
+        let hash = a.state_hash();
+        assert!(a.set_shuttle(platform));
+        assert_ne!(hash, a.state_hash());
+        assert!(!a.move_platform(platform, Vec3::Z * 0.1));
+        for _ in 0..180 {
+            a.step();
+        }
+        let feet = a.world().get(id).unwrap().transform.position;
+        assert!((feet.z + 6.).abs() < 0.05);
+        assert!(a.foot_support(feet).is_some());
+        assert!(a.foot_support(Vec3::Y).is_none());
+        a.reset();
+        assert_eq!(a.shuttle_z(), None);
     }
 
     #[test]

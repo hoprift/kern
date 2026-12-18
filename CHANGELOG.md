@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 75 · 18.12.2026
+
+- Der [Character-Parcours](docs/phase-75.md) unterstützt variable Sprunghöhe, geschwindigkeitsabhängige Gangübergänge und eine getrennte Fußplatzierung für beide Beine.
+- Treppe, Rampe und Fahrplattform haben eigene Startpunkte. Replays stellen den Start und die Plattformbewegung wieder her.
+
 ## Phase 74 · 18.12.2026
 
 - [Vier Radkontakte](docs/phase-74.md) mit Federung, Dämpfung, Lastwechseln und Flugphasen. Der Playground zeigt die Werte je Rad und bietet eine geteilte Fahrbahn und eine Sprungrampe.

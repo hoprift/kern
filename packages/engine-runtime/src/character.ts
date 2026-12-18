@@ -2,7 +2,7 @@
 // controller lives in Rust (`engine-core::controller`); this module only
 // names the bits/arrays and builds worlds used by the playground and tests.
 
-export const CHARACTER_ACTION = { jump: 1 << 1, run: 1 << 2, crouch: 1 << 3, directional: 1 << 4 } as const;
+export const CHARACTER_ACTION = { jump: 1 << 1, run: 1 << 2, crouch: 1 << 3, directional: 1 << 4, variableJump: 1 << 11 } as const;
 
 export const CHARACTER_FLAG = { grounded: 1, crouching: 2, stepped: 4, jumped: 8, landed: 16 } as const;
 
@@ -86,6 +86,7 @@ export function cameraRelativeInput(x: number, y: number, cameraYaw: number): [n
 // --- Test course ------------------------------------------------------
 
 export interface CourseRaw extends CharacterRaw {
+  set_shuttle?(id: number): boolean;
   add_static_box(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, yaw: number): number;
   add_static_obb(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, qx: number, qy: number, qz: number, qw: number): number;
   add_static_cylinder(cx: number, cy: number, cz: number, radius: number, halfHeight: number, qx: number, qy: number, qz: number, qw: number): number;
@@ -104,6 +105,7 @@ export interface CourseItem {
 }
 
 export interface Course {
+  shuttleIndex?: number;
   items: CourseItem[];
   terrain: { nx: number; nz: number; cell: number; origin: [number, number]; heights: Float32Array };
   spawn: [number, number, number];
@@ -120,7 +122,12 @@ function rampQuat(deg: number): [number, number, number, number] {
  * walls, a low tunnel (crouch), pillars, a gap to jump and rolling terrain
  * beyond z < −40. Deterministic, ~60 statics.
  */
-export function buildCourse(): Course {
+export const COURSE_STARTS = {
+  standard: 'Freier Parcours', stairs: 'Treppe · 25 cm', slope: 'Rampe · 20°', shuttle: 'Fahrplattform',
+} as const;
+export type CourseStart = keyof typeof COURSE_STARTS;
+
+export function buildCourse(start: CourseStart = 'standard'): Course {
   const items: CourseItem[] = [];
   const box = (label: string, c: [number, number, number], h: [number, number, number], yaw = 0) => items.push({ kind: 'box', label, c, h, yaw });
   box('Boden', [0, -0.5, -10], [30, 0.5, 32]);
@@ -152,6 +159,7 @@ export function buildCourse(): Course {
   for (let k = 0; k < 4; k++) {
     items.push({ kind: 'cylinder', label: 'Säule', c: [-8 + k * 3, 1.5, 8], h: [0.4, 1.5, 0], q: [0, 0, 0, 1] });
   }
+  const shuttleIndex = start === 'shuttle' ? items.length : undefined;
   box('Plattform A', [-20, 0.5, 12], [2, 0.5, 2]);
   box('Plattform B', [-14.5, 0.5, 12], [2, 0.5, 2]);
   box('Kiste', [4, 0.3, 10], [0.6, 0.3, 0.6], 0.3);
@@ -169,13 +177,16 @@ export function buildCourse(): Course {
       heights[j * nx + i] = edge * (Math.sin(i * 0.25) * 1.2 + Math.cos(j * 0.3) * 0.8 + 0.8) - 0.02;
     }
   }
-  return { items, terrain: { nx, nz, cell, origin, heights }, spawn: [0, 0.05, 4] };
+  const spawn: Record<CourseStart, [number, number, number]> = {
+    standard: [0, 0.05, 4], stairs: [-12, 0, -4.5], slope: [-2, 0, -2.5], shuttle: [-20, 1, 12],
+  };
+  return { items, terrain: { nx, nz, cell, origin, heights }, spawn: spawn[start], shuttleIndex };
 }
 
 /** Adds the course to an engine; returns the number of rejected items. */
 export function addCourse(raw: CourseRaw, course: Course): number {
   let rejected = 0;
-  for (const it of course.items) {
+  for (const [index, it] of course.items.entries()) {
     const [cx, cy, cz] = it.c;
     const [a, b, c] = it.h;
     let id = 0;
@@ -183,6 +194,7 @@ export function addCourse(raw: CourseRaw, course: Course): number {
     else if (it.kind === 'obb') id = raw.add_static_obb(cx, cy, cz, a, b, c, ...(it.q ?? [0, 0, 0, 1]));
     else id = raw.add_static_cylinder(cx, cy, cz, a, b, ...(it.q ?? [0, 0, 0, 1]));
     if (!id) rejected++;
+    else if (index === course.shuttleIndex && !raw.set_shuttle?.(id)) rejected++;
   }
   const t = course.terrain;
   if (!raw.set_terrain(t.nx, t.nz, t.cell, t.origin[0], t.origin[1], t.heights, new Uint8Array(0))) rejected++;

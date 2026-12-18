@@ -9,6 +9,7 @@ import { addPlayers, standings, type Standing,type Role, installRound, readRound
 import { DRIVE_SCRIPTS } from './drive-tests.ts';
 import { RACING_SETUP, setupRacing, testTrack, WHEEL_SETUP, type WheelCourse, type TrackLayout } from './track.ts';
 import { isMaterial, type MaterialId } from './materials.ts';
+import { COURSE_STARTS, type CourseStart } from './character.ts';
 
 export interface ReplayMeta {
   format: 'engine-replay';
@@ -16,6 +17,7 @@ export interface ReplayMeta {
   /** Scene that must be rebuilt before playback (see `buildReplayScene`). */
   scene: 'racing' | 'drive' | 'forma' | 'character' | 'explore';
   character?: CharacterConfig;
+  courseStart?: CourseStart;
   rules?:RoundRules;
   interactions?:true;
   players?:readonly Role[];
@@ -42,6 +44,8 @@ export function decodeMeta(runtime: EngineRuntime, bytes: Uint8Array): ReplayMet
   const raw = runtime.wasm.replay_meta(bytes);
   if (!raw) throw new Error('Keine gültige Replay-Datei');
   const meta = JSON.parse(decoder.decode(raw)) as ReplayMeta;
+  if (meta.courseStart !== undefined && (meta.scene !== 'character' || typeof meta.courseStart !== 'string' ||
+      !Object.hasOwn(COURSE_STARTS, meta.courseStart))) throw Error('Ungültiger Parcoursstart');
   if (meta.wheelCourse !== undefined && (meta.scene !== 'racing' || meta.setup !== WHEEL_SETUP ||
       meta.material !== undefined || !['split', 'ramp'].includes(meta.wheelCourse))) throw Error('Ungültiger Radtest');
   if (meta.material !== undefined && (meta.scene !== 'racing' || !isMaterial(meta.material)))
@@ -116,7 +120,7 @@ function buildActors(runtime:EngineRuntime,meta:ReplayMeta,formaTrack?:TrackLayo
   if (meta.scene === 'character') {
     const engine = new EngineBridge(runtime, 0, meta.tickRate);
     try {
-      const course = buildCourse();
+      const course = buildCourse(meta.courseStart);
       if (addCourse(engine.raw, course)) throw new Error('Parcours ungültig');
       const characterId = engine.raw.spawn_character(...course.spawn, Math.PI, characterArray(meta.character));
       if (!characterId) throw new Error('Ungültiges Figurenprofil');

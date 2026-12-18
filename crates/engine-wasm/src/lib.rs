@@ -231,6 +231,7 @@ pub struct WasmEngine {
     ids: Vec<u32>,
     telemetry: [f32; TELEMETRY_LEN],
     wheels: [f32; 18],
+    feet: [f32; 8],
     statics: Vec<f32>,
     events: Vec<f32>,
     last_error: String,
@@ -458,6 +459,7 @@ impl WasmEngine {
             ids: Vec::new(),
             telemetry: [0.0; TELEMETRY_LEN],
             wheels: [0.; 18],
+            feet: [0.; 8],
             statics: Vec::new(),
             events: Vec::new(),
             last_error: String::new(),
@@ -1223,6 +1225,31 @@ impl WasmEngine {
             added += u32::from(self.add_static_box(b[0], b[1], b[2], b[3], b[4], b[5], b[6]) != 0);
         }
         added
+    }
+
+    pub fn set_shuttle(&mut self, id: u32) -> bool {
+        self.engine.set_shuttle(ColliderId::from_bits(id))
+    }
+
+    pub fn shuttle_z(&self) -> Option<f32> {
+        self.engine.shuttle_z()
+    }
+
+    /// Two support heights and normals; NaN height means unsupported.
+    pub fn sync_feet(&mut self, lx: f32, lz: f32, rx: f32, rz: f32, y: f32) -> *const f32 {
+        for (row, (x, z)) in self
+            .feet
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip([(lx, lz), (rx, rz)])
+        {
+            *row = self
+                .engine
+                .foot_support(Vec3::new(x, y, z))
+                .map_or([f32::NAN, 0., 1., 0.], |(p, n)| [p.y, n.x, n.y, n.z]);
+        }
+        self.feet.as_ptr()
     }
 
     pub fn move_platform(&mut self, id: u32, x: f32, y: f32, z: f32) -> bool {

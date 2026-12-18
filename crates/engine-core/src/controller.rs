@@ -898,8 +898,12 @@ fn character_substep(
     if jump && !st.jump_held {
         st.jump_buffer = cfg.jump_buffer.max(dt);
     }
+    let released = st.jump_held && !jump;
     st.jump_held = jump;
     let mut vy = if was_grounded { 0.0 } else { st.velocity.y };
+    if released && input.has(InputState::ACTION_VARIABLE_JUMP) {
+        vy = vy.min(cfg.jump_speed * 0.48);
+    }
     if st.jump_buffer > 0.0
         && (was_grounded || st.air_time <= cfg.coyote_time)
         && !st.crouching
@@ -1204,6 +1208,30 @@ mod tests {
         run(&mut e, -Vec2::ONE, mode, 30);
         assert!(!state(&e, id).wall_contact);
         assert!(feet(&e, id).x < p.x - 1.0 && feet(&e, id).z > p.z + 1.0);
+    }
+
+    #[test]
+    fn jump_release_only_cuts_variable_jumps() {
+        let rise = |variable, held| {
+            let mut e = world();
+            let id = spawn(&mut e, Vec3::ZERO);
+            let mode = InputState::ACTION_DIRECTIONAL
+                | if variable {
+                    InputState::ACTION_VARIABLE_JUMP
+                } else {
+                    0
+                };
+            run(&mut e, Vec2::ZERO, mode | InputState::ACTION_JUMP, 2);
+            run(
+                &mut e,
+                Vec2::ZERO,
+                mode | if held { InputState::ACTION_JUMP } else { 0 },
+                6,
+            );
+            e.world().get(id).unwrap().transform.position.y
+        };
+        assert!(rise(true, false) < rise(true, true));
+        assert_eq!(rise(false, false), rise(false, true));
     }
 
     #[test]

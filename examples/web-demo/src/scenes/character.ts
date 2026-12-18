@@ -3,6 +3,8 @@ import {
   addCourse,
   buildCourse,
   CHARACTER_ACTION,
+  COURSE_STARTS,
+  type CourseStart,
   cameraRelativeInput,
   characterArray,
   type CharacterConfig,
@@ -16,12 +18,14 @@ import { GraphPlayer, loadAnimatedModel, type AnimatedModel } from '../anim-thre
 import { MANNEQUIN_URL } from './animation.ts';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import { staticCollidersDebug } from '../debug-draw.ts';
+import { footPlacement } from '../foot-placement.ts';
 import type { InputSample } from '../input.ts';
-import { button, el, fmt, row, section, slider } from '../ui.ts';
+import { button, el, fmt, row, section, slider, selectInput } from '../ui.ts';
 import type { DemoScene, SceneContext, SceneDefinition } from './types.ts';
 
 /** Survives scene rebuilds so slider changes are kept. */
 const config: CharacterConfig = { ...DEFAULT_CHARACTER };
+let start: CourseStart = 'standard';
 
 export function setCourseProfile(profile?: CharacterConfig) {
   Object.assign(config, DEFAULT_CHARACTER, profile);
@@ -44,6 +48,8 @@ export const characterScene: SceneDefinition = {
       console.warn('mannequin', e);
       return null;
     });
+    ctx.signal.throwIfAborted();
+    if (ctx.playback) start = ctx.playback.courseStart ?? 'standard';
     return new CharacterScene(ctx, model?.rig.ok ? model : null);
   },
 };
@@ -51,14 +57,17 @@ export const characterScene: SceneDefinition = {
 class CharacterScene implements DemoScene {
   readonly engine: EngineBridge;
   private readonly ctx: SceneContext;
-  private readonly course: Course = buildCourse();
+  private readonly course: Course = buildCourse(start);
+  private platform?: THREE.Object3D;
+  private platformOutline?: THREE.LineSegments;
+  private lastTick = 0;
   private id = 0;
   private respawn = false;
   private respawnAt = 0;
 
   replayMeta() {
     return {format:'engine-replay',version:1,scene:'character',
-      tickRate:this.engine.raw.tick_rate, character:{...config}} as const;
+      tickRate:this.engine.raw.tick_rate, character:{...config}, courseStart:start} as const;
   }
   private figure: Avatar;
   private readonly model: AnimatedModel | null;
@@ -75,6 +84,9 @@ class CharacterScene implements DemoScene {
     const sliders: [keyof CharacterConfig, string, number, number, number][] = [
       ['walk_speed', 'Gehen m/s', 1, 10, 0.5],
       ['run_speed', 'Rennen m/s', 2, 15, 0.5],
+      ['ground_accel', 'Antritt m/s²', 5, 90, 1],
+      ['ground_decel', 'Bremsen m/s²', 5, 90, 1],
+      ['turn_rate', 'Drehtempo 1/s', 2, 30, 1],
       ['jump_speed', 'Sprung m/s', 2, 12, 0.5],
       ['gravity', 'Schwerkraft', 5, 40, 1],
       ['air_accel', 'Luftkontrolle', 0, 40, 1],
@@ -88,7 +100,15 @@ class CharacterScene implements DemoScene {
       this.respawnAt=raw.tick;this.respawn=true;
     });
     respawn.dataset.recordable='';
+    const station = selectInput(Object.entries(COURSE_STARTS), start, choice => {
+      start = choice as CourseStart;
+      ctx.rebuild();
+    });
+    station.id = 'course-start';
+    this.status.id = 'character-debug';
     ctx.settings.append(
+      section('Bewegungsanalyse', row('Start', station), this.status,
+        el('div', { className:'hint' }, 'Sprung halten für mehr Höhe. „Collider“ zeigt die Bodenpunkte links in Grün und rechts in Orange.')),
       section(
         'Character',
         ...sliders.map(([k, label, min, max, step]) =>
@@ -105,7 +125,6 @@ class CharacterScene implements DemoScene {
             ctx.rebuild();
           }),
         ),
-        this.status,
         el('div', { className: 'hint' }, 'Kamerarelativ gehen · Maus ziehen zum Umsehen · Tasten im Menü ändern'),
       ),
     );
@@ -118,9 +137,18 @@ class CharacterScene implements DemoScene {
     if (rejected) console.warn(`course: ${rejected} rejected (${raw.last_error})`);
     const [x, y, z] = this.course.spawn;
     this.id = raw.spawn_character(x, y, z, Math.PI, characterArray(config));
-    this.figure = this.model ? new MannequinAvatar(this.model) : new Figure();
-    this.ctx.viewport.root.add(courseMeshes(this.course), this.figure.root);
-    this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory));
+    this.lastTick = 0;
+    this.figure = this.model ? new MannequinAvatar(this.model, this.ctx, this.engine) : new Figure();
+    const meshes = courseMeshes(this.course);
+    const index = this.course.shuttleIndex;
+    if (index !== undefined) {
+      const mesh = meshes.children[index] as THREE.Mesh;
+      this.platform = mesh;
+      this.platformOutline = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color:0x5ad19a }));
+      this.ctx.viewport.debug.add(this.platformOutline);
+    }
+    this.ctx.viewport.root.add(meshes, this.figure.root);
+    this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory, index));
     const cam = this.ctx.viewport.camera;
     cam.position.set(x, y + 4, z + 8);
     this.ctx.viewport.controls.target.set(x, y + 1, z);
@@ -128,6 +156,8 @@ class CharacterScene implements DemoScene {
   }
 
   reset(): void {
+    this.figure.dispose?.();
+    this.respawn = false;
     this.engine.raw.reset();
     this.ctx.viewport.clearScene();
     this.build();
@@ -138,7 +168,8 @@ class CharacterScene implements DemoScene {
     const dir = cam.getWorldDirection(new THREE.Vector3());
     const [x, y] = cameraRelativeInput(s.x, s.y, Math.atan2(dir.x, dir.z));
     const k = s.keys;
-    const actions = (k?.space ? CHARACTER_ACTION.jump : 0) | (k?.shift ? CHARACTER_ACTION.run : 0) | (k?.crouch ? CHARACTER_ACTION.crouch : 0);
+    const actions = CHARACTER_ACTION.directional | CHARACTER_ACTION.variableJump |
+      (k?.space ? CHARACTER_ACTION.jump : 0) | (k?.shift ? CHARACTER_ACTION.run : 0) | (k?.crouch ? CHARACTER_ACTION.crouch : 0);
     return { x, y, actions: actions | (this.respawn ? 64 : 0) };
   }
 
@@ -155,11 +186,18 @@ class CharacterScene implements DemoScene {
     }
   }
 
-  frame(dt: number): void {
+  frame(): void {
     if (this.respawn && this.engine.raw.tick > this.respawnAt) this.respawn=false;
     const st = readCharacter(this.engine.raw, this.id);
     if (!st) return;
-    this.figure.update(st, dt);
+    const raw = this.engine.raw;
+    if (this.platform && this.platformOutline) {
+      this.platform.position.z = raw.shuttle_z() ?? this.platform.position.z;
+      this.platformOutline.position.copy(this.platform.position);
+    }
+    const elapsed = Math.max(0, raw.tick - this.lastTick) / raw.tick_rate;
+    this.lastTick = raw.tick;
+    this.figure.update(st, elapsed);
     this.ctx.atmosphere.walker(this.figure.root.position,st.speed,st.grounded);
     // In scene-orbit mode the orbit follows the figure (feet delta).
     const p = this.figure.root.position;
@@ -172,7 +210,9 @@ class CharacterScene implements DemoScene {
     this.height = st.height;
     this.status.textContent =
       `${st.grounded ? 'Boden' : 'Luft'}${st.crouching ? ' · geduckt' : ''} · ${fmt(st.speed, 1)} m/s · ` +
-      `Hang ${fmt((Math.acos(Math.min(1, st.groundNormal[1])) * 180) / Math.PI, 0)}° · y ${fmt(p.y, 2)}`;
+      `Hang ${fmt((Math.acos(Math.min(1, st.groundNormal[1])) * 180) / Math.PI, 0)}° · y ${fmt(p.y, 2)} m\n` +
+      `Vertikal ${fmt(st.velocity[1], 2)} m/s · ${this.figure.description ?? 'Ersatzfigur'}` +
+      (st.stepped ? ' · Stufe' : st.landed ? ' · Landung' : '');
   }
 
   hudMode(){return this.height<1.5?'Geduckt':'Zu Fuß';}
@@ -184,16 +224,19 @@ class CharacterScene implements DemoScene {
     return this.target;
   }
 
-  pick(): number {
-    return 0;
+  pick(x: number, y: number): number {
+    return this.ctx.viewport.pick(x, y, [this.figure.root]) ? this.id : 0;
   }
 
   dispose(): void {
+    this.figure.dispose?.();
     this.engine.dispose();
   }
 }
 
 interface Avatar {
+  readonly description?: string;
+  dispose?(): void;
   readonly root: THREE.Object3D;
   update(st: CharacterState, dt: number): void;
 }
@@ -203,14 +246,35 @@ class MannequinAvatar implements Avatar {
   readonly root: THREE.Object3D;
   private readonly player: GraphPlayer;
 
-  constructor(model: AnimatedModel) {
+  private readonly feet: ReturnType<typeof footPlacement>;
+  private supported = 0;
+  private grounded = false;
+  get description() {
+    const labels: Record<string,string> = { idle:'Stand', walk:'Gehen', run:'Laufen', crouch:'Hocke', jump:'Absprung', fall:'Fall', land:'Landung' };
+    return (labels[this.player.graph.current] ?? 'Stand') + ' · Fußstützen ' + this.supported + '/2';
+  }
+
+  constructor(model: AnimatedModel, ctx: SceneContext, engine: EngineBridge) {
     this.root = model.root;
     this.player = new GraphPlayer(model, LOCOMOTION.graph);
+    this.feet = footPlacement(model, ctx, engine.raw);
   }
 
   update(st: CharacterState, dt: number): void {
-    this.player.graph.update(dt, characterParams(st));
-    this.player.apply();
+    this.feet.restore();
+    if (dt > 0) {
+      const params = characterParams(st);
+      if (this.grounded && !st.grounded && st.velocity[1] > 0) params.jumped = 1;
+      this.player.graph.update(dt, params);
+    }
+    this.grounded = st.grounded;
+    this.player.apply(st.speed);
+    this.supported = this.feet.apply(st.grounded);
+  }
+
+  dispose() {
+    this.feet.restore();
+    this.player.dispose();
   }
 }
 

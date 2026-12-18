@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 74 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 75 · Kern 0.21.0**
+
+## Phase 75 · Charakterbewegung und Animation
+
+Im [Character-Parcours](docs/phase-75.md) verbinden sich richtungsabhängige Bewegung, variable Sprunghöhe und Gangmischung. Stufen, Rampe und Fahrplattform sind direkt anwählbar. Rust liefert die Bodenpunkte für die Fußplatzierung.
 
 ## Phase 74 · Vier Radkontakte
 
