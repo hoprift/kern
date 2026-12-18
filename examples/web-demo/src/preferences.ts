@@ -215,6 +215,7 @@ export function preferences(
         }),
       ),
     );
+    world.append(row('Reifenspuren', checkbox(cfg.tracks, on => { cfg.tracks = on; save(); })));
     const quality = selectInput([['low','Niedrig'],['medium','Mittel'],['high','Hoch'],['ultra','Ultra']], cfg.quality, level => {
       if (isGraphicsLevel(level)) {
         cfg.quality = level;

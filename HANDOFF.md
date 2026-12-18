@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 78 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 79 · Kern 0.21.0
+
+## Phase 79
+
+Racing → Radtest → Asphalt / Gras wählen, beschleunigen und mit der Leertaste in eine Kurve driften. Unter Einstellungen → Umgebung lassen sich Reifenspuren und Partikel separat schalten. In Kern Valley „Vier Radkontakte“ aktivieren. Ältere Fahrzeugkonfigurationen behalten die bisherigen Partikel.
+
+Spuren und Partikel sind flüchtige Darstellung. Bei Replay-Sprüngen werden sie geleert und ab dem Ziel neu aufgebaut. Die vier Kontaktpunkte verwenden Federweg und Neigung. In Forma liefert eine gemeinsame Bodenabfrage die Materialinformationen für Fahrzeugmitte und Räder. Schlupf und Bremsintensität sind visuelle Schätzungen. [Prüfung und Messwerte](docs/benchmarks.md).
 
 ## Phase 78
 

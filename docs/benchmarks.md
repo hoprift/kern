@@ -1,5 +1,20 @@
 # Benchmarks
 
+## Phase 79 · Radeffekte am 18.12.2026
+
+Windows x64, Ryzen 7 5700X, GeForce RTX 4060 Ti über ANGLE D3D11, Edge 159.0.4402.55, Node 25.8.1. Produktionsbuild, feste Kamera in Racing, Fenster 1100 × 660, Zeichenfläche 800 × 591 ohne MSAA, Profil Hoch. Nach 60 beschleunigten Ticks pausiert und acht Bilder aufgewärmt. GPU-Zeit der ganzen Szene mit ausgeblendeten und eingeblendeten Radeffekten. WebGL-Zeitabfragen über je acht Renderdurchläufe in wechselnder Reihenfolge, pro Bild umgerechnet, Median aus 15 Gruppen.
+
+| Szene | Spursegmente | Radpartikel | GPU aus / an in ms | Draw Calls mit Effekten |
+|---|---:|---:|---:|---:|
+| Mischbelag trocken | 79 | 12 | 0,372 / 0,386 | 34 |
+| Mischbelag Regen | 75 | 47 | 0,387 / 0,378 | 34 |
+| Rampe trocken | 0 | 0 | keine aktiven Effekte | 32 |
+| Rampe Regen | 0 | 50 | 0,150 / 0,215 | 33 |
+
+Die Streuung begrenzt die Aussagekraft kleiner Differenzen. Der Test misst die Darstellung eines festen Zustands. Die CPU-Aktualisierung der Partikel ist ausgeklammert. Nach 220 Ticks waren die Hashes bei Trockenheit und Regen je Strecke gleich. Auf der Rampe entstanden während 52 unbelasteter Ticks keine Segmente. Auf dem Mischbelag lagen die ersten Spuren nur auf Gras. Nach längerem Drift war der Ringpuffer mit 1.024 Segmenten gefüllt. Ein Positionssprung um 20 m leerte beide Puffer.
+
+Nach dem Demo-Build aus dem Projektstamm in PowerShell `$env:KERN_GPU="1"` setzen und `node examples/web-demo/renderer76.mjs tyres` starten. Ergebnisse unter `.engine/renderer79`. Der Modus `tyres-dev` prüft mit laufendem Playground zusätzlich die beiden Schalter. `node tools/wheels74-browser.mjs` prüft den Replay-Sprung und die Fahrt in Kern Valley.
+
 ## Phase 78 · Oberflächen am 18.12.2026
 
 Windows x64, Ryzen 7 5700X, GeForce RTX 4060 Ti über ANGLE D3D11, Edge 159.0.4402.55, Node 25.8.1. Produktionsbuild, Fenster 1100 × 660, Zeichenfläche 800 × 591 ohne MSAA. Racing mit fester Kamera, Profil Hoch, Schatten an, Bloom und Partikel aus. Nach 12 Aufwärmbildern 30 Bildabstände in der pausierten Szene. In allen Varianten 19 Geometrien und 3 Texturen.

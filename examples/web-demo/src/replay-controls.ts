@@ -142,6 +142,7 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
         cursor = next;
         if (cursor < tick) await new Promise(requestAnimationFrame);
       }
+      scene.clearTrails?.();
       display(cursor, length);
       number.value = String(cursor);
     } finally {

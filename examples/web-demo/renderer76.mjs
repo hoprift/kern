@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const mode = process.argv[2];
-assert.ok(['before','after','dev','effects','materials'].includes(mode));
+assert.ok(['before','after','dev','effects','materials','tyres','tyres-dev'].includes(mode));
 const hardware = process.env.KERN_GPU === '1';
-const dir = mode === 'materials' ? '../../.engine/renderer78' :
+const dir = mode.startsWith('tyres') ? '../../.engine/renderer79' : mode === 'materials' ? '../../.engine/renderer78' :
   hardware ? '../../.engine/renderer77-gpu' : '../../.engine/renderer76';
 mkdirSync(dir,{recursive:true});
-const server = mode === 'dev' ? null : await preview({preview:{host:'127.0.0.1',port:4176,strictPort:true}});
+const server = mode.endsWith('dev') ? null : await preview({preview:{host:'127.0.0.1',port:4176,strictPort:true}});
 const browser = await chromium.launch({
   executablePath: process.env.KERN_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   args: hardware ? ['--enable-gpu','--use-angle=d3d11'] : ['--enable-unsafe-swiftshader','--use-angle=swiftshader'],
@@ -162,6 +162,10 @@ try {
       v.dispose();
       return v.renderer.domElement.isConnected;
     }),false);
+  }
+  if (mode.startsWith('tyres')) {
+    const {checkTyres} = await import('./tyres79.mjs');
+    result.tyres = await checkTyres(page,dir,mode);
   }
   assert.deepEqual(errors,[]);
   writeFileSync(dir+'/'+mode+'.json',JSON.stringify(result,null,2));

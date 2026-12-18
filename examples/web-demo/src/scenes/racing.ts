@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { batchStatics } from '@kern/renderer-three';
+import { batchStatics, TyreEffects } from '@kern/renderer-three';
+import { locateTyres, tyreContact, tyreResponse } from '../../../../packages/engine-runtime/src/tyres.ts';
 import { MATERIALS, type MaterialId } from '../../../../packages/engine-runtime/src/materials.ts';
 import { GroundQueries } from '../../../../packages/engine-runtime/src/forma/ground.ts';
 import { MATERIAL_SETUP, WHEEL_SETUP, type WheelCourse } from '../../../../packages/engine-runtime/src/track.ts';
@@ -60,6 +61,9 @@ export class RacingScene implements DemoScene {
   protected readonly setup: number;
   private readonly showWheels?: ReturnType<typeof wheelPanel>;
   private wheelData?: Float32Array;
+  private readonly trails?: TyreEffects;
+  private readonly contacts = Array.from({length:4}, tyreContact);
+  private readonly probes = new Float32Array(15);
   private halfBase = 1.3;
   /** Extra replay meta (e.g. the Forma world id). */
   protected replayExtra: Partial<ReplayMeta> = {};
@@ -113,6 +117,7 @@ export class RacingScene implements DemoScene {
     if (track.profile && this.setup >= MATERIAL_SETUP) this.ground = new GroundQueries(track.profile, () => raw);
     if (this.setup === WHEEL_SETUP) {
       this.showWheels = wheelPanel(ctx.settings);
+      this.trails = new TyreEffects(ctx.viewport.root);
       this.halfBase = raw.vehicle_params(this.vehicleId)[8] / 2;
     }
     this.car = new CarModel();
@@ -125,7 +130,10 @@ export class RacingScene implements DemoScene {
     if (opts.settings !== false) this.buildSettings();
   }
 
+  clearTrails() { this.trails?.clear(); }
+
   reset(): void {
+    this.clearTrails();
     const { x, y, z, yaw } = this.spawn;
     this.engine.raw.reset_vehicle(this.vehicleId, x, y, z, yaw);
   }
@@ -153,16 +161,32 @@ export class RacingScene implements DemoScene {
       const raw = this.engine.raw;
       if (!this.wheelData?.byteLength) this.wheelData = new Float32Array(this.ctx.runtime.memory.buffer, raw.wheels_ptr(), 18);
       this.car.suspend(this.wheelData, this.halfBase);
+      locateTyres(this.contacts,t,this.car.root.position.y,this.halfBase,this.wheelData);
       if (this.hudAge + dt >= 0.05) this.showWheels(this.wheelData, raw.tick);
     }
     const kmh = Math.abs(t.forwardSpeed) * 3.6;
     const gear = t.forwardSpeed < -0.3 ? 'R' : t.speed < 0.3 ? 'N' : 'D';
     const hit = this.engine.raw.contacts > 0;
     const p = this.car.root.position;
-    const surface = this.replayExtra.wheelCourse === 'split' ? (p.x >= this.spawn.x ? MATERIALS.asphalt : MATERIALS.grass)
-      : this.material ? MATERIALS[this.material] : this.ground?.feedback(p.x, p.y - 0.5, p.z);
+    const split = this.replayExtra.wheelCourse === 'split';
+    const hits = this.ground && this.trails ? this.probeWheels(p) : undefined;
+    const surface = split ? (p.x >= this.spawn.x ? MATERIALS.asphalt : MATERIALS.grass)
+      : this.material ? MATERIALS[this.material] : hits ? this.ground?.feedbackAt(p.x,p.y-.5,p.z,hits,0)
+      : this.ground?.feedback(p.x, p.y - 0.5, p.z);
+    if (this.trails) {
+      const { cfg } = this.ctx.atmosphere;
+      const wet = cfg.weather === 'rain' ? 1 : this.ctx.viewport.surfaces.wetness.value;
+      for (let i=0;i<4;i++) {
+        const c = this.contacts[i], k = 5*(i+1);
+        const road = split ? (c.x >= this.spawn.x ? MATERIALS.asphalt : MATERIALS.grass)
+          : hits ? this.ground?.feedbackAt(c.x,c.y,c.z,hits,k) : surface;
+        if (hits && Math.abs(hits[k]-c.y)<.31) c.y = hits[k];
+        tyreResponse(c, road ?? MATERIALS.asphalt, t.speed, wet);
+      }
+      this.trails.update(this.engine.raw.sim_time,p,this.contacts,cfg.tracks,cfg.particles);
+    }
     this.ctx.atmosphere.surface = surface;
-    this.ctx.atmosphere.vehicle(this.car.root,t.speed,t.drifting,hit);
+    this.ctx.atmosphere.vehicle(this.car.root,t.speed,t.drifting,hit,!!this.trails);
     (this.ring.material as THREE.LineBasicMaterial).color.setHex(hit ? 0xff5a5a : 0x5aa9ff);
     // DOM updates at most 20×/s and only when the text changed.
     this.hudAge += dt;
@@ -175,6 +199,16 @@ export class RacingScene implements DemoScene {
       this.hudText = text;
       this.hud.innerHTML = text;
     }
+  }
+
+  private probeWheels(p: THREE.Vector3) {
+    const xyz = this.probes;
+    xyz[0] = p.x; xyz[1] = p.y-.5; xyz[2] = p.z;
+    for (let i=0;i<4;i++) {
+      const c = this.contacts[i], k = 3*(i+1);
+      xyz[k] = c.x; xyz[k+1] = c.y; xyz[k+2] = c.z;
+    }
+    return this.engine.raw.probe_ground(xyz,0,0);
   }
 
   readTelemetry() {

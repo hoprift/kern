@@ -32,6 +32,7 @@ export interface DemoScene {
   readonly engine: EngineBridge;
   /** Rebuilds the world from scratch (seeded, reproducible). */
   reset(): void;
+  clearTrails?(): void;
   /** Exports state from wasm (measured as transfer time). */
   transfer(): Snapshot;
   /** Copies the snapshot onto three.js objects (measured as apply time). */

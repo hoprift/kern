@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 79 · 18.12.2026
+
+- Radlast, Lenkung und Bewegung steuern Bremsspuren, Driftspuren, Staub und Gischt im Racing mit vier Radkontakten.
+- Eigener Schalter für Reifenspuren. Bis zu 1.024 Spursegmente und 512 Radpartikel. Reset, Teleport und Replay-Sprung leeren beide Puffer.
+- Browserprüfungen für Asphalt und Gras, Flugphase, Regen, Puffergrenzen und Simulations-Hashes.
+
 ## Phase 78 · 18.12.2026
 
 - Acht visuelle Oberflächenprofile für Racing und Parcours. Sieben vorhandene Forma-Materialnamen zugeordnet.

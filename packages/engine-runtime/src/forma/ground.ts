@@ -96,7 +96,10 @@ export class GroundQueries {
     }
     // Match the centre-point support order used by Ground::contact, without navigation filters.
     feedback(x: number, feet: number, z: number) {
-        const [y, solid, , road, bridge] = this.raw().probe_ground(Float32Array.of(x, feet, z), 0, 0)
+        return this.feedbackAt(x,feet,z,this.raw().probe_ground(Float32Array.of(x, feet, z), 0, 0),0)
+    }
+    feedbackAt(x: number, feet: number, z: number, hits: Float32Array, offset: number) {
+        const y = hits[offset], solid = hits[offset+1], road = hits[offset+3], bridge = hits[offset+4]
         if (!Number.isFinite(y) || Math.abs(y - feet) > 0.31) return
         const slot = solid >= 0 ? this.material('collider', this.ids[solid])?.id
             : road >= 0 && !bridge ? this.material('road', this.p.roads[road].id)?.id

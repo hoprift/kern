@@ -102,6 +102,7 @@ export class Atmosphere {
   private stepDistance = 0;
   private speed = 0;
   private driving = false;
+  private wheelEffects = false;
   private hit = false;
   private drift = false;
   private grounded = true;
@@ -131,7 +132,8 @@ export class Atmosphere {
     this.sound?.update(this.v.camera.position, this.v.camera.getWorldDirection(this.direction), this.source, 0, false);
   }
 
-  vehicle(car: T.Object3D, speed: number, drift: boolean, hit: boolean) {
+  vehicle(car: T.Object3D, speed: number, drift: boolean, hit: boolean, wheelEffects = false) {
+    this.wheelEffects = wheelEffects;
     this.source.copy(car.position);
     car.localToWorld(this.exhaust.set(0.65, -0.26, -2.16));
     this.speed = speed;
@@ -194,7 +196,7 @@ export class Atmosphere {
       for (const spray of Object.values(effects)) spray.clear();
       return;
     }
-    const moving = this.speed > (this.driving ? 4 : 1) && (this.driving || this.grounded);
+    const moving = !(this.driving && this.wheelEffects) && this.speed > (this.driving ? 4 : 1) && (this.driving || this.grounded);
     const point = this.driving ? this.exhaust : this.source;
     effects.dust.update(elapsed, point, moving && !wet ? (this.drift ? 130 : this.driving ? 25 : 5) * (this.surface?.dust ?? 1) : 0);
     effects.splash.update(elapsed, point, moving && wet ? 70 : 0);

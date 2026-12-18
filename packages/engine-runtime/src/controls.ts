@@ -31,6 +31,7 @@ export interface Settings {
   weather: Weather;
   daylight: number;
   particles: boolean;
+  tracks: boolean;
   lod: number;
   cull: boolean;
   hud: boolean;
@@ -78,6 +79,7 @@ export function settings(value: unknown = null): Settings {
     weather: x.weather && weather.includes(x.weather) ? x.weather : 'clear',
     daylight: num(x.daylight, 14, 0, 24),
     particles: x.particles !== false,
+    tracks: x.tracks !== false,
     lod: num(x.lod, 100, 10, 400),
     cull: x.cull !== false,
     hud: x.hud !== false,

@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 78 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 79 · Kern 0.21.0**
+
+## Phase 79 · Reifenspuren und Radpartikel
+
+Im Playground nutzt das Racing mit vier Radkontakten die vorhandene Telemetrie für Spuren, Staub und Gischt. Die Runtime schätzt den seitlichen Schlupf für die Darstellung. Der Renderer begrenzt Geometrie und Partikel. Die Effekte verändern keine Simulationsdaten. [Browserprüfung und GPU-Zeiten](docs/benchmarks.md).
 
 ## Phase 78 · Material und Nässe
 

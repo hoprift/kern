@@ -484,11 +484,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Bei Regen Oberflächen schrittweise abdunkeln und Rauheit anpassen. Reflexionen nach Grafikprofil begrenzen.
 - [x] Trockene und nasse Strecken bei Mittag und Abend vergleichen. Bildzeiten, Ressourcen und Replay-Hashes prüfen.
 
-## Phase 79 · Vorschlag
+## Phase 79
 
-- [ ] Reifenspuren aus vorhandenen Radkontakten und Schlupf ableiten. Bei Sprüngen und Teleports die Spur unterbrechen.
-- [ ] Gischt, Staub und Spuren je nach Belag und Nässe an den Rädern platzieren.
-- [ ] Speicher für Spuren begrenzen und bei Reset, Szenenwechsel und Replay-Sprüngen leeren. GPU-Kosten und Hashes auf Rampe und Mischbelag prüfen.
+- [x] Reifenspuren aus vorhandenen Radkontakten und geschätztem Schlupf ableiten. Bei Sprüngen und Teleports die Spur unterbrechen.
+- [x] Gischt, Staub und Spuren je nach Belag und Nässe an den Rädern platzieren.
+- [x] Speicher für Spuren begrenzen und bei Reset, Szenenwechsel und Replay-Sprüngen leeren. GPU-Kosten und Hashes auf Rampe und Mischbelag prüfen.
+
+## Phase 80 · Vorschlag
+
+- [ ] Aus Radlast und Geschwindigkeit ein Rollgeräusch für Asphalt, Gras und losen Boden ableiten.
+- [ ] Schlupf und Nässe für Kurvenquietschen und Wasserrauschen nutzen. In der Luft ausblenden und Landungen akustisch absetzen.
+- [ ] Vorhandene 3D-Ton- und Mischprofile einbinden. Pegel, Übergänge, Pause, Replay-Sprünge und Freigabe der Audioknoten prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

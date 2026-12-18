@@ -61,6 +61,8 @@ try {
   assert.equal(await page.inputValue('#wheel-course'), 'ramp');
   assert.equal(await page.evaluate(() => window.playground.viewport.surfaces.wetness.value), 1);
   assert.equal(await page.evaluate(() => window.playground.scene.engine.raw.state_hash()), flight.hash);
+  assert.deepEqual(await page.evaluate(() => ['tyre-tracks','tyre-spray'].map(name =>
+    window.playground.viewport.root.getObjectByName(name).geometry.drawRange.count)),[0,0]);
   console.log('Split grip and ramp replay OK');
   await buttons.nth(1).click();
   await page.selectOption('#scene-select', 'forma');
