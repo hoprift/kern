@@ -6,9 +6,10 @@ import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'})
 try{
  const page=await browser.newPage()
- const still=process.env.KERN_STILL==='1'
- for(const game of still?['racing']:['racing','shooter'])for(const profile of still?['low']:['low','medium','high','ultra']){
-  const pair=(still?['still6564','still650']:['pre','post']).map(prefix=>{
+ const current=process.env.KERN_STILL==='66'
+ const still=current||process.env.KERN_STILL==='1'
+ for(const game of still&&!current?['racing']:['racing','shooter'])for(const profile of still?['low']:['low','medium','high','ultra']){
+  const pair=(current?['stand65','stand66']:still?['still6564','still650']:['pre','post']).map(prefix=>{
    const data=readFileSync(new URL('../.engine/'+prefix+game+'-'+profile+'.png',import.meta.url))
    return 'data:image/png;base64,'+data.toString('base64')
   })

@@ -39,7 +39,7 @@ try {
         'index.js',
         `import * as wasm from './engine_wasm.js'
 import {createKern} from './sdk.js'
-export {graphicsProfile,detailCount,frameBudget,presentationClock,shadowClock,effectPool,roomResponse,soundPath,surfaceEffect} from './sdk.js'
+export {graphicsProfile,detailCount,frameBudget,presentationClock,framePacer,detailScale,shadowClock,effectPool,roomResponse,soundPath,surfaceEffect} from './sdk.js'
 export {encodeControls,networkLink,playbackClock,retryDelay,correctionWeight} from './sdk.js'
 export {bindSimulation,directionalInput,directionalProfile,fixedInput,CHARACTER_ACTION} from './sdk.js'
 export {terrainMaterial,loadForma,KERN_ABI,KERN_VERSION,TRANSFORM_STRIDE,RESPAWN,RESTART,ACTION_HANDBRAKE} from './sdk.js'
@@ -51,7 +51,7 @@ export const init = source => createKern(wasm, source)
         `/// <reference lib="esnext.disposable" />
 export type {FormaPin,Material,Profile,Agent,GroundQueries,Kern,GameSession,SceneOptions,Input,Snapshot,WorldSource,Zone,GameEvent,Role,RoundRules,Standing,RoundState,TrackLayout} from './sdk.js'
 export type {SimulationOptions,TickHandler,ShadowOptions} from './sdk.js'
-export {graphicsProfile,detailCount,frameBudget,presentationClock,shadowClock,effectPool,roomResponse,soundPath,surfaceEffect} from './sdk.js'
+export {graphicsProfile,detailCount,frameBudget,presentationClock,framePacer,detailScale,shadowClock,effectPool,roomResponse,soundPath,surfaceEffect} from './sdk.js'
 export {encodeControls,networkLink,playbackClock,retryDelay,correctionWeight} from './sdk.js'
 export {bindSimulation,directionalInput,directionalProfile,fixedInput,CHARACTER_ACTION} from './sdk.js'
 export {terrainMaterial,loadForma,KERN_ABI,KERN_VERSION,TRANSFORM_STRIDE,RESPAWN,RESTART,ACTION_HANDBRAKE} from './sdk.js'

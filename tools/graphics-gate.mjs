@@ -22,7 +22,7 @@ function median(rows,k){
 }
 const files=process.argv.slice(2)
 assert.ok(files.length===1||files.length===2,'Expected a paired log or two separate logs')
-const [before,after]=files.length===1?[read(files[0],'64'),read(files[0],'0')]:files.map(f=>read(f))
+const [before,after]=files.length===1?[read(files[0],process.env.KERN_REFERENCE==='65'?'65':'64'),read(files[0],'0')]:files.map(f=>read(f))
 assert.deepEqual(new Set(before.keys()),new Set(after.keys()))
 for(const [key,base] of before){
  const now=after.get(key)
@@ -31,6 +31,7 @@ for(const [key,base] of before){
   assert.equal(row.adapter,base[0].adapter)
   assert.deepEqual(row.size,base[0].size)
   if(row.game==='racing'){
+   assert.equal(!!row.fixed,!!base[0].fixed,'Different grid modes')
    assert.equal(row.race?.bots,base[0].race?.bots,'Different opponent counts')
    if(row.action)assert.ok(Math.abs(row.race.ticks-1080)<60,'Unmatched race segments')
   }

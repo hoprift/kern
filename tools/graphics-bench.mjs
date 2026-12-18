@@ -16,26 +16,42 @@ const action=process.env.KERN_ACTIVE==='1'
 const full=process.env.KERN_FULLHD==='1'
 const steady=process.env.KERN_STEADY==='1'
 const mapTest=process.env.KERN_MAP_AB==='1'
+const isolated=process.env.KERN_ISOLATED==='1'
+const fixed=process.env.KERN_GRID==='1'
+const reference=process.env.KERN_REFERENCE==='65'?'65':'64'
 const paired=process.env.KERN_PAIRED==='1'
 if(steady&&(action||mapTest||process.env.KERN_GPU!=='1'))throw Error('Steady runs require idle GPU measurement')
 if(mapTest&&process.env.KERN_GPU!=='1')throw Error('Map A/B needs GPU timing')
 if(mapTest&&(paired||action||games.length!==1||games[0]!=='racing'||process.env.KERN_ARCHIVE==='64'||process.env.KERN_ARCHIVE==='1'))throw Error('Use current idle Racing for map A/B')
-const browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:process.env.KERN_GPU==='1'?[...(full?['--disable-frame-rate-limit','--disable-gpu-vsync']:[]),'--enable-gpu','--use-angle=d3d11','--disable-software-rasterizer']:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+const browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:process.env.KERN_GPU==='1'?[...(full&&process.env.KERN_VSYNC!=='1'?['--disable-frame-rate-limit','--disable-gpu-vsync']:[]),'--enable-gpu','--use-angle=d3d11','--disable-software-rasterizer']:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 console.log(browser.version())
 try{
  for(const game of games){
   const race=game==='racing'
-  const runs=paired?profiles.flatMap((profile,i)=>(i%2?['0','64']:['64','0']).map(archive=>({archive,list:[profile]}))):[{archive:process.env.KERN_ARCHIVE,list:profiles}]
+  const runs=paired?profiles.flatMap((profile,i)=>(i%2?['0',reference]:[reference,'0']).map(archive=>({archive,list:[profile]}))):[{archive:process.env.KERN_ARCHIVE,list:profiles}]
   for(const {archive,list} of runs){
-  const dir=resolve(root,archive==='1'?'.engine/phase63':archive==='64'?'.engine/phase64':'..',game)
+  const dir=resolve(root,archive==='1'?'.engine/phase63':archive==='64'?'.engine/phase64':archive==='65'?'.engine/phase65':isolated&&!race?'.engine/check66':'..',game)
   process.chdir(dir)
-  const server=await createServer({root:dir,plugins:mapTest?[{
+  const server=await createServer({root:dir,plugins:[...(fixed&&race?[{
+   name:'fixed-offline-grid',enforce:'pre',transform(code,id){
+    if(id.endsWith('/fleet.js')){
+     if(!code.includes('export function randomGrid(){'))throw Error('Missing grid generator')
+     return code.replaceAll('Math.random()', 'drawRandom()').replace('export function randomGrid(){',
+       'export function randomGrid(){let seed=66;const drawRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)')
+    }
+    if(id.endsWith('/main.js')){
+     const source='gridStyles[0]=crypto.getRandomValues(new Uint32Array(1))[0]'
+     if(!code.includes(source))throw Error('Missing style generator')
+     return code.replace(source,'gridStyles[0]=66')
+    }
+   }
+  }]:[]),...(mapTest?[{
    name:'minimap-ab',enforce:'pre',transform(code,id){
     if(!id.endsWith('/main.js'))return
     if(!code.includes('function drawMap(dt){')||!code.includes('ctx.drawImage(mapBase'))throw Error('Map hook missing')
     return code.replace('function drawMap(dt){','function drawMap(dt){if(window.forceMap){ctx.clearRect(0,0,400,230);ctx.drawImage(mapBase,0,0);drawMarkers(ctx,mapXY,bots,player,startFlag);return}')
    }
-  }]:[],resolve:{preserveSymlinks:true},server:{fs:{allow:[dir,resolve(root,'..',game,'node_modules')]},host:'127.0.0.1',port:5283,hmr:false,watch:null},logLevel:'error'})
+  }]:[])],resolve:{preserveSymlinks:true},server:{fs:{allow:[dir,resolve(root,'..',game,'node_modules')]},host:'127.0.0.1',port:5283,hmr:false,watch:null},logLevel:'error'})
   try{
    await server.listen()
    for(const profile of list){
@@ -47,6 +63,21 @@ try{
     await page.addInitScript(({race,profile})=>{
      if(profile!=='before')localStorage.setItem(race?'apex-preferences-v1':'riptide.settings.v1',JSON.stringify({graphics:profile}))
      window.calls=0
+     window.multi=0
+     // One extension call may submit several subdraws.
+     const glProto=WebGL2RenderingContext.prototype,extension=glProto.getExtension
+     const patched=new WeakSet()
+     glProto.getExtension=function(name){
+      const ext=extension.call(this,name)
+      if(name==='WEBGL_multi_draw'&&ext&&!patched.has(ext)){
+       patched.add(ext)
+       for(const method of ['multiDrawArraysWEBGL','multiDrawElementsWEBGL','multiDrawArraysInstancedWEBGL','multiDrawElementsInstancedWEBGL']){
+        const fn=ext[method]
+        if(fn)ext[method]=function(...args){window.calls++;window.multi++;return fn.apply(this,args)}
+       }
+      }
+      return ext
+     }
      for(const key of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
       const proto=WebGL2RenderingContext.prototype,fn=proto[key]
       proto[key]=function(...args){window.calls++;window.gl=this;return fn.apply(this,args)}
@@ -121,7 +152,7 @@ try{
      for(let i=0;i<(action?2:longRun?480:window.gpuStats?150:20);i++)await frame()
      window.measureGPU=true
      let last=await frame(),draws=0
-     window.calls=0
+     window.calls=window.multi=0
      const times=[]
      const start=performance.now(),deadline=start+120000
      while(action?times.length<60||performance.now()-start<4000:times.length<limit){
@@ -136,11 +167,11 @@ try{
      const n=times.length
      const tail=times.slice(-Math.ceil(n/100))
      const adapter=gl.getExtension('WEBGL_debug_renderer_info')
-     return {frames:n,cpuMs:cpu[Math.floor(cpu.length/2)],cpu95:cpu[Math.ceil(cpu.length*.95)-1],oneLow:1000*tail.length/tail.reduce((a,b)=>a+b),adapter:adapter&&gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL),gpuMs:gpu[Math.floor(gpu.length/2)],gpu95:gpu[Math.ceil(gpu.length*.95)-1],samples:gpu.length,disjoint:window.gpuStats?.disjoint,fps:1000*n/times.reduce((a,b)=>a+b),p95:times[Math.ceil(n*.95)-1],calls:draws/n,size:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
+     return {frames:n,multi:window.multi/n,p99:times[Math.ceil(n*.99)-1],over16:times.filter(t=>t>1000/60+.5).length/n,cpuMs:cpu[Math.floor(cpu.length/2)],cpu95:cpu[Math.ceil(cpu.length*.95)-1],oneLow:1000*tail.length/tail.reduce((a,b)=>a+b),adapter:adapter&&gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL),gpuMs:gpu[Math.floor(gpu.length/2)],gpu95:gpu[Math.ceil(gpu.length*.95)-1],samples:gpu.length,disjoint:window.gpuStats?.disjoint,fps:1000*n/times.reduce((a,b)=>a+b),p95:times[Math.ceil(n*.95)-1],calls:draws/n,size:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
     },{longRun:process.env.KERN_LONG==='1',action})
     if(race)result.race=await page.evaluate(()=>{const {ticks,bots}=kernPilot.status();return {ticks,bots}})
     if(action){await page.keyboard.up(race?'w':'d');if(!race)await page.mouse.up()}
-    console.log(JSON.stringify({game,profile,capture,archive,action,force,...result,errors}))
+    console.log(JSON.stringify({game,profile,capture,archive,action,force,fixed:fixed&&race,...result,errors}))
     }
     await page.screenshot({path:resolve(root,'.engine',capture+(paired?archive:'')+game+'-'+profile+'.png')})
     if(profile!=='before'){
@@ -166,6 +197,36 @@ try{
        if(String(JSON.parse(localStorage.getItem(key)).targetFps)!==hz)throw Error('Target FPS not saved')
       }
      },race)
+    }
+    if(process.env.KERN_CAP_TEST==='1'&&archive!=='65'){
+     const readings=await page.evaluate(async race=>{
+      const control=document.querySelector(race?'#cap':'#rt-settings select[name=cap]')
+      const key=race?'apex-preferences-v1':'riptide.settings.v1'
+      const readings=[]
+      for(const hz of [60,120,144,0]){
+       control.value=String(hz)
+       control.dispatchEvent(new Event('input',{bubbles:true}))
+       if(Number(JSON.parse(localStorage.getItem(key)).cap)!==hz)throw Error('Cap not persisted')
+       const frame=()=>new Promise(requestAnimationFrame)
+       await frame()
+       const start=await frame()
+       let now=start,n=0,callbacks=0,last=start
+       const times=[]
+       window.calls=0
+       while(now-start<1800){
+        now=await frame()
+        callbacks++
+        if(window.calls){times.push(now-last);last=now;n++}
+        window.calls=0
+       }
+       const fps=n*1000/(now-start)
+       if(!n||hz&&fps>hz+2)throw Error('Invalid paced rate '+hz+' '+fps)
+       times.sort((a,b)=>a-b)
+       readings.push({hz,fps,callbacks:callbacks*1000/(now-start),p95:times[Math.ceil(.95*n)-1]})
+      }
+      return readings
+     },race)
+     console.log('pacing',game,JSON.stringify(readings))
     }
     await page.close()
     if(errors.length)throw Error(errors.join())

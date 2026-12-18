@@ -63,3 +63,25 @@ export function presentationClock() {
         return true
     }
 }
+
+// Draw deadlines use the original phase. Never catch up by drawing a burst.
+export function framePacer(){
+    let last=-Infinity,next=0,rate=0
+    return (now:number,hz:number,cut=false)=>{
+        if(!Number.isFinite(now))return false
+        if(!Number.isFinite(hz)||hz<=0){ rate=0; last=now; return true }
+        const period=1000/hz
+        const delay=now-next
+        const reset=cut||rate!==hz||now<last||delay>=period
+        if(!reset&&(delay< -Math.min(.5,period*.08)||now-last<period*.5))return false
+        next=(reset?now:next)+period
+        last=now
+        rate=hz
+        return true
+    }
+}
+
+// Reduce only presentation distances. Keep a floor for nearby detail.
+export function detailScale(scale:number){
+    return Number.isFinite(scale)?Math.min(1,Math.max(.8,.5+.5*scale)):1
+}

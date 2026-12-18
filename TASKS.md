@@ -6,6 +6,8 @@ Offen aus Phase 65 bleibt die stabile Bestätigung der Bildrate auf Racing Low. 
 
 ## Erledigt
 
+- [x] [Phase 66](docs/phase-66.md) · Sichtbarkeit, gebündelte Räder und Zielscheiben, Detailsteuerung, Shader, Taktung und reproduzierbare Startaufstellung.
+
 - [x] [Phase 65](docs/phase-65.md) · Minikarte und HUD, KI-Kurven, Bewegungs- und Kontaktpuffer, Trainingsziele, A/B-Vergleich und automatische Auswertung.
 
 - [x] [Phase 64](docs/phase-64.md) · GPU-Zeitmessung, Instancing, Schatten, Shader, Texturen, Nachbearbeitung, adaptive Auflösung und Bildvergleich.

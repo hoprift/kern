@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 66 · Kern 0.19.0
+
+- Ein gemeinsamer Taktgeber steuert die Bildausgabe. Der Shooter bietet ein separates FPS-Limit.
+- Racing bündelt Räder und Dekore, der Shooter die Zielscheiben im Training. Neue Detailstufen reagieren auf Last und lassen die Trefferprüfung unverändert.
+- [Browsertests](docs/phase-66.md) mit fester Startaufstellung, Mehrfachaufrufen und Prüfung der Bildbegrenzung. [Messwerte](docs/benchmarks.md)
+
 ## Phase 65 · Kern 0.18.0
 
 - Gemeinsamer Takt für optische Updates, Rust-Vorauswahl für Treffer im Training und wiederverwendbare Puffer in beiden Spielen.

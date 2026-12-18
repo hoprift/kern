@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {graphicsProfile,detailCount,presentationClock} from '../src/graphics.ts'
+import {graphicsProfile,detailCount,presentationClock,framePacer,detailScale} from '../src/graphics.ts'
 
 test('quality budgets keep low inexpensive and unknown profiles safe',()=>{
     const levels=['low','medium','high','ultra'].map(graphicsProfile)
@@ -47,4 +47,20 @@ test('presentation clock preserves cadence across refresh rates and drops stalls
         assert.ok(due(0,30,true))
         assert.ok(!due(NaN,30))
     }
+})
+
+test('frame deadlines tolerate jitter, skip missed frames and recover after cuts',()=>{
+    for(const hz of [60,120,144]){
+        const due=framePacer()
+        let count=0
+        for(let i=0;i<1440;i++)if(due(i*1000/144+(i%2)*.12,hz))count++
+        assert.equal(count,hz*10)
+        assert.ok(due(30000,hz))
+        assert.ok(!due(30001,hz))
+        assert.ok(due(30002,hz,true))
+        assert.ok(due(0,hz))
+        assert.ok(due(1,0))
+        assert.ok(!due(NaN,hz))
+    }
+    assert.deepEqual([.2,.6,.8,1,2,NaN].map(detailScale),[.8,.8,.9,1,1,1])
 })

@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 65 · Kern 0.18.0**
+**Stand 18.12.2026 · Phase 66 · Kern 0.19.0**
+
+## Phase 66 · Renderer und Bildzeiten
+
+[Renderer beider Spiele](docs/phase-66.md) mit gemeinsamem Taktgeber, Sichtbarkeitsprüfung, lastabhängigen Detailstufen, gebündelter Darstellung und festen Startbedingungen für die Leistungsmessung.
 
 ## Phase 65 · Bildzeiten und Simulation
 

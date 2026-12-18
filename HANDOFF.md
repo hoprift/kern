@@ -1,10 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 65 · Kern 0.18.0
+**Stand:** 18.12.2026 · Phase 66 · Kern 0.19.0
 
 ## Zustand
 
-Beide Spiele verwenden Kern 0.18.0. [Phase 65 und Prüfanleitung](docs/phase-65.md) · [Messwerte und Grenzen](docs/benchmarks.md)
+Racing f5e70e1 und Shooter a02ea84 verwenden Kern 0.19.0. [Phase 66 und Prüfanleitung](docs/phase-66.md) · [Messwerte und Grenzen](docs/benchmarks.md)
+
+## Phase 65
+
+[Bildzeiten und Simulation](docs/phase-65.md)
 
 ## Phase 64
 

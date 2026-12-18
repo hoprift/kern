@@ -1,5 +1,37 @@
 # Benchmarks
 
+## Phase 66 · Renderer am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11. Lokales Vite, 1920 × 1080, Low intern 1440 × 810. Ohne VSync und Browserlimit außer beim separaten Limittest. Vergleich Racing 4ceac66 → f5e70e1 und Shooter b80f0e3 → a02ea84. Für die Shooter-Messung lief ein eigener Export des Phase-66-Commits, damit parallel entwickelte Änderungen an Bewegung und Menü den Vergleich nicht beeinflussen. [Anleitung](phase-66.md)
+
+### Vier Sekunden unter Bewegung
+
+Drei Messungen pro Version und Szene, Reihenfolge alt/neu, neu/alt, alt/neu. Mediane, keine Hochrechnung auf andere Hardware. Die Spalte 1%-Low ist der Kehrwert der mittleren Dauer des langsamsten Prozents der Bilder. Die Callback-Zeit umfasst auch Wartezeiten des Browsers. Die GPU-Zeit stammt aus WebGL-Timerabfragen.
+
+| Messgröße | Racing mit fünf Gegnern | Shooter im Schießstand |
+| --- | ---: | ---: |
+| WebGL-Zeichenaufrufe pro Bild | 481,50 → 385,01 (−20,0 %) | 32,58 → 27,55 (−15,4 %) |
+| FPS | 276,3 → 259,0 (−6,3 %) | 904,5 → 947,3 (+4,7 %) |
+| 1%-Low in FPS | 153,3 → 150,7 (−1,7 %) | 214,2 → 258,2 (+20,5 %) |
+| Bildzeit p95 | 5,2 → 5,2 ms | 1,6 → 1,5 ms |
+| Callback-Median | 3,1 → 3,4 ms | 0,5 → 0,5 ms |
+| GPU-Median | 1,589 → 1,905 ms | 0,254 → 0,255 ms |
+| Automatische Prüfung | REPEAT | OK |
+
+**Racing.** Auf Glacier Pass ab Tick 600 mit identischer Fahrzeugauswahl und KI-Stilen Gas gegeben. Einzelwerte vor der Änderung 319 / 276 / 138 FPS und danach 259 / 310 / 127 FPS. Die Abweichung vom Median überschreitet die festgelegten 15 %. Der geringere Aufwand bei den API-Aufrufen ist reproduzierbar. Eine bessere Bildrate oder eine Beseitigung der früheren Low-Schwankungen ist damit nicht belegt.
+
+**Shooter.** Nach fünf Sekunden in Cala Sol vier Sekunden seitwärts bewegt und die Feuertaste gehalten. Sechs Zielscheiben belegen zusammen einen Mehrfachaufruf. Die deutlich geringere Zahl von Aufrufen lässt die GPU-Zeit praktisch unverändert. Die Werte gelten für den lokalen Schießstand. Online-Duelle und vollständige Rennen wurden funktional getestet.
+
+### Racing Low im Stand
+
+Nach fünf Sekunden und weiteren 480 Aufwärmbildern je Messfenster, drei Fenster mit jeweils 1.200 Bildern, keine Gegner. Vergleich ohne parallel laufende Builds. Im Median 381,3 → 558,1 FPS, 1%-Low 192,0 → 248,4 FPS, p95 4,0 → 2,7 ms und 272 → 262 Zeichenaufrufe. Auch hier meldete die Prüfung REPEAT. Ein früherer Durchgang während paralleler Tests ergab 216,4 → 177,4 FPS. Die gegensätzlichen Ergebnisse erlauben keine verlässliche Aussage zur Wiederherstellung der früheren 640 FPS.
+
+### Bildbegrenzung und Bildvergleich
+
+Bei normaler Synchronisation lieferte Edge rund 239 bis 240 Animationscallbacks pro Sekunde. Jeweils 1,8 Sekunden pro Einstellung, Wechsel über das gespeicherte Grafikmenü. In **beiden** Spielen rund 60,0 / 120,0 / 143,9 FPS, unbegrenzt 240,0 FPS. Die Bildzeiten p95 lagen bei 16,8 / 8,5 / 8,4 bzw. 4,3 ms. 144 FPS teilen die 240-Hz-Ausgabe nicht gleichmäßig. Einzelne Bilder bleiben darum unterschiedlich lange sichtbar. Ein Vorlauf mit deaktivierter Synchronisation und parallelen Builds lieferte nur 44–56 FPS mit aktivem Limit. Der reguläre Lauf wurde ohne parallele Builds und mit Erfassung der tatsächlich verfügbaren Callbacks wiederholt.
+
+Bei der Bildprüfung im Stand lagen 0,225 % der Racing-Pixel und weniger als 0,001 % der Shooter-Pixel über der Differenzschwelle von 32 Farbwerten. Beide Werte liegen unter der Prüfschwelle von 8 %. Der Vergleich deckt die ausgewählten Kamerapositionen ab.
+
 ## Phase 65 · CPU und Bildzeiten am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11, lokales Vite, 1920 × 1080, Low intern 1440 × 810. Ohne VSync und Browserlimit. Vergleich gegen Racing 48e6087 und Shooter fc5788c. [Aufbau und Kommandos](phase-65.md).
