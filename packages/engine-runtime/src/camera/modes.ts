@@ -1,6 +1,7 @@
 // Camera modes. Each factory is a separate export so a game imports only
 // the modes it uses. All distances in metres, angles in radians, rates in 1/s.
 import { angleDelta, clamp, copy3, damp, direction } from './math.ts';
+import { ChaseMotion } from './vehicle.ts';
 import type { CameraMode, CameraSubject, ModeContext, Pose, V3 } from './types.ts';
 
 function pivotOf(s: CameraSubject, heightOverride?: number): V3 {
@@ -163,38 +164,59 @@ export const CHASE_DEFAULTS: ChaseOptions = {
 export function chase(opts: Partial<ChaseOptions> = {}): CameraMode & { yaw: number; distance: number } {
   const o = { ...CHASE_DEFAULTS, ...opts };
   const pos: V3 = [0, 0, 0];
+  const motion = new ChaseMotion();
+  const previous: V3 = [0,0,0];
+  let clearance = 1;
   let started = false;
   return {
     kind: 'chase',
     yaw: 0,
     distance: o.distance,
-    enter(from, subject) {
-      started = true;
-      copy3(pos, from.position);
-      this.yaw = subject?.yaw ?? 0;
+    reset() {
+      motion.reset();
+      started = false;
+      clearance = 1;
+    },
+    enter() { this.reset!(); },
+    constrain(pose, s, dt, collide) {
+      const pivot: V3 = [s.position[0], s.position[1] + o.lookHeight, s.position[2]];
+      const free = collide ? clamp(collide(pivot,pose.position,o.collisionRadius),0,1) : 1;
+      // Pull in instantly, then ease out to avoid popping at pillars.
+      clearance = Math.min(free,clearance+(1-clearance)*damp(4,dt));
+      for (let i=0;i<3;i++) pose.position[i] = pivot[i]+(pose.position[i]-pivot[i])*clearance;
     },
     update(ctx, out) {
       const s = ctx.subject;
       if (!s) return;
-      this.yaw += angleDelta(this.yaw, s.yaw) * damp(o.yawFollow, ctx.dt);
+      if (s.vehicle) motion.update(s.vehicle,ctx.dt,ctx.vehicleIntensity ?? 1);
+      else motion.reset();
+      if (!started) this.yaw = s.yaw;
+      this.yaw += angleDelta(this.yaw, s.yaw+motion.drift) * damp(o.yawFollow, ctx.dt);
       this.distance = clamp(this.distance + ctx.input.zoom * o.zoomStep, o.minDistance, o.maxDistance);
       const back: V3 = [Math.sin(this.yaw), 0, Math.cos(this.yaw)];
-      const want: V3 = [s.position[0] - back[0] * this.distance, s.position[1] + o.height, s.position[2] - back[2] * this.distance];
+      const distance = Math.min(o.maxDistance,this.distance+motion.distance);
+      const want: V3 = [s.position[0] - back[0] * distance, s.position[1] + o.height, s.position[2] - back[2] * distance];
+      // Follow horizontal translation directly. Smoothing world coordinates
+      // would add a speed-dependent lag and overtake the car in reverse.
+      if (started && s.vehicle) {
+        pos[0] += s.position[0]-previous[0];
+        pos[2] += s.position[2]-previous[2];
+      }
+      copy3(previous,s.position);
       if (!started) {
         copy3(pos, want);
         started = true;
       }
       const k = damp(o.positionFollow, ctx.dt);
       for (let i = 0; i < 3; i++) pos[i] += (want[i] - pos[i]) * k;
-      const pivot: V3 = [s.position[0], s.position[1] + o.lookHeight, s.position[2]];
-      if (ctx.collide) {
-        const f = clamp(ctx.collide(pivot, pos, o.collisionRadius), 0, 1);
-        for (let i = 0; i < 3; i++) out.position[i] = pivot[i] + (pos[i] - pivot[i]) * f;
-      } else copy3(out.position, pos);
-      out.look[0] = s.position[0] + back[0] * o.lookAhead;
-      out.look[1] = s.position[1] + o.lookHeight;
-      out.look[2] = s.position[2] + back[2] * o.lookAhead;
+      copy3(out.position,pos);
+      out.position[1] += motion.lift;
+      const aim = this.yaw + motion.turn;
+      out.look[0] = s.position[0] + Math.sin(aim) * o.lookAhead;
+      out.look[1] = s.position[1] + o.lookHeight + motion.lift*.25;
+      out.look[2] = s.position[2] + Math.cos(aim) * o.lookAhead;
       out.fov = o.fov;
+      if (ctx.collide) this.constrain!(out,s,ctx.dt,ctx.collide);
     },
   };
 }

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 82 · 18.12.2026
+
+- Verfolgerkamera mit tempoabhängigem Abstand und Sichtfeld, Kurvenvorschau, Driftausrichtung und gedämpften Fahrwerksimpulsen.
+- Sofortiges Heranziehen bei Hindernissen und sanfte Rückkehr. Kameraverlauf bei Reset und Replay-Sprüngen zurücksetzen.
+- Gespeicherter Intensitätsregler und Browserprüfungen für verschiedene Kamerazeitschritte.
+
 ## Phase 81 · 18.12.2026
 
 - Dreischichtiger Motorsound mit Leerlauf, Lastwechseln, akustischen Gangwechseln und Rückwärtsgang im Playground und Sprint.

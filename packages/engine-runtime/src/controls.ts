@@ -24,6 +24,7 @@ export interface Settings {
   version: 1;
   keys: typeof bindings;
   sensitivity: number;
+  chaseIntensity: number;
   deadzone: number;
   invertY: boolean;
   volume: number;
@@ -74,6 +75,7 @@ export function settings(value: unknown = null): Settings {
     reflections: x.reflections !== false,
     keys,
     sensitivity: num(x.sensitivity, 1, 0.2, 3),
+    chaseIntensity: num(x.chaseIntensity, .75, 0, 1),
     deadzone: num(x.deadzone, 0.16, 0, 0.5),
     invertY: x.invertY === true,
     volume: num(x.volume, 0.55, 0, 1),

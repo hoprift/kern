@@ -59,6 +59,7 @@ export function preferences(
   const refresh = () => {
     view.setQuality(cfg.quality, cfg.shadows, cfg.bloom);
     view.sensitivity = cfg.sensitivity;
+    view.rig.vehicleIntensity = cfg.chaseIntensity;
     view.invertY = cfg.invertY;
     env.sound?.configure(cfg);
     document.body.classList.toggle('no-hud', !cfg.hud);
@@ -296,6 +297,10 @@ export function preferences(
     );
     const control = section(
       'Kamera & Controller',
+      row('Verfolger-Effekte (%)', slider(Math.round(cfg.chaseIntensity*100), 0, 100, 5, n => {
+        cfg.chaseIntensity = n/100;
+        save();
+      }), 'Tempo, Kurvenblick, Drift und Federung. Bei 0 bleiben diese Effekte aus.'),
       row(
         'Empfindlichkeit',
         slider(cfg.sensitivity, 0.2, 3, 0.1, (n) => {

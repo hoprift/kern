@@ -67,7 +67,25 @@ try {
   assert.equal(await page.evaluate(() => window.playground.scene.ctx.atmosphere.sound.motor.active),false);
   assert.deepEqual(await page.evaluate(() => ['tyre-tracks','tyre-spray'].map(name =>
     window.playground.viewport.root.getObjectByName(name).geometry.drawRange.count)),[0,0]);
-  console.log('Split grip and ramp replay OK');
+  for (const tick of [flight.tick,flight.tick+70]) {
+    if (tick !== flight.tick) {
+      await page.fill('#tick-number', String(tick));
+      await page.click('#tick-go');
+      await page.waitForFunction(t => window.playground.scene?.engine.raw.tick === t, tick);
+    }
+    const camera = await page.evaluate(async () => {
+      const {viewport,scene,measure} = window.playground;
+      await measure(3);
+      const target = scene.cameraTarget();
+      return {distance: viewport.camera.position.distanceTo(target.position),
+        speed:viewport.rig.speed, expected:Math.hypot(target.vehicle.forward,target.vehicle.lateral),
+        transitioning:viewport.rig.transitioning};
+    });
+    assert.ok(camera.distance>0 && camera.distance<12);
+    assert.equal(camera.speed,camera.expected);
+    assert.equal(camera.transitioning,false);
+  }
+  console.log('Split grip, ramp replay and chase camera seeks OK');
   await buttons.nth(1).click();
   await page.selectOption('#scene-select', 'forma');
   await ready();

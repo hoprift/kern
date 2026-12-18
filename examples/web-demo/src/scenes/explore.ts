@@ -72,7 +72,7 @@ export const exploreScene: SceneDefinition = {
     const npcMaterial = (models[1].skinned.material as T.MeshStandardMaterial).clone();
     npcMaterial.color.setHex(0xffaf68);
     models[1].skinned.material = npcMaterial;
-    const target = () => (riding ? car.root : hero);
+    const target = () => (riding ? car.target : hero);
     for (const control of ctx.settings.querySelectorAll('input')) {
       control.addEventListener('change', () => control.blur());
     }
@@ -93,6 +93,7 @@ export const exploreScene: SceneDefinition = {
         setup:version, tickRate:raw.tick_rate}),
       apply,
       cameraTarget: target,
+      clearTrails() { v.rig.resetChase(); env.sound?.resetVehicle(); },
       hudMode: () => (riding ? 'Fahrt' : 'Zu Fuß'),
       reset: ctx.rebuild,
       pick(x, y) {
@@ -164,6 +165,7 @@ export const exploreScene: SceneDefinition = {
         const speed = t[0],
           drift = t[6] > 0.5;
         car.update(t[1], t[3], dt);
+        car.follow(t[1],t[2],t[5],raw.sim_time);
         const p = car.root.position;
         const pos = target().position;
         env.surface = ground?.feedback(pos.x, pos.y - (riding ? 0.5 : 0), pos.z);

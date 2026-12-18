@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 81 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 82 · Kern 0.21.0
+
+## Phase 82
+
+Im Playground „Verfolger“ oder „Verfolger weit“ wählen. Einstellungen → Kamera & Controller → Verfolger-Effekte regelt Tempo, Kurvenblick, Drift und Federung gemeinsam. Standard 75 %, bei 0 % bleiben manuelles Zoomen und Kollisionsschutz aktiv. Beim Rückwärtsfahren bleibt die Kamera hinter dem Auto. Landungen und Lastwechsel benötigen die vier Radkontakte. In Kern Valley dafür die Fahrwerksoption aktivieren.
+
+Mit laufendem Playground prüft `node tools/camera82-browser.mjs` die Kamera mit vorgegebenen Zeitschritten bei 30, 60 und 120 Hz, die Speicherung des Reglers und die Simulations-Hashes. Das sind funktionale Tests, keine Messung der erreichbaren Bildrate. `node tools/wheels74-browser.mjs` prüft Vor- und Rücksprung im Replay und Kern Valley. Der Engstellentest mit WASM-Kollidern steht in `packages/engine-runtime/test/chase.test.ts`.
 
 ## Phase 81
 

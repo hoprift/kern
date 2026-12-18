@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { batchStatics, TyreEffects } from '@kern/renderer-three';
+import type { VehicleMotion } from '../../../../packages/engine-runtime/src/camera/vehicle.ts';
 import { locateTyres, tyreContact, tyreResponse } from '../../../../packages/engine-runtime/src/tyres.ts';
 import { MATERIALS, type MaterialId } from '../../../../packages/engine-runtime/src/materials.ts';
 import { GroundQueries } from '../../../../packages/engine-runtime/src/forma/ground.ts';
@@ -131,6 +132,7 @@ export class RacingScene implements DemoScene {
   }
 
   clearTrails() {
+    this.ctx.viewport.rig.resetChase();
     this.trails?.clear();
     this.ctx.atmosphere.sound?.resetVehicle();
   }
@@ -168,6 +170,7 @@ export class RacingScene implements DemoScene {
       if (this.hudAge + dt >= 0.05) this.showWheels(this.wheelData, raw.tick);
     }
     const kmh = Math.abs(t.forwardSpeed) * 3.6;
+    this.car.follow(t.forwardSpeed,t.lateralSpeed,t.yawRate,this.engine.raw.sim_time,this.wheelData);
     const gear = t.forwardSpeed < -0.3 ? 'R' : t.speed < 0.3 ? 'N' : 'D';
     const hit = this.engine.raw.contacts > 0;
     const p = this.car.root.position;
@@ -228,7 +231,7 @@ export class RacingScene implements DemoScene {
   }
 
   cameraTarget() {
-    return this.car.root;
+    return this.car.target;
   }
 
   replayMeta(): ReplayMeta {
@@ -302,6 +305,16 @@ function el(tag: string, className: string, ...children: HTMLElement[]): HTMLEle
 /** Simple box car; front wheels steer, all wheels spin with the speed. */
 export class CarModel {
   readonly root = new THREE.Group();
+  private readonly motion: VehicleMotion = {forward:0,lateral:0,yawRate:0,time:0};
+  readonly target = { position:this.root.position, quaternion:this.root.quaternion, vehicle:this.motion };
+
+  follow(forward:number,lateral:number,yawRate:number,time:number,wheels?:Float32Array) {
+    this.motion.forward = forward;
+    this.motion.lateral = lateral;
+    this.motion.yawRate = yawRate;
+    this.motion.time = time;
+    this.motion.load = wheels ? wheels[7]+wheels[10]+wheels[13]+wheels[16] : undefined;
+  }
   private readonly wheels: THREE.Mesh[] = [];
   private readonly frontPivots: THREE.Group[] = [];
   private spin = 0;

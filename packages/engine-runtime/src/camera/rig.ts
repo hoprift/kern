@@ -42,6 +42,7 @@ export class CameraRig {
   trauma = 0;
   /** Subject speed (m/s), measured from its position per frame. */
   speed = 0;
+  vehicleIntensity = 1;
 
   private readonly raw: Pose = newPose();
   private from: Pose | null = null;
@@ -60,6 +61,7 @@ export class CameraRig {
 
   /** Switches the mode; blends from the current pose over `seconds`. */
   setMode(mode: CameraMode, seconds = 0.5, subject: CameraSubject | null = null): void {
+    this.fovExtra = 0;
     mode.enter?.(this.pose, subject);
     this.from = seconds > 0 ? { position: [...this.pose.position], look: [...this.pose.look], fov: this.pose.fov, roll: 0 } : null;
     this.blendTime = seconds;
@@ -71,6 +73,15 @@ export class CameraRig {
     return this.blend < 1;
   }
 
+  /** Clear follow history without losing the player's zoom setting. */
+  resetChase(): void {
+    if (this.mode.kind !== 'chase') return;
+    this.mode.reset?.();
+    this.from = this.lastSubject = null;
+    this.blend = 1;
+    this.fovExtra = this.speed = this.trauma = 0;
+  }
+
   /** Adds shake trauma (e.g. 0.3 for a bump, 1 for a crash). */
   shake(amount: number): void {
     this.trauma = clamp(this.trauma + amount, 0, 1);
@@ -79,15 +90,20 @@ export class CameraRig {
   update(dt: number, subject: CameraSubject | null, input: CameraInput = NO_INPUT): Pose {
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
     this.time += dt;
+    const vehicle = this.mode.kind === 'chase' ? subject?.vehicle : undefined;
+    const intensity = vehicle ? clamp(this.vehicleIntensity,0,1) : 1;
     if (subject) {
+      if (vehicle && this.lastSubject && dist3(subject.position,this.lastSubject)>8) this.resetChase();
       if (this.lastSubject && dt > 0) {
         const v = dist3(subject.position, this.lastSubject) / dt;
         // Teleports (respawn, reset) are not speed.
         this.speed = v > 200 ? 0 : lerp(this.speed, v, damp(8, dt));
       }
       this.lastSubject = copy3(this.lastSubject ?? [0, 0, 0], subject.position);
+      if (vehicle) this.speed = Math.hypot(vehicle.forward,vehicle.lateral);
     }
-    this.mode.update({ subject, input, dt, collide: this.collide }, this.raw);
+    this.mode.update({ subject, input, dt, vehicleIntensity:intensity,
+      collide: this.mode.constrain ? undefined : this.collide }, this.raw);
     const p = this.pose;
     if (this.from && this.blend < 1) {
       this.blend = this.blend + dt / this.blendTime >= 1 - 1e-6 ? 1 : this.blend + dt / this.blendTime;
@@ -102,7 +118,7 @@ export class CameraRig {
       p.fov = this.raw.fov;
     }
     // Dynamic FOV from subject speed.
-    const want = this.fov.boost * clamp(this.speed / this.fov.speed, 0, 1);
+    const want = intensity * this.fov.boost * clamp(this.speed / this.fov.speed, 0, 1);
     this.fovExtra += (want - this.fovExtra) * damp(this.fov.rate, dt);
     p.fov += this.fovExtra;
     // Trauma shake: smooth deterministic noise, offset ∝ trauma².
@@ -118,6 +134,8 @@ export class CameraRig {
       p.roll = n(4) * a * s.roll;
       this.trauma = Math.max(0, this.trauma - s.decay * dt);
     }
+    // Constrain the actual rendered pose, including transitions and shake.
+    if (subject) this.mode.constrain?.(p,subject,dt,this.collide);
     return p;
   }
 

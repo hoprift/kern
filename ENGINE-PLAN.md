@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 81 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 82 · Kern 0.21.0**
+
+## Phase 82 · Dynamische Verfolgerkamera
+
+Im Playground steuern Längs- und Quergeschwindigkeit sowie Drehrate die Verfolgerkamera. Bei vier Radkontakten kommen gedämpfte Fahrwerksbewegungen hinzu. Die Kollisionsprüfung berücksichtigt die endgültige Kameraposition nach Überblendung und Erschütterung. Simulationszustand und Replay-Format bleiben unverändert.
 
 ## Phase 81 · Motorsynthese
 

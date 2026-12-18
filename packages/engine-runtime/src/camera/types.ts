@@ -5,6 +5,7 @@ export type V3 = [number, number, number];
 
 /** What the camera follows. `yaw` 0 faces +Z (engine convention). */
 export interface CameraSubject {
+  vehicle?: import('./vehicle.ts').VehicleMotion;
   position: V3;
   yaw: number;
   /** Eye/look height above `position` (character: ~1.6, car: ~1.2). */
@@ -41,6 +42,7 @@ export interface Pose {
 export type CameraCollide = (from: V3, to: V3, radius: number) => number;
 
 export interface ModeContext {
+  vehicleIntensity?: number;
   subject: CameraSubject | null;
   input: CameraInput;
   dt: number;
@@ -48,6 +50,8 @@ export interface ModeContext {
 }
 
 export interface CameraMode {
+  reset?(): void;
+  constrain?(pose: Pose, subject: CameraSubject, dt: number, collide?: CameraCollide): void;
   readonly kind: string;
   /** Called when the mode becomes active; `from` is the current pose. */
   enter?(from: Pose, subject: CameraSubject | null): void;

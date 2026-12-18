@@ -4,6 +4,7 @@ import { CameraRig } from '../../engine-runtime/src/camera/rig.ts';
 import { applyPreset, findPreset } from '../../engine-runtime/src/camera/presets.ts';
 import { orbit } from '../../engine-runtime/src/camera/modes.ts';
 import type { CameraInput, CameraSubject } from '../../engine-runtime/src/camera/types.ts';
+import type { VehicleMotion } from '../../engine-runtime/src/camera/vehicle.ts';
 import { graphicsProfile, type GraphicsLevel } from '../../engine-runtime/src/graphics.ts';
 import { createRenderer, resizeRenderer, disposeObject } from './resources.ts';
 import { Bloom } from './bloom.ts';
@@ -15,6 +16,7 @@ import type { Finish } from '../../engine-runtime/src/finishes.ts';
 export type CameraMode = string;
 
 export interface CameraTarget {
+  vehicle?: VehicleMotion;
   position: THREE.Vector3;
   quaternion: THREE.Quaternion;
   /** Look height above `position` (default per mode). */
@@ -158,6 +160,7 @@ export class Viewport {
 
   /** Removes everything scene-specific (objects, debug geometry, ground). */
   clearScene(): void {
+    this.rig.resetChase();
     this.removeGround();
     for (const group of [this.root, this.debug]) {
       disposeObject(group);
@@ -222,7 +225,7 @@ export class Viewport {
 
   private subjectOf(t: CameraTarget): CameraSubject {
     const f = this.tmp.set(0, 0, 1).applyQuaternion(t.quaternion);
-    return { position: t.position.toArray(), yaw: Math.atan2(f.x, f.z), height: t.height };
+    return { position: t.position.toArray(), yaw: Math.atan2(f.x, f.z), height: t.height, vehicle: t.vehicle };
   }
 
   /** Mouse drag = look, wheel = zoom while a rig camera is active. */
