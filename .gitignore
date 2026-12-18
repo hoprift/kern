@@ -4,3 +4,4 @@ node_modules/
 dist/
 /.engine/
 /examples/web-demo/worlds/kern-*/
+/platform/api/target/

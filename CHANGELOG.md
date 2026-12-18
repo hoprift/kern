@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Hoprift · 18.12.2026
+
+- Hoprift im Night-Drive-Design mit öffentlicher Spielauswahl, Suche und kontogebundenen Favoriten. Nach Anmeldung öffnen sich Apex Rush und Riptide in eigenen Tabs. Karte und Modus bleiben im Spiel.
+- Better Auth und eine eigenständige Rust-API mit PostgreSQL verwalten Profile, Freundschaften und Spieldaten. Schnittstellen für Spielserver, Warteschlange und Guthaben sind lokal getestet. [Betrieb und Grenzen](platform/README.md)
+- Die lokalen Versionen von Racing und Shooter prüfen Hoprift-Sitzungen. Bestätigte Online-Ergebnisse, Erfolge und persönliche Einstellungen erscheinen im gemeinsamen Konto.
+
 ## Phase 70 · Serverleistung
 
 - Racing kodiert Spielstände im Renn-Worker, begrenzt Rückstau und gibt alte Spielstände nach Rennende frei.

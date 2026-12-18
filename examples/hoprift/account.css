@@ -1,0 +1,173 @@
+.bar {
+    gap: clamp(18px, 4vw, 70px);
+}
+.account-button,
+dialog button {
+    width: auto;
+    min-height: 42px;
+    border-radius: 11px;
+    font-size: 15px;
+    padding: 8px 15px;
+}
+.account-button {
+    background: var(--accent);
+    color: var(--bg);
+    max-width: 170px;
+    overflow: hidden;
+    white-space: nowrap;
+    display: block;
+    text-overflow: ellipsis;
+}
+.account-button i {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin-right: 8px;
+    background: #5636c5;
+}
+.account-button .lime {
+    background: #d6ff41;
+}
+.account-button .mint {
+    background: #71edbd;
+}
+dialog {
+    background: #191920;
+    color: white;
+    border: 1px solid #3c394e;
+    border-radius: 22px;
+    width: min(460px, 94%);
+    padding: 28px;
+    max-height: 90dvh;
+}
+dialog::backdrop {
+    background: #070611cd;
+    backdrop-filter: blur(8px);
+}
+.account-head,
+.tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+.account-head img {
+    width: 148px;
+}
+.account-head button {
+    font-size: 23px;
+    border: none;
+    padding: 0;
+    width: 40px;
+    border-radius: 50%;
+}
+dialog h2 {
+    font-size: 29px;
+}
+dialog p,
+dialog code {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+dialog h3 {
+    position: static;
+    font:
+        700 19px 'Segoe UI',
+        sans-serif;
+    margin: 20px 0 0;
+}
+dialog form {
+    display: grid;
+    gap: 15px;
+    margin-top: 24px;
+}
+dialog label {
+    font-size: 15px;
+    font-weight: 600;
+    display: grid;
+    gap: 7px;
+}
+dialog input,
+dialog select {
+    font:
+        400 16px 'Segoe UI',
+        sans-serif;
+    border: 1px solid #4a465d;
+    background: #101014;
+    border-radius: 10px;
+    padding: 12px;
+    color: white;
+}
+dialog input:focus {
+    border-color: var(--accent);
+}
+dialog button {
+    width: 100%;
+    margin-top: 8px;
+}
+dialog .primary {
+    background: var(--accent);
+    color: #110f23;
+}
+dialog .link,
+.tabs button {
+    background: transparent;
+    color: var(--accent);
+    border: 0;
+}
+.tabs button {
+    padding: 6px;
+    color: #ceccda;
+    width: auto;
+    font-size: 14px;
+}
+.tabs .active {
+    color: var(--accent);
+    background: #383051;
+}
+dialog [role='alert'] {
+    color: #ffabb9;
+}
+dialog [role='status'] {
+    color: #80efbc;
+}
+dialog button:hover,
+.account-button:hover {
+    background: #504573;
+    color: white;
+}
+@media (max-width: 980px) {
+    .bar {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 12px;
+    }
+    nav {
+        order: 4;
+        justify-content: space-between;
+        width: 100%;
+        height: 50px;
+    }
+    .search {
+        width: 30%;
+    }
+}
+@media (max-width: 580px) {
+    .search {
+        order: 3;
+        width: 100%;
+    }
+    #account {
+        margin-left: auto;
+    }
+    .account-button {
+        max-width: 126px;
+    }
+    dialog {
+        padding: 17px;
+    }
+    .tabs {
+        flex-wrap: wrap;
+    }
+}

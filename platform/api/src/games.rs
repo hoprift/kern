@@ -1,0 +1,212 @@
+use super::*;
+use sha2::{Digest, Sha256};
+pub fn game_key(game: &str) -> Result<&'static str, Error> {
+    match game {
+        "apex" => Ok("APEX_KEY"),
+        "riptide" => Ok("RIPTIDE_KEY"),
+        _ => Err(StatusCode::NOT_FOUND),
+    }
+}
+
+pub async fn read(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    Player(id, _): Player,
+) -> Response {
+    game_key(&game)?;
+    let data=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('state',coalesce(d.state,'{}'),'revision',coalesce(d.revision,0),
+ 'stats',(SELECT jsonb_build_object('played',count(*),'wins',count(*) FILTER(WHERE won),'best',max(score)) FROM results WHERE player=$1 AND game=$2),
+ 'inventory',ARRAY(SELECT item FROM rewards WHERE player=$1 AND game=$2 AND kind='inventory'),
+ 'achievements',ARRAY(SELECT item FROM rewards WHERE player=$1 AND game=$2 AND kind='achievement'))
+ FROM profiles p LEFT JOIN game_data d ON d.player=p.id AND d.game=$2 WHERE p.id=$1")
+ .bind(id).bind(game).fetch_one(&app.db).await.map_err(db)?;
+    Ok(Json(data))
+}
+#[derive(Deserialize)]
+pub struct Save {
+    revision: i64,
+    state: Value,
+}
+pub async fn save(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    Player(id, _): Player,
+    Json(input): Json<Save>,
+) -> Response {
+    game_key(&game)?;
+    if !input.state.is_object() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let mut tx = app.db.begin().await.map_err(db)?;
+    sqlx::query("INSERT INTO game_data(player,game) VALUES($1,$2) ON CONFLICT DO NOTHING")
+        .bind(&id)
+        .bind(&game)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+    let revision=sqlx::query_scalar::<_,i64>("UPDATE game_data SET revision=revision+1,state=$4 WHERE player=$1 AND game=$2 AND revision=$3 RETURNING revision")
+ .bind(id).bind(game).bind(input.revision).bind(input.state).fetch_optional(&mut *tx).await.map_err(db)?.ok_or(StatusCode::CONFLICT)?;
+    tx.commit().await.map_err(db)?;
+    Ok(Json(json!({"revision":revision})))
+}
+pub async fn favorite(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    Player(id, _): Player,
+    Json(on): Json<bool>,
+) -> Response {
+    game_key(&game)?;
+    sqlx::query("INSERT INTO game_data(player,game,favorite) VALUES($1,$2,$3) ON CONFLICT(player,game) DO UPDATE SET favorite=$3").bind(id).bind(game).bind(on).execute(&app.db).await.map_err(db)?;
+    Ok(Json(json!(on)))
+}
+pub async fn leaders(State(app): State<App>, Path(game): Path<String>, _: Player) -> Response {
+    game_key(&game)?;
+    let list=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'score',max(score)) FROM results JOIN profiles ON id=player WHERE game=$1 GROUP BY player,name ORDER BY max(score) DESC,player LIMIT 50").bind(game).fetch_all(&app.db).await.map_err(db)?;
+    Ok(Json(json!(list)))
+}
+pub async fn launch(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    Player(id, sid): Player,
+) -> Response {
+    game_key(&game)?;
+    let ticket = Uuid::new_v4().simple().to_string();
+    sqlx::query("DELETE FROM tickets WHERE expires<=now()")
+        .execute(&app.db)
+        .await
+        .map_err(db)?;
+    let url = env::var(if game == "apex" {
+        "APEX_ORIGIN"
+    } else {
+        "RIPTIDE_ORIGIN"
+    })
+    .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    sqlx::query("INSERT INTO tickets(digest,player,sid,game,expires) VALUES($1,$2,$3,$4,now()+interval '60 seconds')")
+ .bind(Sha256::digest(&ticket).to_vec()).bind(id).bind(sid).bind(&game).execute(&app.db).await.map_err(db)?;
+    Ok(Json(json!({"url":url,"ticket":ticket})))
+}
+#[derive(Deserialize)]
+pub struct Ticket {
+    ticket: String,
+}
+pub async fn redeem(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    headers: HeaderMap,
+    Json(input): Json<Ticket>,
+) -> Response {
+    auth::service(&headers, game_key(&game)?)?;
+    let mut tx = app.db.begin().await.map_err(db)?;
+    let (player, sid) = sqlx::query_as::<_, (String, String)>(
+        r#"
+        DELETE FROM tickets t USING "session" s
+        WHERE s.id=t.sid AND s."expiresAt">now() AND digest=$1
+            AND game=$2 AND expires>now()
+        RETURNING player,sid"#,
+    )
+    .bind(Sha256::digest(input.ticket).to_vec())
+    .bind(&game)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db)?
+    .ok_or(StatusCode::UNAUTHORIZED)?;
+    let session = Uuid::new_v4().simple().to_string();
+    sqlx::query("DELETE FROM game_sessions WHERE expires<=now()")
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+    sqlx::query("INSERT INTO game_sessions(digest,sid,game,expires) VALUES($1,$2,$3,now()+interval '2 hours')")
+        .bind(Sha256::digest(&session).to_vec()).bind(sid).bind(game)
+        .execute(&mut *tx).await.map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(Json(json!({"player":player,"session":session})))
+}
+
+// Only the game backend can exchange its scoped session for player data.
+async fn scoped(app: &App, game: &str, headers: &HeaderMap) -> Result<Player, Error> {
+    auth::service(headers, game_key(game)?)?;
+    let token = headers
+        .get("x-game-session")
+        .ok_or(StatusCode::UNAUTHORIZED)?;
+    let (id, sid) = sqlx::query_as::<_, (String, String)>(
+        r#"
+        SELECT s."userId",g.sid FROM game_sessions g JOIN "session" s ON g.sid=s.id
+        WHERE g.digest=$1 AND g.game=$2 AND s."expiresAt">now() AND g.expires>now()"#,
+    )
+    .bind(Sha256::digest(token.as_bytes()).to_vec())
+    .bind(game)
+    .fetch_optional(&app.db)
+    .await
+    .map_err(db)?
+    .ok_or(StatusCode::UNAUTHORIZED)?;
+    Ok(Player(id, sid))
+}
+
+pub async fn server_read(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let player = scoped(&app, &game, &headers).await?;
+    read(State(app), Path(game), player).await
+}
+
+pub async fn server_save(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    headers: HeaderMap,
+    input: Json<Save>,
+) -> Response {
+    let player = scoped(&app, &game, &headers).await?;
+    save(State(app), Path(game), player, input).await
+}
+#[derive(Deserialize)]
+pub struct ResultEvent {
+    player: String,
+    match_id: String,
+    score: i32,
+    won: bool,
+    #[serde(default)]
+    inventory: Vec<String>,
+    #[serde(default)]
+    achievements: Vec<String>,
+}
+pub async fn result(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    headers: HeaderMap,
+    Json(e): Json<ResultEvent>,
+) -> Response {
+    auth::service(&headers, game_key(&game)?)?;
+    checked(&e.match_id, 120)?;
+    if e.score < 0 || e.inventory.len() + e.achievements.len() > 50 {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let mut tx = app.db.begin().await.map_err(db)?;
+    sqlx::query("INSERT INTO results(game,match_id,player,score,won) VALUES($1,$2,$3,$4,$5)")
+        .bind(&game)
+        .bind(e.match_id)
+        .bind(&e.player)
+        .bind(e.score)
+        .bind(e.won)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+    for (kind, items) in [("inventory", e.inventory), ("achievement", e.achievements)] {
+        for item in items {
+            checked(&item, 96)?;
+            sqlx::query("INSERT INTO rewards(player,game,kind,item) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING").bind(&e.player).bind(&game).bind(kind).bind(item).execute(&mut *tx).await.map_err(db)?;
+        }
+    }
+    tx.commit().await.map_err(db)?;
+    Ok(Json(json!({"ok":true})))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn separate_game_keys() {
+        assert_ne!(game_key("apex").unwrap(), game_key("riptide").unwrap());
+        assert!(game_key("billing").is_err());
+    }
+}

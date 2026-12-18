@@ -6,6 +6,14 @@ Offen bleiben die Streuung bei Racing Low während der Fahrt und die 1%-Lows des
 
 Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU-Streuung beider Server. [Lastmessungen](docs/benchmarks.md)
 
+## Hoprift
+
+- [x] Hoprift mit öffentlicher Spielauswahl, Anmeldung, Profil, Favoriten, Freunden und Start in neuen Tabs testen.
+- [x] PostgreSQL, Better Auth und Rust-API für Spielstände, Ergebnisse, Ranglisten, Belohnungen, Warteschlange und Guthaben lokal integrieren.
+- [x] Lokale Spielstarts und Party-Räume an das Konto binden, Spielstände synchronisieren und bestätigte Ergebnisse übertragen.
+- [ ] Für den öffentlichen Betrieb getrennte HTTPS-Adressen und private Netze konfigurieren, Ergebnisse bei längeren Ausfällen puffern und die automatische Warteschlange mit den Räumen verbinden.
+- [ ] Vor öffentlichem Betrieb OAuth-Zugänge und Mailversand einrichten. Für echte Käufe Zahlungsanbieter verbinden.
+
 ## Erledigt
 
 - [x] [Phase 70](docs/phase-70.md) · Serverlast messen, Rückstau bei Racing begrenzen, Duellräume unabhängig sperren und Verbindungsplätze zurückgeben.

@@ -6,6 +6,8 @@
 
 Racing `e03fe17` und Shooter `5757444` verwenden Kern 0.21.0. [Serverbetrieb und Lasttest](docs/phase-70.md) · [Leistung und Grenzen](docs/benchmarks.md)
 
+[Hoprift](platform/README.md) läuft lokal mit `npm run hoprift:setup` und dann `npm run hoprift` auf [127.0.0.1:5189](http://127.0.0.1:5189/). Better Auth, Rust-API und PostgreSQL laufen separat von Kern. `npm run hoprift:test` prüft HTTP, WebSocket und Edge. Der Start über die Lobby erfordert eine Anmeldung. Beide lokalen Spielserver verwenden einmalige Starttickets. `npm run hoprift:matches` prüft mit zwei Konten eine Rennrunde und ein Duell einschließlich Datenbankergebnis. Die öffentlichen Versionen bleiben unverändert. Kein Deployment.
+
 ## Phase 69
 
 Racing `5dfc3d7` und Shooter `568406c` verwenden Kern 0.21.0. [Multiplayer und Kompatibilität](docs/phase-69.md) · [Leistung und Grenzen](docs/benchmarks.md)

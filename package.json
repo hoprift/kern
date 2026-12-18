@@ -2,6 +2,12 @@
   "name": "kern-workspace",
   "private": true,
   "scripts": {
+    "hoprift": "node platform/dev.mjs",
+    "hoprift:games": "npm run build --prefix ../racing && npm run build --prefix ../shooter && cargo build --locked --manifest-path ../shooter/backend/Cargo.toml --target-dir .engine/hoprift/shooter",
+    "hoprift:setup": "npm ci --prefix platform && npm ci --prefix examples/hoprift && npm ci --prefix ../racing && npm ci --prefix ../shooter && npm run hoprift:games",
+    "hoprift:matches": "node platform/matches.mjs",
+    "hoprift:test": "node platform/smoke.mjs && node examples/hoprift/browser.test.cjs",
+    "hoprift:build": "npm run check --prefix platform && npm run build --prefix examples/hoprift && cargo build --locked --manifest-path platform/api/Cargo.toml",
     "kern:release": "npm --prefix examples/web-demo run test:sdk",
     "kern:status": "node tools/kern-update.mjs status",
     "kern:update": "node tools/kern-update.mjs update",
