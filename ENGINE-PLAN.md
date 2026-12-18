@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 91 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 92 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -18,6 +18,14 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 92 · Patrouillen und Gruppenverhalten
+
+Im Schleichparcours steuert der Rust-Core drei Wachen über den vorhandenen Figurencontroller. Jede Wache hat zwei Patrouillenpunkte. Für diese ebene Arena wird das begehbare Raster beim Aufbau mit den statischen Hindernissen abgetastet. Änderungen am Ziel oder Auftrag lösen eine neue Wegsuche auf diesem Raster aus. Die gestrichelte Linie im Playground zeigt das Ziel einer Wache unabhängig vom Weg dorthin.
+
+Entscheidungen folgen auf die Wahrnehmung eines festen Ticks und steuern die Bewegung im nächsten Tick. Die Wachen erkennen die Spielfigur und ignorieren eigene Teammitglieder und deren Schritte. Schleichen erzeugt keine Schrittgeräusche. Ein hörbarer Aufprall führt zur Untersuchung seiner Quelle. Bei einer Sichtung verfolgt die Wache die Figur und meldet den beobachteten Ort. Die anderen Wachen unterstützen sie, ohne dafür selbst Sichtkontakt zu erhalten. Nach dem letzten Sichtkontakt suchen die Wachen bis zu vier Sekunden am gemeldeten Ort. Sobald die Erinnerung abläuft und keine neuen Hinweise vorliegen, kehren sie zu ihrer Route zurück.
+
+Der Ausgang merkt sich, ob der Spieler vor dem Abschluss entdeckt wurde. Die WASM-Bridge liefert den Ausgang, den Ergebnisstatus und alle Aufträge, Ziele und Absender gebündelt. Die KI-Zustände und Wege sind Teil des Zustandshashs. Dynamische Änderungen der begehbaren Fläche sind Thema von Phase 93.
 
 ## Phase 91 · KI-Wahrnehmung
 

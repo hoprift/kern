@@ -161,6 +161,15 @@ impl PhysicsState {
         &self.events
     }
 
+    /// Near-wall contacts may bounce in the solver before geometric overlap.
+    /// Ignore quiet support forces using the same velocity threshold as direct hits.
+    pub(crate) fn static_impacts(&self) -> impl Iterator<Item = (Vec3, f32)> {
+        self.contacts
+            .iter()
+            .filter(|c| c.b == STATIC && c.normal_impulse * c.inv_a > 1.5)
+            .map(|c| (c.pa, c.normal_impulse))
+    }
+
     /// Preserve touching pairs for wake-up without repeating begin events.
     pub(crate) fn dormant_tick(&mut self) {
         self.events.clear();

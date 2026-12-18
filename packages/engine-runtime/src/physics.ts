@@ -21,6 +21,7 @@ export const BREAK_MATERIALS = {
 export type BreakMaterial = keyof typeof BREAK_MATERIALS;
 
 export interface PhysicsRaw extends CollisionRaw {
+  start_patrol(player:number,x:number,z:number,posts:Float32Array):boolean;
   add_observer(id:number,eyeHeight:number,range:number,fovDegrees:number):boolean;
   set_breakable(id:number,limit:number):boolean;
   sync_breaks(seen:number):number;
@@ -74,6 +75,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  stealth: 'Schleichparcours · Drei Wachen',
   perception: 'KI · Sicht und Gehör',
   wall: 'Kistenwand · 240 Kisten',
   load: 'Lasttest · 100 bis 5.000 Körper',
@@ -141,7 +143,26 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
-  if (scenario==='perception') {
+  if (scenario==='stealth') {
+    half=15;
+    floorAndWalls(raw,half);
+    raw.set_motion_options(false,true);
+    // Three clear patrol lanes, with cover between them.
+    for (const [x,z,n] of [[-7,9,3],[4,9,3],[-7,3,3],[1,3,3],[8,3,2],[-9,-3,2],[-2,-3,3],[6,-3,3],[-6,-9,3],[3,-9,3]]) {
+      for (let i=0;i<n;i++) for(let layer=0;layer<2;layer++) {
+        addStatics(raw,[{kind:'box',center:[x+(i-(n-1)/2)*1.4,.7+layer*1.4,z],half:[.7,.7,.7]}]);
+      }
+    }
+    const actor=raw.spawn_character(0,0,12,Math.PI,characterArray());
+    const distraction=add(spawnBody(raw,'sphere',[-7,.4,5],.8,[0,0,0],{mass:3,restitution:0,damping:.45}),'sphere',.8);
+    const posts=[];
+    for(const [x,z] of [[-8,6],[8,0],[-8,-6]]) {
+      const id=raw.spawn_character(x,0,z,-Math.sign(x)*Math.PI/2,characterArray({walk_speed:2.2,run_speed:5.6}));
+      posts.push(id,-x,z);
+    }
+    if (!raw.start_patrol(actor,0,-12,new Float32Array(posts))) throw Error('Cannot start guard patrol');
+    return {entities,actor,car,distraction,halfExtent:half,note:SANDBOX_SCENARIOS.stealth};
+  } else if (scenario==='perception') {
     half=15;
     floorAndWalls(raw,half);
     raw.set_motion_options(false,true);

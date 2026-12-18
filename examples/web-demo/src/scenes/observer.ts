@@ -6,7 +6,7 @@ const color={calm:0x42f5cc,curious:0xffbc43,alert:0xff465e};
 const states={calm:'Ruhig',curious:'Aufmerksam',alert:'Alarmiert'};
 const sounds={none:'–',step:'Schritte',vehicle:'Fahrzeug',impact:'Aufprall',break:'Bruch'};
 
-export function observerView(root:T.Group,throwBall:()=>void,breakCover:()=>void) {
+export function guardView(root:T.Group) {
   const view=new T.Group();
   const guard=new T.Group();
   root.add(guard,view);
@@ -18,10 +18,16 @@ export function observerView(root:T.Group,throwBall:()=>void,breakCover:()=>void
     m.position.set(x,y,z);
     m.castShadow=true;
     guard.add(m);
+    return m;
   }
+  const limbs:T.Mesh[]=[];
+  let stride=0;
   for(const sign of [-1,1]) {
-    part(sign*.16,.39,0,.2,.78,.28,dark);
-    part(sign*.35,1.04,0,.15,.56,.25,armor);
+    const leg=part(sign*.16,.78,0,.2,.78,.28,dark);
+    const arm=part(sign*.35,1.32,0,.15,.56,.25,armor);
+    leg.geometry.translate(0,-.39,0);
+    arm.geometry.translate(0,-.28,0);
+    limbs.push(leg,arm);
   }
   part(0,1.03,0,.54,.67,.36,armor);
   part(0,1.55,0,.46,.39,.42,dark);
@@ -51,31 +57,30 @@ export function observerView(root:T.Group,throwBall:()=>void,breakCover:()=>void
   const ray=new T.Mesh(new T.CylinderGeometry(.026,.026,1,8),new T.MeshBasicMaterial({color:0xff465e}));
   view.add(ray);
   const up=new T.Vector3(0,1,0),direction=new T.Vector3();
-  const label=el('output',{id:'observer-state'});
-  const heard=el('output',{id:'observer-heard'});
-  const target=el('output',{id:'observer-target'});
-  const toggle=checkbox(true,enabled=>{view.visible=enabled;});
-  toggle.id='observer-debug';
-  const ball=button('Kugel werfen',throwBall);
-  const blast=button('Deckung sprengen',breakCover);
-  ball.id='observer-ball';
-  blast.id='observer-blast';
-  const panel=section('KI · Sicht und Gehör',row('Aufmerksamkeit',label),row('Sicht',target),row('Gehör',heard),
-    row('Sichtfeld und Schall',toggle),
-    el('div',{className:'buttons'},ball,blast),
-    el('p',{},'Play starten. Die Kugel trifft links die Wand. Sprenge dann die Deckung oder fahre durch die Kisten. Gelbe Ringe zeigen Geräusche, der rote Kreis die letzte Sichtung.'));
-  function draw(o:Perception,car:number) {
-    const [x,y,z]=o.eye;
+  function draw(o:Perception,car:number,tint=color[o.attention]) {
+    const [x,,z]=o.eye;
+    const step=Math.hypot(guard.position.x-x,guard.position.z-z);
+    stride+=step*4;
+    const swing=step>.001 && step<1?Math.sin(stride)*.42:0;
+    limbs[0].rotation.x=limbs[3].rotation.x=swing;
+    limbs[1].rotation.x=limbs[2].rotation.x=-swing;
     guard.position.set(x,0,z);
     guard.rotation.y=o.yaw;
-    visor.color.set(color[o.attention]);
-    label.style.color='#'+visor.color.getHexString();
-    label.textContent=states[o.attention];
-    const visible=o.attention==='alert';
-    const name=o.target===car?'Auto':'Figur';
-    target.textContent=!o.target?'Kein Sichtkontakt':visible?name+' sichtbar':name+' zuletzt · '+o.sightSeconds.toFixed(1)+' s Rest';
-    heard.textContent=o.noise==='none'?'–':sounds[o.noise]+' · '+o.radius.toFixed(1)+' m';
+    visor.color.set(tint);
     if(!view.visible) return;
+    const visible=o.attention==='alert';
+    drawVision(o,car,visible);
+  }
+  function dispose() {
+    for(const group of [view,guard]) {
+      group.removeFromParent();
+      group.traverse(o=>{
+        if(o instanceof T.Mesh || o instanceof T.Line) {o.geometry.dispose();o.material.dispose();}
+      });
+    }
+  }
+  function drawVision(o:Perception,car:number,visible:boolean) {
+    const [x,y,z]=o.eye;
     base.material.color.copy(visor.color);
     base.position.set(x,.04,z);
     fan.material.color.copy(visor.color);
@@ -103,12 +108,33 @@ export function observerView(root:T.Group,throwBall:()=>void,breakCover:()=>void
     pulse.scale.setScalar(.6+(o.radius-.6)*(1-o.soundSeconds/2));
     pulse.material.opacity=o.soundSeconds/2;
   }
-  return {panel,draw,debug:()=>toggle.checked,dispose(){
-    for(const group of [view,guard]) {
-      group.removeFromParent();
-      group.traverse(o=>{
-        if(o instanceof T.Mesh || o instanceof T.Line) {o.geometry.dispose();o.material.dispose();}
-      });
-    }
-  }};
+  return {view,draw,dispose};
+}
+
+export function observerView(root:T.Group,throwBall:()=>void,breakCover:()=>void) {
+  const model=guardView(root);
+  const view=model.view;
+  const label=el('output',{id:'observer-state'});
+  const heard=el('output',{id:'observer-heard'});
+  const target=el('output',{id:'observer-target'});
+  const toggle=checkbox(true,enabled=>{view.visible=enabled;});
+  toggle.id='observer-debug';
+  const ball=button('Kugel werfen',throwBall);
+  const blast=button('Deckung sprengen',breakCover);
+  ball.id='observer-ball';
+  blast.id='observer-blast';
+  const panel=section('KI · Sicht und Gehör',row('Aufmerksamkeit',label),row('Sicht',target),row('Gehör',heard),
+    row('Sichtfeld und Schall',toggle),
+    el('div',{className:'buttons'},ball,blast),
+    el('p',{},'Play starten. Die Kugel trifft links die Wand. Sprenge dann die Deckung oder fahre durch die Kisten. Gelbe Ringe zeigen Geräusche, der rote Kreis die letzte Sichtung.'));
+  function draw(o:Perception,car:number) {
+    model.draw(o,car);
+    label.style.color='#'+color[o.attention].toString(16);
+    label.textContent=states[o.attention];
+    const visible=o.attention==='alert';
+    const name=o.target===car?'Auto':'Figur';
+    target.textContent=!o.target?'Kein Sichtkontakt':visible?name+' sichtbar':name+' zuletzt · '+o.sightSeconds.toFixed(1)+' s Rest';
+    heard.textContent=o.noise==='none'?'–':sounds[o.noise]+' · '+o.radius.toFixed(1)+' m';
+  }
+  return {panel,draw,debug:()=>toggle.checked,dispose:model.dispose};
 }

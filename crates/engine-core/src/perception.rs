@@ -37,6 +37,7 @@ pub enum Attention {
 
 #[derive(Debug, Clone)]
 pub struct Observer {
+    watch: Option<EntityId>,
     pub id: EntityId,
     pub eye: Vec3,
     pub yaw: f32,
@@ -62,6 +63,9 @@ impl Observer {
     }
 
     fn listen(&mut self, noise: Noise) {
+        if noise.kind == SoundKind::Step && self.watch.is_some() && self.watch != noise.source {
+            return;
+        }
         if noise.source == Some(self.id) {
             return;
         }
@@ -86,7 +90,7 @@ impl Observer {
         self.visible = false;
         let mut closest = self.range;
         for target in world.iter() {
-            if target.id() == self.id {
+            if target.id() == self.id || self.watch.is_some_and(|id| id != target.id()) {
                 continue;
             }
             let lift = if let Some(ch) = &target.character {
@@ -174,6 +178,17 @@ impl Engine {
         range: f32,
         fov_degrees: f32,
     ) -> bool {
+        self.watch_target(id, eye_height, range, fov_degrees, None)
+    }
+
+    pub(crate) fn watch_target(
+        &mut self,
+        id: EntityId,
+        eye_height: f32,
+        range: f32,
+        fov_degrees: f32,
+        watch: Option<EntityId>,
+    ) -> bool {
         let Some(e) = self.world().get(id) else {
             return false;
         };
@@ -187,6 +202,7 @@ impl Engine {
             return false;
         }
         let mut o = Observer {
+            watch,
             id,
             eye: e.transform.position + Vec3::Y * eye_height,
             yaw: e.transform.rotation.to_euler(glam::EulerRot::YXZ).0,
@@ -210,6 +226,9 @@ impl Engine {
 }
 
 impl Senses {
+    pub(crate) fn observers(&self) -> &[Observer] {
+        &self.observers
+    }
     pub fn enabled(&self) -> bool {
         !self.observers.is_empty()
     }
@@ -262,7 +281,11 @@ impl Senses {
                 let v = e.velocity.linear;
                 let speed = v.x.hypot(v.z);
                 let position = e.transform.position;
-                if pulse(0.35) && speed > 0.6 && e.character.is_some_and(|ch| ch.state.grounded) {
+                if pulse(0.35)
+                    && speed > 0.6
+                    && e.character
+                        .is_some_and(|ch| ch.state.grounded && !ch.state.crouching)
+                {
                     self.noises.push(Noise {
                         source: Some(e.id()),
                         kind: SoundKind::Step,

@@ -64,6 +64,7 @@ pub struct Engine {
     physics: PhysicsState,
     pub(crate) fractures: crate::fracture::Fractures,
     pub(crate) senses: crate::perception::Senses,
+    pub(crate) patrol: Option<crate::patrol::Patrol>,
     sleep: bool,
 }
 
@@ -136,6 +137,7 @@ impl Engine {
             physics: PhysicsState::default(),
             fractures: Default::default(),
             senses: Default::default(),
+            patrol: None,
             sleep: false,
         }
     }
@@ -754,6 +756,9 @@ impl Engine {
             .as_mut()
             .map(|x| x.before(&mut self.world, &self.statics, input));
         let mut chars = 0;
+        if let Some(team) = &mut self.patrol {
+            team.steer(&mut self.world, dt);
+        }
         let mut bodies = false;
         for entity in self.world.iter_mut() {
             entity.previous_transform = entity.transform;
@@ -772,6 +777,13 @@ impl Engine {
             } else {
                 input
             };
+            if let Some(command) = self
+                .patrol
+                .as_ref()
+                .and_then(|team| team.command(entity.id()))
+            {
+                input = command;
+            }
             if (entity.character.is_some() && input.has(InputState::ACTION_DRIVING))
                 || (entity.vehicle.is_some() && input.has(InputState::ACTION_ON_FOOT))
             {
@@ -1000,6 +1012,11 @@ impl Engine {
                 dt,
                 self.sleep,
             );
+            if self.senses.enabled() {
+                for (p, impulse) in self.physics.static_impacts() {
+                    self.senses.impact(p, impulse);
+                }
+            }
             if chars > 0 {
                 contacts += crate::interaction::contacts(
                     self.world.as_mut_slice(),
@@ -1021,6 +1038,9 @@ impl Engine {
             dt,
             self.tick + 1,
         );
+        if let Some(team) = &mut self.patrol {
+            team.decide(&self.world, self.senses.observers(), dt);
+        }
         if let Some(round) = &mut self.round {
             round.after(
                 &mut self.world,
@@ -1209,6 +1229,9 @@ impl Engine {
         }
         self.statics.hash_into(&mut hasher);
         self.senses.hash_into(&mut hasher);
+        if let Some(team) = &self.patrol {
+            team.hash_into(&mut hasher);
+        }
         if !self.fractures.events.is_empty() {
             hasher.write_u64(0x46524147);
             hasher.write_u64(self.fractures.events.len() as u64);
@@ -1287,6 +1310,7 @@ impl Engine {
         self.physics = PhysicsState::default();
         self.fractures = Default::default();
         self.senses = Default::default();
+        self.patrol = None;
     }
 }
 

@@ -236,6 +236,7 @@ pub struct WasmEngine {
     events: Vec<f32>,
     breaks: Vec<f32>,
     perception: Vec<f32>,
+    patrol: Vec<f32>,
     last_error: String,
 }
 
@@ -466,6 +467,7 @@ impl WasmEngine {
             events: Vec::new(),
             breaks: Vec::new(),
             perception: Vec::new(),
+            patrol: Vec::new(),
             last_error: String::new(),
         }
     }
@@ -1529,6 +1531,52 @@ impl WasmEngine {
 
     pub fn perception_ptr(&self) -> *const f32 {
         self.perception.as_ptr()
+    }
+
+    /// Setup rows contain guard ID and the far endpoint in XZ.
+    pub fn start_patrol(&mut self, player: u32, x: f32, z: f32, posts: &[f32]) -> bool {
+        let (rows, tail) = posts.as_chunks::<3>();
+        if !tail.is_empty()
+            || rows.len() > 16
+            || !finite(posts)
+            || rows.iter().any(|r| r[0] < 1. || r[0].fract() != 0.)
+        {
+            return false;
+        }
+        let guards: Vec<_> = rows
+            .iter()
+            .map(|r| (EntityId::from_bits(r[0] as u32), Vec3::new(r[1], 0., r[2])))
+            .collect();
+        self.engine
+            .start_patrol(EntityId::from_bits(player), Vec3::new(x, 0., z), &guards)
+    }
+
+    /// Header: exit XZ, detected, finished. Rows: ID, task, goal XZ, sender.
+    pub fn sync_patrol(&mut self) -> u32 {
+        let out = &mut self.patrol;
+        out.clear();
+        let Some(team) = self.engine.patrol() else {
+            return 0;
+        };
+        out.extend_from_slice(&[
+            team.exit.x,
+            team.exit.z,
+            team.detected as u8 as f32,
+            team.finished as u8 as f32,
+        ]);
+        for g in &team.guards {
+            out.extend_from_slice(&[
+                g.id.to_bits() as f32,
+                g.task as u8 as f32,
+                g.goal.x,
+                g.goal.z,
+                g.reported_by.map_or(0., |id| id.to_bits() as f32),
+            ]);
+        }
+        team.guards.len() as u32
+    }
+    pub fn patrol_ptr(&self) -> *const f32 {
+        self.patrol.as_ptr()
     }
 
     /// Body pairs tested in the narrow phase during the last tick.

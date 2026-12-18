@@ -1,12 +1,22 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 91 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 92 · Kern 0.21.0
+
+## Phase 92
+
+**Physik-Sandbox → Schleichparcours · Drei Wachen** wählen. Play starten und mit WASD zum grünen Ausgang gehen. C gedrückt halten zum Schleichen, Umschalt zum Sprinten. „Kugel werfen“ steht einmal pro Versuch zur Verfügung. R setzt die Szene zurück. Der Zielstatus unterscheidet unentdeckte und entdeckte Durchläufe. Bei einer Entdeckung läuft das Spiel weiter.
+
+Die Markierungen zeigen die Nummern der Wachen, ihre Sichtfelder und ihre aktuellen Ziele. Rot zeigt eine direkte Verfolgung, Orange die Unterstützung nach einer Funkmeldung, Gelb die Untersuchung einer Geräuschquelle, Violett die Suche und Blau die Rückkehr. Die Seitenspalte nennt den Absender einer Meldung.
+
+Nach dem WASM-Build prüfen mit `node --test packages/engine-runtime/test/patrol.test.ts` und bei laufendem Playground mit `node tools/patrol92-browser.mjs`. Der Browsertest deckt Ablenkung, Rückkehr, Verfolgung, Funk, unentdeckten Abschluss, Reset und Szenenwechsel ab.
+
+Phase 93 soll das bestehende statische Raster um veränderliche Hindernisse ergänzen. Zuerst eine verschiebbare Blockade und einen zerstörbaren Durchgang aufbauen. Danach betroffene Wege neu planen, wieder offene Verbindungen erkennen und den Fall ohne erreichbares Ziel prüfen.
 
 ## Phase 91
 
 Im Playground **Physik-Sandbox → KI · Sicht und Gehör** wählen und Play starten. Die Wache blickt entlang +Z mit 104° Sichtfeld und 15 m Reichweite. „Kugel werfen“ erzeugt links beim Aufprall ein Geräusch. Die Wache wird gelb und hört die Kugel, während die Figur verdeckt bleibt. „Deckung sprengen“ öffnet die Sichtlinie. Nach Reset unter „Steuern“ das Fahrzeug wählen und W halten. Sobald das Auto aus dem Blickfeld fährt, bleibt die letzte Sichtung für vier Sekunden markiert.
 
-Prüfen mit `node --test packages/engine-runtime/test/perception.test.ts` bei 60 und 120 Hz und mit laufendem Playground über `node tools/perception91-browser.mjs`. Die Wache bleibt in Phase 91 stationär. Phase 92 soll aus dem letzten bekannten Standort und gehörten Quellen Entscheidungen ableiten. Die Suche soll mit ablaufender Erinnerung enden. Bei Gruppen sollen nur tatsächlich beobachtete Informationen weitergegeben werden.
+Prüfen mit `node --test packages/engine-runtime/test/perception.test.ts` bei 60 und 120 Hz und mit laufendem Playground über `node tools/perception91-browser.mjs`. Die Wache bleibt in Phase 91 stationär.
 
 ## Phase 90
 

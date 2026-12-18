@@ -563,9 +563,15 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Letzte Sichtung und letzte Geräuschquelle getrennt speichern und nach Ablauf vergessen.
 - [x] Sichtfeld und Geräusche im Playground anzeigen und Deckung, Bruch, Reset sowie Szenenwechsel prüfen.
 
-## Phase 92 bis 95
+## Phase 92 · Taktische Entscheidungen und Gruppenverhalten
 
-- [ ] 92 · Taktische Entscheidungen und Gruppenverhalten entwickeln.
+- [x] Drei Wachen auf eigenen Routen patrouillieren lassen und hörbare Ablenkungen untersuchen.
+- [x] Sichtungen per Funk teilen, verfolgen, nach Sichtverlust suchen und zur Patrouille zurückkehren.
+- [x] Schleichen, Zielstatus und Debug-Anzeige für Aufträge und Bewegungsziele integrieren.
+- [x] Getrennte Sicht- und Funkinformationen, Abschluss ohne Entdeckung, Reset und wiederholbare Läufe prüfen.
+
+## Phase 93 bis 95
+
 - [ ] 93 · Wege bei dynamischen Blockaden neu planen.
 - [ ] 94 · Weltabschnitte und Detailstufen bedarfsgerecht laden.
 - [ ] 95 · Systeme in einer großen interaktiven Forma-Beispielwelt zusammenführen.

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 92 · 18.12.2026
+
+- Im Schleichparcours patrouillieren drei Wachen, untersuchen Geräusche und unterstützen sich nach einer Sichtung. Nach Sichtverlust suchen sie am letzten bekannten Ort und kehren anschließend zurück.
+- Der Ausgang zeigt an, ob der Durchlauf unentdeckt gelungen ist. Sichtfelder, Ziele und Funkmeldungen lassen sich im Playground verfolgen.
+- Die KI hört auch Aufpralle, die der Solver bereits kurz vor der geometrischen Berührung abfängt. Geduckte Schritte bleiben leise.
+
 ## Phase 91 · 18.12.2026
 
 - Die neue Szene „KI · Sicht und Gehör“ zeigt eine Wache hinter zerstörbarer Deckung. Sie erkennt Figuren und Fahrzeuge und hört Schritte, Fahrgeräusche, Aufpralle und Brüche.

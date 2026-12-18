@@ -3,6 +3,8 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
 import { observerView } from './observer.ts';
+import { patrolView } from './patrol.ts';
+import { readPatrol } from '../../../../packages/engine-runtime/src/patrol.ts';
 import { readPerception } from '../../../../packages/engine-runtime/src/perception.ts';
 import { BREAK_MATERIALS, buildSandbox, readEvents, CONTROL_TARGET, LOAD_COUNTS, SANDBOX_SCENARIOS, type LoadSettings, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
 import { cameraRelativeInput, CHARACTER_ACTION, readCharacter } from '../../../../packages/engine-runtime/src/character.ts';
@@ -33,7 +35,7 @@ export const sandboxScene: SceneDefinition = {
   label: 'Physik-Sandbox',
   preferredCamera: 'orbit',
   async create(ctx) {
-    return new SandboxScene(ctx,['yard','fracture','perception'].includes(state.scenario) ? await loadMannequin(ctx) : null);
+    return new SandboxScene(ctx,['yard','fracture','perception','stealth'].includes(state.scenario) ? await loadMannequin(ctx) : null);
   },
 };
 
@@ -74,6 +76,7 @@ class SandboxScene implements DemoScene {
   private markings?:ReturnType<typeof yardMarkings>;
   private debris?:ReturnType<typeof debrisBatches>;
   private observer?:ReturnType<typeof observerView>;
+  private patrol?:ReturnType<typeof patrolView>;
   private lastDebug=false;
   private broken=0;
   private restingSince?:number;
@@ -103,6 +106,13 @@ class SandboxScene implements DemoScene {
       ),
     );
     const stacks=state.scenario==='stacks';
+    if (state.scenario==='stealth') {
+      this.markings=yardMarkings(ctx.viewport.root,'stealth');
+      this.avatar=model ? new MannequinAvatar(model,ctx,this.engine) : new Figure();
+      ctx.viewport.root.add(this.avatar.root);
+      this.patrol=patrolView(ctx.viewport.root,()=>this.engine.raw.apply_impulse(this.sandbox.distraction!,0,0,-12));
+      ctx.settings.prepend(this.patrol.panel);
+    }
     if (state.scenario==='load') {
       const count=selectInput(LOAD_COUNTS.map(n=>[String(n),n.toLocaleString('de-DE')]),String(load.count),value=>{
         load.count=Number(value) as LoadSettings['count'];
@@ -183,7 +193,7 @@ class SandboxScene implements DemoScene {
     this.sandbox = buildSandbox(raw, state.scenario,load);
     const half = this.sandbox.halfExtent;
     this.ctx.viewport.setGround(half, { color: 0x2a2e36,grid:!this.markings });
-    const overview=state.scenario==='load' || state.scenario==='wall';
+    const overview=state.scenario==='load' || state.scenario==='wall' || !!this.patrol;
     this.ctx.viewport.frame(overview?half:state.scenario==='interaction' || state.scenario==='stacks' || this.avatar ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
     this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory));
     this.walls?.removeFromParent();
@@ -201,11 +211,12 @@ class SandboxScene implements DemoScene {
     const d = new Float32Array(this.ctx.runtime.memory.buffer, raw.statics_ptr(), n * STATIC_STRIDE);
     const group = new THREE.Group();
     const material = new THREE.MeshStandardMaterial({ color: 0x6b7385, roughness: 0.8, transparent: true, opacity: 0.85 });
+    const cover=this.patrol?new THREE.MeshStandardMaterial({color:0xe9a662,map:this.markings!.crate}):null;
     for (let i = 0; i < n; i++) {
       const o = i * STATIC_STRIDE;
       if (this.debris && d[o+3]>3) continue; // Transparent safety enclosure.
       if ((d[o + 1] !== STATIC_KIND.box && d[o + 1] !== STATIC_KIND.obb) || d[o + 3] < 0) continue;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(d[o + 5] * 2, d[o + 6] * 2, d[o + 7] * 2), material);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(d[o + 5] * 2, d[o + 6] * 2, d[o + 7] * 2), cover && d[o+6]<1?cover:material);
       mesh.position.set(d[o + 2], d[o + 3], d[o + 4]);
       mesh.quaternion.set(d[o + 8], d[o + 9], d[o + 10], d[o + 11]);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -290,6 +301,7 @@ class SandboxScene implements DemoScene {
   }
 
   reset(): void {
+    this.patrol?.reset();
     this.clearImpulse();
     this.log.replaceChildren();
     this.engine.raw.reset();
@@ -309,7 +321,8 @@ class SandboxScene implements DemoScene {
     const dir=this.ctx.viewport.camera.getWorldDirection(this.direction);
     const [x,y]=cameraRelativeInput(s.x,s.y,Math.atan2(dir.x,dir.z));
     const actions=CONTROL_TARGET.foot|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
-      (s.keys?.shift ? CHARACTER_ACTION.run : 0)|(s.keys?.space ? CHARACTER_ACTION.jump : 0);
+      (s.keys?.shift ? CHARACTER_ACTION.run : 0)|(s.keys?.space ? CHARACTER_ACTION.jump : 0)|
+      (this.patrol && s.keys?.crouch ? CHARACTER_ACTION.crouch : 0);
     return {x,y,actions};
   }
 
@@ -377,6 +390,11 @@ class SandboxScene implements DemoScene {
 
   frame(): void {
     const tick=this.engine.raw.tick;
+    if(this.patrol && (tick!==this.lastEventTick || this.lastDebug!==this.patrol.debug())) {
+      this.lastDebug=this.patrol.debug();
+      const team=readPatrol(this.engine.raw,this.ctx.runtime.memory);
+      if(team) this.patrol.draw(team,readPerception(this.engine.raw,this.ctx.runtime.memory,this.lastDebug));
+    }
     if(this.observer && (tick!==this.lastEventTick || this.lastDebug!==this.observer.debug())) {
       this.lastDebug=this.observer.debug();
       const [o]=readPerception(this.engine.raw,this.ctx.runtime.memory,this.lastDebug);
@@ -451,6 +469,7 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.patrol?.dispose();
     this.observer?.dispose();
     this.debris?.dispose();
     this.markings?.dispose();
