@@ -8,6 +8,7 @@ import { touringParams } from './vehicle-params.ts';
 import { addPlayers, standings, type Standing,type Role, installRound, readRound, type RoundRules, type RoundState } from './round.ts';
 import { DRIVE_SCRIPTS } from './drive-tests.ts';
 import { RACING_SETUP, setupRacing, testTrack, type TrackLayout } from './track.ts';
+import { isMaterial, type MaterialId } from './materials.ts';
 
 export interface ReplayMeta {
   format: 'engine-replay';
@@ -23,6 +24,7 @@ export interface ReplayMeta {
   tickRate: number;
   /** Racing setup version (`RACING_SETUP`); missing = 1 (phase 1). */
   setup?: number;
+  material?: MaterialId;
   /** Vehicle parameters used during recording. */
   vehicleParams?: number[];
   note?: string;
@@ -39,14 +41,20 @@ export function decodeMeta(runtime: EngineRuntime, bytes: Uint8Array): ReplayMet
   const raw = runtime.wasm.replay_meta(bytes);
   if (!raw) throw new Error('Keine gültige Replay-Datei');
   const meta = JSON.parse(decoder.decode(raw)) as ReplayMeta;
+  if (meta.material !== undefined && (meta.scene !== 'racing' || !isMaterial(meta.material)))
+    throw Error('Ungültiger Testbelag');
   if (meta.format !== 'engine-replay' || meta.version !== 1) throw new Error('Unbekanntes Replay-Format');
   if (!['racing','drive','forma','character','explore'].includes(meta.scene) ||
       !Number.isFinite(meta.tickRate) || meta.tickRate < 1 || meta.tickRate > 1000 ||
-      (meta.scene === 'explore' && meta.world !== VALLEY)) throw new Error('Ungültige Replay-Szene');
+      (meta.scene === 'explore' && !isValley(meta.world))) throw new Error('Ungültige Replay-Szene');
   return meta;
 }
 
 export const VALLEY = 'mediterranean-valley@1';
+export function isValley(world?: string) {
+  return world === VALLEY || (typeof world === 'string' && world.startsWith(VALLEY + '#') &&
+    /^[a-f0-9]{64}$/.test(world.slice(VALLEY.length + 1)));
+}
 
 export function setupValley(engine: EngineBridge, layout: TrackLayout, setup = RACING_SETUP) {
   const vehicleId = setupRacing(engine, explorationLayout(layout), touringParams(), setup);
@@ -113,7 +121,7 @@ function buildActors(runtime:EngineRuntime,meta:ReplayMeta,formaTrack?:TrackLayo
     } catch (e) { engine.dispose(); throw e; }
   }
   if (meta.scene === 'explore') {
-    if (!formaTrack || meta.world !== VALLEY) throw new Error('Valley r1 fehlt');
+    if (!formaTrack || !isValley(meta.world)) throw new Error('Valley r1 fehlt');
     const engine = new EngineBridge(runtime, formaTrack.halfExtent, meta.tickRate);
     try {
       const {vehicleId,ids} = setupValley(engine, formaTrack, meta.setup);
@@ -125,7 +133,7 @@ function buildActors(runtime:EngineRuntime,meta:ReplayMeta,formaTrack?:TrackLayo
     const track = meta.scene === 'forma' ? formaTrack! : testTrack();
     const engine = new EngineBridge(runtime, track.halfExtent, meta.tickRate);
     try {
-      const vehicleId = setupRacing(engine, track, meta.vehicleParams, meta.setup ?? 1);
+      const vehicleId = setupRacing(engine, track, meta.vehicleParams, meta.setup ?? 1, meta.material);
       return { engine, vehicleId };
     } catch (e) { engine.dispose(); throw e; }
   }

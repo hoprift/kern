@@ -1,6 +1,10 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 72 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 73 · Kern 0.21.0
+
+## Phase 73
+
+[Materialprofile und Prüfung](docs/phase-73.md). Für den neuen Stand den WASM-Build aktualisieren. Im Playground unter Racing den Belag wählen, für Forma eine Karte mit Profil wie kern-valley verwenden. Neue Erkundungsaufnahmen enthalten den Manifest-Hash. Keine neuen SDK-Archive, Änderungen in den Spielen oder Änderungen an Weltpaketen.
 
 ## Phase 72
 

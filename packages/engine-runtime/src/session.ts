@@ -1,7 +1,8 @@
 import type { EngineBridge, EngineRuntime, Snapshot } from './engine-bridge.ts'
-import { buildReplayScene, decodeMeta, encodeMeta, VALLEY, type ReplayMeta } from './replay.ts'
+import { buildReplayScene, decodeMeta, encodeMeta, isValley, type ReplayMeta } from './replay.ts'
 import { GroundQueries } from './forma/ground.ts'
-import { PROFILE_SETUP, RACING_SETUP, type TrackLayout } from './track.ts'
+import { MATERIAL_SETUP, PROFILE_SETUP, RACING_SETUP, type TrackLayout } from './track.ts'
+import { isMaterial, type MaterialId } from './materials.ts'
 import { readCharacter } from './character.ts'
 
 import {
@@ -20,6 +21,8 @@ export interface WorldSource {
 }
 export interface SceneOptions {
     scene: Scene
+    /** Uniform racing surface or slot-based presets on a profiled Forma world. */
+    material?: MaterialId | 'forma'
     rules?: RoundRules
     interactions?: true
     players?: readonly Role[]
@@ -82,6 +85,12 @@ export class GameSession {
 
     static load(runtime: EngineRuntime, options: SceneOptions) {
         const { scene, tickRate = 60, world, character, vehicleParams } = options
+        const material = options.material
+        if (material === 'forma') {
+            if (!world?.layout.profile || (scene !== 'forma' && scene !== 'explore')) throw Error('Missing Forma profile')
+        } else if (material !== undefined && (scene !== 'racing' || !isMaterial(material))) {
+            throw Error('Invalid racing material')
+        }
         let rules = options.rules
         if (options.markerRound) {
             if (scene !== 'forma' || !world?.layout.markers || rules)
@@ -99,7 +108,8 @@ export class GameSession {
                 players: options.players,
                 interactions: options.interactions,
                 tickRate,
-                setup: scene === 'forma' && world?.layout.profile ? PROFILE_SETUP : RACING_SETUP,
+                setup: material === 'forma' ? MATERIAL_SETUP : scene === 'forma' && world?.layout.profile ? PROFILE_SETUP : RACING_SETUP,
+                material: material === 'forma' ? undefined : material,
                 world: world?.revision,
                 character,
                 vehicleParams,
@@ -135,7 +145,7 @@ export class GameSession {
             (!world ||
                 !meta.world ||
                 meta.world !== world.revision ||
-                (meta.scene === 'explore' && meta.world !== VALLEY))
+                (meta.scene === 'explore' && !isValley(meta.world)))
         )
             throw new Error('World revision mismatch')
         this.meta = meta
@@ -148,7 +158,7 @@ export class GameSession {
         this.commands = new Float32Array(count * 3)
         this.board = new Uint32Array(count * 11)
         this.actors = Object.freeze(meta.players ? this.standings.map((s) => s.actor) : [this.actor])
-        if (meta.scene === 'forma' && world?.layout.profile && meta.setup === PROFILE_SETUP)
+        if (world?.layout.profile && (meta.setup === PROFILE_SETUP || meta.setup === MATERIAL_SETUP))
             this.ground = new GroundQueries(world.layout.profile, () => this.raw)
         engine.raw.enable_signals()
         try {

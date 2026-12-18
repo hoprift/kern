@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 73 · 18.12.2026
+
+- [Sieben Materialprofile](docs/phase-73.md) für die Teststrecke, Forma-Boden und Effekte. Ein Falltest in der Physik-Sandbox zeigt das unterschiedliche Rückprallverhalten von Sand, Holz und Metall.
+- Die Fahrzeugreibung begrenzt jetzt auch Antrieb und Bremsen. Für ältere eigene Karten mit expliziter Reibung unter 1 kann sich dadurch die Fahrbahn eines Replays ändern.
+
 ## Phase 72 · 18.12.2026
 
 - Der Live-Inspektor bietet eine ID-Suche, Vergleichspunkte für Position und Geschwindigkeit sowie Pfeile für Bewegung und Kontaktbeginn.

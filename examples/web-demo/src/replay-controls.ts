@@ -1,5 +1,5 @@
 import type { EngineRuntime } from '../../../packages/engine-runtime/src/engine-bridge.ts';
-import { decodeMeta, encodeMeta } from '../../../packages/engine-runtime/src/replay.ts';
+import { decodeMeta, encodeMeta, type ReplayMeta } from '../../../packages/engine-runtime/src/replay.ts';
 import { installRound } from '../../../packages/engine-runtime/src/round.ts';
 import { setCourseProfile } from './scenes/character.ts';
 import { setTunedParams } from './scenes/racing.ts';
@@ -11,7 +11,7 @@ interface Deps {
   scene(): DemoScene | null;
   sceneId(): string;
   /** Rebuilds a scene from scratch, optionally with a fixed tick rate. */
-  reload(id: string, tickRate?: number, seeking?: boolean): Promise<void>;
+  reload(id: string, tickRate?: number, seeking?: boolean, playback?: ReplayMeta): Promise<void>;
   setRunning(running: boolean): void;
   lockSetup(locked:boolean):void;
 }
@@ -69,7 +69,7 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
       if (meta.scene === 'drive') return say(`Szene „${meta.scene}“ hier nicht abspielbar`);
       if (meta.scene === 'character') setCourseProfile(meta.character);
       if (meta.scene === 'racing' || meta.scene === 'forma') setTunedParams(meta.vehicleParams);
-      await deps.reload(meta.scene, meta.tickRate, paused);
+      await deps.reload(meta.scene, meta.tickRate, paused, meta);
       const scene=deps.scene();
       if(!scene || deps.sceneId()!==meta.scene) return say('Wiedergabe abgebrochen');
       if(meta.rules){

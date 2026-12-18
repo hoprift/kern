@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { materialFor } from '../../../packages/engine-runtime/src/materials.ts';
 
 import { EFFECTS, lighting } from '../../../packages/engine-runtime/src/environment.ts';
 import type { Settings } from '../../../packages/engine-runtime/src/controls.ts';
@@ -81,6 +82,7 @@ export class Spray {
 
 /** One shared set of emitters per viewport. Scenes supply just the source events. */
 export class Atmosphere {
+  surface: ReturnType<typeof materialFor>;
   readonly cfg: Settings;
   private v: Viewport;
   private effects = {
@@ -122,6 +124,7 @@ export class Atmosphere {
     this.sky.setHex(0x111318);
     this.driving = this.hit = this.drift = false;
     this.grounded = true;
+    this.surface = undefined;
     for (const spray of Object.values(this.effects)) spray.clear();
     this.sound?.update(this.v.camera.position, this.v.camera.getWorldDirection(this.direction), this.source, 0, false);
   }
@@ -132,17 +135,17 @@ export class Atmosphere {
     this.speed = speed;
     this.driving = true;
     if (hit && !this.hit) {
-      this.sound?.play('impact', this.source);
+      this.sound?.play('impact', this.source, this.surface?.pitch);
       this.flash = 0.13;
     }
-    if (drift && !this.drift) this.sound?.play('skid', this.source);
+    if (drift && !this.drift) this.sound?.play('skid', this.source, this.surface?.pitch);
     this.hit = hit;
     this.drift = drift;
   }
 
   walker(p: T.Vector3, speed: number, grounded: boolean) {
     this.source.copy(p);
-    if (grounded && !this.grounded) this.sound?.play('land', p);
+    if (grounded && !this.grounded) this.sound?.play('land', p, this.surface?.pitch);
     this.grounded = grounded;
     this.speed = speed;
     this.driving = false;
@@ -177,12 +180,12 @@ export class Atmosphere {
       this.speed,
       this.driving && running,
     );
-    const wet = cfg.weather === 'rain';
+    const wet = cfg.weather === 'rain' || this.surface?.wet;
     if (!this.driving && this.grounded) {
       this.stepDistance += elapsed * this.speed;
       if (this.stepDistance >= 1.55) {
         this.stepDistance %= 1.55;
-        this.sound?.play(wet ? 'splash' : 'step', this.source);
+        this.sound?.play(wet ? 'splash' : 'step', this.source, this.surface?.pitch);
       }
     }
     this.flash = Math.max(0, this.flash - elapsed);
@@ -192,10 +195,10 @@ export class Atmosphere {
     }
     const moving = this.speed > (this.driving ? 4 : 1) && (this.driving || this.grounded);
     const point = this.driving ? this.exhaust : this.source;
-    effects.dust.update(elapsed, point, moving && !wet ? (this.drift ? 130 : this.driving ? 25 : 5) : 0);
+    effects.dust.update(elapsed, point, moving && !wet ? (this.drift ? 130 : this.driving ? 25 : 5) * (this.surface?.dust ?? 1) : 0);
     effects.splash.update(elapsed, point, moving && wet ? 70 : 0);
     effects.smoke.update(elapsed, this.exhaust, this.driving ? 14 : 0);
-    effects.sparks.update(elapsed, this.source, this.flash > 0 ? 420 : 0);
+    effects.sparks.update(elapsed, this.source, this.flash > 0 ? 420 * (this.surface?.sparks ?? 1) : 0);
     effects.rain.update(elapsed, focus, sky.rain);
   }
 }

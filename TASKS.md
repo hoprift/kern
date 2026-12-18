@@ -448,6 +448,18 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Bestehenden Inspektor um ID-Suche, Bewegungs- und Kontaktpfeile und den Vergleich einer ausgewählten Entity erweitern.
 - [x] Im Replay zu einem auffälligen Bild springen und den Zustand gegen die lineare Wiedergabe prüfen.
 
+## Phase 73
+
+- [x] Sieben Materialprofile, Forma-Vorrangregeln und explizite Belagwahl für die Teststrecke.
+- [x] Traktion und Bremsen in Rust und Referenz abgleichen, Replay-Hashes und Rückprall prüfen.
+- [x] Materialabhängige Schritte, Fahrgeräusche und Partikeleffekte im Playground.
+
+## Phase 74 · Vorschlag
+
+- [ ] Vier Kontaktstellen auf ebenem und geneigtem Boden sowie an Belaggrenzen abfragen.
+- [ ] Federweg, Dämpfung und Radlasten für Bremsen, Beschleunigen und Kurvenfahrt modellieren.
+- [ ] Radkontakte im Inspektor darstellen und gemischte Beläge, Rampen und Replays prüfen.
+
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.

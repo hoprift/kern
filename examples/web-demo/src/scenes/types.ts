@@ -4,6 +4,7 @@ import type { InputSample } from '../input.ts';
 import type { CameraMode, Viewport } from '../viewport.ts';
 
 export interface SceneContext {
+  playback?: ReplayMeta;
   atmosphere: import('../ambience.ts').Atmosphere;
   runtime: EngineRuntime;
   viewport: Viewport;

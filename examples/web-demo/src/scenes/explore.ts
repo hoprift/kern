@@ -3,7 +3,9 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import { cameraRelativeInput, CHARACTER_ACTION } from '../../../../packages/engine-runtime/src/character.ts';
 import { LOCOMOTION } from '../../../../packages/engine-runtime/src/animation/presets.ts';
 import { formaTrackLayout } from '../../../../packages/engine-runtime/src/forma/track.ts';
-import { RACING_SETUP } from '../../../../packages/engine-runtime/src/track.ts';
+import { MATERIAL_SETUP, RACING_SETUP } from '../../../../packages/engine-runtime/src/track.ts';
+import { GroundQueries } from '../../../../packages/engine-runtime/src/forma/ground.ts';
+import { worldKey } from '../../../../packages/engine-runtime/src/forma/profile.ts';
 import { setupValley, VALLEY } from '../../../../packages/engine-runtime/src/replay.ts';
 import { GraphPlayer, loadAnimatedModel, applyTwoBoneIK } from '../anim-three.ts';
 import { byId, row, section, el } from '../ui.ts';
@@ -19,19 +21,25 @@ export const exploreScene: SceneDefinition = {
   async create(ctx) {
     const models = await Promise.all([0, 1].map(() => loadAnimatedModel(MANNEQUIN_URL, LOCOMOTION.rig)));
     ctx.signal.throwIfAborted();
-    const { loaded } = await loadMap(ctx, 'valley');
+    const { loaded, map } = await loadMap(ctx, ctx.playback?.world === VALLEY ? 'valley' : 'kern-valley');
     const { world, conversion } = loaded;
+    if (ctx.playback && ctx.playback.world !== worldKey(map)) {
+      world.dispose();
+      throw Error('Valley-Revision der Aufnahme fehlt');
+    }
     if (ctx.signal.aborted) {
       world.dispose();
       ctx.signal.throwIfAborted();
     }
-    const layout = formaTrackLayout(conversion, world.markers, 'spawn', world.terrain);
+    const layout = formaTrackLayout(conversion, world.markers, 'spawn', world.terrain, undefined, loaded.profile);
+    const version = ctx.playback ? ctx.playback.setup ?? RACING_SETUP : loaded.profile ? MATERIAL_SETUP : RACING_SETUP;
     const engine = new EngineBridge(ctx.runtime, layout.halfExtent, ctx.tickRate);
     const raw = engine.raw;
     let setup;
-    try { setup = setupValley(engine,layout); }
+    try { setup = setupValley(engine,layout,version); }
     catch (error) { engine.dispose(); world.dispose(); throw error; }
     const {vehicleId:vehicle, ids} = setup;
+    const ground = loaded.profile && version === MATERIAL_SETUP ? new GroundQueries(loaded.profile, () => raw) : undefined;
     const car = new CarModel();
     const players = models.map((m) => new GraphPlayer(m, LOCOMOTION.graph));
     const [hero, npc] = models.map((m) => m.root);
@@ -81,8 +89,8 @@ export const exploreScene: SceneDefinition = {
     v.camera.lookAt(hero.position.x, hero.position.y + 1.25, hero.position.z);
     return {
       engine,
-      replayMeta: () => ({format:'engine-replay', version:1, scene:'explore', world:VALLEY,
-        setup:RACING_SETUP, tickRate:raw.tick_rate}),
+      replayMeta: () => ({format:'engine-replay', version:1, scene:'explore', world:worldKey(map),
+        setup:version, tickRate:raw.tick_rate}),
       apply,
       cameraTarget: target,
       hudMode: () => (riding ? 'Fahrt' : 'Zu Fuß'),
@@ -157,6 +165,8 @@ export const exploreScene: SceneDefinition = {
           drift = t[6] > 0.5;
         car.update(t[1], t[3], dt);
         const p = car.root.position;
+        const pos = target().position;
+        env.surface = ground?.feedback(pos.x, pos.y - (riding ? 0.5 : 0), pos.z);
         if (riding) env.vehicle(car.root, speed, drift, raw.contacts > 0);
         else env.walker(hero.position, state[0], Boolean(state[3] & 1));
         const distance = hero.position.distanceTo(p);

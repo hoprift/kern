@@ -1,5 +1,6 @@
 import type { Material, Profile } from './profile.ts'
 import type { Vec3 } from './package.ts'
+import { coefficients, materialFor } from '../materials.ts'
 
 export interface Agent {
     mode: 'walk' | 'drive'
@@ -21,17 +22,17 @@ export function solids(p: Profile) {
     return [...c.filter(box), ...c.filter((x) => !box(x))]
 }
 
-export function installGround(raw: GroundPacket, p: Profile) {
-    const coefficients = (m?: Material) => [m?.friction ?? -1, m?.rollingResistance ?? -1]
+export function installGround(raw: GroundPacket, p: Profile, presets = false) {
+    const values = (m?: Material) => coefficients(m, presets)
     const { surfaces: s, nav } = p
     const lookup = new Map(s.materials.map((m) => [m.id, m]))
     const bound = new Map(s.colliders.map((c) => [c.id, lookup.get(c.surface)]))
     const blocked = new Set(nav.obstacles)
-    const statics = solids(p).flatMap((c) => [...coefficients(bound.get(c.id)), blocked.has(c.id) ? 4 : 0])
-    const palette = s.terrain?.palette.flatMap((id) => coefficients(lookup.get(id))) ?? []
+    const statics = solids(p).flatMap((c) => [...values(bound.get(c.id)), blocked.has(c.id) ? 4 : 0])
+    const palette = s.terrain?.palette.flatMap((id) => values(lookup.get(id))) ?? []
     const segments = p.roads.flatMap((road, i) => {
         const id = s.roads.find((a) => a.id === road.id)!.surface
-        const coeff = coefficients(id === 'water' ? undefined : lookup.get(id))
+        const coeff = values(id === 'water' ? undefined : lookup.get(id))
         return road.points.slice(1).flatMap(([x, , z, w, b], j) => {
             const a = road.points[j]
             return [a[0], a[2], a[3], x, z, w, ...coeff, i, b || a[4]]
@@ -92,6 +93,15 @@ export class GroundQueries {
                 : (this.p.surfaces[source === 'road' ? 'roads' : 'colliders'].find((x) => x.id === id)
                       ?.surface ?? '')
         )
+    }
+    // Match the centre-point support order used by Ground::contact, without navigation filters.
+    feedback(x: number, feet: number, z: number) {
+        const [y, solid, , road, bridge] = this.raw().probe_ground(Float32Array.of(x, feet, z), 0, 0)
+        if (!Number.isFinite(y) || Math.abs(y - feet) > 0.31) return
+        const slot = solid >= 0 ? this.material('collider', this.ids[solid])?.id
+            : road >= 0 && !bridge ? this.material('road', this.p.roads[road].id)?.id
+            : terrainMaterial(this.p, x, z)?.id
+        return slot ? materialFor(slot) : undefined
     }
     // Topology only. The outside node does not guarantee spatial reachability.
     portals(start: string, end: string) {

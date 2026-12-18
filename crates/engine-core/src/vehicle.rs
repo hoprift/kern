@@ -270,6 +270,12 @@ pub(crate) fn step_on_surface(
     if handbrake {
         braking += p.handbrake_decel;
     }
+    // Surface grip limits tyre forces, not aerodynamic drag or rolling resistance.
+    if coeff[0] >= 0.0 {
+        let traction = coeff[0].min(1.0);
+        accel *= traction;
+        braking *= traction;
+    }
     braking += if coeff[1] >= 0.0 {
         9.81 * coeff[1]
     } else {
@@ -1278,6 +1284,30 @@ mod tests {
         let drag = run([1., 0.2]);
         let default = run([-1.; 2]);
         assert!(free.x > drag.x && free.y > default.y && default.y > drag.y);
+    }
+
+    #[test]
+    fn low_traction_increases_stopping_distance() {
+        let stop = |grip| {
+            let mut v = Vehicle::new(VehicleParams::default(), 0.);
+            let mut speed = Vec2::new(0., 15.);
+            let mut distance = 0.;
+            for _ in 0..1200 {
+                step_on_surface(
+                    &mut v,
+                    &mut speed,
+                    InputState::with_actions(Vec2::NEG_Y, 0),
+                    DT,
+                    [grip, 0.015],
+                );
+                distance += speed.y * DT;
+                if speed.y <= 0.5 {
+                    return distance;
+                }
+            }
+            panic!("did not stop");
+        };
+        assert!(stop(0.1) > stop(0.62) && stop(0.62) > stop(1.0));
     }
 
     #[test]

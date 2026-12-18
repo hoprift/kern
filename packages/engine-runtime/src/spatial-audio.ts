@@ -37,7 +37,7 @@ export class SpatialAudio {
     return this.ctx.resume();
   }
 
-  play(name: keyof typeof SOUNDS, p: Point) {
+  play(name: keyof typeof SOUNDS, p: Point, pitch = 1) {
     if (this.voices >= 16) return;
     this.voices++;
     const { hz, decay, gain } = SOUNDS[name];
@@ -49,7 +49,7 @@ export class SpatialAudio {
     pan.setPosition(p.x, p.y, p.z);
     pan.refDistance = 3;
     source.type = 'triangle';
-    source.frequency.setValueAtTime(hz, t).exponentialRampToValueAtTime(30, t + decay);
+    source.frequency.setValueAtTime(hz * pitch, t).exponentialRampToValueAtTime(30, t + decay);
     envelope.gain.setValueAtTime(gain * this.eventGain, t).exponentialRampToValueAtTime(0.0001, t + decay);
     source.connect(envelope).connect(pan).connect(this.master);
     source.onended = () => {

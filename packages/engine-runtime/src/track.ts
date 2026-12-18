@@ -13,6 +13,8 @@ export interface Pose {
 export type Obstacle = StaticShapeInput;
 
 import {installGround,type GroundPacket} from './forma/ground.ts'
+import { MATERIALS, type MaterialId } from './materials.ts'
+export const MATERIAL_SETUP = 5
 export const PROFILE_SETUP=4
 export interface TrackLayout {
   profile?:import('./forma/profile.ts').Profile;
@@ -94,12 +96,23 @@ export function setupRacing(
   track: TrackLayout,
   vehicleParams?: ArrayLike<number>,
   setup: number = track.profile?PROFILE_SETUP:RACING_SETUP,
+  material?: MaterialId,
 ): number {
   if (setup >= 3) engine.raw.set_route?.(Float32Array.from((track.botLine ?? track.centerLine).flat()));
-  const {rejected}=addStatics(engine.raw, track.obstacles);
+  const {added,rejected}=addStatics(engine.raw, track.obstacles);
   if(rejected.length)throw Error(rejected[0].code+' '+rejected[0].source);
   if (track.terrain) setTerrain(engine.raw, track.terrain);
-  if(track.profile&&setup>=PROFILE_SETUP)installGround(engine.raw,track.profile)
+  if(track.profile&&setup>=PROFILE_SETUP)installGround(engine.raw,track.profile,setup===MATERIAL_SETUP)
+  if (material) {
+    if (track.profile || track.terrain) throw Error('Materialwahl nur auf der Teststrecke');
+    const h = track.halfExtent;
+    setTerrain(engine.raw, { nx: 2, nz: 2, cell: h * 2, origin: [-h, -h], heights: new Float32Array(4) });
+    const { friction, rollingResistance } = MATERIALS[material];
+    const solids = new Float32Array(added * 3);
+    for (let i = 0; i < solids.length; i += 3) solids[i] = solids[i + 1] = -1;
+    if (!engine.raw.set_ground(solids, Float32Array.of(friction, rollingResistance), new Uint8Array(12), new Float32Array()))
+      throw Error('Testbelag abgelehnt');
+  }
   const { x, y, z, yaw } = track.spawn;
   const id = engine.raw.spawn_vehicle(x, y, z, yaw);
   if (vehicleParams) engine.raw.set_vehicle_params(id, Float32Array.from(vehicleParams));

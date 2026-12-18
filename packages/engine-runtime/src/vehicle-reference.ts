@@ -309,6 +309,9 @@ export class ReferenceVehicles {
         else if (vf > -maxReverse) accel -= reverseAccel * brake;
       }
       if (handbrake) braking += handbrakeDecel;
+      const traction = Math.min(1, surface?.friction ?? 1);
+      accel *= traction;
+      braking *= traction;
       braking += surface?.rollingResistance===undefined?rolling:9.81*surface.rollingResistance;
       accel -= drag * vf * Math.abs(vf);
       vf += accel * dt;

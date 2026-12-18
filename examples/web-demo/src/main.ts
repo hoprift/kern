@@ -18,7 +18,7 @@ import { formaScene } from './scenes/forma.ts';
 import { foundationScene } from './scenes/foundation.ts';
 import { racingScene } from './scenes/racing.ts';
 import { setStressCount, stressScene } from './scenes/stress.ts';
-import type { DemoScene, SceneDefinition } from './scenes/types.ts';
+import type { DemoScene, SceneDefinition, SceneContext } from './scenes/types.ts';
 import { buildTools } from './tools.ts';
 import { byId } from './ui.ts';
 import { Viewport, type CameraMode } from './viewport.ts';
@@ -62,7 +62,7 @@ let loading: AbortController | null = null;
 
 function lockSetup(locked:boolean) {
   ui.tick.disabled=ui.reset.disabled=locked;
-  for(const el of ui.settings.querySelectorAll<HTMLInputElement|HTMLButtonElement>('input,button')) {
+  for(const el of ui.settings.querySelectorAll<HTMLInputElement|HTMLButtonElement|HTMLSelectElement>('input,button,select')) {
     if(locked && !el.disabled && !el.hasAttribute('data-recordable')){
       el.dataset.replayLock='1';
       el.disabled=true;
@@ -73,7 +73,7 @@ function lockSetup(locked:boolean) {
   }
 }
 
-async function loadScene(id: string, seeking = false): Promise<void> {
+async function loadScene(id: string, seeking = false, playback?: SceneContext['playback']): Promise<void> {
   lockSetup(false);
   const def = SCENES.find((s) => s.id === id) ?? SCENES[0];
   loading?.abort();
@@ -94,6 +94,7 @@ async function loadScene(id: string, seeking = false): Promise<void> {
   let created: DemoScene;
   try {
     created = await def.create({
+      playback,
       runtime,
       viewport, atmosphere,
       settings: ui.settings,
@@ -198,12 +199,12 @@ const replay = buildReplayControls(byId('replay-controls'), {
   runtime,
   scene: () => scene,
   sceneId: () => sceneId,
-  async reload(id, rate, seeking) {
+  async reload(id, rate, seeking, playback) {
     if (rate) {
       tickRate = rate;
       ui.tick.value = String(rate);
     }
-    await loadScene(id, seeking);
+    await loadScene(id, seeking, playback);
   },
   setRunning,lockSetup,
 });

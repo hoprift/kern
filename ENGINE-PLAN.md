@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 72 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 73 · Kern 0.21.0**
+
+## Phase 73 · Physikalische Materialprofile
+
+[Materialprofile](docs/phase-73.md) verbinden die bestehende Bodenabfrage mit Fahrzeugkräften und Effekten. Auf der Teststrecke ist ein einheitlicher Belag wählbar. Forma-Profile verwenden vorhandene Slots und ergänzen fehlende Koeffizienten. Der nächste vorgeschlagene Schritt ist die Abfrage an vier Radpositionen.
 
 ## Phase 72 · Live-Inspektor und Replay-Debugger
 

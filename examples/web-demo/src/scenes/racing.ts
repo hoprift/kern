@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { MATERIALS, type MaterialId } from '../../../../packages/engine-runtime/src/materials.ts';
+import { GroundQueries } from '../../../../packages/engine-runtime/src/forma/ground.ts';
+import { MATERIAL_SETUP } from '../../../../packages/engine-runtime/src/track.ts';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import type { ReplayMeta } from '../../../../packages/engine-runtime/src/replay.ts';
@@ -7,7 +10,7 @@ import { touringParams, VEHICLE_PARAMS, checkParamLayout } from '../../../../pac
 import { VEHICLE_COLLIDER } from '../../../../packages/engine-runtime/src/collision.ts';
 import { colliderRing, staticCollidersDebug } from '../debug-draw.ts';
 import type { InputSample } from '../input.ts';
-import { checkbox, byId, button, row, section, slider } from '../ui.ts';
+import { checkbox, byId, button, row, section, slider, selectInput } from '../ui.ts';
 import type { DemoScene, SceneContext, SceneDefinition } from './types.ts';
 
 /** Racing prototype: one Rust-simulated car on a simple test track. */
@@ -22,6 +25,7 @@ export const racingScene: SceneDefinition = {
 
 /** Live-tuned parameters survive scene reloads within the session. */
 let tunedParams: Float32Array | null = null;
+let testMaterial: MaterialId | undefined;
 
 /** Used by replay playback to restore the recorded parameters. */
 export function setTunedParams(params: ArrayLike<number> | undefined): void {
@@ -46,6 +50,9 @@ export class RacingScene implements DemoScene {
   }
   private readonly ring = colliderRing(VEHICLE_COLLIDER.radius);
   private readonly sceneKind: 'racing' | 'forma';
+  private readonly ground?: GroundQueries;
+  private readonly material?: MaterialId;
+  protected readonly setup: number;
   /** Extra replay meta (e.g. the Forma world id). */
   protected replayExtra: Partial<ReplayMeta> = {};
 
@@ -66,7 +73,20 @@ export class RacingScene implements DemoScene {
     if (track.centerLine.length) ctx.viewport.root.add(trackLine(track.centerLine));
     if (opts.obstacleMeshes !== false) for (const o of track.obstacles) ctx.viewport.root.add(obstacleMesh(o));
 
-    try {this.vehicleId = setupRacing(this.engine, track, tunedParams ?? undefined);}catch(e){this.engine.dispose();throw e}
+    this.setup = ctx.playback ? ctx.playback.setup ?? 1 : track.profile ? MATERIAL_SETUP : RACING_SETUP;
+    if (this.sceneKind === 'racing') {
+      if (ctx.playback) testMaterial = ctx.playback.material;
+      this.material = testMaterial;
+      const options: [string, string][] = Object.entries(MATERIALS).map(([id, m]) => [id, m.label]);
+      const choice = selectInput([['', 'Standard'], ...options], testMaterial ?? '', value => {
+        testMaterial = value ? value as MaterialId : undefined;
+        ctx.rebuild();
+      });
+      choice.id = 'track-material';
+      ctx.settings.append(section('Teststrecke', row('Belag', choice)));
+    }
+    try {this.vehicleId = setupRacing(this.engine, track, tunedParams ?? undefined, this.setup, this.material);}catch(e){this.engine.dispose();throw e}
+    if (track.profile && this.setup === MATERIAL_SETUP) this.ground = new GroundQueries(track.profile, () => raw);
     this.car = new CarModel();
     ctx.viewport.root.add(this.car.root);
     ctx.viewport.debug.add(staticCollidersDebug(this.engine, ctx.runtime.memory), this.ring);
@@ -104,6 +124,9 @@ export class RacingScene implements DemoScene {
     const kmh = Math.abs(t.forwardSpeed) * 3.6;
     const gear = t.forwardSpeed < -0.3 ? 'R' : t.speed < 0.3 ? 'N' : 'D';
     const hit = this.engine.raw.contacts > 0;
+    const p = this.car.root.position;
+    const surface = this.material ? MATERIALS[this.material] : this.ground?.feedback(p.x, p.y - 0.5, p.z);
+    this.ctx.atmosphere.surface = surface;
     this.ctx.atmosphere.vehicle(this.car.root,t.speed,t.drifting,hit);
     (this.ring.material as THREE.LineBasicMaterial).color.setHex(hit ? 0xff5a5a : 0x5aa9ff);
     // DOM updates at most 20×/s and only when the text changed.
@@ -111,6 +134,7 @@ export class RacingScene implements DemoScene {
     if (this.hudAge < 0.05) return;
     this.hudAge = 0;
     const text = `<div class="speed">${kmh.toFixed(0)} <small>km/h</small></div>
+      ${surface ? '<div>' + surface.label + '</div>' : ''}
       <div>${gear} · Quer ${t.lateralSpeed.toFixed(1)} m/s${t.drifting ? ' · <b style="color:var(--warn)">DRIFT</b>' : ''}${hit ? ' · <b style="color:var(--bad, #ff5a5a)">KONTAKT</b>' : ''}</div>`;
     if (text !== this.hudText) {
       this.hudText = text;
@@ -140,7 +164,8 @@ export class RacingScene implements DemoScene {
       format: 'engine-replay',
       version: 1,
       scene: this.sceneKind,
-      setup: RACING_SETUP,
+      setup: this.setup,
+      material: this.material,
       ...this.replayExtra,
       tickRate: this.engine.raw.tick_rate,
       vehicleParams: Array.from(this.engine.raw.vehicle_params(this.vehicleId)),

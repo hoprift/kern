@@ -3,6 +3,7 @@
 // The physics itself lives in Rust (engine-core::physics).
 
 import { addStatics, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw } from './collision.ts';
+import { MATERIALS } from './materials.ts';
 
 export const BODY_KIND = { dynamic: 0, kinematic: 1, static: 2 } as const;
 /** Floats per event in the export: kind a b impulse nx ny nz 0. */
@@ -50,6 +51,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  materials: 'Falltest von links nach rechts · Sand, Holz, Metall',
   'pit-10': '10 Kugeln fallen in eine Grube',
   'pit-100': '100 Kugeln fallen in eine Grube',
   'pit-1000': '1000 Kugeln fallen in eine Grube',
@@ -105,7 +107,14 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
-  if (scenario.startsWith('pit-')) {
+  if (scenario === 'materials') {
+    half = 12;
+    floorAndWalls(raw, half);
+    for (const [i, body] of [MATERIALS.sand, MATERIALS.wood, MATERIALS.metal].entries()) {
+      add(spawnBody(raw, 'sphere', [(i - 1) * 3, 6, 0], 1, [0, 0, 0], body), 'sphere', 1);
+    }
+    car = add(spawnCarBody(raw, 0, -8, 0), 'car', 0);
+  } else if (scenario.startsWith('pit-')) {
     const n = Number(scenario.slice(4));
     half = Math.max(12, Math.ceil(Math.sqrt(n) * 1.6));
     floorAndWalls(raw, half);

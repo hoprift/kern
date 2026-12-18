@@ -32,6 +32,11 @@ export const formaScene: SceneDefinition = {
   label: 'Forma-Welt',
   preferredCamera: 'vehicle.chase',
   async create(ctx) {
+    if (ctx.playback?.world) {
+      const saved = maps.find(m => worldKey(m) === ctx.playback?.world);
+      if (!saved) throw Error('Weltrevision der Aufnahme fehlt');
+      mapId = saved.id;
+    }
     const {map, loaded} = await loadMap(ctx, mapId);
     if (ctx.signal.aborted) { loaded.world.dispose(); ctx.signal.throwIfAborted(); }
     try{return new FormaScene(ctx,map,loaded)}catch(e){loaded.world.dispose();throw e}
@@ -86,7 +91,7 @@ class FormaScene extends RacingScene {
       this.terrainDebug = new TerrainDebug(this.engine);
       ctx.viewport.debug.add(this.terrainDebug.lines);
     }
-    this.replayExtra = { world: worldKey(map),...(loaded.profile?{setup:4}:{}) };
+    this.replayExtra = { world: worldKey(map) };
     const markers=new THREE.Group()
     for (const m of loaded.world.markers) markers.add(markerGizmo(m.kind, m.position, m.yaw ?? 0));
     ctx.viewport.debug.add(markers)

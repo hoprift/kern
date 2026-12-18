@@ -12,6 +12,16 @@ const root = JSON.parse(readFileSync(new URL('../../../.engine/fixture.json', im
 const pre = await inspectFormaPackage('/', new AssetCache(fsFetch(root)))
 const profile = pre.profile!
 const runtime = await loadNodeRuntime()
+test('Forma material setup resolves the road under the vehicle', () => {
+    const layout = formaTrackLayout(pre.conversion, pre.markers, 'spawn', profile.terrain, undefined, profile)
+    const game = GameSession.load(runtime, { scene: 'forma', material: 'forma', world: { revision: 'kern_probe@0', layout } })
+    try {
+        const ground = game.ground!
+        const y = ground.at([0, 0, 0], { mode: 'drive', radius: 0.4, height: 1.6 }).y
+        assert.equal(ground.feedback(0, y, 0)?.label, 'Asphalt')
+        assert.equal(ground.feedback(0, y + 20, 0), undefined)
+    } finally { game.dispose() }
+})
 function open(p = profile) {
     const layout = formaTrackLayout(pre.conversion, pre.markers, 'spawn', p.terrain, undefined, p)
     return GameSession.load(runtime, { scene: 'forma', world: { revision: 'kern_probe@0', layout } })
