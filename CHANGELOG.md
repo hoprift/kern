@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 94 · 19.12.2026
+
+- In „Valley · Erkundung“ und auf der Forma-Karte „kern-valley“ lädt die Kamera Geländedetails abschnittsweise nach. Ein grobes Basisgelände bleibt auch bei Ladefehlern sichtbar.
+- Die Detailkarte zeigt Kameraposition, Auflösungen und Speicher der Geländegeometrie. Die LOD-Reichweite lässt sich während der Erkundung ändern.
+- Kern prüft nachgeladene Abschnitte vor der Verwendung. Kollisionen und Replays greifen weiterhin auf die vollständigen Profildaten zu.
+
 ## Phase 93 · 19.12.2026
 
 - Wachen umgehen bewegte Kisten, Autos und Bruchstücke. Bei einer kompletten Sperre warten sie am erreichbaren Ende ihres Weges und nutzen wieder geöffnete Durchgänge.

@@ -31,7 +31,7 @@ export const exploreScene: SceneDefinition = {
       world.dispose();
       ctx.signal.throwIfAborted();
     }
-    const layout = formaTrackLayout(conversion, world.markers, 'spawn', world.terrain, undefined, loaded.profile);
+    const layout = formaTrackLayout(conversion, world.markers, 'spawn', loaded.profile?.terrain ?? world.terrain, undefined, loaded.profile);
     const version = ctx.playback ? ctx.playback.setup ?? RACING_SETUP : loaded.profile ? MATERIAL_SETUP : RACING_SETUP;
     const engine = new EngineBridge(ctx.runtime, layout.halfExtent, ctx.tickRate);
     const raw = engine.raw;

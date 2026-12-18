@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {terrainStream} from './terrain-stream.ts';
 import { AssetCache, FormaLoadError, loadFormaWorld, type FormaWorld, type LoadWorldFn } from '../../../../packages/engine-runtime/src/forma/loader.ts';
 import { formaTrackLayout } from '../../../../packages/engine-runtime/src/forma/track.ts';
 import { pins,worldKey } from '../../../../packages/engine-runtime/src/forma/profile.ts';
@@ -52,6 +53,8 @@ export async function loadMap(ctx: SceneContext, id: string) {
     if (!importer) throw new FormaLoadError('FILE_MISSING', `forma-world.js fehlt in ${map.pack}`);
     const { loadWorld } = await importer();
     ctx.signal.throwIfAborted();
+    const streamTerrain=map.id==='kern-valley';
+    const errors=new Set<string>();
     const loaded = await loadFormaWorld(ctx.viewport.root, base, {
       loadWorld,
       cache,
@@ -60,7 +63,9 @@ export async function loadMap(ctx: SceneContext, id: string) {
       expect: { ...pins(map), requiredMarkers: ['spawn'] },
       verify: true,
       // The playground keeps its own lighting/background; authored lights stay.
-      worldOptions: { environment: false },
+      streamTerrain,
+      tileStatus:(file,failed)=>{if(failed) errors.add(file);else errors.delete(file);},
+      worldOptions: { environment: false,streamDistance:192,onError:(e:Error)=>console.warn(e.message) },
     });
     if (ctx.signal.aborted) {
       // Forma's dispose detaches its root from the viewport again.
@@ -68,6 +73,9 @@ export async function loadMap(ctx: SceneContext, id: string) {
       ctx.signal.throwIfAborted();
     }
     if (loaded.world.root instanceof THREE.Object3D) ctx.viewport.surfaces.bind(loaded.world.root, true);
+    if(streamTerrain){
+      try {terrainStream(ctx,loaded,errors);} catch(error){loaded.world.dispose();throw error;}
+    }
     return {map,loaded};
 }
 
@@ -81,8 +89,7 @@ class FormaScene extends RacingScene {
   private readonly tilt = new THREE.Quaternion();
 
   constructor(ctx: SceneContext, map: MapEntry, loaded: Awaited<ReturnType<typeof loadFormaWorld>>) {
-    // Forma's TerrainData is the terrain source (no copy of the heights).
-    const terrain = loaded.world.terrain ?? null;
+    const terrain = loaded.profile?.terrain ?? loaded.world.terrain ?? null;
     const track = formaTrackLayout(loaded.conversion, loaded.world.markers, 'spawn', terrain,undefined,loaded.profile);
     super(ctx, track, { scene: 'forma', obstacleMeshes: false, ground: false, settings: false });
     this.source={layout:track,revision:worldKey(map)}

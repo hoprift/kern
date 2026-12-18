@@ -70,6 +70,11 @@ export class AssetCache {
   get retainedBytes() {
     return this.retained;
   }
+  invalidate(url:string){
+    this.retained-=this.sizes.get(url)??0;
+    this.sizes.delete(url);
+    this.entries.delete(url);
+  }
   private touch(url: string, size: number) {
     this.retained -= this.sizes.get(url) ?? 0;
     this.sizes.delete(url);
@@ -203,6 +208,9 @@ export interface LoadedFormaWorld {
 
 import {check,header,profile,PackError,sha,type Profile} from './profile.ts'
 export interface StreamOptions {
+  /** Pinned v2 terrain only. Tooling defaults to exhaustive package verification. */
+  streamTerrain?:boolean;
+  tileStatus?:(file:string,failed:boolean)=>void;
   signal?: AbortSignal;
   progress?: (loaded: number, total: number, bytes: number) => void;
   concurrency?: number;
@@ -259,6 +267,7 @@ export async function inspectFormaPackage(
   validation: ValidationResult;
   conversion: ColliderConversion;
   profile?:Profile;
+  deferred?:Map<string,number>;
   missing: string[];
   manifest: FormaManifest;
   markers: FormaMarker[];
@@ -271,7 +280,10 @@ export async function inspectFormaPackage(
   if (!manifest) throw new FormaLoadError('MANIFEST_MISSING', `manifest.json fehlt unter ${base}`);
   header(manifest,expect)
   const verified=new Map<string,ArrayBuffer>()
-  const files = (manifest.files ?? []).filter((f) => f !== 'manifest.json');
+  const deferred = options.streamTerrain && manifest.version===2 && expect.manifestHash && manifest.kern && manifest.terrain
+    ? new Map<string,number>() : undefined;
+  const isTile=(f:string)=>/^terrain\/chunks\/\d+_\d+\.bin$/.test(f);
+  const files = (manifest.files ?? []).filter(f=>f!=='manifest.json' && !(deferred && isTile(f)));
   const prefix = join(base, '');
   const missing = (
     await streamPackage(
@@ -289,8 +301,9 @@ export async function inspectFormaPackage(
   options.signal?.throwIfAborted();
   let details:Profile|undefined
   if(manifest.kern&&!missing.length){
-    try{details=profile(manifest,verified)}catch(e){if(e instanceof PackError)throw e;throw new PackError('PROFILE_INVALID','manifest.json')}
+    try{details=profile(manifest,verified,deferred)}catch(e){if(e instanceof PackError)throw e;throw new PackError('PROFILE_INVALID','manifest.json')}
   }
+  if(deferred && details) check(manifest.files!.filter(isTile).length===deferred.size,'CHUNK_GRID');
   const colliders =details?.colliders??
     (await cache.json<{ colliders: FormaCollider[] }>(join(base, 'colliders.json')).catch(() => null))
       ?.colliders ?? [];
@@ -307,7 +320,7 @@ export async function inspectFormaPackage(
   }
   validation.ok = validation.errors.length === 0;
   check(colliders.every(c=>!c.file||manifest.files?.includes(c.file)),'COLLIDER_FILE','colliders.json')
-  return { profile:details,validation, conversion: convertColliders(colliders), missing, manifest, markers };
+  return { deferred,profile:details,validation, conversion: convertColliders(colliders), missing, manifest, markers };
 }
 
 /**
@@ -337,12 +350,47 @@ export async function loadFormaWorld(
       pre.validation
     );
   }
+  // Forma's eager verifyPack would fetch the entire grid. Preflight already
+  // checked every other file. Authenticate each tile before Forma decodes it.
+  const deferred=pre.deferred;
+  const prefix=join(base,'');
+  const retry=new Map<string,number>();
+  const fetchTile=async (url:string)=>{
+    const file=url.slice(prefix.length);
+    if(!file.startsWith('terrain/chunks/')) return cache.fetch(url);
+    const size=deferred?.get(file);
+    check(url.startsWith(prefix) && size!==undefined,'CHUNK_MISSING',file);
+    opts.signal?.throwIfAborted();
+    // Forma requeues failed requests on the next frame. Bound retry frequency.
+    const delay=(retry.get(file)??0)-performance.now();
+    if(delay>0) await new Promise(resolve=>setTimeout(resolve,delay));
+    opts.signal?.throwIfAborted();
+    try {
+      const res=await cache.fetch(url);
+      check(res.ok,'FILE_MISSING',file);
+      const bytes=await res.arrayBuffer();
+      check(bytes.byteLength===size,'SIZE_MISMATCH',file);
+      check(await sha(bytes)===pre.manifest.hashes?.[file],'HASH_MISMATCH',file);
+      opts.signal?.throwIfAborted();
+      retry.delete(file);
+      opts.tileStatus?.(file,false);
+      return new Response(bytes);
+    } catch(error) {
+      if(!opts.signal?.aborted){
+        cache.invalidate(url);
+        retry.set(file,performance.now()+2000);
+        opts.tileStatus?.(file,true);
+      }
+      throw error;
+    }
+  };
   let world: FormaWorld;
   try {
     world = await opts.loadWorld(scene, base, {
       verify: opts.verify ?? true,
       fetch: cache.fetch,
       ...opts.worldOptions,
+      ...(deferred?{streaming:true,verify:false,fetch:fetchTile}:{}),
     });
   } catch (e) {
     const message = (e as Error).message ?? String(e);

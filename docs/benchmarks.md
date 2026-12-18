@@ -1,5 +1,19 @@
 # Benchmarks
 
+## Phase 94 · Terrain im Playground am 19.12.2026
+
+Windows x64 10.0.26300, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 im Headless-Modus mit D3D11-Startoption, 1360 × 900, lokaler Vite-Server, WASM-Release. Ein Lauf von `node tools/stream94-browser.mjs` mit aktiver Detailkarte und pausierter Simulation. Zwischen Seitenaufruf und erstem aktiven Detailabschnitt vergingen 11.047 ms einschließlich Anwendung und Kartenaufbau. Je Position 16 Aufwärmframes und 45 Messframes.
+
+| Kameraposition X/Z bei Y = 50 m | Aktiv | Detailmeshes im Speicher | Geländegeometrie | Frame p95 |
+|---|---:|---:|---:|---:|
+| Dorf 0/6 | 16 | 21 | 8,60 MiB | 4,26 ms |
+| Kartenrand 220/210 | 8 | 10 | 5,01 MiB | 4,24 ms |
+| Gegenüber −210/−210 | 9 | 9 | 7,65 MiB | 4,23 ms |
+| Zurück 0/6 | 16 | 18 | 8,75 MiB | 4,29 ms |
+| Gleiche Position, 50 % Reichweite | 16 | 18 | 5,12 MiB | 4,29 ms |
+
+Gezählt werden Formas Geometriepuffer einschließlich Basisgelände. Texturen, Physikdaten und Dateicache sind separat. Bis zum ersten Messpunkt wurden 45 der 64 verschiedenen Abschnittsdateien angefordert, nach der Rückkehr insgesamt 54. Die Frameintervalle gelten für diesen Browserlauf. Ein Vergleich mit einer früheren Version oder ein GPU-Zeitprofil liegt nicht vor.
+
 ## Phase 90 · Physik unter Last am 18.12.2026
 
 Windows x64 10.0.26300, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit 60 Hz. `node tools/physics-load.ts` misst den Aufruf von `step` und separat `syncMatrices` in Millisekunden. Für den Vergleich lief derselbe Szenenaufbau zuerst mit dem WASM von Phase 89 (d26d0bf), danach mit Phase 90. Die Endzustandshashes aller 13 Fälle stimmen überein. Je ein Lauf pro Version, ohne Renderer. Kleine Unterschiede sind kein verlässlicher Geschwindigkeitsgewinn.

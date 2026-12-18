@@ -576,9 +576,14 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Anderen Wachen ausweichen, Stillstand erkennen und unerreichbare Ziele anzeigen.
 - [x] Drei Durchgänge mit Kiste, Auto und Holzsperre bei 60 und 120 Hz und im Browser prüfen.
 
-## Phase 94 bis 95
+## Phase 94 · Terrain-Streaming
 
-- [ ] 94 · Weltabschnitte und Detailstufen bedarfsgerecht laden.
+- [x] Geländedetails in kern-valley bei Bedarf laden, vor der Dekodierung prüfen und entfernte Detailgeometrie freigeben.
+- [x] Basisgelände, Detailkarte, Speicheranzeige und LOD-Regler in beiden Valley-Ansichten einbauen.
+- [x] Kamerasprünge, identische Eingaben, Szenenwechsel und fehlerhafte Dateien testen.
+
+## Phase 95
+
 - [ ] 95 · Systeme in einer großen interaktiven Forma-Beispielwelt zusammenführen.
 
 ## Offen

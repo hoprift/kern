@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 93 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 94 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -18,6 +18,12 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 94 · Terrain-Streaming und Detailstufen
+
+Das festgeschriebene Forma-Paket kern-valley-r1 liefert 64 Abschnitte mit jeweils 64 Metern Kantenlänge. Die Runtime prüft das Manifest und alle für die Simulation erforderlichen Dateien vor dem Start. Sie prüft Größe und SHA-256 der einzelnen Geländedateien direkt vor der Dekodierung. Die vollständige Paketprüfung in den Werkzeugen bleibt aktiv.
+
+Forma priorisiert Abschnitte um die Kamera mit 192 Metern Vorladeradius. Im Bereich bis 128 Meter zeichnet der Playground verfügbare Details mit Schrittweite 1, 2 oder 4. Jenseits des 1,2-fachen Radius gibt Forma die Detailgeometrie frei. Das grobe Gelände mit Schrittweite 4 bleibt verfügbar. Die unveränderlichen Profildaten für Kollisionen, Oberflächen und Navigation bleiben unabhängig davon im Speicher. Die Weltpakete selbst bleiben unverändert.
 
 ## Phase 93 · Dynamische Navigation
 

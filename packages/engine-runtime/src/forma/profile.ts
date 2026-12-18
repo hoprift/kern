@@ -149,7 +149,7 @@ export function header(m: FormaManifest, expect: WorldExpectation) {
             pin.id
         )
 }
-export function profile(m: FormaManifest, files: Map<string, ArrayBuffer>): Profile {
+export function profile(m: FormaManifest, files: Map<string, ArrayBuffer>, deferred?: Map<string, number>): Profile {
     const bytes = (f: string, n?: number) => {
         const b = files.get(f)
         check(b, 'FILE_MISSING', f)
@@ -410,8 +410,14 @@ export function profile(m: FormaManifest, files: Map<string, ArrayBuffer>): Prof
         for (let j = 0; j < rows; j++)
             for (let i = 0; i < cols; i++)
                 check(typeof t.chunks[i + '_' + j] === 'string', 'CHUNK_MISSING', tf, i + '_' + j)
-        for (const key of Object.keys(t.chunks))
-            bytes('terrain/chunks/' + key + '.bin', 7 * (t.chunk + 1) ** 2 + t.chunk ** 2)
+        for (const key of Object.keys(t.chunks)) {
+            const path = 'terrain/chunks/' + key + '.bin'
+            const size = 7 * (t.chunk + 1) ** 2 + t.chunk ** 2
+            if (deferred) {
+                check(m.files?.includes(path), 'FILE_MISSING', path)
+                deferred.set(path, size)
+            } else bytes(path, size)
+        }
         p.terrain = {
             nx: t.nx,
             nz: t.nz,
