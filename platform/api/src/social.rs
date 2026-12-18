@@ -31,7 +31,10 @@ pub async fn friend(
         .map_err(db)?
         .ok_or(StatusCode::NOT_FOUND)?;
     let q = match input.action.as_str() {
-        "invite" => "INSERT INTO friends(sender,recipient) VALUES($1,$2)",
+        "unblock" => "DELETE FROM player_blocks WHERE owner=$1 AND target=$2",
+        "invite" => {
+            "INSERT INTO friends(sender,recipient) SELECT $1,$2 WHERE NOT EXISTS(SELECT FROM blocked_pairs WHERE player=$1 AND other=$2)"
+        }
         "accept" => {
             "UPDATE friends SET accepted=true WHERE sender=$2 AND recipient=$1 AND NOT accepted"
         }

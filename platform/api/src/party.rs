@@ -16,7 +16,7 @@ pub async fn search(
     if q.chars().count() < 2 {
         return Err(StatusCode::BAD_REQUEST);
     }
-    let rows=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'code',code) FROM profiles WHERE id<>$1 AND starts_with(lower(name),lower($2)) ORDER BY lower(name),code LIMIT 12")
+    let rows=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'code',code) FROM profiles WHERE id<>$1 AND NOT EXISTS(SELECT FROM blocked_pairs WHERE player=$1 AND other=profiles.id) AND starts_with(lower(name),lower($2)) ORDER BY lower(name),code LIMIT 12")
         .bind(id).bind(q).fetch_all(&app.db).await.map_err(db)?;
     Ok(Json(json!(rows)))
 }
@@ -26,10 +26,12 @@ pub async fn state(State(app): State<App>, Player(id, _): Player) -> Response {
         .bind(&id).execute(&app.db).await.map_err(db)?;
     let snapshot=sqlx::query_scalar::<_,Value>(r#"
     SELECT jsonb_build_object(
+      'blocked',coalesce((SELECT jsonb_agg(jsonb_build_object('name',name,'code',code) ORDER BY name)
+        FROM player_blocks JOIN profiles ON id=target WHERE owner=$1),'[]'),
       'invites',coalesce((SELECT jsonb_agg(jsonb_build_object('id',p.id,'name',u.name))
         FROM party_invites i JOIN parties p ON p.id=i.party JOIN profiles u ON u.id=p.leader
-        WHERE i.player=$1 AND p.expires>now()),'[]'),
-      'party',(SELECT jsonb_build_object('id',p.id,'leader',u.code,'game',p.game,'room',p.room,'launch',p.launch,'recent',p.started_at>now()-interval '2 minutes',
+        WHERE i.player=$1 AND p.expires>now() AND NOT EXISTS(SELECT FROM blocked_pairs b JOIN party_members m ON m.player=b.other WHERE b.player=$1 AND m.party=p.id)),'[]'),
+      'party',(SELECT jsonb_build_object('id',p.id,'leader',u.code,'game',p.game,'room',p.room,'launch',p.launch,'lobby',p.lobby_at>now()-interval '2 minutes' AND me.joined<=p.lobby_at,'recent',p.started_at>now()-interval '2 minutes',
         'members',(SELECT jsonb_agg(jsonb_build_object('code',a.code,'name',a.name,
           'online',a.seen_at>now()-interval '90 seconds') ORDER BY m.joined)
           FROM party_members m JOIN profiles a ON a.id=m.player WHERE m.party=p.id),
@@ -89,6 +91,11 @@ pub async fn update(
                 .map_err(db)?;
         }
         "create" | "join" => {
+            let excluded=sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT FROM party_exclusions WHERE party=$1 AND player=$2) OR EXISTS(SELECT FROM blocked_pairs b JOIN party_members m ON m.player=b.other WHERE m.party=$1 AND b.player=$2)")
+                .bind(&party).bind(&id).fetch_one(&mut *tx).await.map_err(db)?;
+            if excluded {
+                return Err(StatusCode::FORBIDDEN);
+            }
             // The unguessable party ID doubles as a shareable invitation.
             let added=sqlx::query("INSERT INTO party_members(party,player) SELECT $1,$2 WHERE (SELECT count(*) FROM party_members WHERE party=$1)<(SELECT CASE WHEN game='riptide' AND launch IS NOT NULL THEN 4 ELSE 6 END FROM parties WHERE id=$1)")
                 .bind(&party).bind(&id).execute(&mut *tx).await.map_err(db)?;
@@ -115,6 +122,41 @@ pub async fn update(
                 return Err(StatusCode::FORBIDDEN);
             }
             match action {
+                "transfer" | "kick" | "block" if leader == id => {
+                    let target = sqlx::query_scalar::<_,String>("SELECT player FROM party_members JOIN profiles ON id=player WHERE party=$1 AND code=$2 AND player<>$3")
+                        .bind(&party).bind(value).bind(&id).fetch_optional(&mut *tx).await.map_err(db)?.ok_or(StatusCode::BAD_REQUEST)?;
+                    if action == "transfer" {
+                        sqlx::query("UPDATE parties SET leader=$2 WHERE id=$1")
+                            .bind(&party)
+                            .bind(target)
+                            .execute(&mut *tx)
+                            .await
+                            .map_err(db)?;
+                    } else {
+                        if action == "block" {
+                            sqlx::query("INSERT INTO player_blocks(owner,target) VALUES($1,$2) ON CONFLICT DO NOTHING")
+                                .bind(&id).bind(&target).execute(&mut *tx).await.map_err(db)?;
+                            sqlx::query("DELETE FROM friends WHERE (sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1)")
+                                .bind(&id).bind(&target).execute(&mut *tx).await.map_err(db)?;
+                        }
+                        sqlx::query("DELETE FROM party_members WHERE party=$1 AND player=$2")
+                            .bind(&party)
+                            .bind(&target)
+                            .execute(&mut *tx)
+                            .await
+                            .map_err(db)?;
+                        sqlx::query("INSERT INTO party_exclusions(party,player) VALUES($1,$2)")
+                            .bind(&party)
+                            .bind(&target)
+                            .execute(&mut *tx)
+                            .await
+                            .map_err(db)?;
+                    }
+                }
+                "lobby" if leader == id => {
+                    sqlx::query("UPDATE parties SET lobby_at=now(),game=NULL,room=NULL,launch=NULL,started_at=NULL WHERE id=$1")
+                        .bind(&party).execute(&mut *tx).await.map_err(db)?;
+                }
                 "leave" => {
                     sqlx::query("DELETE FROM party_members WHERE player=$1")
                         .bind(&id)
@@ -141,7 +183,7 @@ pub async fn update(
                     }
                 }
                 "invite" => {
-                    let result=sqlx::query("INSERT INTO party_invites(player,party) SELECT id,$2 FROM profiles WHERE code=$3 AND EXISTS(SELECT FROM friends WHERE accepted AND ((sender=$1 AND recipient=id) OR (recipient=$1 AND sender=id))) AND NOT EXISTS(SELECT FROM party_members WHERE player=id AND party=$2)")
+                    let result=sqlx::query("INSERT INTO party_invites(player,party) SELECT id,$2 FROM profiles WHERE code=$3 AND NOT EXISTS(SELECT FROM party_exclusions WHERE party=$2 AND player=profiles.id) AND NOT EXISTS(SELECT FROM blocked_pairs b JOIN party_members m ON m.player=b.other WHERE b.player=profiles.id AND m.party=$2) AND EXISTS(SELECT FROM friends WHERE accepted AND ((sender=$1 AND recipient=id) OR (recipient=$1 AND sender=id))) AND NOT EXISTS(SELECT FROM party_members WHERE player=id AND party=$2)")
                         .bind(&id).bind(&party).bind(value).execute(&mut *tx).await.map_err(db)?;
                     if result.rows_affected() == 0 {
                         return Err(StatusCode::FORBIDDEN);
@@ -162,7 +204,7 @@ pub async fn update(
                 }
                 "game" if leader == id => {
                     games::game_key(value)?;
-                    sqlx::query("UPDATE parties SET game=$2,room=NULL,launch=NULL,started_at=NULL WHERE id=$1")
+                    sqlx::query("UPDATE parties SET lobby_at=NULL,game=$2,room=NULL,launch=NULL,started_at=NULL WHERE id=$1")
                         .bind(&party)
                         .bind(value)
                         .execute(&mut *tx)
