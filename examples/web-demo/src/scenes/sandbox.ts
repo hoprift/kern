@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
-import { buildSandbox, readEvents, CONTROL_TARGET, SANDBOX_SCENARIOS, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
+import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
+import { debrisBatches } from './debris.ts';
+import { BREAK_MATERIALS, buildSandbox, readEvents, CONTROL_TARGET, SANDBOX_SCENARIOS, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
 import { cameraRelativeInput, CHARACTER_ACTION, readCharacter } from '../../../../packages/engine-runtime/src/character.ts';
 import { Figure, MannequinAvatar, loadMannequin, type Avatar } from './character.ts';
 import type { InputSample } from '../input.ts';
@@ -28,7 +30,7 @@ export const sandboxScene: SceneDefinition = {
   label: 'Physik-Sandbox',
   preferredCamera: 'orbit',
   async create(ctx) {
-    return new SandboxScene(ctx,state.scenario==='yard' ? await loadMannequin(ctx) : null);
+    return new SandboxScene(ctx,state.scenario==='yard' || state.scenario==='fracture' ? await loadMannequin(ctx) : null);
   },
 };
 
@@ -67,6 +69,9 @@ class SandboxScene implements DemoScene {
 
   private avatar?:Avatar;
   private markings?:ReturnType<typeof yardMarkings>;
+  private debris?:ReturnType<typeof debrisBatches>;
+  private broken=0;
+  private readonly report=el('output',{id:'break-result'});
   private driving=false;
   private readonly masses=state.scenario==='yard' ? [6,60,240] : [2,6,18];
   private readonly direction=new THREE.Vector3();
@@ -94,8 +99,10 @@ class SandboxScene implements DemoScene {
     if (stacks) ctx.settings.append(section('Stapeltest',
       row('In Ruhe',this.rest),
       el('p',{},'Links gleiche Massen, mittig schwerer Fuß, rechts schwere Spitze. Vorne starten zwei Kisten mit 4 m/s und Reibwerten von 0,15 und 0,8.')));
-    if (state.scenario==='yard') {
-      this.markings=yardMarkings(ctx.viewport.root);
+    const fracture=state.scenario==='fracture';
+    if (state.scenario==='yard' || fracture) {
+      this.markings=yardMarkings(ctx.viewport.root,fracture);
+      if (fracture) this.debris=debrisBatches(ctx.viewport.root,this.markings.crate);
       this.avatar=model ? new MannequinAvatar(model,ctx,this.engine) : new Figure();
       ctx.viewport.root.add(this.avatar.root);
       const target=selectInput([['foot','Figur'],['car','Fahrzeug']],'foot',value=>{
@@ -103,25 +110,32 @@ class SandboxScene implements DemoScene {
         target.blur();
       });
       target.id='yard-target';
-      ctx.settings.prepend(section('Interaktionsparcours',row('Steuern',target),
-        el('p',{},'WASD bewegen · Umschalt sprinten · Leertaste springen oder Handbremse. Triff eine Kiste seitlich, um sie zu drehen.'),
-        el('div',{className:'buttons'},...this.masses.map((m,i)=>{
-          const label=el('span',{},'■ '+m+' kg');
-          label.style.color='#'+crateColors[i].toString(16);
+      const legend=fracture
+        ? Object.values(BREAK_MATERIALS).map(m=>({color:m.color,text:m.label+' · '+m.limit+' N·s'}))
+        : this.masses.map((m,i)=>({color:crateColors[i],text:m+' kg'}));
+      const panel=section(fracture?'Bruchtest':'Interaktionsparcours',row('Steuern',target),
+        el('p',{},fracture
+          ? 'Play starten. Mit W ins Glas laufen oder zum Fahrzeug wechseln und den Holzstapel rammen.'
+          : 'WASD bewegen · Umschalt sprinten · Leertaste springen oder Handbremse. Triff eine Kiste seitlich, um sie zu drehen.'),
+        el('div',{className:'buttons'},...legend.map(({color,text})=>{
+          const label=el('span',{},'■ '+text);
+          label.style.color='#'+color.toString(16);
           return label;
-        }))));
+        })));
+      if (fracture) panel.append(this.report);
+      ctx.settings.prepend(panel);
     }
-    if (state.scenario==='interaction' || stacks) {
+    if (state.scenario==='interaction' || stacks || fracture) {
       const tools=selectInput([['push','Gezielter Stoß'],['radial','Radialer Impuls'],['inspect','Auswählen']],
         this.tool,v=>{this.tool=v; this.clearImpulse();});
       tools.id='impulse-tool';
       ctx.settings.append(section('Impulse',
-        el('p',{},stacks ? 'Play starten, bis alle Kisten ruhen. Eine Kiste anklicken, um den Stapel aufzuwecken.' :
+        el('p',{},fracture?'Klicke mit 36 N·s auf Holz und dann auf Glas. Mit 120 N·s kannst du mehrere Scheiben radial treffen.':stacks ? 'Play starten, bis alle Kisten ruhen. Eine Kiste anklicken, um den Stapel aufzuwecken.' :
           'Play starten und Kugel oder Kiste anklicken. Ein Stoß am Rand erzeugt Drehung. Mit WASD fahren.'),
         row('Werkzeug',tools),
-        row('Impuls (N·s)',slider(this.strength,1,80,1,v=>this.strength=v)),
+        row('Impuls (N·s)',slider(this.strength,1,fracture?480:80,1,v=>this.strength=v)),
         row('Radius (m)',slider(this.radius,1,10,.5,v=>this.radius=v)),
-        el('div',{className:'buttons'},...['2 kg','6 kg','18 kg'].map((text,i)=>{
+        el('div',{className:'buttons'},...(fracture?[]:['2 kg','6 kg','18 kg']).map((text,i)=>{
           const label=el('span',{},'■ '+text);
           label.style.color='#'+crateColors[i].toString(16);
           return label;
@@ -140,6 +154,8 @@ class SandboxScene implements DemoScene {
     this.walls?.removeFromParent();
     this.walls = this.wallMeshes();
     this.ctx.viewport.root.add(this.walls);
+    this.broken=0;
+    this.indexDebris();
     this.rebuildMeshes();
   }
 
@@ -152,6 +168,7 @@ class SandboxScene implements DemoScene {
     const material = new THREE.MeshStandardMaterial({ color: 0x6b7385, roughness: 0.8, transparent: true, opacity: 0.85 });
     for (let i = 0; i < n; i++) {
       const o = i * STATIC_STRIDE;
+      if (this.debris && d[o+3]>3) continue; // Transparent safety enclosure.
       if ((d[o + 1] !== STATIC_KIND.box && d[o + 1] !== STATIC_KIND.obb) || d[o + 3] < 0) continue;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(d[o + 5] * 2, d[o + 6] * 2, d[o + 7] * 2), material);
       mesh.position.set(d[o + 2], d[o + 3], d[o + 4]);
@@ -170,7 +187,7 @@ class SandboxScene implements DemoScene {
       (m.material as THREE.Material).dispose();
     }
     const nS = this.sandbox.entities.filter((e) => e.shape === 'sphere').length;
-    const nB = this.sandbox.entities.filter((e) => e.shape === 'box').length;
+    const nB = this.sandbox.entities.filter((e) => e.shape === 'box' && !e.material).length;
     const make = (geo: THREE.BufferGeometry, n: number, color: number) => {
       const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.5 }), Math.max(1, n));
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -202,11 +219,22 @@ class SandboxScene implements DemoScene {
     for (const e of this.sandbox.entities) {
       const slot = this.slots.get(e.id)!;
       if (e.shape === 'sphere') Object.assign(slot, { mesh: this.spheres, index: iS++ });
+      if (e.material && this.debris) continue;
       if (e.shape === 'box') {
         if (e.mass) this.boxes.setColorAt(iB,new THREE.Color(crateColors[this.masses.indexOf(e.mass)]));
         Object.assign(slot, { mesh: this.boxes, index: iB++ });
       }
     }
+  }
+
+  private indexDebris():void {
+    if (!this.debris) return;
+    for(const mesh of this.debris.list) mesh.count=0;
+    for(const e of this.sandbox.entities) if(e.material) {
+      const mesh=this.debris.meshes[e.material];
+      this.slots.set(e.id,{mesh,index:mesh.count++,car:null,yaw:0});
+    }
+    this.report.textContent=this.broken+' zerstört · '+this.broken*8+' Teile';
   }
 
   private rain(): void {
@@ -248,6 +276,16 @@ class SandboxScene implements DemoScene {
   }
 
   transfer(): Snapshot {
+    if (this.debris) {
+      const changes=syncFractures(this.engine.raw,this.ctx.runtime.memory,this.sandbox,this.broken);
+      if(changes) {
+        for(const hit of changes) this.slots.delete(hit.id);
+        this.broken+=changes.length;
+        this.indexDebris();
+        const last=changes.at(-1)!;
+        this.report.textContent+=' · '+BREAK_MATERIALS[last.material].label+' bei '+last.impulse.toFixed(1)+' N·s';
+      }
+    }
     return this.engine.syncMatrices();
   }
 
@@ -273,6 +311,10 @@ class SandboxScene implements DemoScene {
         // Unpowered cars have no vehicle heading: use the spawn yaw.
         if (!Number.isNaN(slot.yaw)) root.quaternion.copy(this.yawQ.setFromAxisAngle(this.up, slot.yaw));
       }
+    }
+    if (this.debris) for(const mesh of this.debris.list) {
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.boundingSphere=null;
     }
     if (this.spheres) { this.spheres.instanceMatrix.needsUpdate = true; this.spheres.boundingSphere=null; }
     if (this.boxes) { this.boxes.instanceMatrix.needsUpdate = true; this.boxes.boundingSphere=null; }
@@ -309,10 +351,10 @@ class SandboxScene implements DemoScene {
   }
 
   pick(x: number, y: number): number {
-    const hit = this.ctx.viewport.pick(x, y, [this.spheres, this.boxes].filter((m): m is THREE.InstancedMesh => !!m));
+    const hit = this.ctx.viewport.pick(x, y, [this.spheres, this.boxes,...(this.debris?.list??[])].filter((m): m is THREE.InstancedMesh => !!m));
     if (hit?.instanceId === undefined) return 0;
     for (const [id, slot] of this.slots) if (slot.mesh === hit.object && slot.index === hit.instanceId) {
-      if ((state.scenario==='interaction' || state.scenario==='stacks') && this.tool!=='inspect') this.push(id,hit.point);
+      if ((state.scenario==='interaction' || state.scenario==='stacks' || this.debris) && this.tool!=='inspect') this.push(id,hit.point);
       return id;
     }
     return 0;
@@ -349,6 +391,7 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.debris?.dispose();
     this.markings?.dispose();
     this.avatar?.dispose?.();
     this.engine.dispose();

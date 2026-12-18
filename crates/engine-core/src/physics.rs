@@ -516,6 +516,10 @@ impl PhysicsState {
         }
         self.warm.clear();
         for (c, &key) in self.contacts.iter().zip(&self.warm_keys) {
+            entities[c.a as usize].record_hit(c.normal_impulse);
+            if c.b != STATIC {
+                entities[c.b as usize].record_hit(c.normal_impulse);
+            }
             if c.target == 0.0 && c.normal_impulse > 0.0 {
                 self.warm.push((key, c.normal_impulse, c.tangent_impulse));
             }

@@ -13,7 +13,17 @@ export const BODY_KIND = { dynamic: 0, kinematic: 1, static: 2 } as const;
 export const EVENT_STRIDE = 8;
 export const EVENT_KIND = ['begin', 'end', 'trigger-enter', 'trigger-exit'] as const;
 
+export const BREAK_MATERIALS = {
+  glass: { label:'Glas', mass:6, limit:16, color:0x82faff, depthRatio:.2 },
+  wood: { label:'Holz', mass:12, limit:54, color:0xffae51, depthRatio:1 },
+  concrete: { label:'Beton', mass:60, limit:320, color:0xb8bfd0, depthRatio:1 },
+} as const;
+export type BreakMaterial = keyof typeof BREAK_MATERIALS;
+
 export interface PhysicsRaw extends CollisionRaw {
+  set_breakable(id:number,limit:number):boolean;
+  sync_breaks(seen:number):number;
+  breaks_ptr():number;
   spawn_character(x:number,y:number,z:number,yaw:number,config:Float32Array):number;
   set_collider_obb(id:number, data:Float32Array):boolean;
   spawn(x: number, y: number, z: number, scale: number): number;
@@ -40,6 +50,8 @@ export interface BodyOptions {
 }
 
 export interface SandboxEntity {
+  material?: BreakMaterial;
+  fragment?: boolean;
   mass?: number;
   id: number;
   shape: 'sphere' | 'box' | 'car';
@@ -60,6 +72,7 @@ export interface Sandbox {
 
 export const SANDBOX_SCENARIOS = {
   yard: 'Interaktionsparcours',
+  fracture: 'Bruchtest · Glas, Holz und Beton',
   interaction: 'Impulsparcours',
   stacks: 'Stapel und Reibung',
   materials: 'Falltest von links nach rechts · Sand, Holz, Metall',
@@ -119,7 +132,36 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
-  if (scenario === 'yard') {
+  if (scenario === 'fracture') {
+    half=15;
+    floorAndWalls(raw,half);
+    // Catch fast fragments above the visible parapets.
+    addStatics(raw,[
+      {kind:'box',center:[0,12.5,0],half:[half,.5,half]},
+      ...[-half,half].flatMap(x=>[
+        {kind:'box' as const,center:[x,7.5,0] as V3,half:[.5,4.5,half] as V3},
+        {kind:'box' as const,center:[0,7.5,x] as V3,half:[half,4.5,.5] as V3},
+      ]),
+    ]);
+    raw.set_motion_options(false,true);
+    const actor=raw.spawn_character(-3.6,0,6,Math.PI,characterArray());
+    car=add(spawnCarBody(raw,3.6,9,Math.PI),'car',0);
+    function block(material:BreakMaterial,x:number,z:number,level=0) {
+      const {mass,limit,depthRatio}=BREAK_MATERIALS[material];
+      const id=spawnBody(raw,'box',[x,.65+level*1.3,z],1.3,[0,0,0],{mass,friction:.58,restitution:.1,damping:.12});
+      if (!raw.set_collider_obb(id,new Float32Array([.65,.65,.65*depthRatio,0,0,0,1])) || !raw.set_breakable(id,limit))
+        throw Error('Cannot register breakable box');
+      entities.push({id,shape:'box',size:1.3,mass,material});
+    }
+    for (const x of [-1.34,0,1.34]) {
+      for (const level of [0,1]) {
+        block('glass',x-3.6,1,level);
+        block('wood',x+3.6,0,level);
+      }
+      block('concrete',x+3.6,-7);
+    }
+    return {entities,actor,car,halfExtent:half,note:SANDBOX_SCENARIOS.fracture};
+  } else if (scenario === 'yard') {
     half=15;
     floorAndWalls(raw,half);
     raw.set_motion_options(false,true);

@@ -545,10 +545,10 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 ## Phase 89 · Zerstörbare Objekte
 
-- [ ] Eine Bruchschwelle pro Material festlegen und den Aufprallimpuls von Figur und Fahrzeug auswerten.
-- [ ] Beim Bruch den Ursprungskörper einmalig durch vordefinierte Fragmente ersetzen.
-- [ ] Masse und Impuls auf Bruchstücke verteilen und die Anzahl aktiver Fragmente begrenzen.
-- [ ] Im Parcours leichte und harte Treffer zeigen. Bruchereignisse und Fragmente bei Reset und wiederholten Läufen prüfen.
+- [x] Eine Bruchschwelle pro Material festlegen und den Aufprallimpuls von Figur und Fahrzeug auswerten.
+- [x] Beim Bruch den Ursprungskörper einmalig durch vordefinierte Fragmente ersetzen.
+- [x] Masse und Impuls auf Bruchstücke verteilen und die Anzahl aktiver Fragmente begrenzen.
+- [x] Im Parcours leichte und harte Treffer zeigen. Bruchereignisse und Fragmente bei Reset und wiederholten Läufen prüfen.
 
 ## Phase 90 bis 95
 

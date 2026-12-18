@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 88 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 89 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -18,6 +18,12 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 89 · Zerstörbare Objekte
+
+Für registrierte dynamische Quader zählt der stärkste Einzelimpuls pro Tick. Der Core erfasst direkte und radiale Impulse sowie die gelösten Kontakte mit Figur und anderen Körpern. Er verarbeitet die Treffer nach dem Solver in ID-Reihenfolge. Ab der Schwelle ersetzt er den Körper einmalig durch acht kleinere Quader im lokalen 2 × 2 × 2-Raster. Alle erhalten gleiche Massenanteile und die Geschwindigkeit des Ursprungs am jeweiligen Mittelpunkt. Paarweise entgegengesetzte Zusatzgeschwindigkeiten trennen die Teile und erhalten den linearen Gesamtimpuls. Diese vereinfachte Bruchdarstellung verwendet feste Muster und modelliert keine Materialermüdung.
+
+Bis zum Reset stehen 16 Brüche mit insgesamt 128 Teilen zur Verfügung. Die Anmeldung reserviert den Platz. Die WASM-Bridge gibt seit dem letzten Abruf entstandene Ereignisse gebündelt aus. Die Darstellung liest sie vor dem Matrixexport. Die Sandbox nutzt 15 Ziele mit beispielhaften Schwellen von 16 N·s für Glas, 54 N·s für Holz und 320 N·s für Beton.
 
 ## Phase 88 · Interaktionsparcours
 

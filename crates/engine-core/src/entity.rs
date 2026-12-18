@@ -37,6 +37,8 @@ pub struct Entity {
     /// Transform at the start of the last tick, for render interpolation.
     pub(crate) previous_transform: Transform,
     pub(crate) idle: u8,
+    pub(crate) break_limit: Option<f32>,
+    pub(crate) impact: f32,
 }
 
 impl Entity {
@@ -53,6 +55,8 @@ impl Entity {
             character: None,
             previous_transform: transform,
             idle: 0,
+            break_limit: None,
+            impact: 0.,
         }
     }
 
@@ -64,6 +68,10 @@ impl Entity {
         let t = &self.transform;
         let v = &self.velocity;
         h.write_u64(u64::from(self.id.0));
+        if let Some(limit) = self.break_limit {
+            h.write_u64(0x425245414b);
+            h.write_f32s(&[limit, self.impact]);
+        }
         if self.idle > 0 {
             h.write_u64(0x49440000 + u64::from(self.idle));
         }

@@ -83,6 +83,26 @@ try {
     assert.equal(idleZ,target==='foot'?8:6);
   }
   console.log('Yard controller switch, sprint and vehicle push OK');
+  await page.locator('#scene-settings select').filter({has:page.locator('option[value="fracture"]')}).selectOption('fracture');
+  await page.waitForFunction(()=>window.playground.scene?.engine.raw.entity_count===17);
+  const intact=await hash();
+  await page.selectOption('#impulse-tool','radial');
+  await page.evaluate(()=>window.playground.measure(3));
+  await clickBox([-3.6,1.9,1]);
+  await page.evaluate(()=>window.playground.step());
+  await page.waitForFunction(()=>document.querySelector('#break-result')?.textContent.includes('Glas'));
+  await page.click('#btn-reset');
+  assert.equal(await hash(),intact);
+  assert.match(await page.innerText('#break-result'),/^0 zerstört/);
+  await page.selectOption('#yard-target','car');
+  await page.keyboard.down('w');
+  await page.click('#btn-play');
+  await page.waitForFunction(()=>document.querySelector('#break-result')?.textContent.includes('Holz'));
+  await page.keyboard.up('w');
+  await page.click('#btn-play');
+  await page.click('#btn-reset');
+  assert.equal(await hash(),intact);
+  console.log('Glass, wood, radial impulse, vehicle and fracture reset OK');
   assert.deepEqual(errors,[]);
   console.log('Selection, torque, radial impulse, reset and scenario change OK');
 } finally { await browser.close(); }

@@ -218,6 +218,7 @@ fn resolve(
     actor.velocity.linear += normal * (impulse * a);
     prop.velocity.linear -= normal * (impulse * b);
     prop.velocity.angular.y -= impulse * gain;
+    prop.record_hit(impulse);
     if impulse > 0. && b > 0. {
         prop.idle = 0;
     }

@@ -234,6 +234,7 @@ pub struct WasmEngine {
     feet: [f32; 8],
     statics: Vec<f32>,
     events: Vec<f32>,
+    breaks: Vec<f32>,
     last_error: String,
 }
 
@@ -462,6 +463,7 @@ impl WasmEngine {
             feet: [0.; 8],
             statics: Vec::new(),
             events: Vec::new(),
+            breaks: Vec::new(),
             last_error: String::new(),
         }
     }
@@ -1465,6 +1467,29 @@ impl WasmEngine {
 
     pub fn events_ptr(&self) -> *const f32 {
         self.events.as_ptr()
+    }
+
+    pub fn set_breakable(&mut self, id: u32, limit: f32) -> bool {
+        self.engine.set_breakable(EntityId::from_bits(id), limit)
+    }
+
+    /// Append-only until reset. Each row is source, tick, impulse and eight IDs.
+    pub fn sync_breaks(&mut self, seen: u32) -> u32 {
+        self.breaks.clear();
+        for event in self.engine.fractures().iter().skip(seen as usize) {
+            self.breaks.extend_from_slice(&[
+                event.source.to_bits() as f32,
+                event.tick as f32,
+                event.impulse,
+            ]);
+            self.breaks
+                .extend(event.pieces.map(|id| id.to_bits() as f32));
+        }
+        (self.breaks.len() / 11) as u32
+    }
+
+    pub fn breaks_ptr(&self) -> *const f32 {
+        self.breaks.as_ptr()
     }
 
     /// Body pairs tested in the narrow phase during the last tick.

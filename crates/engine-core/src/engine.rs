@@ -62,6 +62,7 @@ pub struct Engine {
     controller_scratch: crate::controller::ControllerScratch,
     physics_config: PhysicsConfig,
     physics: PhysicsState,
+    pub(crate) fractures: crate::fracture::Fractures,
     sleep: bool,
 }
 
@@ -132,6 +133,7 @@ impl Engine {
             controller_scratch: Default::default(),
             physics_config: PhysicsConfig::default(),
             physics: PhysicsState::default(),
+            fractures: Default::default(),
             sleep: false,
         }
     }
@@ -235,6 +237,7 @@ impl Engine {
         if !next.is_finite() {
             return false;
         }
+        e.record_hit(impulse.length());
         e.velocity.linear = next;
         e.idle = 0;
         if let Some(ch) = e.character.as_mut() {
@@ -317,6 +320,7 @@ impl Engine {
         if !linear.is_finite() || !angular.is_finite() {
             return false;
         }
+        e.record_hit(impulse.length());
         e.velocity.linear = linear;
         e.idle = 0;
         e.velocity.angular = angular;
@@ -973,6 +977,7 @@ impl Engine {
         } else {
             self.physics.clear();
         }
+        self.fractures.resolve(&mut self.world, self.tick + 1);
         if let Some(round) = &mut self.round {
             round.after(
                 &mut self.world,
@@ -1160,6 +1165,10 @@ impl Engine {
             entity.hash_into(&mut hasher);
         }
         self.statics.hash_into(&mut hasher);
+        if !self.fractures.events.is_empty() {
+            hasher.write_u64(0x46524147);
+            hasher.write_u64(self.fractures.events.len() as u64);
+        }
         if let Some((id, start)) = self.shuttle {
             hasher.write_u64(0x53485554544c45);
             hasher.write_u64(u64::from(id.to_bits()));
@@ -1232,6 +1241,7 @@ impl Engine {
         self.statics.clear();
         self.last_contacts = 0;
         self.physics = PhysicsState::default();
+        self.fractures = Default::default();
     }
 }
 

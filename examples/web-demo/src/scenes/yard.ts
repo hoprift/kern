@@ -11,7 +11,7 @@ function paint(size:number,draw:(ctx:CanvasRenderingContext2D)=>void) {
 }
 
 /** Diagnostic lane markings and high-contrast orientation marks for the test crates. */
-export function yardMarkings(root:THREE.Group) {
+export function yardMarkings(root:THREE.Group, fracture=false) {
   const surface=paint(2048,c=>{
     c.fillStyle='#37404b';
     c.fillRect(0,0,2048,2048);
@@ -33,7 +33,7 @@ export function yardMarkings(root:THREE.Group) {
     c.fillText('01   /   FOOT',735,1710);
     c.fillText('02   /   DRIVE',1315,1710);
     c.font='900 110px Arial';
-    c.fillText('K E R N    /    8 8',1024,426);
+    c.fillText(fracture?'K E R N    /    8 9':'K E R N    /    8 8',1024,426);
     for(const x of [735,1315]){
       c.fillRect(x-190,1420,380,7);
       for(let i=0;i<3;i++){

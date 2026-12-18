@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 89 · 18.12.2026
+
+- Neuer Bruchtest mit Glas, Holz und Beton für Figur, Fahrzeug und Mausimpulse.
+- Der Core ersetzt einen zerstörten Körper einmalig durch acht bewegliche Teile. Der Playground zeigt die Anzahl der Brüche und den letzten auslösenden Impuls an.
+- Tests für Masse, linearen Gesamtimpuls, Obergrenze, Reset und wiederholbare Treffer bei 60 und 120 Hz.
+
 ## Korrekturen nach Phase 88 · 18.12.2026
 
 - Angestoßene Kisten verlieren am Boden Drehgeschwindigkeit und kommen zur Ruhe.
