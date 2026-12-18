@@ -536,10 +536,20 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 - [x] Stapel mit verschiedenen Massen und Reibwerten prüfen. Drift, Einsinken und Restbewegung messen. Aufwecken durch Stöße und Kollisionen testen.
 
-## Phase 88 bis 95
+## Phase 88 · Interaktionsparcours
 
-- [ ] 88 · Schieben, Anstoßen und Fahrzeugkontakte mit Figuren und Objekten abstimmen.
-- [ ] 89 · Bruchschwellen und reproduzierbare Fragmente für zerstörbare Objekte ergänzen.
+- [x] Figur und Fahrzeug getrennt steuern und im selben Parcours Kisten verschiedener Massen bewegen.
+- [x] Gehen, Sprint, mittige und seitliche Fahrzeugtreffer sowie Drehrichtung bei 60 und 120 Hz prüfen.
+
+## Phase 89 · Zerstörbare Objekte
+
+- [ ] Eine Bruchschwelle pro Material festlegen und den Aufprallimpuls von Figur und Fahrzeug auswerten.
+- [ ] Beim Bruch den Ursprungskörper einmalig durch vordefinierte Fragmente ersetzen.
+- [ ] Masse und Impuls auf Bruchstücke verteilen und die Anzahl aktiver Fragmente begrenzen.
+- [ ] Im Parcours leichte und harte Treffer zeigen. Bruchereignisse und Fragmente bei Reset und wiederholten Läufen prüfen.
+
+## Phase 90 bis 95
+
 - [ ] 90 · Physiklast bei vielen ruhenden und bewegten Körpern messen und Engpässe reduzieren.
 - [ ] 91 · Sichtlinien und Geräusche für KI auswerten.
 - [ ] 92 · Taktische Entscheidungen und Gruppenverhalten entwickeln.

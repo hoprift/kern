@@ -4,6 +4,9 @@
 
 import { addStatics, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw } from './collision.ts';
 import { MATERIALS } from './materials.ts';
+import { characterArray } from './character.ts';
+
+export const CONTROL_TARGET = { foot:1<<12, car:1<<13 } as const;
 
 export const BODY_KIND = { dynamic: 0, kinematic: 1, static: 2 } as const;
 /** Floats per event in the export: kind a b impulse nx ny nz 0. */
@@ -11,6 +14,7 @@ export const EVENT_STRIDE = 8;
 export const EVENT_KIND = ['begin', 'end', 'trigger-enter', 'trigger-exit'] as const;
 
 export interface PhysicsRaw extends CollisionRaw {
+  spawn_character(x:number,y:number,z:number,yaw:number,config:Float32Array):number;
   set_collider_obb(id:number, data:Float32Array):boolean;
   spawn(x: number, y: number, z: number, scale: number): number;
   spawn_vehicle(x: number, y: number, z: number, yaw: number): number;
@@ -46,6 +50,7 @@ export interface SandboxEntity {
 }
 
 export interface Sandbox {
+  actor?: number;
   entities: SandboxEntity[];
   /** Drivable vehicle with a body (if the scenario has one). */
   car: number;
@@ -54,6 +59,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  yard: 'Interaktionsparcours',
   interaction: 'Impulsparcours',
   stacks: 'Stapel und Reibung',
   materials: 'Falltest von links nach rechts · Sand, Holz, Metall',
@@ -112,7 +118,20 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
-  if (scenario === 'stacks') {
+  if (scenario === 'yard') {
+    half=15;
+    floorAndWalls(raw,half);
+    raw.set_motion_options(false,true);
+    const actor=raw.spawn_character(-3.6,0,6,Math.PI,characterArray());
+    car=add(spawnCarBody(raw,3.6,8,Math.PI),'car',0);
+    raw.set_collider_obb(car,new Float32Array([.9,.49,2.1,0,1,0,0]));
+    for (const [x,z,mass] of [[-3.32,1,6],[-6,1,60],[-1,1,240],[3.95,0,60],[1.8,-4,6],[3.6,-4,60],[5.4,-4,240]]) {
+      const id=spawnBody(raw,'box',[x,.65,z],1.3,[0,0,0],{mass,friction:.46,restitution:.08,damping:.08});
+      raw.set_collider_obb(id,new Float32Array([.65,.65,.65,0,0,0,1]));
+      entities.push({id,shape:'box',size:1.3,mass});
+    }
+    return {entities,actor,car,halfExtent:half,note:SANDBOX_SCENARIOS.yard};
+  } else if (scenario === 'stacks') {
     half=11;
     floorAndWalls(raw,half);
     raw.set_motion_options(false,true);

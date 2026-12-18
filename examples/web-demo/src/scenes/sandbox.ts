@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
-import { buildSandbox, readEvents, SANDBOX_SCENARIOS, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
+import { buildSandbox, readEvents, CONTROL_TARGET, SANDBOX_SCENARIOS, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
+import { cameraRelativeInput, CHARACTER_ACTION, readCharacter } from '../../../../packages/engine-runtime/src/character.ts';
+import { Figure, MannequinAvatar, loadMannequin, type Avatar } from './character.ts';
+import type { InputSample } from '../input.ts';
 import { STATIC_KIND, STATIC_STRIDE } from '../../../../packages/engine-runtime/src/collision.ts';
 import { staticCollidersDebug } from '../debug-draw.ts';
 import { button, el, row, section, selectInput, slider } from '../ui.ts';
 import { CarModel } from './racing.ts';
+import { yardMarkings } from './yard.ts';
 import type { DemoScene, SceneContext, SceneDefinition } from './types.ts';
 
 const crateColors=[0x52d9bb,0xffba57,0xff746b];
@@ -24,7 +28,7 @@ export const sandboxScene: SceneDefinition = {
   label: 'Physik-Sandbox',
   preferredCamera: 'orbit',
   async create(ctx) {
-    return new SandboxScene(ctx);
+    return new SandboxScene(ctx,state.scenario==='yard' ? await loadMannequin(ctx) : null);
   },
 };
 
@@ -61,7 +65,12 @@ class SandboxScene implements DemoScene {
   private readonly yawQ = new THREE.Quaternion();
   private readonly up = new THREE.Vector3(0, 1, 0);
 
-  constructor(ctx: SceneContext) {
+  private avatar?:Avatar;
+  private markings?:ReturnType<typeof yardMarkings>;
+  private driving=false;
+  private readonly masses=state.scenario==='yard' ? [6,60,240] : [2,6,18];
+  private readonly direction=new THREE.Vector3();
+  constructor(ctx: SceneContext,model:Awaited<ReturnType<typeof loadMannequin>>) {
     this.ctx = ctx;
     this.engine = new EngineBridge(ctx.runtime, 0, ctx.tickRate);
     this.arrow.visible=this.zone.visible=false;
@@ -85,6 +94,23 @@ class SandboxScene implements DemoScene {
     if (stacks) ctx.settings.append(section('Stapeltest',
       row('In Ruhe',this.rest),
       el('p',{},'Links gleiche Massen, mittig schwerer Fuß, rechts schwere Spitze. Vorne starten zwei Kisten mit 4 m/s und Reibwerten von 0,15 und 0,8.')));
+    if (state.scenario==='yard') {
+      this.markings=yardMarkings(ctx.viewport.root);
+      this.avatar=model ? new MannequinAvatar(model,ctx,this.engine) : new Figure();
+      ctx.viewport.root.add(this.avatar.root);
+      const target=selectInput([['foot','Figur'],['car','Fahrzeug']],'foot',value=>{
+        this.driving=value==='car';
+        target.blur();
+      });
+      target.id='yard-target';
+      ctx.settings.prepend(section('Interaktionsparcours',row('Steuern',target),
+        el('p',{},'WASD bewegen · Umschalt sprinten · Leertaste springen oder Handbremse. Triff eine Kiste seitlich, um sie zu drehen.'),
+        el('div',{className:'buttons'},...this.masses.map((m,i)=>{
+          const label=el('span',{},'■ '+m+' kg');
+          label.style.color='#'+crateColors[i].toString(16);
+          return label;
+        }))));
+    }
     if (state.scenario==='interaction' || stacks) {
       const tools=selectInput([['push','Gezielter Stoß'],['radial','Radialer Impuls'],['inspect','Auswählen']],
         this.tool,v=>{this.tool=v; this.clearImpulse();});
@@ -108,8 +134,8 @@ class SandboxScene implements DemoScene {
     const raw = this.engine.raw;
     this.sandbox = buildSandbox(raw, state.scenario);
     const half = this.sandbox.halfExtent;
-    this.ctx.viewport.setGround(half, { color: 0x2a2e36 });
-    this.ctx.viewport.frame(state.scenario==='interaction' || state.scenario==='stacks' ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
+    this.ctx.viewport.setGround(half, { color: 0x2a2e36,grid:!this.avatar });
+    this.ctx.viewport.frame(state.scenario==='interaction' || state.scenario==='stacks' || this.avatar ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
     this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory));
     this.walls?.removeFromParent();
     this.walls = this.wallMeshes();
@@ -158,7 +184,8 @@ class SandboxScene implements DemoScene {
     // Instance matrices carry the entity scale = diameter / edge length.
     this.spheres = make(new THREE.SphereGeometry(0.5, 16, 10), nS, 0x5aa9ff);
     this.boxes = make(new THREE.BoxGeometry(1, 1, 1), nB, 0xd9a441);
-    if (state.scenario==='interaction' || state.scenario==='stacks') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0xffffff);
+    if (this.markings) (this.boxes.material as THREE.MeshStandardMaterial).map=this.markings.crate;
+    if (state.scenario==='interaction' || state.scenario==='stacks' || this.avatar) (this.boxes.material as THREE.MeshStandardMaterial).color.set(0xffffff);
     let iS = 0;
     let iB = 0;
     for (const e of this.sandbox.entities) {
@@ -176,7 +203,7 @@ class SandboxScene implements DemoScene {
       const slot = this.slots.get(e.id)!;
       if (e.shape === 'sphere') Object.assign(slot, { mesh: this.spheres, index: iS++ });
       if (e.shape === 'box') {
-        if (e.mass) this.boxes.setColorAt(iB,new THREE.Color(crateColors[[2,6,18].indexOf(e.mass)]));
+        if (e.mass) this.boxes.setColorAt(iB,new THREE.Color(crateColors[this.masses.indexOf(e.mass)]));
         Object.assign(slot, { mesh: this.boxes, index: iB++ });
       }
     }
@@ -210,6 +237,16 @@ class SandboxScene implements DemoScene {
     this.build();
   }
 
+  input(s:InputSample):InputSample {
+    if (!this.avatar) return s;
+    if (this.driving) return {...s,actions:s.actions|CONTROL_TARGET.car};
+    const dir=this.ctx.viewport.camera.getWorldDirection(this.direction);
+    const [x,y]=cameraRelativeInput(s.x,s.y,Math.atan2(dir.x,dir.z));
+    const actions=CONTROL_TARGET.foot|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
+      (s.keys?.shift ? CHARACTER_ACTION.run : 0)|(s.keys?.space ? CHARACTER_ACTION.jump : 0);
+    return {x,y,actions};
+  }
+
   transfer(): Snapshot {
     return this.engine.syncMatrices();
   }
@@ -217,6 +254,12 @@ class SandboxScene implements DemoScene {
   apply(s: Snapshot): void {
     const d = s.data;
     for (let i = 0; i < s.count; i++) {
+      if (this.avatar && s.ids[i]===this.sandbox.actor) {
+        this.tmp.fromArray(d,i*s.stride);
+        this.avatar.root.position.setFromMatrixPosition(this.tmp);
+        this.avatar.root.quaternion.setFromRotationMatrix(this.tmp);
+        continue;
+      }
       const slot = this.slots.get(s.ids[i]);
       if (!slot) continue;
       const o = i * s.stride;
@@ -238,6 +281,10 @@ class SandboxScene implements DemoScene {
   frame(): void {
     const tick=this.engine.raw.tick;
     if (tick===this.lastEventTick) return;
+    if (this.avatar && this.sandbox.actor) {
+      const st=readCharacter(this.engine.raw,this.sandbox.actor);
+      if (st) this.avatar.update(st,Math.max(0,tick-this.lastEventTick)/this.engine.raw.tick_rate);
+    }
     this.lastEventTick=tick;
     if (state.scenario==='stacks') this.rest.textContent=this.engine.raw.sleeping_count()+' / '+this.sandbox.entities.length;
     // Events of the last tick (the app runs 0..n ticks per frame; enough for a log).
@@ -253,10 +300,11 @@ class SandboxScene implements DemoScene {
         while (this.log.childElementCount > 6) this.log.lastElementChild?.remove();
       }
     }
-    this.info.textContent = `${this.sandbox.entities.length} Körper · ${this.engine.raw.contacts} Kontakte · ${this.engine.raw.pair_candidates} Paare · ${this.eventCount} Events`;
+    this.info.textContent = `${this.engine.raw.entity_count} Körper · ${this.engine.raw.contacts} Kontakte · ${this.engine.raw.pair_candidates} Paare · ${this.eventCount} Events`;
   }
 
   cameraTarget() {
+    if (this.avatar && !this.driving) return this.avatar.root;
     return this.slots.get(this.sandbox.car)?.car?.root;
   }
 
@@ -301,6 +349,8 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.markings?.dispose();
+    this.avatar?.dispose?.();
     this.engine.dispose();
   }
 }

@@ -35,6 +35,9 @@ impl InputState {
     pub const ACTION_SILENT: u32 = 1 << 10;
     /// Releasing jump early reduces upward velocity once.
     pub const ACTION_VARIABLE_JUMP: u32 = 1 << 11;
+    /// Route shared local input to one controller type in mixed scenes.
+    pub const ACTION_ON_FOOT: u32 = 1 << 12;
+    pub const ACTION_DRIVING: u32 = 1 << 13;
 
     pub fn new(move_axis: Vec2) -> Self {
         Self::with_actions(move_axis, 0)

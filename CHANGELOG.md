@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 88 · 18.12.2026
+
+- Der Interaktionsparcours in der Physik-Sandbox bietet eine animierte Figur und ein steuerbares Fahrzeug. Beide können dieselben Kisten schieben und anstoßen.
+- Seitliche Treffer drehen Kisten um ihre Hochachse. Im Parcours folgt der Kollisionskörper des Fahrzeugs den Abmessungen der Karosserie.
+
 ## Phase 87 · 18.12.2026
 
 - Die Physik-Sandbox enthält drei Kistenstapel und zwei Gleitstrecken mit unterschiedlichen Reibwerten.

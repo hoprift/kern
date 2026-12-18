@@ -1513,6 +1513,12 @@ impl WasmEngine {
             });
             e.collider = Some(Collider {
                 shape: Shape::Obb { half, rotation },
+                // Keep the ground vehicle's vertical band when fitting its bodywork.
+                planar: e.vehicle.is_some() && e.collider.is_some_and(|c| c.planar),
+                span: e
+                    .collider
+                    .filter(|_| e.vehicle.is_some())
+                    .and_then(|c| c.span),
                 ..Collider::aabb(half)
             });
         })

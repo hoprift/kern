@@ -60,6 +60,29 @@ try {
   await page.click('#btn-reset');
   await page.waitForFunction(()=>document.querySelector('#stack-rest')?.textContent==='0 / 14');
   console.log('Stack sleep, selective wake and reset OK');
+  await page.selectOption('#scene-settings select:first-of-type >> nth=0','yard');
+  await page.waitForFunction(()=>window.playground.scene?.sandbox.actor);
+  for (const target of ['foot','car']) {
+    await page.selectOption('#yard-target',target);
+    await page.click('#btn-reset');
+    await page.keyboard.down('Shift');
+    await page.keyboard.down('w');
+    await page.click('#btn-play');
+    await page.waitForFunction(t=>{
+      const {sandbox,engine}=window.playground.scene;
+      const id=sandbox.entities[t==='foot'?1:4].id;
+      return engine.raw.entity_info(id)[12]<-1;
+    },target);
+    await page.click('#btn-play');
+    await page.keyboard.up('w');
+    await page.keyboard.up('Shift');
+    const idleZ=await page.evaluate(t=>{
+      const {sandbox,engine}=window.playground.scene;
+      return engine.raw.entity_info(t==='foot'?sandbox.car:sandbox.actor)[2];
+    },target);
+    assert.equal(idleZ,target==='foot'?8:6);
+  }
+  console.log('Yard controller switch, sprint and vehicle push OK');
   assert.deepEqual(errors,[]);
   console.log('Selection, torque, radial impulse, reset and scenario change OK');
 } finally { await browser.close(); }

@@ -744,6 +744,11 @@ impl Engine {
             } else {
                 input
             };
+            if (entity.character.is_some() && input.has(InputState::ACTION_DRIVING))
+                || (entity.vehicle.is_some() && input.has(InputState::ACTION_ON_FOOT))
+            {
+                input = InputState::default();
+            }
             if let Some(x) = &self.explore {
                 if entity.id() == x.driver && x.riding {
                     continue;

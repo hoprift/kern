@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 87 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 88 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -18,6 +18,10 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 88 · Interaktionsparcours
+
+Figur und Fahrzeug teilen sich einen Parcours. Zwei optionale Eingabebits wählen den aktiven Controller. Der andere bleibt physisch in der Szene und erhält neutrale Eingaben. Die Kisten reagieren auf den relativen Anprall und die beteiligten Massen. Außermittige Normalkräfte erzeugen eine Drehung um die Hochachse. Der Solver berücksichtigt bei der Impulsberechnung die Drehgeschwindigkeit am Kontaktpunkt und die Trägheit der Kiste. Beim Fahrzeug schätzt er den Angriffspunkt aus der Überlappung von Stoßfänger und Kiste. Die neue Fahrzeugform gilt für den Parcours.
 
 ## Phase 87 · Stapel und Reibung
 

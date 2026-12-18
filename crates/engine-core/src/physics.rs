@@ -117,6 +117,8 @@ type WarmKey = (u32, u32, u32, u32);
 
 #[derive(Debug, Clone, Copy)]
 struct ContactPoint {
+    /// Prop index, signed yaw lever and angular response for a vehicle hit.
+    yaw: Option<(u32, f32, f32)>,
     a: u32,
     /// Entity index or [`STATIC`].
     b: u32,
@@ -313,7 +315,19 @@ impl PhysicsState {
                     continue;
                 }
                 let rel = ea.velocity.linear - eb.velocity.linear;
-                let vn = rel.dot(normal);
+                let yaw = if ea.vehicle.is_some() {
+                    let (arm, gain) = crate::interaction::yaw_contact(eb, ea, -normal);
+                    (gain != 0.).then_some((ib, arm, gain))
+                } else if eb.vehicle.is_some() {
+                    let (arm, gain) = crate::interaction::yaw_contact(ea, eb, normal);
+                    (gain != 0.).then_some((ia, arm, gain))
+                } else {
+                    None
+                };
+                let vn = rel.dot(normal)
+                    + yaw.map_or(0., |(i, arm, _)| {
+                        entities[i as usize].velocity.angular.y * arm
+                    });
                 if depth <= 0.0 && vn * dt > depth {
                     continue; // separated and not closing the gap this tick
                 }
@@ -330,6 +344,7 @@ impl PhysicsState {
                 };
                 self.touching_next.push(id_pair);
                 self.contacts.push(ContactPoint {
+                    yaw,
                     a: ia,
                     b: ib,
                     normal,
@@ -377,6 +392,7 @@ impl PhysicsState {
                     crate::collision::mix_material(body.friction, body.restitution, *m);
                 let vn = e.velocity.linear.dot(c.normal);
                 self.contacts.push(ContactPoint {
+                    yaw: None,
                     a: proxy.index,
                     b: STATIC,
                     normal: c.normal,
@@ -425,6 +441,9 @@ impl PhysicsState {
             }
         };
         let kick = |entities: &mut [Entity], c: &ContactPoint, j: Vec3| {
+            if let Some((i, _, gain)) = c.yaw {
+                entities[i as usize].velocity.angular.y += gain * j.dot(c.normal);
+            }
             for (i, inv, sign) in [(c.a, c.inv_a, 1.), (c.b, c.inv_b, -1.)] {
                 if inv == 0. {
                     continue;
@@ -463,8 +482,13 @@ impl PhysicsState {
             for c in &mut self.contacts {
                 let k = c.inv_a + c.inv_b;
                 let rel = vel(entities, c.a) - vel(entities, c.b);
-                let vn = rel.dot(c.normal);
-                let mut dj = (c.target - vn) / k;
+                let mut vn = rel.dot(c.normal);
+                let mut normal_mass = k;
+                if let Some((i, arm, gain)) = c.yaw {
+                    vn += arm * entities[i as usize].velocity.angular.y;
+                    normal_mass += arm * gain;
+                }
+                let mut dj = (c.target - vn) / normal_mass;
                 let old = c.normal_impulse;
                 c.normal_impulse = (old + dj).max(0.0);
                 dj = c.normal_impulse - old;

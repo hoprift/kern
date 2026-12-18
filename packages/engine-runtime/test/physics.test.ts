@@ -4,9 +4,46 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadNodeRuntime } from '../../../tools/node-runtime.ts';
 import { EngineBridge } from '../src/engine-bridge.ts';
-import { buildSandbox, readEvents, SANDBOX_SCENARIOS, spawnBody, type SandboxScenario } from '../src/physics.ts';
+import { buildSandbox, CONTROL_TARGET, readEvents, SANDBOX_SCENARIOS, spawnBody, spawnCarBody, type SandboxScenario } from '../src/physics.ts';
+import { CHARACTER_ACTION, characterArray } from '../src/character.ts';
 
 const runtime = await loadNodeRuntime();
+
+for (const hz of [60,120]) test('yard: exclusive input, mass and off-centre impulses at '+hz+' Hz',()=>{
+  function impact(car:boolean, offset:number, mass=6, run=false) {
+    const engine=new EngineBridge(runtime,0,hz);
+    const raw=engine.raw;
+    try {
+      raw.set_motion_options(false,true);
+      raw.add_static_box(0,-.5,0,20,.5,20,0);
+      const actor=raw.spawn_character(car?8:0,0,6,Math.PI,characterArray());
+      const vehicle=spawnCarBody(raw,car?0:8,8,Math.PI);
+      raw.set_collider_obb(vehicle,[.9,.49,2.1,0,1,0,0]);
+      const id=spawnBody(raw,'box',[offset,.65,0],1.3,[0,0,0],{mass,friction:.46,restitution:.08});
+      raw.set_collider_obb(id,[.65,.65,.65,0,0,0,1]);
+      raw.set_input(0,1,car?CONTROL_TARGET.car:CONTROL_TARGET.foot|CHARACTER_ACTION.directional|(run?CHARACTER_ACTION.run:0));
+      for(let tick=0;tick<2*hz;tick++) {
+        raw.step();
+        const info=raw.entity_info(id);
+        if (info[12]<-.1) {
+          assert.equal(raw.entity_info(car?actor:vehicle)[2],car?6:8);
+          if (car) assert.ok(raw.entity_info(vehicle)[2]>2.5);
+          return {speed:-info[12],spin:info[14]};
+        }
+      }
+      throw Error('Missing contact');
+    } finally {engine.dispose();}
+  }
+  for (const car of [false,true]) {
+    const centre=impact(car,0);
+    assert.ok(Math.abs(centre.spin)<.001);
+    assert.ok(centre.speed>impact(car,0,240).speed);
+    const offset=car ? .5 : .25;
+    assert.ok(impact(car,offset).spin<-.1);
+    assert.ok(impact(car,-offset).spin>.1);
+  }
+  assert.ok(impact(false,0,6,true).speed>impact(false,0).speed);
+});
 
 for (const hz of [60,120]) test('stacks: settling, friction and selective wake at '+hz+' Hz',()=>{
   const engine=new EngineBridge(runtime,0,hz);

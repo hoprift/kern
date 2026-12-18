@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 87 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 88 · Kern 0.21.0
+
+## Phase 88
+
+WASM neu bauen. Physik-Sandbox → Szenario „Interaktionsparcours“ → Play. Links mit W und dann nach Reset mit Umschalt + W die grüne Kiste treffen. Unter „Steuern“ zum Fahrzeug wechseln und rechts auf die versetzte Kiste zufahren. Beim Wechsel rollt ein fahrendes Auto weiter. Die farbigen Kisten wiegen 6, 60 und 240 kg. Die Box der Fahrzeugkarosserie ist 1,8 m breit und 4,2 m lang. Der neue Kontakt berechnet die Drehung der Kiste um die Hochachse. Die Fahrzeuglenkung bleibt beim Fahrmodell.
+
+Prüfen mit `node --test packages/engine-runtime/test/physics.test.ts` bei 60 und 120 Hz sowie `node tools/physics86-browser.mjs` mit laufendem Playground. Die Sandbox hat weiterhin keine Replay-Aufnahme.
 
 ## Phase 87
 

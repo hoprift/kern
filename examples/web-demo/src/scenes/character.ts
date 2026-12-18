@@ -45,15 +45,17 @@ export const characterScene: SceneDefinition = {
   preferredCamera: 'third-person',
   async create(ctx) {
     // The animated mannequin is optional: without it the primitive figure is used.
-    const model = await loadAnimatedModel(MANNEQUIN_URL, LOCOMOTION.rig).catch((e) => {
-      console.warn('mannequin', e);
-      return null;
-    });
-    ctx.signal.throwIfAborted();
+    const model = await loadMannequin(ctx);
     if (ctx.playback) start = ctx.playback.courseStart ?? 'standard';
-    return new CharacterScene(ctx, model?.rig.ok ? model : null);
+    return new CharacterScene(ctx, model);
   },
 };
+
+export async function loadMannequin(ctx:SceneContext) {
+  const model=await loadAnimatedModel(MANNEQUIN_URL,LOCOMOTION.rig).catch(()=>null);
+  ctx.signal.throwIfAborted();
+  return model?.rig.ok ? model : null;
+}
 
 class CharacterScene implements DemoScene {
   readonly engine: EngineBridge;
@@ -236,7 +238,7 @@ class CharacterScene implements DemoScene {
   }
 }
 
-interface Avatar {
+export interface Avatar {
   readonly description?: string;
   dispose?(): void;
   readonly root: THREE.Object3D;
@@ -244,7 +246,7 @@ interface Avatar {
 }
 
 /** The engine mannequin with the locomotion graph (sim state → animation). */
-class MannequinAvatar implements Avatar {
+export class MannequinAvatar implements Avatar {
   readonly root: THREE.Object3D;
   private readonly player: GraphPlayer;
 

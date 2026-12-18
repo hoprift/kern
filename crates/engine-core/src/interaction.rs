@@ -6,6 +6,43 @@ use crate::{
 };
 use glam::Vec3;
 
+/// Yaw lever and angular velocity change per unit normal impulse.
+/// A capsule hits along its centre line. For a flat bumper use the
+/// midpoint of the two faces' overlapping projections on the tangent.
+pub(crate) fn yaw_contact(prop: &Entity, actor: &Entity, normal: Vec3) -> (f32, f32) {
+    let (Some(body), Some(collider)) = (prop.body, prop.collider) else {
+        return (0., 0.);
+    };
+    let Shape::Obb { half, rotation } = collider.shape else {
+        return (0., 0.);
+    };
+    if body.inv_mass() == 0.
+        || collider.planar
+        || prop.vehicle.is_some()
+        || prop.character.is_some()
+    {
+        return (0., 0.);
+    }
+    let tangent = normal.cross(Vec3::Y);
+    let mut arm = (actor.transform.position - prop.transform.position).dot(tangent);
+    if actor.vehicle.is_some()
+        && let Some(Shape::Obb {
+            half: h,
+            rotation: r,
+        }) = actor.collider.map(|c| c.shape)
+    {
+        let a = (r.conjugate() * tangent).abs().dot(h);
+        let b = (rotation.conjugate() * tangent).abs().dot(half);
+        arm = ((arm - a).max(-b) + (arm + a).min(b)) * 0.5;
+    }
+    let gain = arm * 3. * body.inv_mass() / (half.x * half.x + half.z * half.z);
+    if gain.is_finite() && (gain * arm).is_finite() {
+        (arm, gain)
+    } else {
+        (0., 0.)
+    }
+}
+
 fn obstacle(shape: Shape, center: Vec3) -> StaticShape {
     match shape {
         Shape::Sphere { radius } => StaticShape::Sphere { center, radius },
@@ -174,11 +211,16 @@ fn resolve(
         return false;
     }
     let relative = actor.velocity.linear - prop.velocity.linear;
-    let approach = relative.dot(normal);
-    let impulse =
-        -(1. + if approach < -1. { body.restitution } else { 0. }) * approach.min(0.) / (a + b);
+    let (arm, gain) = yaw_contact(prop, actor, normal);
+    let approach = relative.dot(normal) - arm * prop.velocity.angular.y;
+    let impulse = -(1. + if approach < -1. { body.restitution } else { 0. }) * approach.min(0.)
+        / (a + b + arm * gain);
     actor.velocity.linear += normal * (impulse * a);
     prop.velocity.linear -= normal * (impulse * b);
+    prop.velocity.angular.y -= impulse * gain;
+    if impulse > 0. && b > 0. {
+        prop.idle = 0;
+    }
     actor.transform.position += normal * (depth * a / (a + b));
     prop.transform.position -= normal * (depth * b / (a + b));
     ch.state.velocity = actor.velocity.linear;
