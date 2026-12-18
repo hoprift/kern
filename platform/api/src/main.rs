@@ -20,6 +20,7 @@ type App = Arc<Platform>;
 struct Platform {
     db: PgPool,
     origin: String,
+    jwks: reqwest::Url,
     keys: Mutex<Option<(std::time::Instant, jsonwebtoken::jwk::JwkSet)>>,
     waiting: Mutex<social::Queue>,
 }
@@ -76,15 +77,30 @@ async fn change(State(app): State<App>, Player(id, _): Player, Json(c): Json<Cha
 }
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let render = env::var("RENDER").as_deref() == Ok("true");
+    let (host, port, auth) = if render {
+        let port = env::var("PORT")
+            .unwrap_or_else(|_| "10000".into())
+            .parse::<u16>()?;
+        if port == 0 {
+            return Err("Invalid PORT".into());
+        }
+        ("0.0.0.0", port, env::var("AUTH_INTERNAL_URL")?)
+    } else {
+        ("127.0.0.1", 5191, "http://127.0.0.1:5190".to_owned())
+    };
+    let jwks = reqwest::Url::parse(&auth)?.join("/api/auth/jwks")?;
     let pool = PgPool::connect(&env::var("DATABASE_URL")?).await?;
     sqlx::migrate!().run(&pool).await?;
     let app = Arc::new(Platform {
         db: pool,
         origin: env::var("HOPRIFT_ORIGIN")?,
+        jwks,
         keys: Mutex::default(),
         waiting: Mutex::default(),
     });
     let routes = Router::new()
+        .route("/healthz", get(|| async { "ok" }))
         .route("/api/me", get(profile).put(change))
         .route("/api/games/{game}", get(games::read).put(games::save))
         .route("/api/games/{game}/favorite", post(games::favorite))
@@ -101,8 +117,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/internal/billing", post(billing::update))
         .layer(DefaultBodyLimit::max(128 * 1024))
         .with_state(app);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:5191").await?;
-    println!("Hoprift API ready");
+    let listener = tokio::net::TcpListener::bind((host, port)).await?;
+    println!("Hoprift API ready on {host}:{port}");
     axum::serve(listener, routes).await?;
     Ok(())
 }

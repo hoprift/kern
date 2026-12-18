@@ -45,7 +45,7 @@ pub async fn authenticate(app: &App, token: &str) -> Result<Player, Error> {
                 || (time.elapsed() > Duration::from_secs(5) && set.find(&kid).is_none())
         }) {
             let set = reqwest::Client::new()
-                .get("http://127.0.0.1:5190/api/auth/jwks")
+                .get(app.jwks.clone())
                 .timeout(Duration::from_secs(4))
                 .send()
                 .await

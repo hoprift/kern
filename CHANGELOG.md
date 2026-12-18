@@ -2,6 +2,8 @@
 
 ## Hoprift · 18.12.2026
 
+- Auth und API verwenden auf Render den zugewiesenen Port und bieten `/healthz` an. Die API lädt Signaturschlüssel vom konfigurierten Auth-Dienst.
+
 - Hoprift im Night-Drive-Design mit öffentlicher Spielauswahl, Suche und kontogebundenen Favoriten. Nach Anmeldung öffnen sich Apex Rush und Riptide in eigenen Tabs. Karte und Modus bleiben im Spiel.
 - Better Auth und eine eigenständige Rust-API mit PostgreSQL verwalten Profile, Freundschaften und Spieldaten. Schnittstellen für Spielserver, Warteschlange und Guthaben sind lokal getestet. [Betrieb und Grenzen](platform/README.md)
 - Die lokalen Versionen von Racing und Shooter prüfen Hoprift-Sitzungen. Bestätigte Online-Ergebnisse, Erfolge und persönliche Einstellungen erscheinen im gemeinsamen Konto.

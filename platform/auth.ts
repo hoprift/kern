@@ -6,6 +6,10 @@ import { jwt } from 'better-auth/plugins'
 import { Pool } from 'pg'
 
 const env = process.env
+const render = env.RENDER === 'true'
+const host = render ? '0.0.0.0' : '127.0.0.1'
+const port = render ? Number(env.PORT ?? '10000') : 5190
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PORT')
 const origin = env.HOPRIFT_ORIGIN!
 if (!origin || !env.DATABASE_URL || !env.BETTER_AUTH_SECRET) throw Error('Hoprift configuration missing')
 const database = new Pool({ connectionString: env.DATABASE_URL })
@@ -41,9 +45,10 @@ await plan.runMigrations()
 const handler = toNodeHandler(auth)
 createServer((req, res) => {
     res.setHeader('Cache-Control', 'no-store')
+    if (req.url === '/healthz') return res.end('ok')
     if (req.url === '/api/auth/providers') {
         res.setHeader('Content-Type', 'application/json')
         return res.end(JSON.stringify(providers.map((p) => p[0])))
     }
     return handler(req, res)
-}).listen(5190, '127.0.0.1', () => console.log('Better Auth ready'))
+}).listen(port, host, () => console.log(`Better Auth ready on ${host}:${port}`))

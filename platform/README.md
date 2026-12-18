@@ -128,6 +128,11 @@ Nur der jeweilige Spielserver liefert Ergebnisse. Der Zugang identifiziert das K
 
 ## Vor einer öffentlichen Freigabe
 
+Auf Render starten Auth und API als getrennte Web Services. Beide verwenden bei `RENDER=true` automatisch `0.0.0.0` und den von Render gesetzten `PORT` (Standard 10000). Als Health Check Path jeweils `/healthz` eintragen. Der Pfad bestätigt den HTTP-Start, überprüft aber keine abhängigen Dienste.
+
+- Auth im Verzeichnis `platform` mit `npm ci` bauen und mit `node auth.ts` starten. `DATABASE_URL`, `BETTER_AUTH_SECRET` und `HOPRIFT_ORIGIN` setzen. Zuerst Auth starten, damit die Kontotabellen existieren.
+- API im Verzeichnis `platform/api` mit `cargo build --release --locked` bauen und mit `./target/release/hoprift-api` starten. Dieselbe Datenbank und Lobby-Origin verwenden. `AUTH_INTERNAL_URL` auf die Basisadresse des Auth-Dienstes setzen, bei einem öffentlichen Dienst dessen HTTPS-Adresse. Die API ergänzt `/api/auth/jwks`. Für Spielstarts zusätzlich `APEX_ORIGIN` und `RIPTIDE_ORIGIN` setzen.
+
 Der gemeinsame Start ist für den lokalen Rechner ausgelegt. Die bestehenden öffentlichen Spieladressen wurden nicht verändert. Für den Online-Betrieb braucht ihr einen produktiven Webserver für die gebaute Lobby, getrennte HTTPS-Adressen für Lobby und Spiele sowie einen Proxy mit WebSocket-Unterstützung. Die Adressen müssen zu `HOPRIFT_ORIGIN`, `APEX_ORIGIN` und `RIPTIDE_ORIGIN` passen. Nur die vorgesehenen öffentlichen Routen freigeben. PostgreSQL, `/internal/` und die Party-Server bleiben privat. Die bisherigen direkten Spielzugänge müssen dann ersetzt oder gesperrt werden.
 
 Die automatische Hoprift-Warteschlange verteilt bisher Raum-IDs. Online-Partien starten über die Party-Funktion der Spiele. Bei längeren API-Ausfällen fehlt nach vier Übertragungsversuchen eine dauerhafte Warteschlange für Ergebnisse. Vor dem öffentlichen Betrieb außerdem Backups, vertrauenswürdige Proxy-IP-Weitergabe, E-Mail-Wiederherstellung und gegebenenfalls Zahlungsabwicklung einrichten.

@@ -8,6 +8,8 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 ## Hoprift
 
+- [x] Render-Port und HTTP-Healthcheck für Auth und API ergänzen, JWKS-Adresse konfigurierbar machen.
+
 - [x] Hoprift mit öffentlicher Spielauswahl, Anmeldung, Profil, Favoriten, Freunden und Start in neuen Tabs testen.
 - [x] PostgreSQL, Better Auth und Rust-API für Spielstände, Ergebnisse, Ranglisten, Belohnungen, Warteschlange und Guthaben lokal integrieren.
 - [x] Lokale Spielstarts und Party-Räume an das Konto binden, Spielstände synchronisieren und bestätigte Ergebnisse übertragen.
