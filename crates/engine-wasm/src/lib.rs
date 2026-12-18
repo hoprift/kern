@@ -235,6 +235,7 @@ pub struct WasmEngine {
     statics: Vec<f32>,
     events: Vec<f32>,
     breaks: Vec<f32>,
+    perception: Vec<f32>,
     last_error: String,
 }
 
@@ -464,6 +465,7 @@ impl WasmEngine {
             statics: Vec::new(),
             events: Vec::new(),
             breaks: Vec::new(),
+            perception: Vec::new(),
             last_error: String::new(),
         }
     }
@@ -1490,6 +1492,43 @@ impl WasmEngine {
 
     pub fn breaks_ptr(&self) -> *const f32 {
         self.breaks.as_ptr()
+    }
+
+    pub fn add_observer(&mut self, id: u32, eye_height: f32, range: f32, fov_degrees: f32) -> bool {
+        self.engine
+            .add_observer(EntityId::from_bits(id), eye_height, range, fov_degrees)
+    }
+
+    /// One row per observer, 18 scalars plus optional XZ pairs for 49 fan rays.
+    pub fn sync_perception(&mut self, debug: bool) -> u32 {
+        let out = &mut self.perception;
+        out.clear();
+        for o in self.engine.observers() {
+            out.extend_from_slice(&[
+                o.id.to_bits() as f32,
+                o.attention() as u8 as f32,
+                o.eye.x,
+                o.eye.y,
+                o.eye.z,
+                o.yaw,
+            ]);
+            out.push(o.seen.map_or(0., |s| s.target.to_bits() as f32));
+            out.extend_from_slice(&o.seen.map_or(Vec3::ZERO, |s| s.position).to_array());
+            out.push(o.seen_left);
+            out.push(o.heard.map_or(0., |n| n.kind as u8 as f32));
+            out.extend_from_slice(&o.heard.map_or(Vec3::ZERO, |n| n.position).to_array());
+            out.extend_from_slice(&[o.heard_left, o.heard.map_or(0., |n| n.radius), o.range]);
+            if debug {
+                for p in o.fan(&self.engine, 48) {
+                    out.extend_from_slice(&[p.x, p.z]);
+                }
+            }
+        }
+        self.engine.observers().len() as u32
+    }
+
+    pub fn perception_ptr(&self) -> *const f32 {
+        self.perception.as_ptr()
     }
 
     /// Body pairs tested in the narrow phase during the last tick.

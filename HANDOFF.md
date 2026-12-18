@@ -1,14 +1,18 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 90 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 91 · Kern 0.21.0
+
+## Phase 91
+
+Im Playground **Physik-Sandbox → KI · Sicht und Gehör** wählen und Play starten. Die Wache blickt entlang +Z mit 104° Sichtfeld und 15 m Reichweite. „Kugel werfen“ erzeugt links beim Aufprall ein Geräusch. Die Wache wird gelb und hört die Kugel, während die Figur verdeckt bleibt. „Deckung sprengen“ öffnet die Sichtlinie. Nach Reset unter „Steuern“ das Fahrzeug wählen und W halten. Sobald das Auto aus dem Blickfeld fährt, bleibt die letzte Sichtung für vier Sekunden markiert.
+
+Prüfen mit `node --test packages/engine-runtime/test/perception.test.ts` bei 60 und 120 Hz und mit laufendem Playground über `node tools/perception91-browser.mjs`. Die Wache bleibt in Phase 91 stationär. Phase 92 soll aus dem letzten bekannten Standort und gehörten Quellen Entscheidungen ableiten. Die Suche soll mit ablaufender Erinnerung enden. Bei Gruppen sollen nur tatsächlich beobachtete Informationen weitergegeben werden.
 
 ## Phase 90
 
 **Physik-Sandbox → Kistenwand** starten und W halten. Die Wand enthält 40 Spalten mit je sechs Kisten. Die 16 orangefarbenen Ziele in der Mitte können brechen. **Lasttest** bietet 100, 500, 1.000 oder 5.000 Testkörper. Beim Kugelregen fährt zusätzlich ein Auto mit. Das dichte Raster ist für den ersten Einzelschritt gedacht. Bei „Ruhe und Aufwecken“ auf vollständige Ruhe warten und eine Kiste anklicken.
 
 Nach dem WASM-Build mit `node tools/physics-load.ts` messen. Mit laufendem Playground prüft `node tools/load90-browser.mjs` die Szenen, die Anzeige und das Aufwecken. Ergebnisse und Hardware siehe [Messprotokoll](docs/benchmarks.md). Die Begrenzung auf 16 Brüche pro Reset gilt weiterhin.
-
-Als Nächstes folgt Phase 91. Sichtkegel mit Verdeckung, ortsgebundene Geräuschereignisse und die letzte wahrgenommene Position sollen im Core entstehen. Der Playground soll die Wahrnehmung eines Beobachters vor und nach dem Durchbrechen einer Deckung zeigen.
 
 ## Phase 89
 

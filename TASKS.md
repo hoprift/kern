@@ -556,9 +556,15 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Kistenwand, dichte Kontakte, vollständige Ruhe und Aufwecken im Playground testen.
 - [x] Zeitmessungen, Szenen und Umgebung in `docs/benchmarks.md` festhalten.
 
-## Phase 91 bis 95
+## Phase 91 · KI-Wahrnehmung
 
-- [ ] 91 · Sichtlinien und Geräusche für KI auswerten.
+- [x] Sichtfeld, Entfernung, statische und bewegliche Deckung für Figuren und Fahrzeuge prüfen.
+- [x] Schritte, Fahrzeuge, Aufpralle und Brüche mit eigener Position und Reichweite hören.
+- [x] Letzte Sichtung und letzte Geräuschquelle getrennt speichern und nach Ablauf vergessen.
+- [x] Sichtfeld und Geräusche im Playground anzeigen und Deckung, Bruch, Reset sowie Szenenwechsel prüfen.
+
+## Phase 92 bis 95
+
 - [ ] 92 · Taktische Entscheidungen und Gruppenverhalten entwickeln.
 - [ ] 93 · Wege bei dynamischen Blockaden neu planen.
 - [ ] 94 · Weltabschnitte und Detailstufen bedarfsgerecht laden.

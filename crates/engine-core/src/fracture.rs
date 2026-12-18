@@ -6,6 +6,7 @@ const MAX_BREAKS: usize = 16;
 
 #[derive(Clone, Debug)]
 pub struct Fracture {
+    pub center: Vec3,
     pub source: EntityId,
     pub pieces: [EntityId; 8],
     pub impulse: f32,
@@ -106,6 +107,7 @@ impl Fractures {
                 child
             });
             self.events.push(Fracture {
+                center,
                 source: id,
                 pieces,
                 impulse,

@@ -63,6 +63,7 @@ pub struct Engine {
     physics_config: PhysicsConfig,
     physics: PhysicsState,
     pub(crate) fractures: crate::fracture::Fractures,
+    pub(crate) senses: crate::perception::Senses,
     sleep: bool,
 }
 
@@ -134,6 +135,7 @@ impl Engine {
             physics_config: PhysicsConfig::default(),
             physics: PhysicsState::default(),
             fractures: Default::default(),
+            senses: Default::default(),
             sleep: false,
         }
     }
@@ -732,6 +734,8 @@ impl Engine {
                 e.previous_transform = e.transform;
             }
             self.physics.dormant_tick();
+            self.senses
+                .observe(&self.world, &self.statics, &[], &[], dt, self.tick + 1);
             self.tick += 1;
             self.signals.observe(&self.world, self.tick);
             self.after_step(inputs);
@@ -882,6 +886,7 @@ impl Engine {
                 continue;
             }
             let before = contacts;
+            let incoming = entity.velocity.linear;
             if let Some(crate::Collider {
                 shape: crate::Shape::Obb { rotation, .. },
                 ..
@@ -931,6 +936,15 @@ impl Engine {
                 }
             }
             if contacts > before {
+                if self.senses.enabled() {
+                    let delta = incoming.distance(entity.velocity.linear);
+                    if delta > 1.5 {
+                        self.senses.impact(
+                            entity.transform.position,
+                            delta * entity.body.map_or(1., |b| b.mass),
+                        );
+                    }
+                }
                 self.signals.emit(self.tick + 1, 3, id, 0);
             }
             if !suspended
@@ -997,7 +1011,16 @@ impl Engine {
         } else {
             self.physics.clear();
         }
+        let prior_breaks = self.fractures.events.len();
         self.fractures.resolve(&mut self.world, self.tick + 1);
+        self.senses.observe(
+            &self.world,
+            &self.statics,
+            self.physics.events(),
+            &self.fractures.events[prior_breaks..],
+            dt,
+            self.tick + 1,
+        );
         if let Some(round) = &mut self.round {
             round.after(
                 &mut self.world,
@@ -1185,6 +1208,7 @@ impl Engine {
             entity.hash_into(&mut hasher);
         }
         self.statics.hash_into(&mut hasher);
+        self.senses.hash_into(&mut hasher);
         if !self.fractures.events.is_empty() {
             hasher.write_u64(0x46524147);
             hasher.write_u64(self.fractures.events.len() as u64);
@@ -1262,6 +1286,7 @@ impl Engine {
         self.last_contacts = 0;
         self.physics = PhysicsState::default();
         self.fractures = Default::default();
+        self.senses = Default::default();
     }
 }
 

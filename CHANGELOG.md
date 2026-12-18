@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 91 · 18.12.2026
+
+- Die neue Szene „KI · Sicht und Gehör“ zeigt eine Wache hinter zerstörbarer Deckung. Sie erkennt Figuren und Fahrzeuge und hört Schritte, Fahrgeräusche, Aufpralle und Brüche.
+- Die Wache unterscheidet zwischen ruhig, aufmerksam und alarmiert. Sichtfeld, Geräuschradius und letzte Sichtung lassen sich einblenden.
+- Tests prüfen Verdeckung, Sichtverlust, getrennte Erinnerungen, Zeitablauf und wiederholbare Zustände bei 60 und 120 Hz.
+
 ## Phase 90 · 18.12.2026
 
 - Die Physik-Sandbox bietet eine Wand mit 240 Kisten und einen Lasttest mit bis zu 5.000 Testkörpern. Die Anzeige zeigt aktive und ruhende Körper, Kandidatenpaare und WASM-Speicher.

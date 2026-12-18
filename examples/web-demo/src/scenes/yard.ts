@@ -11,7 +11,8 @@ function paint(size:number,draw:(ctx:CanvasRenderingContext2D)=>void) {
 }
 
 /** Diagnostic lane markings and high-contrast orientation marks for the test crates. */
-export function yardMarkings(root:THREE.Group, fracture=false,wall=false) {
+export function yardMarkings(root:THREE.Group, mode:'yard'|'wall'|'fracture'|'perception') {
+  const wall=mode==='wall';
   const surface=paint(2048,c=>{
     c.fillStyle='#37404b';
     c.fillRect(0,0,2048,2048);
@@ -20,6 +21,21 @@ export function yardMarkings(root:THREE.Group, fracture=false,wall=false) {
     for(let i=0;i<2048;i+=128) {
       c.strokeRect(i,0,128,2048);
       c.strokeRect(0,i,2048,128);
+    }
+    if(mode==='perception') {
+      c.textAlign='center';
+      c.fillStyle='#99adba';
+      c.font='900 83px Arial';
+      c.fillText('K E R N    /    9 1',1024,260);
+      c.font='bold 34px Arial';
+      c.fillText('01   /   WACHE',1024,482);
+      c.fillText('02   /   DECKUNG',1024,1190);
+      c.strokeStyle='#7d94a4';
+      c.lineWidth=4;
+      for(const r of [205,410,615,820,1024]){
+        c.beginPath();c.arc(1024,614,r,.67,Math.PI-.67);c.stroke();
+      }
+      return;
     }
     c.fillStyle='#fab449';
     for (const x of [423,1016,1030,1617]) c.fillRect(x,224,6,1600);
@@ -37,7 +53,7 @@ export function yardMarkings(root:THREE.Group, fracture=false,wall=false) {
       c.fillText('02   /   DRIVE',1315,1710);
     }
     c.font='900 110px Arial';
-    c.fillText(wall?'K E R N    /    9 0':fracture?'K E R N    /    8 9':'K E R N    /    8 8',1024,426);
+    c.fillText(wall?'K E R N    /    9 0':mode==='fracture'?'K E R N    /    8 9':'K E R N    /    8 8',1024,426);
     for(const x of wall?[1024]:[735,1315]){
       c.fillRect(x-190,1420,380,7);
       for(let i=0;i<3;i++){

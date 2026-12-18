@@ -43,7 +43,7 @@ pub(crate) fn yaw_contact(prop: &Entity, actor: &Entity, normal: Vec3) -> (f32, 
     }
 }
 
-fn obstacle(shape: Shape, center: Vec3) -> StaticShape {
+pub(crate) fn obstacle(shape: Shape, center: Vec3) -> StaticShape {
     match shape {
         Shape::Sphere { radius } => StaticShape::Sphere { center, radius },
         Shape::Aabb { half } => StaticShape::Box {

@@ -33,6 +33,7 @@ pub use fracture::Fracture;
 mod interaction;
 pub mod navigation;
 pub mod offline;
+pub mod perception;
 pub mod physics;
 pub mod race;
 pub mod replay;

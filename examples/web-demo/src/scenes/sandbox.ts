@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
+import { observerView } from './observer.ts';
+import { readPerception } from '../../../../packages/engine-runtime/src/perception.ts';
 import { BREAK_MATERIALS, buildSandbox, readEvents, CONTROL_TARGET, LOAD_COUNTS, SANDBOX_SCENARIOS, type LoadSettings, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
 import { cameraRelativeInput, CHARACTER_ACTION, readCharacter } from '../../../../packages/engine-runtime/src/character.ts';
 import { Figure, MannequinAvatar, loadMannequin, type Avatar } from './character.ts';
@@ -31,7 +33,7 @@ export const sandboxScene: SceneDefinition = {
   label: 'Physik-Sandbox',
   preferredCamera: 'orbit',
   async create(ctx) {
-    return new SandboxScene(ctx,state.scenario==='yard' || state.scenario==='fracture' ? await loadMannequin(ctx) : null);
+    return new SandboxScene(ctx,['yard','fracture','perception'].includes(state.scenario) ? await loadMannequin(ctx) : null);
   },
 };
 
@@ -71,6 +73,8 @@ class SandboxScene implements DemoScene {
   private avatar?:Avatar;
   private markings?:ReturnType<typeof yardMarkings>;
   private debris?:ReturnType<typeof debrisBatches>;
+  private observer?:ReturnType<typeof observerView>;
+  private lastDebug=false;
   private broken=0;
   private restingSince?:number;
   private frozen?:Snapshot;
@@ -114,7 +118,7 @@ class SandboxScene implements DemoScene {
         el('p',{},'Beim Kugelregen kommt ein Fahrzeug hinzu. Das dichte Raster erzeugt viele Kontakte im ersten Tick. Mit Klick ruhende Körper anstoßen.')));
     }
     if (state.scenario==='wall') {
-      this.markings=yardMarkings(ctx.viewport.root,false,true);
+      this.markings=yardMarkings(ctx.viewport.root,'wall');
       this.debris=debrisBatches(ctx.viewport.root,this.markings.crate,16);
       ctx.settings.append(section('Kistenwand',this.report,
         el('p',{},'Play starten und W halten. Die 16 orangefarbenen Holzkisten in der Mitte können brechen. Die übrigen 224 lassen sich verschieben.')));
@@ -123,9 +127,10 @@ class SandboxScene implements DemoScene {
       row('In Ruhe',this.rest),
       el('p',{},'Links gleiche Massen, mittig schwerer Fuß, rechts schwere Spitze. Vorne starten zwei Kisten mit 4 m/s und Reibwerten von 0,15 und 0,8.')));
     const fracture=state.scenario==='fracture';
-    if (state.scenario==='yard' || fracture) {
-      this.markings=yardMarkings(ctx.viewport.root,fracture);
-      if (fracture) this.debris=debrisBatches(ctx.viewport.root,this.markings.crate);
+    const perception=state.scenario==='perception';
+    if (state.scenario==='yard' || fracture || perception) {
+      this.markings=yardMarkings(ctx.viewport.root,perception?'perception':fracture?'fracture':'yard');
+      if (fracture || perception) this.debris=debrisBatches(ctx.viewport.root,this.markings.crate,perception?16:6);
       this.avatar=model ? new MannequinAvatar(model,ctx,this.engine) : new Figure();
       ctx.viewport.root.add(this.avatar.root);
       const target=selectInput([['foot','Figur'],['car','Fahrzeug']],'foot',value=>{
@@ -136,7 +141,7 @@ class SandboxScene implements DemoScene {
       const legend=fracture
         ? Object.values(BREAK_MATERIALS).map(m=>({color:m.color,text:m.label+' · '+m.limit+' N·s'}))
         : this.masses.map((m,i)=>({color:crateColors[i],text:m+' kg'}));
-      const panel=section(fracture?'Bruchtest':'Interaktionsparcours',row('Steuern',target),
+      const panel=perception?section('Ziele',row('Steuern',target),this.report):section(fracture?'Bruchtest':'Interaktionsparcours',row('Steuern',target),
         el('p',{},fracture
           ? 'Play starten. Mit W ins Glas laufen oder zum Fahrzeug wechseln und den Holzstapel rammen.'
           : 'WASD bewegen · Umschalt sprinten · Leertaste springen oder Handbremse. Triff eine Kiste seitlich, um sie zu drehen.'),
@@ -147,6 +152,12 @@ class SandboxScene implements DemoScene {
         })));
       if (fracture) panel.append(this.report);
       ctx.settings.prepend(panel);
+      if (perception) {
+        this.observer=observerView(ctx.viewport.root,
+          ()=>this.engine.raw.apply_impulse(this.sandbox.distraction!,0,0,-30),
+          ()=>this.engine.raw.radial_impulse(0,1,0,3.8,170));
+        ctx.settings.prepend(this.observer.panel);
+      }
     }
     if (state.scenario==='interaction' || stacks || fracture || state.scenario==='wall' || state.scenario==='load') {
       const tools=selectInput([['push','Gezielter Stoß'],['radial','Radialer Impuls'],['inspect','Auswählen']],
@@ -366,6 +377,11 @@ class SandboxScene implements DemoScene {
 
   frame(): void {
     const tick=this.engine.raw.tick;
+    if(this.observer && (tick!==this.lastEventTick || this.lastDebug!==this.observer.debug())) {
+      this.lastDebug=this.observer.debug();
+      const [o]=readPerception(this.engine.raw,this.ctx.runtime.memory,this.lastDebug);
+      if(o) this.observer.draw(o,this.sandbox.car);
+    }
     if (tick===this.lastEventTick) return;
     if (this.avatar && this.sandbox.actor) {
       const st=readCharacter(this.engine.raw,this.sandbox.actor);
@@ -398,7 +414,7 @@ class SandboxScene implements DemoScene {
     const hit = this.ctx.viewport.pick(x, y, [this.spheres, this.boxes,...(this.debris?.list??[])].filter((m): m is THREE.InstancedMesh => !!m));
     if (hit?.instanceId === undefined) return 0;
     for (const [id, slot] of this.slots) if (slot.mesh === hit.object && slot.index === hit.instanceId) {
-      if ((state.scenario==='interaction' || state.scenario==='stacks' || state.scenario==='load' || this.debris) && this.tool!=='inspect') this.push(id,hit.point);
+      if (!this.observer && (state.scenario==='interaction' || state.scenario==='stacks' || state.scenario==='load' || this.debris) && this.tool!=='inspect') this.push(id,hit.point);
       return id;
     }
     return 0;
@@ -435,6 +451,7 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.observer?.dispose();
     this.debris?.dispose();
     this.markings?.dispose();
     this.avatar?.dispose?.();

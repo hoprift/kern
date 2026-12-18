@@ -21,6 +21,7 @@ export const BREAK_MATERIALS = {
 export type BreakMaterial = keyof typeof BREAK_MATERIALS;
 
 export interface PhysicsRaw extends CollisionRaw {
+  add_observer(id:number,eyeHeight:number,range:number,fovDegrees:number):boolean;
   set_breakable(id:number,limit:number):boolean;
   sync_breaks(seen:number):number;
   breaks_ptr():number;
@@ -62,6 +63,8 @@ export interface SandboxEntity {
 }
 
 export interface Sandbox {
+  observer?:number;
+  distraction?:number;
   actor?: number;
   entities: SandboxEntity[];
   /** Drivable vehicle with a body (if the scenario has one). */
@@ -71,6 +74,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  perception: 'KI · Sicht und Gehör',
   wall: 'Kistenwand · 240 Kisten',
   load: 'Lasttest · 100 bis 5.000 Körper',
   yard: 'Interaktionsparcours',
@@ -137,7 +141,29 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
-  if (scenario==='wall') {
+  if (scenario==='perception') {
+    half=15;
+    floorAndWalls(raw,half);
+    raw.set_motion_options(false,true);
+    addStatics(raw,[
+      {kind:'box',center:[-5.6,.8,-3.3],half:[1.6,.8,.25]},
+      {kind:'box',center:[8.8,1.3,1.5],half:[.35,1.3,3]},
+    ]);
+    const actor=raw.spawn_character(0,0,6,Math.PI,characterArray());
+    car=add(spawnCarBody(raw,4.6,9,Math.PI),'car',0);
+    const distraction=add(spawnBody(raw,'sphere',[-5.6,.45,1.5],.9,[0,0,0],{mass:3,restitution:.35}),'sphere',.9);
+    for(let i=-2;i<=5;i++) for(let j=0;j<2;j++) {
+      const id=spawnBody(raw,'box',[i*1.3,.65+1.3*j,0],1.3,[0,0,0],{mass:12,restitution:.05,friction:.58,damping:.12});
+      if (!raw.set_collider_obb(id,new Float32Array([.65,.65,.65,0,0,0,1])) || !raw.set_breakable(id,BREAK_MATERIALS.wood.limit))
+        throw Error('Cannot build observer cover');
+      entities.push({id,shape:'box',material:'wood',size:1.3,mass:12});
+    }
+    const observer=raw.spawn(0,.85,-6,1);
+    if (!raw.set_collider_aabb(observer,.31,.85,.31,0,false) ||
+        !raw.set_body(observer,BODY_KIND.static,0,.5,0,0,0) ||
+        !raw.add_observer(observer,.77,15,104)) throw Error('Cannot register observer');
+    return {entities,actor,car,observer,distraction,halfExtent:half,note:SANDBOX_SCENARIOS.perception};
+  } else if (scenario==='wall') {
     half=24;
     floorAndWalls(raw,half);
     raw.set_motion_options(false,true);

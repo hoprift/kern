@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 90 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 91 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -18,6 +18,14 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 91 · KI-Wahrnehmung
+
+Der Core aktualisiert registrierte Beobachter nach den Kontakten und Brüchen jedes festen Ticks. Jeder Beobachter prüft Reichweite, horizontalen Öffnungswinkel und eine Sichtlinie zur nächstgelegenen sichtbaren Figur oder zum Fahrzeug. Statische Geometrie, Gelände und dynamische Kollisionsformen können den Strahl blockieren. Trigger bleiben durchsichtig. Die Zielhöhe der Figur folgt ihrer aktuellen Körperhöhe.
+
+Schritte, Fahrzeugbewegung, Aufpralle und Brüche erzeugen ortsgebundene Geräuschereignisse mit einem Radius. Bei kurz aufeinanderfolgenden Geräuschen zählt die verbleibende Reichweite am Beobachter. Wände dämpfen Geräusche in dieser ersten Fassung nicht. Eine Geräuschquelle bleibt zwei Sekunden gespeichert, eine letzte Sichtung vier Sekunden. Ein sichtbares Ziel bedeutet Alarm, eine verbleibende Erinnerung Aufmerksamkeit. Ohne beides ist die Wache ruhig.
+
+Die gebündelte WASM-Ausgabe enthält pro Beobachter 18 Werte und optional die XZ-Koordinaten von 49 Sichtstrahlen auf Augenhöhe für die Darstellung. Die Wahrnehmung fließt in den Zustandshash ein. Szenen ohne Beobachter behalten ihr bisheriges Hashformat.
 
 ## Phase 90 · Physik unter Last
 
