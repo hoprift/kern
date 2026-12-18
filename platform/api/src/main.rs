@@ -14,6 +14,7 @@ use uuid::Uuid;
 mod auth;
 mod billing;
 mod games;
+mod party;
 mod social;
 use auth::Player;
 type App = Arc<Platform>;
@@ -106,6 +107,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/games/{game}/favorite", post(games::favorite))
         .route("/api/games/{game}/leaderboard", get(games::leaders))
         .route("/api/games/{game}/launch", post(games::launch))
+        .route("/api/party", get(party::state).post(party::update))
+        .route("/api/friends/search", get(party::search))
         .route("/api/friends", get(social::list).post(social::friend))
         .route("/api/queue/{game}", get(social::queue))
         .route("/internal/games/{game}/redeem", post(games::redeem))

@@ -1,0 +1,194 @@
+use super::*;
+use axum::extract::Query;
+
+#[derive(Deserialize)]
+pub struct Search {
+    q: String,
+}
+
+pub async fn search(
+    State(app): State<App>,
+    Player(id, _): Player,
+    Query(input): Query<Search>,
+) -> Response {
+    let q = input.q.trim();
+    checked(q, 48)?;
+    if q.chars().count() < 2 {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let rows=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'code',code) FROM profiles WHERE id<>$1 AND starts_with(lower(name),lower($2)) ORDER BY lower(name),code LIMIT 12")
+        .bind(id).bind(q).fetch_all(&app.db).await.map_err(db)?;
+    Ok(Json(json!(rows)))
+}
+
+pub async fn state(State(app): State<App>, Player(id, _): Player) -> Response {
+    sqlx::query("UPDATE profiles SET seen_at=now() WHERE id=$1 AND (seen_at IS NULL OR seen_at<now()-interval '15 seconds')")
+        .bind(&id).execute(&app.db).await.map_err(db)?;
+    let snapshot=sqlx::query_scalar::<_,Value>(r#"
+    SELECT jsonb_build_object(
+      'invites',coalesce((SELECT jsonb_agg(jsonb_build_object('id',p.id,'name',u.name))
+        FROM party_invites i JOIN parties p ON p.id=i.party JOIN profiles u ON u.id=p.leader
+        WHERE i.player=$1 AND p.expires>now()),'[]'),
+      'party',(SELECT jsonb_build_object('id',p.id,'leader',u.code,'game',p.game,'room',p.room,'launch',p.launch,'recent',p.started_at>now()-interval '2 minutes',
+        'members',(SELECT jsonb_agg(jsonb_build_object('code',a.code,'name',a.name,
+          'online',a.seen_at>now()-interval '90 seconds') ORDER BY m.joined)
+          FROM party_members m JOIN profiles a ON a.id=m.player WHERE m.party=p.id),
+        'messages',coalesce((SELECT jsonb_agg(jsonb_build_object('id',c.id,'name',a.name,'code',a.code,'body',c.body) ORDER BY c.id)
+          FROM party_messages c JOIN profiles a ON a.id=c.player WHERE c.party=p.id AND c.sent>=me.joined),'[]'))
+        FROM party_members me JOIN parties p ON p.id=me.party JOIN profiles u ON u.id=p.leader
+        WHERE me.player=$1 AND p.expires>now()))
+    "#).bind(id).fetch_one(&app.db).await.map_err(db)?;
+    Ok(Json(snapshot))
+}
+
+#[derive(Deserialize)]
+pub struct Command {
+    action: String,
+    party: Option<String>,
+    value: Option<String>,
+    launch: Option<String>,
+}
+
+pub async fn update(
+    State(app): State<App>,
+    Player(id, _): Player,
+    Json(input): Json<Command>,
+) -> Response {
+    let mut tx = app.db.begin().await.map_err(db)?;
+    sqlx::query("DELETE FROM parties WHERE expires<=now()")
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+    let action = input.action.as_str();
+    let value = input.value.as_deref().unwrap_or("").trim();
+    let party = if action == "create" {
+        sqlx::query_scalar::<_, String>("INSERT INTO parties(leader) VALUES($1) RETURNING id")
+            .bind(&id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db)?
+    } else {
+        input.party.ok_or(StatusCode::BAD_REQUEST)?
+    };
+    // Serialize membership changes, capacity checks and leadership transfers.
+    let leader = sqlx::query_scalar::<_, String>(
+        "SELECT leader FROM parties WHERE id=$1 AND expires>now() FOR UPDATE",
+    )
+    .bind(&party)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db)?
+    .ok_or(StatusCode::NOT_FOUND)?;
+    match action {
+        "decline" => {
+            sqlx::query("DELETE FROM party_invites WHERE party=$1 AND player=$2")
+                .bind(&party)
+                .bind(&id)
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+        }
+        "create" | "join" => {
+            // The unguessable party ID doubles as a shareable invitation.
+            let added=sqlx::query("INSERT INTO party_members(party,player) SELECT $1,$2 WHERE (SELECT count(*) FROM party_members WHERE party=$1)<(SELECT CASE WHEN game='riptide' AND launch IS NOT NULL THEN 4 ELSE 6 END FROM parties WHERE id=$1)")
+                .bind(&party).bind(&id).execute(&mut *tx).await.map_err(db)?;
+            if added.rows_affected() == 0 {
+                return Err(StatusCode::CONFLICT);
+            }
+            sqlx::query("DELETE FROM party_invites WHERE player=$1 AND party=$2")
+                .bind(&id)
+                .bind(&party)
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+        }
+        _ => {
+            let member = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS(SELECT FROM party_members WHERE player=$1 AND party=$2)",
+            )
+            .bind(&id)
+            .bind(&party)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db)?;
+            if !member {
+                return Err(StatusCode::FORBIDDEN);
+            }
+            match action {
+                "leave" => {
+                    sqlx::query("DELETE FROM party_members WHERE player=$1")
+                        .bind(&id)
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(db)?;
+                    if leader == id {
+                        let next=sqlx::query_scalar::<_,String>("SELECT player FROM party_members WHERE party=$1 ORDER BY joined,player LIMIT 1")
+                            .bind(&party).fetch_optional(&mut *tx).await.map_err(db)?;
+                        if let Some(next) = next {
+                            sqlx::query("UPDATE parties SET leader=$2,room=NULL,launch=NULL,started_at=NULL WHERE id=$1")
+                                .bind(&party)
+                                .bind(next)
+                                .execute(&mut *tx)
+                                .await
+                                .map_err(db)?;
+                        } else {
+                            sqlx::query("DELETE FROM parties WHERE id=$1")
+                                .bind(&party)
+                                .execute(&mut *tx)
+                                .await
+                                .map_err(db)?;
+                        }
+                    }
+                }
+                "invite" => {
+                    let result=sqlx::query("INSERT INTO party_invites(player,party) SELECT id,$2 FROM profiles WHERE code=$3 AND EXISTS(SELECT FROM friends WHERE accepted AND ((sender=$1 AND recipient=id) OR (recipient=$1 AND sender=id))) AND NOT EXISTS(SELECT FROM party_members WHERE player=id AND party=$2)")
+                        .bind(&id).bind(&party).bind(value).execute(&mut *tx).await.map_err(db)?;
+                    if result.rows_affected() == 0 {
+                        return Err(StatusCode::FORBIDDEN);
+                    }
+                }
+                "chat" => {
+                    checked(value, 1200)?;
+                    if value.chars().count() > 300 {
+                        return Err(StatusCode::BAD_REQUEST);
+                    }
+                    let sent=sqlx::query("INSERT INTO party_messages(party,player,body) SELECT $1,$2,$3 WHERE NOT EXISTS(SELECT FROM party_messages WHERE party=$1 AND player=$2 AND sent>now()-interval '500 milliseconds')")
+                        .bind(&party).bind(&id).bind(value).execute(&mut *tx).await.map_err(db)?;
+                    if sent.rows_affected() == 0 {
+                        return Err(StatusCode::TOO_MANY_REQUESTS);
+                    }
+                    sqlx::query("DELETE FROM party_messages WHERE party=$1 AND id IN (SELECT id FROM party_messages WHERE party=$1 ORDER BY id DESC OFFSET 50)")
+                        .bind(&party).execute(&mut *tx).await.map_err(db)?;
+                }
+                "game" if leader == id => {
+                    games::game_key(value)?;
+                    sqlx::query("UPDATE parties SET game=$2,room=NULL,launch=NULL,started_at=NULL WHERE id=$1")
+                        .bind(&party)
+                        .bind(value)
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(db)?;
+                }
+                "start" if leader == id => {
+                    games::game_key(value)?;
+                    let started = sqlx::query("UPDATE parties SET launch=$3, started_at=now(), room=NULL WHERE id=$1 AND game=$2 AND (game<>'riptide' OR (SELECT count(*) FROM party_members WHERE party=$1)<=4)")
+                        .bind(&party).bind(value).bind(Uuid::new_v4().simple().to_string())
+                        .execute(&mut *tx).await.map_err(db)?;
+                    if started.rows_affected() == 0 {
+                        return Err(StatusCode::CONFLICT);
+                    }
+                }
+                "room" if leader == id => {
+                    let result=sqlx::query("UPDATE parties SET room=$2 WHERE id=$1 AND launch IS NOT DISTINCT FROM $3 AND (launch IS NULL OR room IS NULL OR room=$2) AND ((game='apex' AND $2 ~ '^[A-F0-9]{6}:[a-f0-9]{48}$') OR (game='riptide' AND $2 ~ '^[A-Z0-9]{6}$'))")
+                        .bind(&party).bind(value).bind(input.launch).execute(&mut *tx).await.map_err(db)?;
+                    if result.rows_affected() == 0 {
+                        return Err(StatusCode::BAD_REQUEST);
+                    }
+                }
+                _ => return Err(StatusCode::FORBIDDEN),
+            }
+        }
+    }
+    tx.commit().await.map_err(db)?;
+    Ok(Json(json!({"ok":true})))
+}

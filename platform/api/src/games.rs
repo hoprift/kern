@@ -139,6 +139,8 @@ async fn scoped(app: &App, game: &str, headers: &HeaderMap) -> Result<Player, Er
     .await
     .map_err(db)?
     .ok_or(StatusCode::UNAUTHORIZED)?;
+    sqlx::query("UPDATE profiles SET playing=$2,played_at=now(),seen_at=now() WHERE id=$1 AND (playing IS DISTINCT FROM $2 OR played_at<now()-interval '15 seconds')")
+        .bind(&id).bind(game).execute(&app.db).await.map_err(db)?;
     Ok(Player(id, sid))
 }
 

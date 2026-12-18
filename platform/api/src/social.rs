@@ -8,7 +8,7 @@ use tokio::{
 pub type Queue = HashMap<String, (String, oneshot::Sender<String>)>;
 
 pub async fn list(State(app): State<App>, Player(id, _): Player) -> Response {
-    let friends=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'code',code,'accepted',accepted,'incoming',recipient=$1)
+    let friends=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'code',code,'accepted',accepted,'playing',CASE WHEN accepted AND played_at>now()-interval '75 seconds' THEN playing END,'online',accepted AND seen_at>now()-interval '90 seconds','incoming',recipient=$1)
  FROM friends JOIN profiles ON id=CASE WHEN sender=$1 THEN recipient ELSE sender END WHERE sender=$1 OR recipient=$1 ORDER BY name")
  .bind(id).fetch_all(&app.db).await.map_err(db)?;
     Ok(Json(json!(friends)))
