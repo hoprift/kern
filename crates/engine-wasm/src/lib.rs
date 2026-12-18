@@ -1552,7 +1552,7 @@ impl WasmEngine {
     }
 
     /// Header: exit XZ, detected, finished. Rows: ID, task, goal XZ, sender.
-    pub fn sync_patrol(&mut self) -> u32 {
+    pub fn sync_patrol(&mut self, debug: Option<bool>) -> u32 {
         let out = &mut self.patrol;
         out.clear();
         let Some(team) = self.engine.patrol() else {
@@ -1573,7 +1573,29 @@ impl WasmEngine {
                 g.reported_by.map_or(0., |id| id.to_bits() as f32),
             ]);
         }
+        if debug.unwrap_or(false) {
+            let at = out.len();
+            out.push(0.);
+            for (p, blocked) in team.cells() {
+                out.extend([p.x, p.z, blocked as u8 as f32]);
+            }
+            out[at] = ((out.len() - at - 1) / 3) as f32;
+            for g in &team.guards {
+                out.extend([
+                    g.plans as f32,
+                    g.recoveries as f32,
+                    g.partial as u8 as f32,
+                    g.remaining().len() as f32,
+                ]);
+                for p in g.remaining() {
+                    out.extend([p.x, p.z]);
+                }
+            }
+        }
         team.guards.len() as u32
+    }
+    pub fn patrol_len(&self) -> usize {
+        self.patrol.len()
     }
     pub fn patrol_ptr(&self) -> *const f32 {
         self.patrol.as_ptr()

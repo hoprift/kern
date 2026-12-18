@@ -35,7 +35,7 @@ export const sandboxScene: SceneDefinition = {
   label: 'Physik-Sandbox',
   preferredCamera: 'orbit',
   async create(ctx) {
-    return new SandboxScene(ctx,['yard','fracture','perception','stealth'].includes(state.scenario) ? await loadMannequin(ctx) : null);
+    return new SandboxScene(ctx,['yard','fracture','perception','stealth','navigation'].includes(state.scenario) ? await loadMannequin(ctx) : null);
   },
 };
 
@@ -106,11 +106,14 @@ class SandboxScene implements DemoScene {
       ),
     );
     const stacks=state.scenario==='stacks';
-    if (state.scenario==='stealth') {
-      this.markings=yardMarkings(ctx.viewport.root,'stealth');
+    const navigation=state.scenario==='navigation';
+    if (state.scenario==='stealth'||state.scenario==='navigation') {
+      this.markings=yardMarkings(ctx.viewport.root,state.scenario);
+      if(navigation) this.debris=debrisBatches(ctx.viewport.root,this.markings.crate,1);
       this.avatar=model ? new MannequinAvatar(model,ctx,this.engine) : new Figure();
       ctx.viewport.root.add(this.avatar.root);
-      this.patrol=patrolView(ctx.viewport.root,()=>this.engine.raw.apply_impulse(this.sandbox.distraction!,0,0,-12));
+      this.patrol=patrolView(ctx.viewport.root,()=>this.engine.raw.apply_impulse(this.sandbox.distraction!,0,0,-12),
+        navigation ? key=>this.engine.raw.apply_impulse(this.sandbox.passages![key],{crate:-146,vehicle:12000,gate:130}[key],0,0) : undefined);
       ctx.settings.prepend(this.patrol.panel);
     }
     if (state.scenario==='load') {
@@ -211,7 +214,8 @@ class SandboxScene implements DemoScene {
     const d = new Float32Array(this.ctx.runtime.memory.buffer, raw.statics_ptr(), n * STATIC_STRIDE);
     const group = new THREE.Group();
     const material = new THREE.MeshStandardMaterial({ color: 0x6b7385, roughness: 0.8, transparent: true, opacity: 0.85 });
-    const cover=this.patrol?new THREE.MeshStandardMaterial({color:0xe9a662,map:this.markings!.crate}):null;
+    if(this.sandbox.passages){material.transparent=false;material.opacity=1;material.color.set(0x435169);}
+    const cover=this.patrol && !this.sandbox.passages?new THREE.MeshStandardMaterial({color:0xe9a662,map:this.markings!.crate}):null;
     for (let i = 0; i < n; i++) {
       const o = i * STATIC_STRIDE;
       if (this.debris && d[o+3]>3) continue; // Transparent safety enclosure.
@@ -251,7 +255,7 @@ class SandboxScene implements DemoScene {
     this.boxes = make(new THREE.BoxGeometry(1, 1, 1), nB, 0xd9a441);
     if (this.markings) (this.boxes.material as THREE.MeshStandardMaterial).map=this.markings.crate;
     if (state.scenario==='wall') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0x5bcabf);
-    if (state.scenario==='interaction' || state.scenario==='stacks' || this.avatar) (this.boxes.material as THREE.MeshStandardMaterial).color.set(0xffffff);
+    if (state.scenario==='interaction' || state.scenario==='stacks' || this.avatar) (this.boxes.material as THREE.MeshStandardMaterial).color.set(state.scenario==='navigation'?0x50caff:0xffffff);
     let iS = 0;
     let iB = 0;
     for (const e of this.sandbox.entities) {
@@ -392,7 +396,7 @@ class SandboxScene implements DemoScene {
     const tick=this.engine.raw.tick;
     if(this.patrol && (tick!==this.lastEventTick || this.lastDebug!==this.patrol.debug())) {
       this.lastDebug=this.patrol.debug();
-      const team=readPatrol(this.engine.raw,this.ctx.runtime.memory);
+      const team=readPatrol(this.engine.raw,this.ctx.runtime.memory,this.lastDebug && !!this.sandbox.passages);
       if(team) this.patrol.draw(team,readPerception(this.engine.raw,this.ctx.runtime.memory,this.lastDebug));
     }
     if(this.observer && (tick!==this.lastEventTick || this.lastDebug!==this.observer.debug())) {

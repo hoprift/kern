@@ -1,12 +1,14 @@
 //! Guard decisions use observations from the preceding fixed tick. Only
 //! the finish check reads the player's actual position.
+mod grid;
 use crate::{
     Engine, EntityId, InputState, World,
     hash::Fnv1a,
-    navigation::{Navigation, walk_toward},
+    navigation::{Blocker, Navigation, avoid_traffic, walk_toward},
     perception::Observer,
 };
 use glam::{Vec3, Vec3Swizzles};
+use grid::Grid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Task {
@@ -30,6 +32,12 @@ pub struct Guard {
     route: Vec<Vec3>,
     waypoint: usize,
     input: InputState,
+    pub partial: bool,
+    temporary: bool,
+    pub plans: u32,
+    pub recoveries: u32,
+    stalled: f32,
+    best: f32,
 }
 
 #[derive(Debug, Clone)]
@@ -40,6 +48,7 @@ pub struct Patrol {
     pub finished: bool,
     player: EntityId,
     nav: Navigation,
+    grid: Grid,
 }
 
 impl Engine {
@@ -63,7 +72,7 @@ impl Engine {
         {
             return false;
         }
-        let nav = Navigation::sample(Vec3::ZERO, 14, 1., |p| {
+        let nav = Navigation::sample(Vec3::ZERO, grid::RADIUS, 1., |p| {
             (!self.statics().overlaps_sphere(p + Vec3::Y * 0.8, 0.48)).then_some(p)
         });
         let mut guards = Vec::new();
@@ -81,11 +90,18 @@ impl Engine {
                 route: vec![],
                 waypoint: 0,
                 input: InputState::default(),
+                partial: false,
+                temporary: false,
+                plans: 0,
+                recoveries: 0,
+                stalled: 0.,
+                best: f32::MAX,
             });
         }
         self.patrol = Some(Patrol {
             guards,
             nav,
+            grid: Grid::new(self.world()),
             exit,
             player,
             detected: false,
@@ -98,7 +114,24 @@ impl Engine {
     }
 }
 
+impl Guard {
+    pub fn remaining(&self) -> &[Vec3] {
+        &self.route[self.waypoint..]
+    }
+    fn reset_progress(&mut self) {
+        self.stalled = 0.;
+        self.best = f32::MAX;
+    }
+}
+
 impl Patrol {
+    pub fn cells(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
+        self.nav
+            .cells()
+            .iter()
+            .zip(&self.grid.blocked)
+            .filter_map(|(&p, &blocked)| Some((p?, blocked)))
+    }
     pub(crate) fn command(&self, id: EntityId) -> Option<InputState> {
         if self.finished && id == self.player {
             return Some(InputState::default());
@@ -107,7 +140,13 @@ impl Patrol {
     }
 
     pub(crate) fn steer(&mut self, world: &mut World, dt: f32) {
-        for g in &mut self.guards {
+        let changed = self.grid.refresh(world);
+        let opened = changed && self.grid.opened();
+        let mut positions = [None; 16];
+        for (slot, g) in positions.iter_mut().zip(&self.guards) {
+            *slot = world.get(g.id).map(|a| a.transform.position.xz());
+        }
+        for (index, g) in self.guards.iter_mut().enumerate() {
             g.input = InputState::default();
             if self.finished {
                 continue;
@@ -128,29 +167,75 @@ impl Patrol {
             if g.task == Task::Assist && p.xz().distance(g.goal.xz()) < 1.65 {
                 continue;
             }
-            // Direct pursuit is safe while the line of sight is clear. Other
-            // tasks follow the sampled static grid around cover.
-            let destination = if g.task == Task::Chase {
-                g.goal
-            } else {
-                if g.route.is_empty() {
-                    g.route = self.nav.path(p, Some(g.goal), &[]);
-                    g.waypoint = usize::from(g.route.len() > 1);
-                }
-                while g
-                    .route
-                    .get(g.waypoint)
-                    .is_some_and(|q| q.xz().distance(p.xz()) < 0.24)
-                {
-                    g.waypoint += 1;
-                }
-                g.route.get(g.waypoint).copied().unwrap_or(g.goal)
-            };
-            let delta = destination.xz() - p.xz();
-            if delta.length() < if g.task == Task::Chase { 0.8 } else { 0.16 } {
+            if g.task == Task::Chase && p.xz().distance(g.goal.xz()) < 0.8 {
                 continue;
             }
-            g.input = walk_toward(delta);
+            let neighbours = positions.iter().enumerate().filter_map(|(i, &pos)| {
+                pos.filter(|q| i != index && q.distance_squared(p.xz()) < 4.)
+            });
+            // Measure actual progress towards the waypoint, including lateral oscillation.
+            let stuck = g.stalled >= 0.8;
+            // A four-connected route at Manhattan distance cannot be shortened.
+            let offset = (g.goal.xz().round() - p.xz().round()).abs();
+            let shortcut =
+                opened && (g.partial || g.remaining().len() as f32 > offset.x + offset.y);
+            if g.route.is_empty()
+                || shortcut
+                || stuck
+                || (changed && g.remaining().iter().any(|&v| self.grid.closed(v)))
+            {
+                let mut traffic = Vec::new();
+                if stuck {
+                    g.recoveries += 1;
+                    traffic.extend(neighbours.clone().map(|center| Blocker {
+                        center,
+                        radius: 0.85,
+                    }));
+                }
+                g.route = self
+                    .nav
+                    .path_filtered(p, Some(g.goal), &traffic, &self.grid.blocked);
+                g.partial = g
+                    .route
+                    .last()
+                    .is_none_or(|v| v.xz().distance(g.goal.xz()) > 0.72);
+                g.temporary = !traffic.is_empty();
+                g.plans += 1;
+                g.waypoint = usize::from(g.route.len() > 1);
+                g.reset_progress();
+            }
+            while g
+                .remaining()
+                .first()
+                .is_some_and(|q| q.xz().distance(p.xz()) < 0.24)
+            {
+                g.waypoint += 1;
+                g.reset_progress();
+            }
+            if g.remaining().is_empty() && g.partial {
+                // A temporary traffic detour can become reachable without a grid edit.
+                if g.temporary {
+                    g.stalled += dt;
+                }
+                continue;
+            }
+            let delta = g.remaining().first().unwrap_or(&g.goal).xz() - p.xz();
+            let distance = delta.length();
+            if distance < 0.16 {
+                continue;
+            }
+            if distance + 0.12 < g.best {
+                g.best = distance;
+                g.stalled = 0.;
+            } else {
+                g.stalled += dt;
+            }
+            g.input = walk_toward(avoid_traffic(
+                delta.normalize() * 1.5,
+                neighbours.map(|q| q - p.xz()),
+                0.82,
+                1.5,
+            ));
             if matches!(g.task, Task::Chase | Task::Assist) {
                 g.input.actions |= InputState::ACTION_RUN;
             }
@@ -174,7 +259,8 @@ impl Patrol {
                 continue;
             };
             let here = o.eye.xz();
-            let reached = here.distance(g.goal.xz()) < 0.65;
+            let tolerance = if g.task == Task::Return { 0.24 } else { 0.65 };
+            let reached = here.distance(g.goal.xz()) < tolerance;
             g.memory = (g.memory - dt).max(0.);
             let (task, goal) = if let Some((source, spot)) = report {
                 g.memory = 4.;
@@ -211,6 +297,8 @@ impl Patrol {
             // Keep each route until a task change or a new destination cell.
             if task != g.task || goal.xz().round() != g.goal.xz().round() {
                 g.route.clear();
+                g.partial = false;
+                g.reset_progress();
                 g.waypoint = 0;
             }
             g.goal = Vec3::new(goal.x, 0., goal.z);
@@ -219,6 +307,7 @@ impl Patrol {
     }
 
     pub(crate) fn hash_into(&self, h: &mut Fnv1a) {
+        self.grid.hash_into(h);
         h.write_u64(0x504154524f4c);
         h.write_u64(self.player.to_bits().into());
         h.write_u64(self.detected as u64 | (self.finished as u64) << 1);
@@ -230,7 +319,10 @@ impl Patrol {
             h.write_u64(g.next as u64);
             h.write_u64(g.waypoint as u64);
             h.write_u64(g.route.len() as u64);
-            h.write_f32s(&[g.memory]);
+            h.write_u64(g.partial as u64 | (g.temporary as u64) << 1);
+            h.write_u64(g.plans.into());
+            h.write_u64(g.recoveries.into());
+            h.write_f32s(&[g.memory, g.stalled, g.best]);
             for p in g.ends.iter().chain([&g.goal]).chain(&g.route) {
                 h.write_f32s(&p.to_array());
             }
@@ -242,6 +334,26 @@ impl Patrol {
 mod tests {
     use super::*;
     use crate::StaticShape;
+
+    #[test]
+    fn stalled_guard_routes_around_a_neighbour() {
+        let mut sim = Engine::new(Default::default());
+        let mut spawn = |p| sim.spawn_character(p, 0., Default::default()).unwrap();
+        let player = spawn(Vec3::Z * 12.);
+        let a = spawn(Vec3::ZERO);
+        let b = spawn(Vec3::X);
+        assert!(sim.start_patrol(player, Vec3::NEG_Z, &[(a, Vec3::X * 6.), (b, Vec3::NEG_X)]));
+        let mut team = sim.patrol.take().unwrap();
+        // Hold both actors in place to simulate a jam.
+        team.steer(sim.world_mut(), 0.05);
+        assert_ne!(team.guards[0].input.move_axis.y, 0.);
+        for _ in 0..18 {
+            team.steer(sim.world_mut(), 0.05);
+        }
+        assert_eq!(team.guards[0].recoveries, 1);
+        assert!(!team.guards[0].remaining().contains(&Vec3::X));
+        assert_eq!(team.guards[0].remaining().last(), Some(&(Vec3::X * 6.)));
+    }
 
     #[test]
     fn radio_shares_a_sighting_once_then_search_expires() {

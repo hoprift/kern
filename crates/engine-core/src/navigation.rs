@@ -65,6 +65,20 @@ impl Navigation {
 
     /// Nearest reachable goal, or the farthest reachable cell for a patrol.
     pub fn path(&self, from: Vec3, goal: Option<Vec3>, blockers: &[Blocker]) -> Vec<Vec3> {
+        self.path_filtered(from, goal, blockers, &[])
+    }
+
+    pub(crate) fn cells(&self) -> &[Option<Vec3>] {
+        &self.cells
+    }
+
+    pub(crate) fn path_filtered(
+        &self,
+        from: Vec3,
+        goal: Option<Vec3>,
+        blockers: &[Blocker],
+        blocked: &[bool],
+    ) -> Vec<Vec3> {
         let Some((start, _)) = self
             .cells
             .iter()
@@ -89,7 +103,7 @@ impl Navigation {
                 break;
             }
             for &j in &self.links[i] {
-                if prev[j] != usize::MAX {
+                if prev[j] != usize::MAX || blocked.get(j) == Some(&true) {
                     continue;
                 }
                 let b = self.cells[j].unwrap();

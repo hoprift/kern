@@ -1,6 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 92 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 93 · Kern 0.21.0
+
+## Phase 93
+
+Im Kern Playground unter Sandbox „Dynamische Wege · Drei Durchgänge“ wählen und starten. Zuerst die Kiste einschieben, nach zwei Sekunden das Auto verschieben und nach weiteren zwei Sekunden das Holz aufbrechen. Wache 1 nimmt erst 01, weicht über 03 aus, meldet dann „blockiert“ und untersucht den Bruch durch 02. R setzt alle Aktionen zurück. Im Schleichparcours decken zwei weitere Kistenstapel den Startplatz beim veränderten Rückweg der Wache.
+
+Nach dem Build mit `node --test packages/engine-runtime/test/navigation93.test.ts` und bei laufendem Playground mit `node tools/navigation93-browser.mjs` prüfen. Die Debugdaten für Wege und Raster kommen optional mit `sync_patrol`. Das Raster bleibt auf die ebene Arena beschränkt.
+
+Für Phase 94 zuerst die vorhandene Forma-Ladestruktur und verfügbare Detailstufen prüfen. Abschnitte nach Kameranähe priorisieren, Speicher begrenzen und wiederholte Grenzübertritte mit unverändertem Simulationshash testen.
 
 ## Phase 92
 
@@ -9,8 +17,6 @@
 Die Markierungen zeigen die Nummern der Wachen, ihre Sichtfelder und ihre aktuellen Ziele. Rot zeigt eine direkte Verfolgung, Orange die Unterstützung nach einer Funkmeldung, Gelb die Untersuchung einer Geräuschquelle, Violett die Suche und Blau die Rückkehr. Die Seitenspalte nennt den Absender einer Meldung.
 
 Nach dem WASM-Build prüfen mit `node --test packages/engine-runtime/test/patrol.test.ts` und bei laufendem Playground mit `node tools/patrol92-browser.mjs`. Der Browsertest deckt Ablenkung, Rückkehr, Verfolgung, Funk, unentdeckten Abschluss, Reset und Szenenwechsel ab.
-
-Phase 93 soll das bestehende statische Raster um veränderliche Hindernisse ergänzen. Zuerst eine verschiebbare Blockade und einen zerstörbaren Durchgang aufbauen. Danach betroffene Wege neu planen, wieder offene Verbindungen erkennen und den Fall ohne erreichbares Ziel prüfen.
 
 ## Phase 91
 

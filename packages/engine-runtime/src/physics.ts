@@ -65,6 +65,7 @@ export interface SandboxEntity {
 
 export interface Sandbox {
   observer?:number;
+  passages?:{crate:number;vehicle:number;gate:number};
   distraction?:number;
   actor?: number;
   entities: SandboxEntity[];
@@ -75,6 +76,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  navigation: 'Dynamische Wege · Drei Durchgänge',
   stealth: 'Schleichparcours · Drei Wachen',
   perception: 'KI · Sicht und Gehör',
   wall: 'Kistenwand · 240 Kisten',
@@ -143,12 +145,35 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
+  if (scenario==='navigation') {
+    half=15;
+    floorAndWalls(raw,half);
+    raw.set_motion_options(false,true);
+    for(const [a,b] of [[-15,-9.25],[-6.75,-1.25],[1.25,2.75],[5.25,15]]) {
+      addStatics(raw,[{kind:'box',center:[0,1.3,(a+b)/2],half:[.65,1.3,(b-a)/2]}]);
+    }
+    const actor=raw.spawn_character(-12,0,12,Math.PI,characterArray());
+    const crate=add(spawnBody(raw,'box',[3.8,.9,4],1.8,[0,0,0],{mass:24,restitution:0}),'box',1.8);
+    const gate=spawnBody(raw,'box',[0,.9,0],1.8,[0,0,0],{mass:12,restitution:0});
+    if(!raw.set_collider_obb(gate,new Float32Array([.9,.9,.9,0,0,0,1])) || !raw.set_breakable(gate,BREAK_MATERIALS.wood.limit))
+      throw Error('Cannot build passage');
+    entities.push({id:gate,shape:'box',material:'wood',size:1.8,mass:12});
+    const vehicle=parked(-5,-8,Math.PI/2);
+    raw.set_body(vehicle,BODY_KIND.dynamic,1200,.5,0,0,2);
+    const posts=[];
+    for(const [x,z,end] of [[-11,4,11],[11,-8,-10],[11,-4,4]]) {
+      const id=raw.spawn_character(x,0,z,-Math.sign(x)*Math.PI/2,characterArray({walk_speed:2.2,run_speed:5.6}));
+      posts.push(id,end,z);
+    }
+    if(!raw.start_patrol(actor,12,12,new Float32Array(posts))) throw Error('Cannot start guard patrol');
+    return {entities,actor,car,passages:{crate,vehicle,gate},halfExtent:half,note:SANDBOX_SCENARIOS.navigation};
+  }
   if (scenario==='stealth') {
     half=15;
     floorAndWalls(raw,half);
     raw.set_motion_options(false,true);
     // Three clear patrol lanes, with cover between them.
-    for (const [x,z,n] of [[-7,9,3],[4,9,3],[-7,3,3],[1,3,3],[8,3,2],[-9,-3,2],[-2,-3,3],[6,-3,3],[-6,-9,3],[3,-9,3]]) {
+    for (const [x,z,n] of [[-5.6,9,5],[4,9,3],[-7,3,3],[1,3,3],[8,3,2],[-9,-3,2],[-2,-3,3],[6,-3,3],[-6,-9,3],[3,-9,3]]) {
       for (let i=0;i<n;i++) for(let layer=0;layer<2;layer++) {
         addStatics(raw,[{kind:'box',center:[x+(i-(n-1)/2)*1.4,.7+layer*1.4,z],half:[.7,.7,.7]}]);
       }

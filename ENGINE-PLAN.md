@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 92 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 93 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -18,6 +18,12 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 93 · Dynamische Navigation
+
+Auf dem statischen Raster der Patrouille markiert der Core pro Tick die belegten Felder der Arena. Er berücksichtigt die achsenparallelen Hüllboxen der Körper bis 1,8 m Höhe mit einem halben Meter Abstand. Bei gedrehten Objekten kann das auch freie Ecken sperren. Figuren und Trigger sind ausgenommen. Das Raster umfasst 29 × 29 Felder mit einem Meter Abstand.
+
+Eine Sperre auf dem restlichen Weg oder eine Öffnung mit möglicher Abkürzung löst eine neue Breitensuche aus. Ist das Ziel abgeschnitten, endet die Route am nächstgelegenen erreichbaren Feld. Nahe Wachen weichen einander lokal aus. Nach 0,8 Sekunden ohne Fortschritt berücksichtigt die Wegsuche andere Wachen vorübergehend als Hindernisse. Die optionale Debugansicht zeigt die verbleibenden Wegpunkte und freie sowie belegte Felder.
 
 ## Phase 92 · Patrouillen und Gruppenverhalten
 

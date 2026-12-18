@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 93 · 19.12.2026
+
+- Wachen umgehen bewegte Kisten, Autos und Bruchstücke. Bei einer kompletten Sperre warten sie am erreichbaren Ende ihres Weges und nutzen wieder geöffnete Durchgänge.
+- Im Playground zeigt „Dynamische Wege“ die berechneten Routen und das begehbare Raster. Drei Aktionen verschieben Kiste und Auto und brechen die Holzsperre auf.
+- Im Schleichparcours schützen zwei zusätzliche Kistenstapel den Startplatz vor der veränderten Blickrichtung bei der Rückkehr.
+
 ## Phase 92 · 18.12.2026
 
 - Im Schleichparcours patrouillieren drei Wachen, untersuchen Geräusche und unterstützen sich nach einer Sichtung. Nach Sichtverlust suchen sie am letzten bekannten Ort und kehren anschließend zurück.

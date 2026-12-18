@@ -570,9 +570,14 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Schleichen, Zielstatus und Debug-Anzeige für Aufträge und Bewegungsziele integrieren.
 - [x] Getrennte Sicht- und Funkinformationen, Abschluss ohne Entdeckung, Reset und wiederholbare Läufe prüfen.
 
-## Phase 93 bis 95
+## Phase 93 · Dynamische Navigation
 
-- [ ] 93 · Wege bei dynamischen Blockaden neu planen.
+- [x] Körper auf dem Patrouillenraster erfassen, Umwege und wieder freie Abkürzungen planen.
+- [x] Anderen Wachen ausweichen, Stillstand erkennen und unerreichbare Ziele anzeigen.
+- [x] Drei Durchgänge mit Kiste, Auto und Holzsperre bei 60 und 120 Hz und im Browser prüfen.
+
+## Phase 94 bis 95
+
 - [ ] 94 · Weltabschnitte und Detailstufen bedarfsgerecht laden.
 - [ ] 95 · Systeme in einer großen interaktiven Forma-Beispielwelt zusammenführen.
 
