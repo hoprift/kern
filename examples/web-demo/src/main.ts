@@ -8,6 +8,7 @@ import { loadRuntime } from '../../../packages/engine-runtime/src/engine-bridge.
 import { RollingSamples, round, summarize, type TimingSummary } from '../../../packages/engine-runtime/src/stats.ts';
 import { Atmosphere } from './ambience.ts';
 import { GameHud } from './hud.ts';
+import { buildProfiler } from './profiler.ts';
 import { preferences, readSettings } from './preferences.ts';
 import { PlayerInput, isTyping } from './input.ts';
 import { renderInspector } from './inspector.ts';
@@ -53,6 +54,8 @@ let sceneId = new URLSearchParams(location.search).get('scene') ?? SCENES[0].id;
 let running = false;
 let selectedId = 0;
 let tickRate = Number(ui.tick.value);
+const profiler = buildProfiler(viewport.renderer.getContext() as WebGL2RenderingContext,
+  () => ({ scene: sceneId, tickRate, running }));
 
 // --- Scene management ---------------------------------------------------
 let loading: AbortController | null = null;
@@ -86,6 +89,7 @@ async function loadScene(id: string): Promise<void> {
   sceneId = def.id;
   ui.scene.value = def.id;
   perf.clear();
+  profiler.reset();
   let created: DemoScene;
   try {
     created = await def.create({
@@ -127,6 +131,7 @@ async function loadScene(id: string): Promise<void> {
 }
 
 function setRunning(value: boolean): void {
+  if (running !== value) profiler.reset();
   running = value;
   ui.play.textContent = running ? '❚❚ Pause' : '▶ Play';
   ui.play.classList.toggle('active', running);
@@ -143,6 +148,7 @@ function step(): void {
 function reset(): void {
   if(ui.reset.disabled) return;
   scene?.reset();
+  profiler.reset();
   selectedId = 0;
 }
 
@@ -175,6 +181,7 @@ ui.step.addEventListener('click', () => (step(), ui.step.blur()));
 ui.reset.addEventListener('click', () => (reset(), ui.reset.blur()));
 ui.tick.addEventListener('change', () => {
   tickRate = Number(ui.tick.value);
+  profiler.reset();
   scene?.engine.raw.set_tick_rate(tickRate);
 });
 ui.camera.append(new Option('Kamera: Szene (Orbit)', 'orbit'));
@@ -339,9 +346,15 @@ function frame(now: number): void {
     const heading=Math.atan2(-2*(q.x*q.z+q.w*q.y),1-2*(q.y*q.y+q.x*q.x));
     hud.update(now,ui.scene.selectedOptions[0].text,keyboard.connected,target?heading:undefined,scene.hudMode?.()??'');
   }
+  const query = scene ? profiler.begin() : false;
   const r0 = performance.now();
   viewport.render();
   const renderMs = performance.now() - r0;
+  if (query !== false && scene) {
+    const { calls, triangles } = viewport.renderer.info.render;
+    profiler.end(query, { tick: scene.engine.raw.tick, frameMs, simMs, transferMs, applyMs,
+      renderMs, gpuMs: null, calls, triangles, wasmBytes: runtime.memory.buffer.byteLength });
+  }
 
   perf.frame.push(frameMs);
   perf.sim.push(simMs);
@@ -361,6 +374,7 @@ function frame(now: number): void {
   if (now - perfTimer > 250) {
     perfTimer = now;
     showPerf();
+    profiler.refresh();
   }
   if (scene && ++inspectorTimer % 6 === 0) {
     renderInspector(ui.inspector, scene.engine.raw, selectedId);

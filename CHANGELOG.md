@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 71 · 18.12.2026
+
+- Der Kern Playground zeigt die letzten 240 Bilder im Live-Profiler und exportiert Messungen als JSON.
+- `node tools/profile71.ts` misst Schwarm und Fahrzeuge. Eine gespeicherte Referenz als Argument aktiviert den Vergleich.
+
 ## Hoprift · 18.12.2026
 
 - Auth und API verwenden auf Render den zugewiesenen Port und bieten `/healthz` an. Die API lädt Signaturschlüssel vom konfigurierten Auth-Dienst.

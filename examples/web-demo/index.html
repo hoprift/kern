@@ -38,6 +38,19 @@
         <div class="help">WASD/Pfeile bewegen · Leertaste Handbremse · P Play · N Step · R Reset · V Kamera (Ziehen = Umsehen, Rad = Zoom) · Klick wählt Entity</div>
       </div>
       <aside id="sidebar" class="sidebar">
+        <details id="profiler" class="section">
+          <summary>Live-Profiler</summary>
+          <canvas id="profile-chart" width="480" height="100" aria-label="Bildabstände der letzten 240 Bilder"></canvas>
+          <div id="profile-count"></div>
+          <table>
+            <thead><tr><th>ms</th><th>p50</th><th>p95</th><th>p99</th></tr></thead>
+            <tbody id="profile-data"></tbody>
+          </table>
+          <p id="profile-info" class="muted"></p>
+          <button id="profile-pause">Anhalten</button>
+          <button id="profile-clear">Leeren</button>
+          <button id="profile-save" disabled>JSON ↓</button>
+        </details>
         <div id="scene-settings"></div>
         <section class="section">
           <h2>Inspector</h2>

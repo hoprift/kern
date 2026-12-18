@@ -1,6 +1,10 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 70 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 71 · Kern 0.21.0
+
+## Phase 71
+
+Im Playground rechts den Live-Profiler öffnen. Anhalten friert die Messung ein, das Spiel läuft weiter. [Anleitung und Referenzmessung](docs/benchmarks.md). Edge mit SwiftShader geprüft. Messungen auf echter GPU bleiben offen. Für Phase 72 ist die Verknüpfung von Profiler, Entity-Inspektor und Replay über den Simulationstick vorgeschlagen.
 
 ## Zustand
 

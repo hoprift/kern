@@ -1,5 +1,33 @@
 # Benchmarks
 
+## Phase 71 · Live-Profiler und Referenzlauf am 18.12.2026
+
+In `examples/web-demo` mit `npm run dev` starten. Im [Playground](http://127.0.0.1:5173/?run) rechts den Live-Profiler öffnen. Die weiße Linie markiert 1000/60 ms. Orange Balken liegen darüber. Ein einzelner Überschritt kann durch die Taktung des Browsers entstehen. Der Verlauf umfasst bis zu 240 sichtbare Bilder. Anhalten friert nur die Messung ein. Szenenwechsel, Wechsel zwischen Play und Pause, Reset und Tickratenwechsel leeren sie. JSON enthält Einzelbilder mit Tick und Zusammenfassung.
+
+Bildabstand misst den Abstand der Animationscallbacks. Die CPU-Spalten erfassen Update, Transfer, Anwendung auf die Szene und Renderaufruf. Eingabe, Kamera, UI und Wartezeit sind darin nicht vollständig enthalten. GPU-Zeiten kommen asynchron über WebGL-Timerabfragen. Bis zu acht Abfragen bleiben offen. Fehlende Ergebnisse bleiben im Export `null` und fehlen in den Perzentilen. WASM bezeichnet die Größe des linearen Speichers. Draw Calls, Dreiecke und Speicher zeigen das letzte Bild. Der Profiler selbst erzeugt Messaufwand.
+
+Browserprüfung bei laufendem Entwicklungsserver aus dem Projektstamm mit `node tools/profile71-browser.mjs` (Playwright aus dem benachbarten Shooter-Projekt, nur lesend). Edge mit SwiftShader prüfte Aufnahme, Anhalten, JSON, Leeren, Fortsetzen und Reset. Für Aussagen über Hardware-GPUs ist ein eigener Lauf erforderlich.
+
+### Node-Referenz
+
+Nach dem Release-Build im Projektstamm mit PowerShell ausführen. Für spätere Vergleiche die erste Datei aufbewahren.
+
+```powershell
+node tools/profile71.ts | Out-File -Encoding utf8 kern-referenz.json
+node tools/profile71.ts kern-referenz.json
+```
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1, Release-WASM mit SHA-256 `f7605cec7ccdd8880de69d236f3edf2354ac9b9749d136e58ace6ba8d9ef8b67`. Separater Lauf nach den Tests. Ein vollständiger Vorlauf, dann fünf Durchläufe mit je 300 Aufwärm- und 1.200 Messticks bei 60 Hz. Jede Spalte ist der Median der fünf jeweiligen Laufperzentile. Stichproben sind Mittelwerte aus zehn Aufrufen. Einheiten in ms pro Aufruf.
+
+| Messung | p50 | p95 | p99 |
+|---|---:|---:|---:|
+| 1.000 Schwarmobjekte, Simulation | 0,0554 | 0,0701 | 0,0805 |
+| Schwarm, Matrizen synchronisieren | 0,0388 | 0,0476 | 0,0690 |
+| 64 Fahrzeuge, Eingabe und Simulation | 0,0076 | 0,0105 | 0,0159 |
+| Fahrzeuge einschließlich Transfer und Positionszugriff | 0,0105 | 0,0156 | 0,0241 |
+
+Schwarm mit Seed 71 und Endhash `e14552c8cb0a8f96`. Fahrzeuge verwenden die feste Lenk-, Gas- und Bremsfolge aus `benchVehicles`. Nur der Schwarm prüft den Endhash. Der Vergleich verlangt gleiche Konfiguration, Plattform, Architektur, CPU, Node-Version und Schwarmhash. Positive Prozentwerte bedeuten längere Laufzeiten. Die WASM-Prüfsumme darf sich ändern. Die Tests messen weder Bildrate noch komplette Spielszenen.
+
 ## Phase 70 · Serverleistung am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, Node 25.8.1 und lokaler Rust-Release-Build. Racing 5dfc3d7 → e03fe17, Shooter 568406c → 5757444. [Testaufbau und Befehle](phase-70.md). Alle Clients und der jeweilige Server liefen auf derselben Maschine. Je Lauf 120 Nachrichten pro Client über rund sechs Sekunden nach dem Countdown. Drei Durchläufe pro Version in der Reihenfolge alt/neu, neu/alt, alt/neu. Die Tabelle zeigt Mediane der Laufwerte.

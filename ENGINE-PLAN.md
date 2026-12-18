@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 70 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 71 · Kern 0.21.0**
+
+## Phase 71 · Live-Profiler und reproduzierbare Leistungstests
+
+Der Playground zeigt Bildabstände, CPU-Phasen, optionale GPU-Zeiten und Ressourcen je Bild. Der [Node-Vergleich](docs/benchmarks.md) isoliert Simulation und Transfer mit festen Eingaben. Die SDK-Version bleibt unverändert.
 
 ## Phase 70 · Skalierbarkeit beider Spielserver
 

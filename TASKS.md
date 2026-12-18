@@ -438,6 +438,16 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] M265 · Geschlossener Zugang für Duelle mit Passwort und Origin-Prüfung.
 - [x] M266 · Verzögerungen, Auslassungen, alte Nachrichten und Wiederverbindung lokal testen.
 
+## Phase 71
+
+- [x] Live-Profiler mit Verlauf, CPU-Phasen, optionalen GPU-Zeiten und JSON-Export im Browser prüfen.
+- [x] Wiederholbare Schwarm- und Fahrzeugmessung mit Vergleich und dokumentierter Referenz.
+
+## Phase 72 · Vorschlag
+
+- [ ] Bestehenden Inspektor um die tickgenaue Untersuchung einer ausgewählten Entity erweitern.
+- [ ] Im Replay zu einem auffälligen Bild springen und den Zustand gegen die lineare Wiedergabe prüfen.
+
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
 - WebGL-Fehler 1282 mit Multisampling auf SwiftShader und auf echter Hardware vergleichen.
