@@ -8,6 +8,34 @@ import { buildSandbox, readEvents, SANDBOX_SCENARIOS, type SandboxScenario } fro
 
 const runtime = await loadNodeRuntime();
 
+for (const hz of [60,120]) test('interaction: ramp, mass, torque and radial impulse at '+hz+' Hz',()=>{
+  const hashes=[];
+  for(let pass=0;pass<2;pass++) {
+    const engine=new EngineBridge(runtime,0,hz);
+    try {
+      const raw=engine.raw;
+      const {entities}=buildSandbox(raw,'interaction');
+      const [ball,,light,medium,heavy]=entities;
+      const rows=[light,medium,heavy].flatMap(({id})=>{
+        const [x,y,z]=raw.entity_info(id);
+        return [id,0,0,-12,x+.5,y,z];
+      });
+      assert.equal(raw.apply_loads(new Float32Array(rows),false),3);
+      assert.equal(raw.entity_info(light.id)[12],-6);
+      assert.equal(raw.entity_info(medium.id)[12],-2);
+      assert.ok(Math.abs(raw.entity_info(heavy.id)[12]+2/3)<1e-5);
+      assert.ok(raw.entity_info(light.id)[14]>0);
+      assert.equal(raw.radial_impulse(0,0,6,3,12),3);
+      for(let i=0;i<2*hz;i++) raw.step();
+      const [x,y,z]=raw.entity_info(ball.id);
+      assert.ok(x< -4 && y>0 && z> -3);
+      for(const {id} of entities) assert.ok(raw.entity_info(id).every(Number.isFinite));
+      hashes.push(raw.state_hash());
+    } finally {engine.dispose();}
+  }
+  assert.equal(hashes[0],hashes[1]);
+});
+
 function run(scenario: SandboxScenario, ticks: number, onTick?: (e: EngineBridge, t: number) => void) {
   const engine = new EngineBridge(runtime, 0, 60);
   const sandbox = buildSandbox(engine.raw, scenario);

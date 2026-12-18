@@ -526,11 +526,23 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Auswahl, Reihenfolge und Tempo pro Clip bearbeiten und die Gesamtdauer anzeigen.
 - [x] Die Liste als zusammenhängende Vorschau abspielen und separat zur Aufnahme speichern und laden. Zuordnung zum Replay prüfen.
 
-## Phase 86 · Vorschlag
+## Phase 86 · Physik und Interaktion
 
-- [ ] Die Schnittliste auf eine feste Bildrate abbilden und die Kameraregie ohne Bedienoberfläche rendern.
-- [ ] Lokalen WebM-Export mit Prüfung der Browserunterstützung, Fortschritt, Abbruch und Download anbieten.
-- [ ] Ausgabedauer, Reihenfolge, Zeitlupe und Schnitte bei 60 und 120 Hz prüfen. Aufnahme und Editorzustand erhalten.
+- [x] Impulsparcours mit Rampe, drehbaren Kisten, Kugeln und Fahrzeug ergänzen.
+- [x] Gezielte Stöße und radiale Impulse mit Richtung bzw. Reichweite anzeigen.
+- [x] Masse, Drehung und Determinismus bei 60 und 120 Hz sowie Bedienung im Browser prüfen.
+
+## Phase 87 bis 95
+
+- [ ] 87 · Stapel mit verschiedenen Massen und Reibwerten prüfen. Drift, Einsinken und Restbewegung messen. Aufwecken durch Stöße testen.
+- [ ] 88 · Schieben, Anstoßen und Fahrzeugkontakte mit Figuren und Objekten abstimmen.
+- [ ] 89 · Bruchschwellen und reproduzierbare Fragmente für zerstörbare Objekte ergänzen.
+- [ ] 90 · Physiklast bei vielen ruhenden und bewegten Körpern messen und Engpässe reduzieren.
+- [ ] 91 · Sichtlinien und Geräusche für KI auswerten.
+- [ ] 92 · Taktische Entscheidungen und Gruppenverhalten entwickeln.
+- [ ] 93 · Wege bei dynamischen Blockaden neu planen.
+- [ ] 94 · Weltabschnitte und Detailstufen bedarfsgerecht laden.
+- [ ] 95 · Systeme in einer großen interaktiven Forma-Beispielwelt zusammenführen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

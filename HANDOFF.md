@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 85 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 86 · Kern 0.21.0
+
+## Phase 86
+
+WASM neu bauen und `/?scene=sandbox` öffnen. Im Impulsparcours mit WASD fahren. Die Kisten wiegen von links nach rechts 2, 6 und 18 kg. Für einen Vergleich pausieren, eine Kiste am Rand anklicken und mit Step weiterschalten. „Auswählen“ lässt den Inspektor ohne Stoß arbeiten. Der Pfeil zeigt den letzten Punktstoß. „Radialer Impuls“ setzt den Ursprung am Boden unter dem Klickpunkt. Die Drahtkugel zeigt die Reichweite des letzten Impulses. Reset stellt den Ausgangszustand wieder her.
+
+Prüfen mit `node tools/physics86-browser.mjs` bei laufendem Playground und `node --test packages/engine-runtime/test/physics.test.ts`. Die Sandbox zeichnet Klicks nicht als Replay auf. Nächster Schritt sind Stapeltests für drehbare Kisten.
 
 ## Phase 85
 

@@ -3,11 +3,12 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import { buildSandbox, readEvents, SANDBOX_SCENARIOS, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
 import { STATIC_KIND, STATIC_STRIDE } from '../../../../packages/engine-runtime/src/collision.ts';
 import { staticCollidersDebug } from '../debug-draw.ts';
-import { button, el, row, section, selectInput } from '../ui.ts';
+import { button, el, row, section, selectInput, slider } from '../ui.ts';
 import { CarModel } from './racing.ts';
 import type { DemoScene, SceneContext, SceneDefinition } from './types.ts';
 
-const state: { scenario: SandboxScenario } = { scenario: 'pit-100' };
+const crateColors=[0x52d9bb,0xffba57,0xff746b];
+const state: { scenario: SandboxScenario } = { scenario: 'interaction' };
 
 export function setSandboxScenario(s: SandboxScenario): void {
   state.scenario = s;
@@ -44,8 +45,16 @@ class SandboxScene implements DemoScene {
   private readonly cars: CarModel[] = [];
   private walls: THREE.Group | null = null;
   private readonly info = el('span');
+  private readonly feedback = el('output',{id:'impulse-result'});
+  private readonly arrow = new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(),3,0xffed85);
+  private readonly zone = new THREE.Mesh(new THREE.SphereGeometry(1,24,12),
+    new THREE.MeshBasicMaterial({color:0x74deff,wireframe:true,transparent:true,opacity:.25,depthWrite:false}));
+  private strength=36;
+  private radius=5;
+  private tool='push';
   private readonly log = el('div', { className: 'event-log' });
   private eventCount = 0;
+  private lastEventTick=-1;
   private peakImpulse = 0;
   private readonly tmp = new THREE.Matrix4();
   private readonly yawQ = new THREE.Quaternion();
@@ -54,6 +63,8 @@ class SandboxScene implements DemoScene {
   constructor(ctx: SceneContext) {
     this.ctx = ctx;
     this.engine = new EngineBridge(ctx.runtime, 0, ctx.tickRate);
+    this.arrow.visible=this.zone.visible=false;
+    ctx.viewport.root.add(this.arrow,this.zone);
     ctx.settings.append(
       section(
         'Physik-Sandbox',
@@ -69,6 +80,21 @@ class SandboxScene implements DemoScene {
         this.log,
       ),
     );
+    if (state.scenario==='interaction') {
+      const tools=selectInput([['push','Gezielter Stoß'],['radial','Radialer Impuls'],['inspect','Auswählen']],
+        this.tool,v=>{this.tool=v; this.clearImpulse();});
+      tools.id='impulse-tool';
+      ctx.settings.append(section('Impulse',
+        el('p',{},'Play starten und Kugel oder Kiste anklicken. Ein Stoß am Rand erzeugt Drehung. Mit WASD fahren.'),
+        row('Werkzeug',tools),
+        row('Impuls (N·s)',slider(this.strength,1,80,1,v=>this.strength=v)),
+        row('Radius (m)',slider(this.radius,1,10,.5,v=>this.radius=v)),
+        el('div',{className:'buttons'},...['2 kg','6 kg','18 kg'].map((text,i)=>{
+          const label=el('span',{},'■ '+text);
+          label.style.color='#'+crateColors[i].toString(16);
+          return label;
+        })),this.feedback));
+    }
     this.build();
   }
 
@@ -77,7 +103,7 @@ class SandboxScene implements DemoScene {
     this.sandbox = buildSandbox(raw, state.scenario);
     const half = this.sandbox.halfExtent;
     this.ctx.viewport.setGround(half, { color: 0x2a2e36 });
-    this.ctx.viewport.frame(state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
+    this.ctx.viewport.frame(state.scenario==='interaction' ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
     this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory));
     this.walls?.removeFromParent();
     this.walls = this.wallMeshes();
@@ -94,7 +120,7 @@ class SandboxScene implements DemoScene {
     const material = new THREE.MeshStandardMaterial({ color: 0x6b7385, roughness: 0.8, transparent: true, opacity: 0.85 });
     for (let i = 0; i < n; i++) {
       const o = i * STATIC_STRIDE;
-      if (d[o + 1] !== STATIC_KIND.box || d[o + 3] < 0) continue;
+      if ((d[o + 1] !== STATIC_KIND.box && d[o + 1] !== STATIC_KIND.obb) || d[o + 3] < 0) continue;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(d[o + 5] * 2, d[o + 6] * 2, d[o + 7] * 2), material);
       mesh.position.set(d[o + 2], d[o + 3], d[o + 4]);
       mesh.quaternion.set(d[o + 8], d[o + 9], d[o + 10], d[o + 11]);
@@ -126,6 +152,7 @@ class SandboxScene implements DemoScene {
     // Instance matrices carry the entity scale = diameter / edge length.
     this.spheres = make(new THREE.SphereGeometry(0.5, 16, 10), nS, 0x5aa9ff);
     this.boxes = make(new THREE.BoxGeometry(1, 1, 1), nB, 0xd9a441);
+    if (state.scenario==='interaction') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0xffffff);
     let iS = 0;
     let iB = 0;
     for (const e of this.sandbox.entities) {
@@ -142,7 +169,10 @@ class SandboxScene implements DemoScene {
     for (const e of this.sandbox.entities) {
       const slot = this.slots.get(e.id)!;
       if (e.shape === 'sphere') Object.assign(slot, { mesh: this.spheres, index: iS++ });
-      if (e.shape === 'box') Object.assign(slot, { mesh: this.boxes, index: iB++ });
+      if (e.shape === 'box') {
+        if (e.mass) this.boxes.setColorAt(iB,new THREE.Color(crateColors[[2,6,18].indexOf(e.mass)]));
+        Object.assign(slot, { mesh: this.boxes, index: iB++ });
+      }
     }
   }
 
@@ -161,12 +191,15 @@ class SandboxScene implements DemoScene {
   }
 
   reset(): void {
+    this.clearImpulse();
+    this.log.replaceChildren();
     this.engine.raw.reset();
     for (const c of this.cars) c.root.removeFromParent();
     this.cars.length = 0;
     this.slots.clear();
     this.ctx.viewport.debug.clear();
     this.eventCount = 0;
+    this.lastEventTick=-1;
     this.peakImpulse = 0;
     this.build();
   }
@@ -192,11 +225,14 @@ class SandboxScene implements DemoScene {
         if (!Number.isNaN(slot.yaw)) root.quaternion.copy(this.yawQ.setFromAxisAngle(this.up, slot.yaw));
       }
     }
-    if (this.spheres) this.spheres.instanceMatrix.needsUpdate = true;
-    if (this.boxes) this.boxes.instanceMatrix.needsUpdate = true;
+    if (this.spheres) { this.spheres.instanceMatrix.needsUpdate = true; this.spheres.boundingSphere=null; }
+    if (this.boxes) { this.boxes.instanceMatrix.needsUpdate = true; this.boxes.boundingSphere=null; }
   }
 
   frame(): void {
+    const tick=this.engine.raw.tick;
+    if (tick===this.lastEventTick) return;
+    this.lastEventTick=tick;
     // Events of the last tick (the app runs 0..n ticks per frame; enough for a log).
     const events = readEvents(this.engine.raw, this.ctx.runtime.memory);
     for (const ev of events) {
@@ -220,8 +256,41 @@ class SandboxScene implements DemoScene {
   pick(x: number, y: number): number {
     const hit = this.ctx.viewport.pick(x, y, [this.spheres, this.boxes].filter((m): m is THREE.InstancedMesh => !!m));
     if (hit?.instanceId === undefined) return 0;
-    for (const [id, slot] of this.slots) if (slot.mesh === hit.object && slot.index === hit.instanceId) return id;
+    for (const [id, slot] of this.slots) if (slot.mesh === hit.object && slot.index === hit.instanceId) {
+      if (state.scenario==='interaction' && this.tool!=='inspect') this.push(id,hit.point);
+      return id;
+    }
     return 0;
+  }
+
+  private clearImpulse():void {
+    this.feedback.textContent='';
+    this.zone.visible=this.arrow.visible=false;
+  }
+
+  private push(id:number,point:THREE.Vector3):void {
+    this.clearImpulse();
+    const raw=this.engine.raw;
+    if (this.tool==='radial') {
+      const origin=this.zone.position.set(point.x,0,point.z);
+      const count=raw.radial_impulse(origin.x,origin.y,origin.z,this.radius,this.strength);
+      this.zone.scale.setScalar(this.radius);
+      this.zone.visible=true;
+      this.feedback.textContent=count+' Körper · Radius '+this.radius+' m · max. '+this.strength+' N·s';
+      return;
+    }
+    const dir=point.clone().sub(this.ctx.viewport.camera.position);
+    dir.y=0;
+    dir.normalize();
+    dir.y=.35;
+    dir.normalize();
+    const impulse=dir.clone().multiplyScalar(this.strength);
+    if (!raw.apply_loads(new Float32Array([id,...impulse.toArray(),...point.toArray()]),false)) return;
+    this.arrow.position.copy(point);
+    this.arrow.setDirection(dir);
+    this.arrow.setLength(1.5+this.strength/20);
+    this.arrow.visible=true;
+    this.feedback.textContent='Körper '+id+' · '+this.strength+' N·s · Tick '+raw.tick;
   }
 
   dispose(): void {

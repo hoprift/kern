@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 86 · 18.12.2026
+
+- Die Physik-Sandbox startet im Impulsparcours mit Fahrzeug, Rampe, Kugeln und farblich nach Masse gekennzeichneten Kisten.
+- Gezielte Stöße zeigen die Richtung, radiale Impulse zeigen die Reichweite. Stärke und Radius sind einstellbar. Core und WASM bieten dafür `radial_impulse` an.
+- Die Sandbox zählt Kollisionsereignisse im Pausenzustand nur einmal pro Tick.
+
 ## Phase 85 · 18.12.2026
 
 - Der Highlight-Editor verbindet überlappende Ausschnitte. Clips lassen sich auswählen, verschieben und mit individuellem Tempo als Folge abspielen.

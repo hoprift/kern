@@ -1,6 +1,27 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 85 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 86 · Kern 0.21.0**
+
+## Entwicklungsplan für Phase 86 bis 95
+
+Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
+
+| Phase | Schwerpunkt |
+|---|---|
+| 86 | Dynamische Körper, gezielte und radiale Impulse |
+| 87 | Stabile Stapel, Reibung, Ruhe und Wiederaufwecken |
+| 88 | Wechselwirkungen zwischen Figuren, Fahrzeugen und Gegenständen |
+| 89 | Zerstörbare Objekte mit definierten Bruchstücken |
+| 90 | Physik unter Last messen und optimieren |
+| 91 | Sicht und Geräuschwahrnehmung für KI |
+| 92 | Entscheidungen und taktisches Verhalten |
+| 93 | Navigation bei veränderlichen Hindernissen |
+| 94 | Weltabschnitte nachladen und Detailstufen wählen |
+| 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 86 · Impulsparcours
+
+Die Physik-Sandbox verbindet eine Rampe, zwei Kugeln, ein Fahrzeug und neun drehbare Kisten. Punktstöße verwenden die vorhandene Trägheitsberechnung. Ein radialer Impuls wirkt einmalig auf dynamische Körper und fällt bis zum Radius linear ab. Maßgeblich ist der Abstand zum Körperzentrum. Trigger sind ausgenommen, planare Körper erhalten nur die horizontalen Komponenten. Wände schirmen den Impuls derzeit nicht ab.
 
 ## Phase 85 · Highlight-Editor
 

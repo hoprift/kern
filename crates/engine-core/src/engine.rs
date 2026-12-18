@@ -224,6 +224,10 @@ impl Engine {
         let Some(e) = self.world.get_mut(id) else {
             return false;
         };
+        Self::push_body(e, impulse)
+    }
+
+    fn push_body(e: &mut Entity, impulse: Vec3) -> bool {
         let Some(inv) = e.body.map(|b| b.inv_mass()).filter(|&m| m > 0.0) else {
             return false;
         };
@@ -237,6 +241,41 @@ impl Engine {
             ch.state.velocity = next;
         }
         true
+    }
+
+    /// Instantaneous radial impulse in N·s, falling linearly to zero at radius.
+    /// Uses body centres, without occlusion. Planar colliders only move horizontally.
+    pub fn radial_impulse(&mut self, origin: Vec3, radius: f32, strength: f32) -> u32 {
+        if !origin.is_finite()
+            || !radius.is_finite()
+            || radius <= 0.0
+            || !strength.is_finite()
+            || strength <= 0.0
+        {
+            return 0;
+        }
+        let mut count = 0;
+        for e in self.world.iter_mut() {
+            if e.body
+                .is_none_or(|b| b.trigger || b.kind != BodyKind::Dynamic)
+            {
+                continue;
+            }
+            let offset = e.transform.position - origin;
+            let distance = offset.length();
+            if distance >= radius {
+                continue;
+            }
+            let mut direction = offset.normalize_or(Vec3::Y);
+            if e.collider.is_some_and(|c| c.planar) {
+                direction.y = 0.0;
+            }
+            let impulse = direction * (strength * (1.0 - distance / radius));
+            if impulse != Vec3::ZERO && Self::push_body(e, impulse) {
+                count += 1;
+            }
+        }
+        count
     }
 
     /// World-space impulse at a world-space point. Controllers own their heading.
@@ -1357,6 +1396,52 @@ mod tests {
 
     fn engine() -> Engine {
         Engine::new(EngineConfig::default())
+    }
+
+    #[test]
+    fn radial_impulse_respects_mass_radius_and_filters() {
+        use crate::physics::Body;
+        let mut sim = engine();
+        let ids = [0., 1., -1., 2., 4., 5., 1., 1.].map(|x| {
+            let id = sim.spawn(Transform::from_position(Vec3::X * x));
+            sim.world_mut().get_mut(id).unwrap().body = Some(Body::dynamic(1.));
+            id
+        });
+        sim.world_mut().get_mut(ids[2]).unwrap().body = Some(Body::dynamic(2.));
+        sim.world_mut()
+            .get_mut(ids[6])
+            .unwrap()
+            .body
+            .as_mut()
+            .unwrap()
+            .trigger = true;
+        sim.world_mut()
+            .get_mut(ids[7])
+            .unwrap()
+            .body
+            .as_mut()
+            .unwrap()
+            .kind = BodyKind::Kinematic;
+        let before = sim.state_hash();
+        assert_eq!(sim.radial_impulse(Vec3::NAN, 4., 8.), 0);
+        assert_eq!(sim.radial_impulse(Vec3::ZERO, 0., 8.), 0);
+        assert_eq!(sim.radial_impulse(Vec3::ZERO, 4., f32::INFINITY), 0);
+        assert_eq!(sim.state_hash(), before);
+        assert_eq!(sim.radial_impulse(Vec3::ZERO, 4., 8.), 4);
+        let velocities = ids.map(|id| sim.world().get(id).unwrap().velocity.linear);
+        assert_eq!(
+            velocities,
+            [
+                Vec3::Y * 8.,
+                Vec3::X * 6.,
+                Vec3::X * (-3.),
+                Vec3::X * 4.,
+                Vec3::ZERO,
+                Vec3::ZERO,
+                Vec3::ZERO,
+                Vec3::ZERO
+            ]
+        );
     }
 
     fn spawn_moving(engine: &mut Engine, position: Vec3, linear: Vec3) -> EntityId {

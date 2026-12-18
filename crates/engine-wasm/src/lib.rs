@@ -1413,6 +1413,12 @@ impl WasmEngine {
         applied
     }
 
+    /// Radial impulse around a world position. Returns the number of bodies pushed.
+    pub fn radial_impulse(&mut self, x: f32, y: f32, z: f32, radius: f32, strength: f32) -> u32 {
+        self.engine
+            .radial_impulse(Vec3::new(x, y, z), radius, strength)
+    }
+
     /// Adds an impulse (N·s) to a dynamic body.
     pub fn apply_impulse(&mut self, id: u32, x: f32, y: f32, z: f32) -> bool {
         self.engine

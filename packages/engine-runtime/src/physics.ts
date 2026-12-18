@@ -11,6 +11,7 @@ export const EVENT_STRIDE = 8;
 export const EVENT_KIND = ['begin', 'end', 'trigger-enter', 'trigger-exit'] as const;
 
 export interface PhysicsRaw extends CollisionRaw {
+  set_collider_obb(id:number, data:Float32Array):boolean;
   spawn(x: number, y: number, z: number, scale: number): number;
   spawn_vehicle(x: number, y: number, z: number, yaw: number): number;
   set_velocity(id: number, x: number, y: number, z: number): boolean;
@@ -34,6 +35,7 @@ export interface BodyOptions {
 }
 
 export interface SandboxEntity {
+  mass?: number;
   id: number;
   shape: 'sphere' | 'box' | 'car';
   /** Diameter (sphere) or edge length (box). */
@@ -51,6 +53,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  interaction: 'Impulsparcours',
   materials: 'Falltest von links nach rechts · Sand, Holz, Metall',
   'pit-10': '10 Kugeln fallen in eine Grube',
   'pit-100': '100 Kugeln fallen in eine Grube',
@@ -107,7 +110,25 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
-  if (scenario === 'materials') {
+  if (scenario === 'interaction') {
+    half=13;
+    floorAndWalls(raw,half);
+    const angle=Math.PI/10;
+    addStatics(raw,[{kind:'obb',center:[-5,1.05,-3],half:[2,.2,4],
+      rotation:[Math.sin(angle/2),0,0,Math.cos(angle/2)]}]);
+    for (const x of [-5.8,-4.2]) {
+      add(spawnBody(raw,'sphere',[x,3.2,-6],1.3,[0,0,1],{mass:3,friction:.35}),'sphere',1.3);
+    }
+    const shape=new Float32Array([.75,.75,.75,0,0,0,1]);
+    for (const z of [0,3,6]) {
+      for (const [i,mass] of [2,6,18].entries()) {
+        const id=spawnBody(raw,'box',[(i-1)*2.5,.76,z],1.5,[0,0,0],{mass,friction:.55,restitution:.15,damping:.12});
+        raw.set_collider_obb(id,shape);
+        entities.push({id,shape:'box',size:1.5,mass});
+      }
+    }
+    car=add(spawnCarBody(raw,0,-7,0),'car',0);
+  } else if (scenario === 'materials') {
     half = 12;
     floorAndWalls(raw, half);
     for (const [i, body] of [MATERIALS.sand, MATERIALS.wood, MATERIALS.metal].entries()) {
