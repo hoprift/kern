@@ -1,7 +1,9 @@
 import type { Highlight } from '../../../packages/engine-runtime/src/replay-highlights.ts';
 import { button, byId, el, selectInput } from './ui.ts';
+import { replayEditor } from './replay-editor.ts';
 
-export function replayHighlights(play:(clip:Highlight)=>void) {
+export function replayHighlights(play:(clip?:Highlight)=>void) {
+  const editor = replayEditor(play);
   const markers = el('div',{id:'highlight-markers',hidden:true});
   byId('tick-range').after(markers);
   const list = el('div',{id:'highlight-list'});
@@ -11,16 +13,20 @@ export function replayHighlights(play:(clip:Highlight)=>void) {
   const tempo = selectInput([['1','1×'],['0.5','0,5×'],['0.25','0,25×']],'1',v=>speed=Number(v));
   tempo.id='highlight-speed';
   const panel = el('div',{id:'highlights',hidden:true},
-    el('div',{},el('label',{},'Tempo ',tempo),el('label',{},loop,' Schleife')),list);
+    el('div',{},el('label',{},'Tempo ',tempo),el('label',{},loop,' Schleife')),list,editor.panel);
   byId('timeline').append(panel);
 
   function select(clip?:Highlight) {
+    if (clip!==editor.current) editor.cancel();
+    tempo.disabled=!!editor.current;
+    loop.disabled=tempo.disabled || !markers.childElementCount;
     active=clip;
     for (const item of list.querySelectorAll('button')) {
       item.setAttribute('aria-pressed',String(item.dataset.tick===String(clip?.first)));
     }
   }
-  function show(events:Highlight[],length:number,rate:number) {
+  function show(events:Highlight[],length:number,rate:number,bytes:Uint8Array) {
+    void editor.show(events,rate,bytes);
     panel.hidden=false;
     markers.hidden=!events.length;
     loop.disabled=!events.length;
@@ -44,6 +50,8 @@ export function replayHighlights(play:(clip:Highlight)=>void) {
     }
   }
   function reset() {
+    editor.reset();
+    tempo.disabled=false;
     active=undefined;
     speed=1;
     tempo.value='1';
@@ -52,5 +60,6 @@ export function replayHighlights(play:(clip:Highlight)=>void) {
     markers.replaceChildren();
     list.replaceChildren();
   }
-  return {show,reset,select,get active(){return active;},get speed(){return speed;},get loop(){return loop.checked;}};
+  return {show,reset,select,get active(){return active;},get speed(){return editor.current?.speed ?? speed;},
+    next(){return editor.current ? editor.advance() : loop.checked ? active : undefined;}};
 }

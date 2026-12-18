@@ -56,7 +56,7 @@ export function replayDirector(runtime:EngineRuntime, view:Viewport, camera:HTML
     request = new AbortController();
     const {signal} = request;
     void planReplay(runtime,bytes,signal,()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())),
-      shot=>shots.push(shot),highlights.show).catch(e=>{
+      shot=>shots.push(shot),(events,length,rate)=>highlights.show(events,length,rate,bytes)).catch(e=>{
         if (signal.aborted) return;
         console.error(e);
         close();

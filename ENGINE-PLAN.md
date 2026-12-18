@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 84 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 85 · Kern 0.21.0**
+
+## Phase 85 · Highlight-Editor
+
+Die Runtime fasst überlappende oder direkt aneinandergrenzende Highlight-Bereiche einschließlich Vor- und Nachlauf zusammen. Die Dauer der Auswahl ergibt sich aus den Tickbereichen und dem jeweiligen Wiedergabetempo. Der Playground spielt diese Auswahl mit der vorhandenen Replay-Steuerung ab. Das separate JSON-Format `kern-edit` in Version 1 bindet die Schnittliste über SHA-256 an die ursprünglichen Replay-Bytes. Beim Laden muss jeder erkannte Clip genau einmal vorkommen.
 
 ## Phase 84 · Replay-Highlights
 

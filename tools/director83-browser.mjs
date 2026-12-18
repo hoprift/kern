@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from '../../shooter/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 
 const browser = await chromium.launch({
   executablePath: process.env.KERN_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -76,6 +77,8 @@ async function check(rate) {
   assert.deepEqual(await seek(end/scale),clipEnd);
   assert.deepEqual(await seek(110),first);
   console.log('Highlight loop OK',rate,start,end);
+  await checkEditor(page,rate,end);
+  assert.deepEqual(await seek(110),first);
   await page.keyboard.press('v');
   assert.equal(await page.inputValue('#camera-select'),'vehicle.chase');
   await page.selectOption('#camera-select','vehicle.hood');
@@ -93,4 +96,43 @@ async function check(rate) {
   assert.deepEqual(errors,[]);
   console.log('Replay seeks, manual override, restoration, stop and final hash OK',hash);
   await page.close();
+}
+
+async function checkEditor(page,rate,end) {
+  const editor=page.locator('#replay-editor');
+  await editor.locator('summary').click();
+  const rows=editor.locator('#edit-rows > div');
+  assert.equal(await rows.count(),2);
+  const duration=editor.locator('#edit-total');
+  const full=await duration.innerText();
+  await rows.first().locator('input').uncheck();
+  assert.notEqual(await duration.innerText(),full);
+  await rows.first().locator('input').check();
+  await rows.last().getByTitle('Clip nach oben').click();
+  await rows.first().locator('select').selectOption('0.5');
+  assert.notEqual(await duration.innerText(),full);
+  const downloading=page.waitForEvent('download');
+  await editor.getByText('Speichern',{exact:true}).click();
+  const path=await (await downloading).path();
+  const data=JSON.parse(await readFile(path,'utf8'));
+  assert.ok(data.clips[0].start>data.clips[1].start);
+  await rows.first().locator('select').selectOption('1');
+  const input=editor.locator('input[type=file]');
+  await input.setInputFiles({name:'wrong.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({...data,replay:'wrong'}))});
+  await editor.getByText(/anderen Aufnahme/).waitFor();
+  assert.equal(await duration.innerText(),full);
+  await input.setInputFiles(path);
+  await editor.getByText('Schnittliste geladen').waitFor();
+  assert.equal(await rows.first().locator('select').inputValue(),'0.5');
+  await editor.screenshot({path:'.engine/director83/editor.png'});
+  await editor.locator('#edit-preview').click();
+  await editor.locator('#edit-preview').click();
+  assert.equal(await editor.locator('#edit-preview').innerText(),'▶ Vorschau');
+  await page.waitForFunction(t=>window.playground.scene?.engine.raw.tick>=t,data.clips[0].start);
+  await editor.locator('#edit-preview').click();
+  await editor.getByText('Vorschau · Clip 2').waitFor();
+  await editor.getByText('▶ Vorschau').waitFor();
+  assert.equal(await page.evaluate(()=>window.playground.scene.engine.raw.tick),end);
+  console.log('Editor save/load, mismatch and reversed preview OK',rate);
 }

@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 84 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 85 · Kern 0.21.0
+
+## Phase 85
+
+Im Racing-Einzelreplay mit erkannten Highlights „Schnittliste“ aufklappen. Häkchen bestimmen die Auswahl, die Pfeile die Reihenfolge. Das Tempo pro Clip gilt für die Vorschau. Die angezeigte Dauer enthält keine Ladezeiten. Während der Vorschau ist die Einzelschleife ausgesetzt. „Beenden“ stoppt die Vorschau, die normale Pause erlaubt Fortsetzen.
+
+Vor einem Replay-Wechsel die Schnittliste über „Speichern“ als `.edit.json` sichern. Zum Laden zuerst dieselbe `.rply` öffnen. Die Schnittliste enthält keine Aufnahme. Für die Prüfsumme benötigt der Browser einen sicheren Kontext wie localhost oder HTTPS. Bei weiten Sprüngen kann das letzte Bild kurz stehen bleiben. Der Browsertest `node tools/director83-browser.mjs` prüft auch den Editor bei 60 und 120 Hz.
 
 ## Phase 84
 

@@ -72,6 +72,14 @@ input[type=number] { width: 90px; }
 #highlights > div { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
 #highlight-list { margin-top:7px; max-height:105px; overflow:auto; color:var(--muted); }
 #highlight-list [aria-pressed=true] { border-color:var(--accent); }
+#replay-editor { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
+#replay-editor summary { cursor:pointer; font-weight:600; }
+#edit-rows { max-height:175px; overflow:auto; margin:6px 0; }
+#edit-rows > div, .edit-actions { display:flex; align-items:center; gap:4px; padding:3px 0; }
+#edit-rows label { flex:1; font-variant-numeric:tabular-nums; }
+#edit-rows .playing { color:var(--good); }
+#edit-rows button { padding:3px 7px; }
+#edit-status { color:var(--muted); overflow-wrap:anywhere; }
 #tick-number { width: 74px; }
 #entity-search { width: 40%; }
 #entity-list { width: 58%; }

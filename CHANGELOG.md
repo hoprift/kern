@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 85 · 18.12.2026
+
+- Der Highlight-Editor verbindet überlappende Ausschnitte. Clips lassen sich auswählen, verschieben und mit individuellem Tempo als Folge abspielen.
+- Schnittlisten lassen sich separat speichern und für die passende Aufnahme wieder laden. Die Originalaufnahme bleibt unverändert.
+
 ## Phase 84 · 18.12.2026
 
 - Racing-Einzelreplays markieren Sprünge und Drifts auf der Zeitleiste. Ein Klick spielt den Ausschnitt mit Vor- und Nachlauf ab.

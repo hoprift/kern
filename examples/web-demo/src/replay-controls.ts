@@ -128,7 +128,10 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
 
   const highlights = deps.director.highlights;
   const playClip = (clip:Highlight) => void seek(clip.start,clip);
-  deps.director.onClip(playClip);
+  deps.director.onClip(clip=>{
+    if (clip && !seeking) playClip(clip);
+    else { highlights.select(); deps.setRunning(false); }
+  });
 
   async function seek(tick: number, clip?:Highlight) {
     let scene = deps.scene();
@@ -209,9 +212,10 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
       const steps = dt>=remaining ? raw.advance_playback(clip.end)-current : raw.update(dt);
       if (raw.tick>=clip.end) {
         deps.setRunning(false);
-        if (highlights.loop) {
+        const next=highlights.next();
+        if (next) {
           // Rebuilding the scene must wait until the current frame has rendered.
-          queueMicrotask(()=>{ if (highlights.active===clip) playClip(clip); });
+          queueMicrotask(()=>{ if (highlights.active===clip) playClip(next); });
         } else highlights.select();
       }
       return steps;

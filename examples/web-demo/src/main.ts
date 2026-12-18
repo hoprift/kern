@@ -329,6 +329,11 @@ function frame(now: number): void {
   const frameMs = Math.max(0,now - last);
   const dt = Math.min(frameMs / 1000, 0.25);
   last = now;
+  // Hold the previous image while rebuilding or advancing to a clip boundary.
+  if (replay.busy() && director.highlights.active) {
+    requestAnimationFrame(frame);
+    return;
+  }
 
   let simMs = 0;
   let transferMs = 0;

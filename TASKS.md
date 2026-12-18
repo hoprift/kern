@@ -520,11 +520,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Markierungen auf der Zeitleiste anzeigen und mit Vor- und Nachlauf anspringen.
 - [x] Ausschnitte in Zeitlupe und als Schleife abspielen. Schnittfolge und Endzustand bei 60 und 120 Hz prüfen.
 
-## Phase 85 · Vorschlag
+## Phase 85
 
-- [ ] Aus Highlights eine Schnittliste erstellen und überlappende Ausschnitte zusammenführen.
-- [ ] Auswahl, Reihenfolge und Tempo pro Clip bearbeiten und die Gesamtdauer anzeigen.
-- [ ] Die Liste als zusammenhängende Vorschau abspielen und separat zur Aufnahme speichern und laden. Zuordnung zum Replay prüfen.
+- [x] Aus Highlights eine Schnittliste erstellen und überlappende Ausschnitte zusammenführen.
+- [x] Auswahl, Reihenfolge und Tempo pro Clip bearbeiten und die Gesamtdauer anzeigen.
+- [x] Die Liste als zusammenhängende Vorschau abspielen und separat zur Aufnahme speichern und laden. Zuordnung zum Replay prüfen.
+
+## Phase 86 · Vorschlag
+
+- [ ] Die Schnittliste auf eine feste Bildrate abbilden und die Kameraregie ohne Bedienoberfläche rendern.
+- [ ] Lokalen WebM-Export mit Prüfung der Browserunterstützung, Fortschritt, Abbruch und Download anbieten.
+- [ ] Ausgabedauer, Reihenfolge, Zeitlupe und Schnitte bei 60 und 120 Hz prüfen. Aufnahme und Editorzustand erhalten.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
