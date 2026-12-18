@@ -11,7 +11,7 @@ function paint(size:number,draw:(ctx:CanvasRenderingContext2D)=>void) {
 }
 
 /** Diagnostic lane markings and high-contrast orientation marks for the test crates. */
-export function yardMarkings(root:THREE.Group, fracture=false) {
+export function yardMarkings(root:THREE.Group, fracture=false,wall=false) {
   const surface=paint(2048,c=>{
     c.fillStyle='#37404b';
     c.fillRect(0,0,2048,2048);
@@ -30,11 +30,15 @@ export function yardMarkings(root:THREE.Group, fracture=false) {
     }
     c.font='bold 48px Arial';
     c.textAlign='center';
-    c.fillText('01   /   FOOT',735,1710);
-    c.fillText('02   /   DRIVE',1315,1710);
+    if (wall) {
+      c.fillText('240   /   CRASH TEST',1024,1760);
+    } else {
+      c.fillText('01   /   FOOT',735,1710);
+      c.fillText('02   /   DRIVE',1315,1710);
+    }
     c.font='900 110px Arial';
-    c.fillText(fracture?'K E R N    /    8 9':'K E R N    /    8 8',1024,426);
-    for(const x of [735,1315]){
+    c.fillText(wall?'K E R N    /    9 0':fracture?'K E R N    /    8 9':'K E R N    /    8 8',1024,426);
+    for(const x of wall?[1024]:[735,1315]){
       c.fillRect(x-190,1420,380,7);
       for(let i=0;i<3;i++){
         c.beginPath();
@@ -49,6 +53,7 @@ export function yardMarkings(root:THREE.Group, fracture=false) {
   });
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({map:surface,roughness:.82}));
   floor.rotation.x=-Math.PI/2;
+  if(wall) floor.scale.setScalar(48/30);
   floor.position.y=.003;
   floor.receiveShadow=true;
   root.add(floor);

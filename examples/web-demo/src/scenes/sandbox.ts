@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
-import { BREAK_MATERIALS, buildSandbox, readEvents, CONTROL_TARGET, SANDBOX_SCENARIOS, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
+import { BREAK_MATERIALS, buildSandbox, readEvents, CONTROL_TARGET, LOAD_COUNTS, SANDBOX_SCENARIOS, type LoadSettings, type Sandbox, type SandboxScenario } from '../../../../packages/engine-runtime/src/physics.ts';
 import { cameraRelativeInput, CHARACTER_ACTION, readCharacter } from '../../../../packages/engine-runtime/src/character.ts';
 import { Figure, MannequinAvatar, loadMannequin, type Avatar } from './character.ts';
 import type { InputSample } from '../input.ts';
@@ -15,6 +15,7 @@ import type { DemoScene, SceneContext, SceneDefinition } from './types.ts';
 
 const crateColors=[0x52d9bb,0xffba57,0xff746b];
 const state: { scenario: SandboxScenario } = { scenario: 'interaction' };
+const load:LoadSettings={count:1000,mode:'moving'};
 
 export function setSandboxScenario(s: SandboxScenario): void {
   state.scenario = s;
@@ -71,6 +72,8 @@ class SandboxScene implements DemoScene {
   private markings?:ReturnType<typeof yardMarkings>;
   private debris?:ReturnType<typeof debrisBatches>;
   private broken=0;
+  private restingSince?:number;
+  private frozen?:Snapshot;
   private readonly report=el('output',{id:'break-result'});
   private driving=false;
   private readonly masses=state.scenario==='yard' ? [6,60,240] : [2,6,18];
@@ -96,6 +99,26 @@ class SandboxScene implements DemoScene {
       ),
     );
     const stacks=state.scenario==='stacks';
+    if (state.scenario==='load') {
+      const count=selectInput(LOAD_COUNTS.map(n=>[String(n),n.toLocaleString('de-DE')]),String(load.count),value=>{
+        load.count=Number(value) as LoadSettings['count'];
+        ctx.rebuild();
+      });
+      count.id='load-count';
+      const mode=selectInput([['moving','Kugelregen'],['rest','Ruhe und Aufwecken'],['contacts','Dichtes Raster']],load.mode,value=>{
+        load.mode=value as LoadSettings['mode'];
+        ctx.rebuild();
+      });
+      mode.id='load-mode';
+      ctx.settings.append(section('Lasttest',row('Testkörper',count),row('Aufbau',mode),
+        el('p',{},'Beim Kugelregen kommt ein Fahrzeug hinzu. Das dichte Raster erzeugt viele Kontakte im ersten Tick. Mit Klick ruhende Körper anstoßen.')));
+    }
+    if (state.scenario==='wall') {
+      this.markings=yardMarkings(ctx.viewport.root,false,true);
+      this.debris=debrisBatches(ctx.viewport.root,this.markings.crate,16);
+      ctx.settings.append(section('Kistenwand',this.report,
+        el('p',{},'Play starten und W halten. Die 16 orangefarbenen Holzkisten in der Mitte können brechen. Die übrigen 224 lassen sich verschieben.')));
+    }
     if (stacks) ctx.settings.append(section('Stapeltest',
       row('In Ruhe',this.rest),
       el('p',{},'Links gleiche Massen, mittig schwerer Fuß, rechts schwere Spitze. Vorne starten zwei Kisten mit 4 m/s und Reibwerten von 0,15 und 0,8.')));
@@ -125,17 +148,17 @@ class SandboxScene implements DemoScene {
       if (fracture) panel.append(this.report);
       ctx.settings.prepend(panel);
     }
-    if (state.scenario==='interaction' || stacks || fracture) {
+    if (state.scenario==='interaction' || stacks || fracture || state.scenario==='wall' || state.scenario==='load') {
       const tools=selectInput([['push','Gezielter Stoß'],['radial','Radialer Impuls'],['inspect','Auswählen']],
         this.tool,v=>{this.tool=v; this.clearImpulse();});
       tools.id='impulse-tool';
       ctx.settings.append(section('Impulse',
-        el('p',{},fracture?'Klicke mit 36 N·s auf Holz und dann auf Glas. Mit 120 N·s kannst du mehrere Scheiben radial treffen.':stacks ? 'Play starten, bis alle Kisten ruhen. Eine Kiste anklicken, um den Stapel aufzuwecken.' :
+        el('p',{},state.scenario==='load' || state.scenario==='wall'?'Für mehrere Treffer den radialen Impuls wählen.':fracture?'Klicke mit 36 N·s auf Holz und dann auf Glas. Mit 120 N·s kannst du mehrere Scheiben radial treffen.':stacks ? 'Play starten, bis alle Kisten ruhen. Eine Kiste anklicken, um den Stapel aufzuwecken.' :
           'Play starten und Kugel oder Kiste anklicken. Ein Stoß am Rand erzeugt Drehung. Mit WASD fahren.'),
         row('Werkzeug',tools),
-        row('Impuls (N·s)',slider(this.strength,1,fracture?480:80,1,v=>this.strength=v)),
+        row('Impuls (N·s)',slider(this.strength,1,this.debris?480:80,1,v=>this.strength=v)),
         row('Radius (m)',slider(this.radius,1,10,.5,v=>this.radius=v)),
-        el('div',{className:'buttons'},...(fracture?[]:['2 kg','6 kg','18 kg']).map((text,i)=>{
+        el('div',{className:'buttons'},...(stacks || state.scenario==='interaction'?['2 kg','6 kg','18 kg']:[]).map((text,i)=>{
           const label=el('span',{},'■ '+text);
           label.style.color='#'+crateColors[i].toString(16);
           return label;
@@ -146,10 +169,11 @@ class SandboxScene implements DemoScene {
 
   private build(): void {
     const raw = this.engine.raw;
-    this.sandbox = buildSandbox(raw, state.scenario);
+    this.sandbox = buildSandbox(raw, state.scenario,load);
     const half = this.sandbox.halfExtent;
-    this.ctx.viewport.setGround(half, { color: 0x2a2e36,grid:!this.avatar });
-    this.ctx.viewport.frame(state.scenario==='interaction' || state.scenario==='stacks' || this.avatar ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
+    this.ctx.viewport.setGround(half, { color: 0x2a2e36,grid:!this.markings });
+    const overview=state.scenario==='load' || state.scenario==='wall';
+    this.ctx.viewport.frame(overview?half:state.scenario==='interaction' || state.scenario==='stacks' || this.avatar ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
     this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory));
     this.walls?.removeFromParent();
     this.walls = this.wallMeshes();
@@ -180,6 +204,8 @@ class SandboxScene implements DemoScene {
   }
 
   private rebuildMeshes(): void {
+    this.restingSince=undefined;
+    this.frozen=undefined;
     for (const m of [this.spheres, this.boxes]) {
       if (!m) continue;
       m.removeFromParent();
@@ -202,6 +228,7 @@ class SandboxScene implements DemoScene {
     this.spheres = make(new THREE.SphereGeometry(0.5, 16, 10), nS, 0x5aa9ff);
     this.boxes = make(new THREE.BoxGeometry(1, 1, 1), nB, 0xd9a441);
     if (this.markings) (this.boxes.material as THREE.MeshStandardMaterial).map=this.markings.crate;
+    if (state.scenario==='wall') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0x5bcabf);
     if (state.scenario==='interaction' || state.scenario==='stacks' || this.avatar) (this.boxes.material as THREE.MeshStandardMaterial).color.set(0xffffff);
     let iS = 0;
     let iB = 0;
@@ -276,6 +303,22 @@ class SandboxScene implements DemoScene {
   }
 
   transfer(): Snapshot {
+    if (state.scenario==='load') {
+      const raw=this.engine.raw;
+      if (raw.sleeping_count()===raw.entity_count) {
+        this.restingSince??=raw.tick;
+        // Wait for the last interpolated pose. Keep an owned copy across WASM growth.
+        if (raw.tick>this.restingSince) {
+          if (this.frozen && raw.tick-this.lastEventTick<30) return this.frozen;
+          const s=this.engine.syncMatrices();
+          this.frozen={...s,ids:s.ids.slice(),data:s.data.slice()};
+          return s;
+        }
+      } else {
+        this.restingSince=undefined;
+        this.frozen=undefined;
+      }
+    }
     if (this.debris) {
       const changes=syncFractures(this.engine.raw,this.ctx.runtime.memory,this.sandbox,this.broken);
       if(changes) {
@@ -290,6 +333,7 @@ class SandboxScene implements DemoScene {
   }
 
   apply(s: Snapshot): void {
+    if (s===this.frozen) return;
     const d = s.data;
     for (let i = 0; i < s.count; i++) {
       if (this.avatar && s.ids[i]===this.sandbox.actor) {
@@ -354,7 +398,7 @@ class SandboxScene implements DemoScene {
     const hit = this.ctx.viewport.pick(x, y, [this.spheres, this.boxes,...(this.debris?.list??[])].filter((m): m is THREE.InstancedMesh => !!m));
     if (hit?.instanceId === undefined) return 0;
     for (const [id, slot] of this.slots) if (slot.mesh === hit.object && slot.index === hit.instanceId) {
-      if ((state.scenario==='interaction' || state.scenario==='stacks' || this.debris) && this.tool!=='inspect') this.push(id,hit.point);
+      if ((state.scenario==='interaction' || state.scenario==='stacks' || state.scenario==='load' || this.debris) && this.tool!=='inspect') this.push(id,hit.point);
       return id;
     }
     return 0;

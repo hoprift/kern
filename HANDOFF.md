@@ -1,14 +1,20 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 89 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 90 · Kern 0.21.0
+
+## Phase 90
+
+**Physik-Sandbox → Kistenwand** starten und W halten. Die Wand enthält 40 Spalten mit je sechs Kisten. Die 16 orangefarbenen Ziele in der Mitte können brechen. **Lasttest** bietet 100, 500, 1.000 oder 5.000 Testkörper. Beim Kugelregen fährt zusätzlich ein Auto mit. Das dichte Raster ist für den ersten Einzelschritt gedacht. Bei „Ruhe und Aufwecken“ auf vollständige Ruhe warten und eine Kiste anklicken.
+
+Nach dem WASM-Build mit `node tools/physics-load.ts` messen. Mit laufendem Playground prüft `node tools/load90-browser.mjs` die Szenen, die Anzeige und das Aufwecken. Ergebnisse und Hardware siehe [Messprotokoll](docs/benchmarks.md). Die Begrenzung auf 16 Brüche pro Reset gilt weiterhin.
+
+Als Nächstes folgt Phase 91. Sichtkegel mit Verdeckung, ortsgebundene Geräuschereignisse und die letzte wahrgenommene Position sollen im Core entstehen. Der Playground soll die Wahrnehmung eines Beobachters vor und nach dem Durchbrechen einer Deckung zeigen.
 
 ## Phase 89
 
 Im Playground **Physik-Sandbox → Bruchtest** wählen und Play starten. Mit 36 N·s auf Holz und Glas klicken. Der gleiche Stoß verschiebt Holz und zerlegt Glas. Für mehrere Treffer den radialen Impuls mit 120 N·s wählen. Nach Reset mit der Figur gegen die Scheiben laufen oder auf Fahrzeug wechseln und W halten. Die transparenten Fangflächen über dem Rand sind in der Kollisionsansicht sichtbar.
 
 Der Core verwaltet in `fracture.rs` die Reservierungen und Bruchereignisse. `syncFractures` aktualisiert die Zuordnung der IDs auch über mehrere Ticks pro Frame. Nach Reset beginnt der Leseindex wieder bei null. Die Sandbox hat weiterhin keine Replay-Aufnahme. Prüfen mit `node --test packages/engine-runtime/test/fractures.test.ts` und bei laufendem Playground mit `node tools/physics86-browser.mjs`.
-
-Phase 90 soll ruhende Stapel, bewegte Körper und gleichzeitige Brüche vergleichen. Zuerst Solver, Paarbildung und Datenübertragung getrennt messen. Erst dann den größten gemessenen Engpass optimieren und unter gleichen Bedingungen erneut prüfen. Messumgebung und Ergebnisse gehören in `docs/benchmarks.md`.
 
 ## Phase 88
 

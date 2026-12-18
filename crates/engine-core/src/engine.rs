@@ -717,6 +717,26 @@ impl Engine {
             return;
         }
         self.advance_shuttle();
+        // Edits to geometry, configuration and world_mut wake the world;
+        // local impulses wake at least one member and resume island detection.
+        if self.sleep
+            && self.round.is_none()
+            && self.explore.is_none()
+            && !self.world.is_empty()
+            && self
+                .world
+                .iter()
+                .all(|e| e.idle == 30 && e.velocity == Velocity::default())
+        {
+            for e in self.world.iter_mut() {
+                e.previous_transform = e.transform;
+            }
+            self.physics.dormant_tick();
+            self.tick += 1;
+            self.signals.observe(&self.world, self.tick);
+            self.after_step(inputs);
+            return;
+        }
         let cfg = self.physics_config;
         if self.explore.as_ref().is_some_and(|x| {
             [x.driver, x.car, x.npc]

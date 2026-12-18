@@ -312,6 +312,12 @@ function showPerf(): void {
     ['Sim-Zeit', `${(raw?.sim_time ?? 0).toFixed(2)} s`],
     ['Tickrate', `${Math.round(raw?.tick_rate ?? 0)} Hz`],
   ];
+  if(sceneId==='sandbox' && raw) {
+    const sleeping=raw.sleeping_count();
+    items.push(['Aktiv / in Ruhe', (raw.entity_count-sleeping)+' / '+sleeping],
+      ['Kandidatenpaare',String(raw.pair_candidates)],
+      ['WASM-Speicher',(runtime.memory.buffer.byteLength/1048576).toFixed(1)+' MiB']);
+  }
   ui.perf.replaceChildren(...items.flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
 }
 

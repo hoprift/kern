@@ -71,6 +71,8 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  wall: 'Kistenwand · 240 Kisten',
+  load: 'Lasttest · 100 bis 5.000 Körper',
   yard: 'Interaktionsparcours',
   fracture: 'Bruchtest · Glas, Holz und Beton',
   interaction: 'Impulsparcours',
@@ -125,14 +127,41 @@ function floorAndWalls(raw: PhysicsRaw, half: number): void {
 }
 
 /** Builds a scenario into an empty engine (deterministic: same ids, same hash). */
-export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbox {
+export const LOAD_COUNTS=[100,500,1000,5000] as const;
+export interface LoadSettings { count:typeof LOAD_COUNTS[number]; mode:'moving'|'rest'|'contacts' }
+
+export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:LoadSettings={count:500,mode:'moving'}): Sandbox {
   const entities: SandboxEntity[] = [];
   const add = (id: number, shape: SandboxEntity['shape'], size: number, yaw?: number) => (entities.push({ id, shape, size, yaw }), id);
   const parked = (x: number, z: number, yaw: number, mass = 1200) => add(spawnCarBody(raw, x, z, yaw, mass, false), 'car', 0, yaw);
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
-  if (scenario === 'fracture') {
+  if (scenario==='wall') {
+    half=24;
+    floorAndWalls(raw,half);
+    raw.set_motion_options(false,true);
+    car=add(spawnCarBody(raw,0,14,Math.PI),'car',0);
+    const shape=new Float32Array([.45,.45,.45,0,0,0,1]);
+    for(let i=0;i<40;i++) for(let j=0;j<6;j++) {
+      const x=(i-19.5)*.94;
+      const id=spawnBody(raw,'box',[x,.45+j*.9,0],.9,[0,0,0],{mass:12,friction:.62,restitution:.04,damping:.15});
+      const target=Math.abs(x)<2 && j<4;
+      if (!raw.set_collider_obb(id,shape) || (target && !raw.set_breakable(id,BREAK_MATERIALS.wood.limit)))
+        throw Error('Cannot build crate wall');
+      entities.push({id,shape:'box',size:.9,...(target?{material:'wood' as const,mass:12}:{})});
+    }
+  } else if (scenario==='load' && load.mode!=='moving') {
+    raw.set_motion_options(false,true);
+    const side=Math.ceil(Math.sqrt(load.count));
+    const gap=load.mode==='contacts'?.99:1.2;
+    half=Math.ceil(side*gap/2)+4;
+    floorAndWalls(raw,half);
+    for(let i=0;i<load.count;i++) {
+      const x=(i%side-(side-1)/2)*gap, z=(Math.floor(i/side)-(side-1)/2)*gap;
+      add(spawnBody(raw,'box',[x,.5,z],1,[0,0,0],{restitution:0}),'box',1);
+    }
+  } else if (scenario === 'fracture') {
     half=15;
     floorAndWalls(raw,half);
     // Catch fast fragments above the visible parapets.
@@ -214,9 +243,9 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario): Sandbo
       add(spawnBody(raw, 'sphere', [(i - 1) * 3, 6, 0], 1, [0, 0, 0], body), 'sphere', 1);
     }
     car = add(spawnCarBody(raw, 0, -8, 0), 'car', 0);
-  } else if (scenario.startsWith('pit-')) {
+  } else if (scenario.startsWith('pit-') || scenario==='load') {
     raw.set_motion_options(false,true);
-    const n = Number(scenario.slice(4));
+    const n = scenario==='load'?load.count:Number(scenario.slice(4));
     half = Math.max(12, Math.ceil(Math.sqrt(n) * 1.6));
     floorAndWalls(raw, half);
     const side = Math.ceil(Math.sqrt(n));

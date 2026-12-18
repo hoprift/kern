@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BREAK_MATERIALS, type BreakMaterial } from '../../../../packages/engine-runtime/src/physics.ts';
 
 // One reusable instanced batch per surface. Each target reserves eight slots.
-export function debrisBatches(root:THREE.Group, crate:THREE.Texture) {
+export function debrisBatches(root:THREE.Group, crate:THREE.Texture,woodTargets=6) {
   function batch(kind:BreakMaterial,capacity:number) {
     const glass=kind==='glass';
     const material=new THREE.MeshStandardMaterial({
@@ -34,7 +34,7 @@ export function debrisBatches(root:THREE.Group, crate:THREE.Texture) {
     root.add(mesh);
     return mesh;
   }
-  const meshes={glass:batch('glass',48),wood:batch('wood',48),concrete:batch('concrete',24)};
+  const meshes={glass:batch('glass',48),wood:batch('wood',woodTargets*8),concrete:batch('concrete',24)};
   const list=Object.values(meshes);
   const fill=new THREE.HemisphereLight(0xfffaff,0xb9cafa,1.65);
   root.add(fill);

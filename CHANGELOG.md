@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 90 · 18.12.2026
+
+- Die Physik-Sandbox bietet eine Wand mit 240 Kisten und einen Lasttest mit bis zu 5.000 Testkörpern. Die Anzeige zeigt aktive und ruhende Körper, Kandidatenpaare und WASM-Speicher.
+- Neue Kontakte erhalten ihre Impulse über eine sortierte Suche. Vollständig ruhende Szenen überspringen die Kontaktsuche. Im Lasttest entfällt dann auch der wiederholte Matrixtransfer.
+- Reproduzierbare Messläufe im Browser und mit Node sind in [docs/benchmarks.md](docs/benchmarks.md) beschrieben.
+
 ## Phase 89 · 18.12.2026
 
 - Neuer Bruchtest mit Glas, Holz und Beton für Figur, Fahrzeug und Mausimpulse.

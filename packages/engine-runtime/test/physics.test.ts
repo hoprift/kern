@@ -11,6 +11,30 @@ import { RACING_SETUP } from '../src/track.ts';
 
 const runtime = await loadNodeRuntime();
 
+test('load test preserves contact events and resumes from full sleep',()=>{
+  const engine=new EngineBridge(runtime,0,60);
+  const raw=engine.raw;
+  try {
+    buildSandbox(raw,'load',{count:5000,mode:'contacts'});
+    raw.step();
+    const events=readEvents(raw,runtime.memory);
+    assert.equal(events.length,19577);
+    assert.ok(events.every(e=>e.kind==='begin' && Number.isFinite(e.impulse)));
+    raw.reset();
+    const {entities}=buildSandbox(raw,'load',{count:500,mode:'rest'});
+    for(let i=0;i<60;i++) raw.step();
+    assert.equal(raw.sleeping_count(),500);
+    assert.equal(raw.sync_events(),0);
+    assert.equal(raw.pair_candidates,0);
+    const id=entities[0].id;
+    const [x,y,z]=raw.entity_info(id);
+    raw.apply_loads(new Float32Array([id,0,4,0,x,y,z]),false);
+    raw.step();
+    assert.equal(raw.sleeping_count(),499);
+    assert.ok(raw.entity_info(id)[1]>y);
+  } finally {engine.dispose();}
+});
+
 test('racing replays preserve both legacy and bodywork contacts', () => {
   for (const carBox of [undefined, true] as const) {
     const meta: ReplayMeta = { format: 'engine-replay', version: 1, scene: 'racing', setup: RACING_SETUP, tickRate: 60, carBox };

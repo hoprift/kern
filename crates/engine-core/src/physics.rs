@@ -161,6 +161,13 @@ impl PhysicsState {
         &self.events
     }
 
+    /// Preserve touching pairs for wake-up without repeating begin events.
+    pub(crate) fn dormant_tick(&mut self) {
+        self.events.clear();
+        self.warm.clear();
+        self.candidates = 0;
+    }
+
     pub fn clear(&mut self) {
         self.touching.clear();
         self.events.clear();
@@ -542,6 +549,7 @@ impl PhysicsState {
         };
         let slop = if sleep { cfg.slop.min(0.001) } else { cfg.slop };
         for _ in 0..passes {
+            let mut corrected = false;
             for c in &self.contacts {
                 let moved = (pos(entities, c.a) - c.pa) - (pos(entities, c.b) - c.pb);
                 let depth = c.depth - moved.dot(c.normal);
@@ -550,10 +558,14 @@ impl PhysicsState {
                     continue;
                 }
                 let push = c.normal * (excess * cfg.correction / (c.inv_a + c.inv_b));
+                corrected = true;
                 entities[c.a as usize].transform.position += push * c.inv_a;
                 if c.b != STATIC {
                     entities[c.b as usize].transform.position -= push * c.inv_b;
                 }
+            }
+            if !corrected {
+                break;
             }
         }
     }
@@ -561,20 +573,14 @@ impl PhysicsState {
     fn finish_events(&mut self, entities: &[Entity]) {
         self.touching_next.sort_unstable();
         self.touching_next.dedup();
+        if self.touching_next == self.touching {
+            return;
+        }
         // Begin events (with this tick's impulse) for new pairs.
         for &(a, b, trigger) in &self.touching_next {
             if self.touching.binary_search(&(a, b, trigger)).is_ok() {
                 continue;
             }
-            let (impulse, normal) = self
-                .contacts
-                .iter()
-                .find(|c| {
-                    c.b != STATIC
-                        && entities[c.a as usize].id().to_bits() == a
-                        && entities[c.b as usize].id().to_bits() == b
-                })
-                .map_or((0.0, Vec3::ZERO), |c| (c.normal_impulse, c.normal));
             self.events.push(CollisionEvent {
                 kind: if trigger {
                     EventKind::TriggerEnter
@@ -583,9 +589,23 @@ impl PhysicsState {
                 },
                 a: EntityId::from_bits(a),
                 b: EntityId::from_bits(b),
-                impulse,
-                normal,
+                impulse: 0.,
+                normal: Vec3::ZERO,
             });
+        }
+        // Begins are already sorted by pair. Join solved contacts in one pass
+        // instead of scanning the entire solver output for each new pair.
+        if !self.events.is_empty() {
+            for c in &self.contacts {
+                if c.b == STATIC {
+                    continue;
+                }
+                let pair = (entities[c.a as usize].id(), entities[c.b as usize].id());
+                if let Ok(i) = self.events.binary_search_by_key(&pair, |ev| (ev.a, ev.b)) {
+                    self.events[i].impulse = c.normal_impulse;
+                    self.events[i].normal = c.normal;
+                }
+            }
         }
         for &(a, b, trigger) in &self.touching {
             if self.touching_next.binary_search(&(a, b, trigger)).is_err() {
@@ -709,6 +729,48 @@ mod tests {
             friction: 0.0,
             ..Body::dynamic(mass)
         }
+    }
+
+    #[test]
+    fn simultaneous_begin_events_keep_their_own_impulses() {
+        let mut sim = engine();
+        for i in 1..=64 {
+            let p = Vec3::X * (64 - i) as f32 * 3.;
+            ball(&mut sim, p, Vec3::Z * i as f32 * 0.1, 0.5, elastic(1.));
+            ball(&mut sim, p + Vec3::Z, Vec3::ZERO, 0.5, elastic(1.));
+        }
+        sim.step();
+        assert_eq!(sim.collision_events().len(), 64);
+        for (i, event) in sim.collision_events().iter().enumerate() {
+            assert_eq!(event.a.to_bits(), i as u32 * 2 + 1);
+            assert_eq!(event.normal, -Vec3::Z);
+            let speed = (i + 1) as f32 * 0.1;
+            assert!((event.impulse - vel(&sim, event.b).z).abs() < 1e-5);
+            assert!(event.impulse >= 0.49 * speed);
+        }
+    }
+
+    #[test]
+    fn dormant_world_resumes_after_support_removal() {
+        let mut sim = Engine::new(Default::default());
+        sim.set_motion_options(false, true);
+        let floor = sim
+            .add_static(StaticShape::Box {
+                center: -Vec3::Y,
+                half: Vec3::ONE,
+                yaw: 0.,
+            })
+            .unwrap();
+        let id = ball(&mut sim, Vec3::Y * 0.5, Vec3::ZERO, 0.5, Body::dynamic(1.));
+        for _ in 0..90 {
+            sim.step();
+        }
+        assert_eq!(sim.sleeping_count(), 1);
+        assert_eq!(sim.tick(), 90);
+        assert!(sim.remove_static(floor));
+        sim.step();
+        assert_eq!(sim.sleeping_count(), 0);
+        assert!(vel(&sim, id).y < 0.);
     }
 
     #[test]

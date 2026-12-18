@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 89 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 90 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -18,6 +18,12 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 90 · Physik unter Last
+
+Der Lasttest trennt Bewegung, vollständig ruhende Körper und viele neue Kontakte im ersten Tick. Die Kistenwand ergänzt einen Fahrzeugaufprall mit Bruchstücken. Die Physik ordnet gelöste Impulse den nach ID-Paar sortierten Anfangsereignissen per binärer Suche zu. Bei unveränderten Paaren entfällt der Ereignisvergleich. Die Positionskorrektur endet nach einem Durchgang ohne Korrektur.
+
+Wenn alle Körper schlafen, bleiben Kontaktpaare für das Aufwachen erhalten. Die Engine führt Uhr, Interpolation, Signale und Aufnahme weiter und spart die Kontaktsuche. Impulse wecken einzelne Körper. Änderungen an Boden oder Geometrie wecken die Szene. Der Lasttest verwendet bei vollständiger Ruhe eine eigene Kopie der letzten Matrizen und IDs. Messaufbau und Ergebnisse stehen in [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Phase 89 · Zerstörbare Objekte
 

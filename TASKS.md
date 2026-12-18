@@ -550,9 +550,14 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Masse und Impuls auf Bruchstücke verteilen und die Anzahl aktiver Fragmente begrenzen.
 - [x] Im Parcours leichte und harte Treffer zeigen. Bruchereignisse und Fragmente bei Reset und wiederholten Läufen prüfen.
 
-## Phase 90 bis 95
+## Phase 90 · Physik unter Last
 
-- [ ] 90 · Physiklast bei vielen ruhenden und bewegten Körpern messen und Engpässe reduzieren.
+- [x] Physiklast bei vielen ruhenden und bewegten Körpern messen und Engpässe reduzieren.
+- [x] Kistenwand, dichte Kontakte, vollständige Ruhe und Aufwecken im Playground testen.
+- [x] Zeitmessungen, Szenen und Umgebung in `docs/benchmarks.md` festhalten.
+
+## Phase 91 bis 95
+
 - [ ] 91 · Sichtlinien und Geräusche für KI auswerten.
 - [ ] 92 · Taktische Entscheidungen und Gruppenverhalten entwickeln.
 - [ ] 93 · Wege bei dynamischen Blockaden neu planen.

@@ -1,5 +1,43 @@
 # Benchmarks
 
+## Phase 90 · Physik unter Last am 18.12.2026
+
+Windows x64 10.0.26300, Ryzen 7 5700X, Node 25.8.1, WASM-Release mit 60 Hz. `node tools/physics-load.ts` misst den Aufruf von `step` und separat `syncMatrices` in Millisekunden. Für den Vergleich lief derselbe Szenenaufbau zuerst mit dem WASM von Phase 89 (d26d0bf), danach mit Phase 90. Die Endzustandshashes aller 13 Fälle stimmen überein. Je ein Lauf pro Version, ohne Renderer. Kleine Unterschiede sind kein verlässlicher Geschwindigkeitsgewinn.
+
+Das dichte Raster startet mit 1 cm Überlappung. Gemessen wird jeweils nur der erste Tick nach dem Neuaufbau, zwei Aufwärmdurchläufe und neun Messungen. Bei 5.000 Kisten entstehen dabei 19.577 neue Kontaktpaare. Für die anderen Szenen folgen 120 Messticks auf 90 Aufwärmticks in Ruhe bzw. 30 bei Bewegung. Die Zahl der Testkörper schließt das zusätzliche Fahrzeug bei Kugelregen und Kistenwand aus. Die Wandfahrt erzeugte acht Brüche. Die Matrixmessung exportiert auch schlafende Körper vollständig. Der Playground spart sich diesen Export bei vollständig ruhendem Lasttest nach dem letzten Interpolationsschritt.
+
+| Aufbau | Anzahl | Tick vorher p50 | vorher p95 | Tick nachher p50 | nachher p95 | Export nachher p50 |
+|---|---:|---:|---:|---:|---:|---:|
+| Dichtes Raster | 100 | 0,4722 | 1,3714 | 0,4682 | 0,6179 | 0,0166 |
+| Dichtes Raster | 500 | 5,7861 | 7,4077 | 1,2431 | 1,6375 | 0,0257 |
+| Dichtes Raster | 1000 | 8,8344 | 9,9798 | 2,3898 | 3,0161 | 0,0418 |
+| Dichtes Raster | 5000 | 266,1750 | 278,8854 | 13,9465 | 16,9848 | 0,1524 |
+| Ruhe | 100 | 0,0127 | 0,0190 | 0,0006 | 0,0007 | 0,0030 |
+| Ruhe | 500 | 0,0759 | 0,0839 | 0,0020 | 0,0022 | 0,0131 |
+| Ruhe | 1000 | 0,1680 | 0,1885 | 0,0044 | 0,0047 | 0,0258 |
+| Ruhe | 5000 | 1,1533 | 1,7134 | 0,0279 | 0,0356 | 0,1337 |
+| Kugelregen | 100 | 0,0578 | 0,0763 | 0,0610 | 0,0953 | 0,0030 |
+| Kugelregen | 500 | 0,3350 | 0,4191 | 0,3448 | 0,3965 | 0,0133 |
+| Kugelregen | 1000 | 0,6726 | 0,7265 | 0,7054 | 0,9310 | 0,0265 |
+| Kugelregen | 5000 | 4,2556 | 5,3203 | 4,3149 | 4,7920 | 0,1329 |
+| Kistenwand | 240 | 0,2587 | 0,4390 | 0,1750 | 0,2673 | 0,0068 |
+
+Die größte Änderung betrifft den ersten Tick mit vielen Kontaktanfängen. Beim Kugelregen mit 5.000 Körpern ist der Median leicht gestiegen, während p95 sank. Ein einzelner dichter Tick kann auch nach der Optimierung das Zeitbudget von 16,67 ms überschreiten.
+
+### Playground in Edge
+
+`node tools/load90-browser.mjs` bei laufendem Vite-Server, gleiche CPU und Betriebssystem, Edge 159.0.4402.55 über Playwright im Headless-Modus, RTX 4060 Ti über ANGLE D3D11, Fenster 1360 × 900, Zeichenfläche 1060 × 862. Die Bildabstände stammen aus requestAnimationFrame. Die Simulation läuft mit 60 Hz. Die Bildrate beschreibt die Browseraufrufe und ist keine Messung der tatsächlichen Bildausgabe am Monitor. Die Messung der Wand startet ab Tick 60 mit gedrücktem W, der Kugelregen beim Start der Simulation.
+
+| Szene | Frames | Ø FPS | Bildabstand p95 ms | p99 ms | Simulation p95 ms/Frame | Transfer p95 ms/Frame |
+|---|---:|---:|---:|---:|---:|---:|
+| Kistenwand | 180 | 240 | 4,265 | 4,315 | 0,255 | 0,030 |
+| Kugelregen 100 | 180 | 240 | 4,260 | 4,305 | 0,090 | 0,030 |
+| Kugelregen 500 | 180 | 240 | 4,265 | 4,315 | 0,380 | 0,055 |
+| Kugelregen 1.000 | 180 | 240 | 4,250 | 4,290 | 0,670 | 0,075 |
+| Kugelregen 5.000 | 720 | 235,1 | 4,275 | 8,340 | 5,345 | 0,265 |
+
+Im kurzen 5.000er-Lauf lag der größte gemessene Bildabstand bei 8,39 ms. Die Ergebnisse gelten für diese Hardware und die genannten Szenen.
+
 ## Phase 87 · Stapel und Reibung am 18.12.2026
 
 Windows x64 10.0.26300, AMD64 Family 25 Model 33, Node 25.8.1, WASM-Release ohne Renderer. Fünf simulierte Sekunden mit Ruhefunktion, Erdschwere und ebenem Boden. Gemessen wurde die Absenkung der obersten Kiste gegenüber der Anfangsposition.

@@ -8,6 +8,25 @@ import { CHARACTER_ACTION } from '../src/character.ts';
 
 const runtime=await loadNodeRuntime();
 
+test('wall reserves only the central sixteen targets and clears debris on reset',()=>{
+  const engine=new EngineBridge(runtime,0,60);
+  const raw=engine.raw;
+  try {
+    const scene=buildSandbox(raw,'wall');
+    assert.equal(scene.entities.filter(e=>e.material==='wood').length,16);
+    raw.radial_impulse(0,1.8,0,5,220);
+    raw.step();
+    const hits=syncFractures(raw,runtime.memory,scene,0)!;
+    assert.equal(hits.length,16);
+    assert.equal(scene.entities.filter(e=>e.fragment).length,128);
+    assert.equal(raw.entity_count,353);
+    raw.reset();
+    buildSandbox(raw,'wall');
+    assert.equal(raw.entity_count,241);
+    assert.equal(raw.sync_breaks(0),0);
+  } finally {engine.dispose();}
+});
+
 for(const hz of [60,120]) test('fractures: actor, vehicle, reset and batched results at '+hz+' Hz',()=>{
   const engine=new EngineBridge(runtime,0,hz);
   const raw=engine.raw;
