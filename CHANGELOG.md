@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 80 · 18.12.2026
+
+- Synthetische Rollgeräusche für Asphalt, Gras und Sand im Racing mit vier Radkontakten. Bei Mischbelag bestimmt die Radlast die Anteile.
+- Dynamische Schlupf- und Wassergeräusche, Fahrwerksimpulse und Ausblenden der Rollgeräusche in der Luft.
+- Separater Regler für Reifen und Fahrwerk im 3D-Ton-Menü. Signalprüfung in Edge und Tests der Kontaktübergänge bei 60 und 120 Hz.
+
 ## Phase 79 · 18.12.2026
 
 - Radlast, Lenkung und Bewegung steuern Bremsspuren, Driftspuren, Staub und Gischt im Racing mit vier Radkontakten.

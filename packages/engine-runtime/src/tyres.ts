@@ -13,6 +13,7 @@ export interface Motion {
 
 export type Surface = (typeof MATERIALS)[keyof typeof MATERIALS];
 export const tyreContact = () => ({
+  surface: MATERIALS.asphalt as Surface, wet: 0,
   x: 0, y: 0, z: 0, load: 0, slip: 0, brake: 0, mark: 0, spray: 0, dust: 0, loose: false,
 });
 export type TyreContact = ReturnType<typeof tyreContact>;
@@ -38,6 +39,8 @@ export function locateTyres(out: TyreContact[], m: Motion, y: number, base: numb
 
 export function tyreResponse(c: TyreContact, surface: Surface, speed: number, wetness: number) {
   const load = clamp(4 * c.load), wet = surface.wet ? 1 : clamp(wetness);
+  c.surface = surface;
+  c.wet = wet;
   const moving = clamp((speed - 1) / 4) * load;
   const skid = clamp(Math.max((c.slip - 1.2) / 4, (c.brake - 5) / 6));
   c.loose = surface === MATERIALS.sand || surface === MATERIALS.grass;

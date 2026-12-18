@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 79 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 80 · Kern 0.21.0**
+
+## Phase 80 · Reifen und Fahrwerk
+
+Im Racing mit vier Radkontakten mischt die Runtime Rollgeräusche, Wasserrauschen und Quietschen anhand der Radlast, Geschwindigkeit, Oberfläche und des geschätzten Schlupfs. Lastwechsel und die Dauer der Flugphase bestimmen den Fahrwerksimpuls. Web Audio erzeugt die Klänge am vorhandenen räumlichen Fahrzeugemitter. Die Simulation bleibt unverändert.
 
 ## Phase 79 · Reifenspuren und Radpartikel
 

@@ -27,6 +27,7 @@ export interface Settings {
   deadzone: number;
   invertY: boolean;
   volume: number;
+  roadVolume: number;
   mix: Mix;
   weather: Weather;
   daylight: number;
@@ -75,6 +76,7 @@ export function settings(value: unknown = null): Settings {
     deadzone: num(x.deadzone, 0.16, 0, 0.5),
     invertY: x.invertY === true,
     volume: num(x.volume, 0.55, 0, 1),
+    roadVolume: num(x.roadVolume, .8, 0, 1),
     mix: x.mix && mix.includes(x.mix) ? x.mix : 'natural',
     weather: x.weather && weather.includes(x.weather) ? x.weather : 'clear',
     daylight: num(x.daylight, 14, 0, 24),

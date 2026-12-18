@@ -490,11 +490,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Gischt, Staub und Spuren je nach Belag und Nässe an den Rädern platzieren.
 - [x] Speicher für Spuren begrenzen und bei Reset, Szenenwechsel und Replay-Sprüngen leeren. GPU-Kosten und Hashes auf Rampe und Mischbelag prüfen.
 
-## Phase 80 · Vorschlag
+## Phase 80
 
-- [ ] Aus Radlast und Geschwindigkeit ein Rollgeräusch für Asphalt, Gras und losen Boden ableiten.
-- [ ] Schlupf und Nässe für Kurvenquietschen und Wasserrauschen nutzen. In der Luft ausblenden und Landungen akustisch absetzen.
-- [ ] Vorhandene 3D-Ton- und Mischprofile einbinden. Pegel, Übergänge, Pause, Replay-Sprünge und Freigabe der Audioknoten prüfen.
+- [x] Aus Radlast und Geschwindigkeit ein Rollgeräusch für Asphalt, Gras und Sand ableiten.
+- [x] Schlupf und Nässe für Kurvenquietschen und Wasserrauschen nutzen. In der Luft ausblenden und Landungen akustisch absetzen.
+- [x] Vorhandene 3D-Ton- und Mischprofile einbinden. Pegel, Übergänge, Pause, Replay-Sprünge und Freigabe der Audioknoten prüfen.
+
+## Phase 81 · Vorschlag
+
+- [ ] Motorgeräusch aus Leerlauf, Last und Drehzahl aufbauen. Verfügbare Antriebsdaten prüfen und akustische Schätzungen getrennt halten.
+- [ ] Beschleunigen, Schalten, Ausrollen und Rückwärtsfahrt hörbar unterscheiden. Motorlautstärke separat regelbar machen.
+- [ ] Motor und Reifen zusammen auf Übersteuerung und hörbare Sprünge prüfen. Fahrtests, Replay-Hashes und Hörprobe vorsehen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

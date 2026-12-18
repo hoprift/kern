@@ -6,6 +6,7 @@ import type { Settings } from '../../../packages/engine-runtime/src/controls.ts'
 import type { Viewport } from '@kern/renderer-three';
 
 import { SpatialAudio } from '../../../packages/engine-runtime/src/spatial-audio.ts';
+import type { TyreContact } from '../../../packages/engine-runtime/src/tyres.ts';
 
 /** Bounded point pool. Only the live prefix is drawn. */
 export class Spray {
@@ -102,7 +103,7 @@ export class Atmosphere {
   private stepDistance = 0;
   private speed = 0;
   private driving = false;
-  private wheelEffects = false;
+  private wheels?: readonly TyreContact[];
   private hit = false;
   private drift = false;
   private grounded = true;
@@ -126,14 +127,15 @@ export class Atmosphere {
     this.firstFrame = true;
     this.sky.setHex(0x111318);
     this.driving = this.hit = this.drift = false;
+    this.wheels = undefined;
     this.grounded = true;
     this.surface = undefined;
     for (const spray of Object.values(this.effects)) spray.clear();
     this.sound?.update(this.v.camera.position, this.v.camera.getWorldDirection(this.direction), this.source, 0, false);
   }
 
-  vehicle(car: T.Object3D, speed: number, drift: boolean, hit: boolean, wheelEffects = false) {
-    this.wheelEffects = wheelEffects;
+  vehicle(car: T.Object3D, speed: number, drift: boolean, hit: boolean, wheels?: readonly TyreContact[]) {
+    this.wheels = wheels;
     this.source.copy(car.position);
     car.localToWorld(this.exhaust.set(0.65, -0.26, -2.16));
     this.speed = speed;
@@ -142,7 +144,7 @@ export class Atmosphere {
       this.sound?.play('impact', this.source, this.surface?.pitch);
       this.flash = 0.13;
     }
-    if (drift && !this.drift) this.sound?.play('skid', this.source, this.surface?.pitch);
+    if (!wheels && drift && !this.drift) this.sound?.play('skid', this.source, this.surface?.pitch);
     this.hit = hit;
     this.drift = drift;
   }
@@ -182,6 +184,7 @@ export class Atmosphere {
       this.source,
       this.speed,
       this.driving && running,
+      this.wheels, time,
     );
     const wet = cfg.weather === 'rain' || this.surface?.wet;
     if (!this.driving && this.grounded) {
@@ -196,7 +199,7 @@ export class Atmosphere {
       for (const spray of Object.values(effects)) spray.clear();
       return;
     }
-    const moving = !(this.driving && this.wheelEffects) && this.speed > (this.driving ? 4 : 1) && (this.driving || this.grounded);
+    const moving = !(this.driving && this.wheels) && this.speed > (this.driving ? 4 : 1) && (this.driving || this.grounded);
     const point = this.driving ? this.exhaust : this.source;
     effects.dust.update(elapsed, point, moving && !wet ? (this.drift ? 130 : this.driving ? 25 : 5) * (this.surface?.dust ?? 1) : 0);
     effects.splash.update(elapsed, point, moving && wet ? 70 : 0);

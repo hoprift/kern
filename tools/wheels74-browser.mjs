@@ -48,9 +48,11 @@ try {
   // Replay the dry recording in rain. Appearance must not affect contacts.
   await page.click('#preferences');
   await page.getByLabel('Wetter').selectOption('rain');
+  await page.getByLabel('3D-Ton').check();
   await page.keyboard.press('Escape');
   await buttons.nth(2).click();
   await page.waitForFunction(() => window.playground.scene?.engine.raw.playback_status()[0]);
+  await page.waitForFunction(() => window.playground.scene?.ctx.atmosphere.sound?.road?.active);
   await page.evaluate(() => {
     window.playground.setRunning(false);
     window.playground.scene.engine.raw.run_playback_to_end();
@@ -61,6 +63,7 @@ try {
   assert.equal(await page.inputValue('#wheel-course'), 'ramp');
   assert.equal(await page.evaluate(() => window.playground.viewport.surfaces.wetness.value), 1);
   assert.equal(await page.evaluate(() => window.playground.scene.engine.raw.state_hash()), flight.hash);
+  assert.equal(await page.evaluate(() => window.playground.scene.ctx.atmosphere.sound.road.active),false);
   assert.deepEqual(await page.evaluate(() => ['tyre-tracks','tyre-spray'].map(name =>
     window.playground.viewport.root.getObjectByName(name).geometry.drawRange.count)),[0,0]);
   console.log('Split grip and ramp replay OK');

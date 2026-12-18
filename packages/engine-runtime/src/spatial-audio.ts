@@ -1,5 +1,7 @@
 import type { Settings } from './controls.ts';
 import { MIXES, SOUNDS } from './environment.ts';
+import { RoadAudio } from './road-audio.ts';
+import type { TyreContact } from './tyres.ts';
 
 interface Point {
   x: number;
@@ -17,6 +19,9 @@ export class SpatialAudio {
   private motor = this.ctx.createOscillator();
   private volume = this.ctx.createGain();
   private emitter = this.ctx.createPanner();
+  private road?: RoadAudio;
+  private roadGain = 0;
+  private disposed = false;
 
   constructor() {
     this.master.connect(this.ctx.destination);
@@ -31,6 +36,8 @@ export class SpatialAudio {
     this.master.gain.setTargetAtTime(cfg.volume, this.ctx.currentTime, 0.025);
     this.motorGain = MIXES[cfg.mix].motor;
     this.eventGain = MIXES[cfg.mix].events;
+    this.roadGain = cfg.roadVolume * this.eventGain;
+    if (!this.roadGain) this.resetRoad();
   }
 
   resume() {
@@ -62,7 +69,10 @@ export class SpatialAudio {
     source.stop(t + decay);
   }
 
-  update(p: Point, d: Point, car: Point, speed: number, active: boolean) {
+  resetRoad() { this.road?.reset(); }
+
+  update(p: Point, d: Point, car: Point, speed: number, active: boolean,
+    wheels?: readonly TyreContact[], time = 0) {
     const l = this.ctx.listener,
       t = this.ctx.currentTime;
     l.setPosition(p.x, p.y, p.z);
@@ -70,10 +80,21 @@ export class SpatialAudio {
     this.emitter.setPosition(car.x, car.y, car.z);
     this.motor.frequency.setTargetAtTime(45 + speed * 3, t, 0.08);
     this.volume.gain.setTargetAtTime(active ? 0.085 * this.motorGain : 0, t, 0.035);
+    if (active && wheels && this.roadGain) {
+      this.road ??= new RoadAudio(this.ctx,this.emitter);
+      this.road.update(time,speed,wheels,this.roadGain);
+    } else this.resetRoad();
   }
 
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.road?.dispose();
     this.motor.stop();
+    this.motor.disconnect();
+    this.volume.disconnect();
+    this.emitter.disconnect();
+    this.master.disconnect();
     void this.ctx.close();
   }
 }

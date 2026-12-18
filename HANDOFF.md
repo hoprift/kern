@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 79 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 80 · Kern 0.21.0
+
+## Phase 80
+
+Im Playground Racing → Einstellungen → Ton den 3D-Ton aktivieren. „Reifen und Fahrwerk“ regelt die neue Mischung unabhängig vom Motor. Der Regler wird gespeichert, die Aktivierung gilt pro Sitzung. Radtest „Asphalt / Gras“ und „Sprungrampe“ bei Regen ausprobieren. Für Kern Valley „Vier Radkontakte“ aktivieren. Fahrzeuge ohne diese Telemetrie verwenden den bisherigen Klang.
+
+Eine Rauschquelle speist sechs wiederverwendbare Filter am gemeinsamen Fahrzeug-Panner. Die Klanganteile folgen den belasteten Rädern, auch bei abgeschalteten Partikeln. Die Landestärke wird aus Flugzeit und Radlast geschätzt. Mit laufendem Playground prüfen `node tools/audio80-browser.mjs` und `node tools/wheels74-browser.mjs` Signal, Pause, Profilwechsel, Knotenfreigabe und Replay-Sprung. Eine subjektive Hörprobe auf Lautsprechern und Kopfhörern bleibt offen.
 
 ## Phase 79
 

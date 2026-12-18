@@ -86,8 +86,9 @@ export function preferences(
     env.sound = undefined;
     audioState.textContent = 'aus';
     if (on) {
+      let player: SpatialAudio | undefined;
       try {
-        const player = (env.sound = new SpatialAudio());
+        player = env.sound = new SpatialAudio();
         player.update(
           view.camera.position,
           view.camera.getWorldDirection(view.camera.position.clone()),
@@ -99,7 +100,11 @@ export function preferences(
         await player.resume();
         if (player === env.sound) audioState.textContent = 'aktiv';
       } catch {
-        audioState.textContent = 'nicht verfügbar';
+        player?.dispose();
+        if (env.sound === player) {
+          env.sound = undefined;
+          audioState.textContent = 'nicht verfügbar';
+        }
       }
     }
   }
@@ -160,6 +165,13 @@ export function preferences(
         'Lautstärke',
         slider(cfg.volume, 0, 1, 0.05, (n) => {
           cfg.volume = n;
+          save();
+        }),
+      ),
+      row(
+        'Reifen und Fahrwerk',
+        slider(cfg.roadVolume, 0, 1, 0.05, n => {
+          cfg.roadVolume = n;
           save();
         }),
       ),

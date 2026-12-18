@@ -133,6 +133,7 @@ async function loadScene(id: string, seeking = false, playback?: SceneContext['p
 }
 
 function setRunning(value: boolean): void {
+  if (!value) atmosphere.sound?.resetRoad();
   if (running !== value) profiler.reset();
   running = value;
   ui.play.textContent = running ? '❚❚ Pause' : '▶ Play';
@@ -175,6 +176,9 @@ function applyInput(dt=1/60): void {
 }
 
 preferences(viewport,atmosphere,keyboard,()=>running,setRunning);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) atmosphere.sound?.resetRoad();
+});
 
 // --- UI wiring ------------------------------------------------------------
 for (const s of SCENES) ui.scene.append(new Option(s.label, s.id));
@@ -347,7 +351,7 @@ function frame(now: number): void {
     scene.frame?.(dt);
     const target=scene.cameraTarget?.();
     if(sceneId!=='stress') viewport.updateCamera(dt,target,freeMove,freeFast);
-    atmosphere.frame(scene.engine.raw.sim_time,dt,running,target?.position);
+    atmosphere.frame(scene.engine.raw.sim_time,dt,running && !document.hidden && !replay.busy(),target?.position);
     const q=viewport.camera.quaternion;
     const heading=Math.atan2(-2*(q.x*q.z+q.w*q.y),1-2*(q.y*q.y+q.x*q.x));
     hud.update(now,ui.scene.selectedOptions[0].text,keyboard.connected,target?heading:undefined,scene.hudMode?.()??'');
