@@ -1,8 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 59 · Kern 0.12.1
+**Stand:** 18.12.2026 · Phase 60 · Kern 0.13.0
 
 ## Zustand
+
+Phase 60 ist in beiden Spielen integriert. [Übergabe, Prüfungen und Rückkehr](docs/phase-60.md)
+
+## Stand vor Phase 60
 
 Racing und Shooter verwenden Kern 0.12.1 mit ABI 1. Der Shooter benötigt seit dem öffentlichen Release 182acb6 kein Testpasswort mehr. Die folgenden älteren Abschnitte dokumentieren den damaligen Stand. Phase 58 übernimmt der Nutzer. [Anleitung und Grenzen für Updates](docs/phase-59.md)
 

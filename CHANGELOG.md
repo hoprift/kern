@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 60 · Kern 0.13.0
+
+Kompakte Steuerdaten, adaptive Wiedergabe und stabilere Wiederverbindungen in Racing und Shooter. [Messwerte](docs/benchmarks.md)
+
 ## Phase 59 · Kern 0.12.1
 
 Das SDK bündelt WASM und native Shooter-Module. Ein gemeinsamer Befehl aktualisiert beide Spiele, prüft die Builds und sichert den vorherigen Stand lokal. MCP unterstützt Vorschau und freigeschaltete Updates. [Anleitung](docs/phase-59.md)

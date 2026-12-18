@@ -745,3 +745,29 @@ Die Maxima sind einzelne Ausreißer durch GC oder das Betriebssystem. Ein Szenen
 Bei den Strahlen gab es fünf Aufwärmrunden und 30 Messungen inklusive WASM-Aufruf und Ergebnisübertragung. Karte mediterranean-valley@1, Länge 12 m. Beide Läufe ergaben 256 Treffer mit ID-Summe 468151632511. Zusätzlich vergleicht der Rust-Test 1.500 Strahlen und Kugelabfragen mit der linearen Suche.
 
 Die Instanzmessung verwendet zehn Aufwärmrunden und 30 Messungen, Seed 1, Arena-Halbausdehnung 120 m und sechs feste Sichtflächen. 880 Instanzen lagen nah, 1.753 fern und 7.367 außerhalb. Die Messung erfasst ausschließlich die CPU-Klassifizierung. Upload, GPU, Gesamtframe und die Online-Spiele sind ausgenommen.
+
+## Phase 60 · Netzwerk
+
+Windows x64, Node 25.8.1, Edge headless mit Software-Rendering, lokale WebSockets. Die Browserläufe mit zwei Profilen nutzten den Racing-Produktionsbuild und den Shooter-Entwicklungsserver mit nativem Rust-Debugserver. Messung am 18.12.2026.
+
+| Steuerdaten zum Server | Nachrichten | Gleichwertiges JSON in Bytes | Kompakt in Bytes | Ersparnis |
+|---|---:|---:|---:|---:|
+| Racing | 282 | 27.420 | 8.808 | 67,9 % |
+| Shooter | 1.249 | 1.318.038 | 1.141.929 | 13,4 % |
+
+Die Browserproben `browser-test.mjs` und `check-party.mjs` zählen die tatsächlichen WebSocket-Nutzdaten des kompakten Formats. Als Vergleich serialisieren sie die identischen Werte mit Feldnamen. Beim Shooter fehlen im Vergleich die inzwischen entfallenen, serverseitig berechneten Felder. Die Ersparnis gilt nur für diese Nachrichten. WebSocket-Header, TLS und Serverantworten sind ausgeschlossen.
+
+`node tools/network60.mjs` mit installiertem Racing und gebautem Shooter-Debugserver misst je 30 lokale Ping/Pong-Runden nach zwei Aufwärmrunden. Racing erreichte im Median 0,603 ms und im P95 0,752 ms. Beim Shooter waren es 0,578 ms und 0,724 ms. Die Werte hängen von der lokalen Last ab. Zeitabstände aus Playwright-Ereignissen schwankten während des Ladens bis über zehn Sekunden und wurden deshalb nicht als Netzlaufzeiten gewertet. Eine Verbesserung des Internet-Pings ist nicht belegt.
+
+### Synthetische Wiedergabe
+
+`node --test packages/engine-runtime/test/network60.test.ts` simuliert 20 Updates pro Sekunde, geordnete Zustellung und 2.900 Abtastungen pro Profil nach einer Sekunde Vorlauf. Gezählt werden Zeitpunkte, zu denen der gewünschte Wiedergabezeitpunkt hinter dem neuesten verfügbaren Wert in Richtung Zukunft liegt. Der Vergleich nutzt 55 ms Grundpuffer und eine bekannte Grundlaufzeit. Das Modell misst fehlende Stützwerte für die Interpolation. Sichtbare Ruckler, echte TCP-Verluste und die individuelle Spielphysik erfasst es nicht.
+
+| Profil | Einfache Laufzeit und Schwankung | Ausgelassene Updates | Fest | Adaptiv |
+|---|---|---|---:|---:|
+| LAN | 2 ms | keine | 0 | 0 |
+| WLAN | 35 bis 70 ms | keine | 747 | 0 |
+| Mobil | 90 bis 165 ms | jedes 11. | 1.843 | 182 |
+| Stoßweise | 55 bis 165 ms | jedes 7. | 2.529 | 728 |
+
+Der zusätzliche Puffer kostet bei unregelmäßiger Zustellung bis zu 60 ms Darstellungsverzögerung für andere Spieler. Die lokale Steuerung und die Server-Tickrate bleiben unverändert.

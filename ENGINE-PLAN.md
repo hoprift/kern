@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 59 · gemeinsame SDK-Updates**
+## Phase 60 · Multiplayer
+
+[Gemeinsame Netzwerkfunktionen und Integration](docs/phase-60.md) für Racing und Shooter mit Kern 0.13.0.
+
+**Stand 18.12.2026 · Phase 60 · Multiplayer**
 
 Racing und Shooter verwenden einen gemeinsamen Rust-Kern und wiederverwendbare Browser-Module. **Beide Spiele bleiben im Browser spielbar.** Forma und Kern bleiben eigenständige Projekte. Beide sollen über kompakte MCP-Schnittstellen für KI-Agenten bedienbar sein. Eine native PC-Version mit demselben Rust-Kern und wgpu bleibt optional.
 
