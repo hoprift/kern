@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 84 · 18.12.2026
+
+- Racing-Einzelreplays markieren Sprünge und Drifts auf der Zeitleiste. Ein Klick spielt den Ausschnitt mit Vor- und Nachlauf ab.
+- Die Wiedergabe unterstützt halbes und Vierteltempo sowie eine Schleife für den gewählten Ausschnitt.
+
 ## Phase 83 · 18.12.2026
 
 - Die Regie wechselt in Racing-Einzelreplays automatisch zwischen Streckenkamera, Verfolger und Motorhaube und wählt für Sprünge und Drifts bevorzugt seitliche Ansichten.

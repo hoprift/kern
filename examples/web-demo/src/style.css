@@ -65,6 +65,13 @@ input[type=number] { width: 90px; }
 #tick-range { width: 100%; accent-color: var(--accent); }
 #replay-director:not([hidden]) { display:flex; align-items:center; gap:9px; margin-top:9px; }
 #director-shot { color:var(--muted); font-size:12px; }
+#highlight-markers { position:relative; height:12px; margin:0 10px 6px; }
+#highlight-markers button { position:absolute; min-width:6px; height:10px; padding:0; margin-left:-3px; background:var(--accent); border:0; }
+#highlight-markers .jump { background:#ffc269; }
+#highlights { margin-top:10px; font-size:12px; }
+#highlights > div { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+#highlight-list { margin-top:7px; max-height:105px; overflow:auto; color:var(--muted); }
+#highlight-list [aria-pressed=true] { border-color:var(--accent); }
 #tick-number { width: 74px; }
 #entity-search { width: 40%; }
 #entity-list { width: 58%; }

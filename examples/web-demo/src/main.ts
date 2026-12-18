@@ -338,7 +338,7 @@ function frame(now: number): void {
     if (running && !replay.busy()) {
       applyInput(dt);
       const t0 = performance.now();
-      perf.steps = scene.engine.raw.update(frameMs / 1000);
+      perf.steps = replay.update(scene.engine.raw,frameMs / 1000);
       simMs = performance.now() - t0;
     }
     if(sceneId==='stress') viewport.updateCamera(dt,undefined,freeMove,freeFast);

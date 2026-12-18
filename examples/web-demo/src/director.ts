@@ -2,6 +2,7 @@ import type { EngineRuntime } from '../../../packages/engine-runtime/src/engine-
 import { planReplay, shotAt, type Shot } from '../../../packages/engine-runtime/src/replay-director.ts';
 import type { CameraTarget, Viewport } from '@kern/renderer-three';
 import { byId, button, el } from './ui.ts';
+import { replayHighlights } from './highlights.ts';
 
 const labels = { chase:'Verfolger', hood:'Motorhaube', track:'Strecke', drift:'Drift', jump:'Sprung' };
 const auto = 'replay.director';
@@ -15,6 +16,8 @@ export function replayDirector(runtime:EngineRuntime, view:Viewport, camera:HTML
   toggle.id = 'director-toggle';
   panel.append(toggle,status);
   byId('timeline').append(panel);
+  const highlights = replayHighlights(clip=>playClip?.(clip));
+  let playClip:Parameters<typeof replayHighlights>[0] | undefined;
   let request: AbortController | undefined;
   let shots: Shot[] = [];
   let manual = 'vehicle.chase';
@@ -34,6 +37,7 @@ export function replayDirector(runtime:EngineRuntime, view:Viewport, camera:HTML
     status.textContent = enabled ? 'Schnitte werden geplant …' : 'Manuell · V wechselt';
   }
   function close() {
+    highlights.reset();
     request?.abort();
     request = undefined;
     shots = [];
@@ -52,7 +56,7 @@ export function replayDirector(runtime:EngineRuntime, view:Viewport, camera:HTML
     request = new AbortController();
     const {signal} = request;
     void planReplay(runtime,bytes,signal,()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())),
-      shot=>shots.push(shot)).catch(e=>{
+      shot=>shots.push(shot),highlights.show).catch(e=>{
         if (signal.aborted) return;
         console.error(e);
         close();
@@ -64,6 +68,8 @@ export function replayDirector(runtime:EngineRuntime, view:Viewport, camera:HTML
   }
   return {
     close, start, select,
+    highlights,
+    onClip(handler:Parameters<typeof replayHighlights>[0]) { playClip=handler; },
     resume(subject?:CameraTarget) {
       target=subject;
       if (request) select(toggle.getAttribute('aria-pressed')==='true' ? auto : manual,subject);

@@ -3,6 +3,7 @@ import { buildReplayScene, decodeMeta } from './replay.ts';
 import { testTrack, WHEEL_SETUP } from './track.ts';
 import type { CameraCollide, CameraSubject, Pose, V3 } from './camera/types.ts';
 import { clamp, dist3 } from './camera/math.ts';
+import { highlightCollector, type Highlight } from './replay-highlights.ts';
 
 export interface Shot {
   tick: number;
@@ -58,7 +59,8 @@ export function planShot(tick:number, samples:Sample[], stations:V3[], clear:(a:
 
 /** Run a private replay in bounded chunks. No writes to the live engine or replay. */
 export async function planReplay(runtime:EngineRuntime, bytes:Uint8Array, signal:AbortSignal,
-  yieldFrame:()=>Promise<void>, onShot?:(shot:Shot)=>void): Promise<Shot[]> {
+  yieldFrame:()=>Promise<void>, onShot?:(shot:Shot)=>void,
+  onHighlights?:(events:Highlight[],length:number,rate:number)=>void): Promise<Shot[]> {
   const meta = decodeMeta(runtime,bytes);
   if (meta.scene!=='racing' || meta.players) throw Error('Einzelrennen erforderlich');
   const track = testTrack(meta.wheelCourse);
@@ -78,6 +80,7 @@ export async function planReplay(runtime:EngineRuntime, bytes:Uint8Array, signal
     const error = raw.start_playback(bytes);
     if (error) throw Error(error);
     const length = raw.playback_status()[3];
+    const highlights = highlightCollector(meta.tickRate,length);
     const stride = Math.max(1,Math.round(meta.tickRate/10));
     const duration = Math.round(meta.tickRate*3);
     const shots:Shot[] = [];
@@ -99,6 +102,7 @@ export async function planReplay(runtime:EngineRuntime, bytes:Uint8Array, signal
         const wheels = new Float32Array(runtime.memory.buffer,raw.wheels_ptr(),18);
         const air = meta.setup===WHEEL_SETUP && t>0 && wheels[7]+wheels[10]+wheels[13]+wheels[16]===0;
         samples.push({position:[p[0],p[1]+.45,p[2]],yaw:v[4],drift:!!v[6],speed:v[0],air});
+        if (t!==start || t===0) highlights.sample(t,air,!!v[6] && v[0]>4);
         if (++budget===90) { budget=0; await yieldFrame(); signal.throwIfAborted(); }
         if (t===end) break;
       }
@@ -108,6 +112,7 @@ export async function planReplay(runtime:EngineRuntime, bytes:Uint8Array, signal
       if (end===length) break;
     }
     if (raw.playback_status()[5]) throw Error('Abweichende Wiedergabe');
+    onHighlights?.(highlights.events,length,meta.tickRate);
     return shots;
   } finally { engine.dispose(); }
 }

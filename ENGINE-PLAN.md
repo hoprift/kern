@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 83 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 84 · Kern 0.21.0**
+
+## Phase 84 · Replay-Highlights
+
+Die Regie sammelt beim Planen der Schnitte Sprünge und Drifts über Einstellungsgrenzen hinweg. Gleichartige Treffer im Abstand von höchstens 0,35 Sekunden bilden einen Bereich. Sprünge haben bei gleichzeitigen Treffern Vorrang. Der Ausschnitt umfasst zusätzlich je eine Sekunde vor und nach dem Ereignis, begrenzt durch die Aufnahme. Zeitlupe skaliert die zugeführte Zeit bei unveränderter Tickrate.
 
 ## Phase 83 · Kameraregie für Racing-Replays
 

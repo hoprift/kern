@@ -5,6 +5,7 @@ import { setCourseProfile } from './scenes/character.ts';
 import { setTunedParams } from './scenes/racing.ts';
 import type { DemoScene } from './scenes/types.ts';
 import { button, byId, el } from './ui.ts';
+import type { Highlight } from '../../../packages/engine-runtime/src/replay-highlights.ts';
 
 interface Deps {
   director: ReturnType<typeof import('./director.ts').replayDirector>;
@@ -125,13 +126,18 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
     if (document.activeElement !== number) number.value = String(cursor);
   }
 
-  async function seek(tick: number) {
+  const highlights = deps.director.highlights;
+  const playClip = (clip:Highlight) => void seek(clip.start,clip);
+  deps.director.onClip(playClip);
+
+  async function seek(tick: number, clip?:Highlight) {
     let scene = deps.scene();
     if (!scene || !lastReplay || seeking || !Number.isSafeInteger(tick)) return;
     const [loaded, , current, length] = scene.engine.raw.playback_status();
     if (!loaded) return;
     tick = Math.max(0, Math.min(tick, length));
     seeking = true;
+    highlights.select(clip);
     deps.setRunning(false);
     try {
       let cursor = current;
@@ -151,6 +157,7 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
       scene.clearTrails?.();
       display(cursor, length);
       number.value = String(cursor);
+      if (clip && highlights.active===clip) deps.setRunning(true);
     } finally {
       seeking = false;
     }
@@ -191,6 +198,24 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
     return JSON.parse(deps.runtime.wasm.replay_summary(bytes));
   }
   return {
+    update(raw:DemoScene['engine']['raw'],seconds:number) {
+      const clip = highlights.active;
+      const dt = seconds*highlights.speed;
+      if (!clip) return raw.update(dt);
+      const current = raw.tick;
+      const remaining = (clip.end-current-raw.alpha)/raw.tick_rate;
+      // The exported f32 interpolation fraction can round up to one.
+      // Finish with an exact seek instead of feeding a zero delta forever.
+      const steps = dt>=remaining ? raw.advance_playback(clip.end)-current : raw.update(dt);
+      if (raw.tick>=clip.end) {
+        deps.setRunning(false);
+        if (highlights.loop) {
+          // Rebuilding the scene must wait until the current frame has rendered.
+          queueMicrotask(()=>{ if (highlights.active===clip) playClip(clip); });
+        } else highlights.select();
+      }
+      return steps;
+    },
     busy: () => seeking,
     jump(tick: number) {
       if (seeking || !deps.scene()?.engine.raw.playback_status()[0]) return false;

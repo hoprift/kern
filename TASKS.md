@@ -514,11 +514,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Geeignete Perspektiven nach Sichtlinie und Fahrzeugposition wählen. Mindestdauer pro Einstellung und manuelle Übernahme anbieten.
 - [x] Kameraschnitte an Replay-Ticks binden. Bei Sprüngen den Blickwinkel wiederherstellen und unveränderte Simulations-Hashes prüfen.
 
-## Phase 84 · Vorschlag
+## Phase 84
 
-- [ ] Sprünge und Drifts als Zeitbereiche erkennen und zusammengehörige Ereignisse bündeln.
-- [ ] Markierungen auf der Zeitleiste anzeigen und mit Vor- und Nachlauf anspringen.
-- [ ] Ausschnitte in Zeitlupe und als Schleife abspielen. Schnittfolge und Endzustand bei 60 und 120 Hz prüfen.
+- [x] Sprünge und Drifts als Zeitbereiche erkennen und zusammengehörige Ereignisse bündeln.
+- [x] Markierungen auf der Zeitleiste anzeigen und mit Vor- und Nachlauf anspringen.
+- [x] Ausschnitte in Zeitlupe und als Schleife abspielen. Schnittfolge und Endzustand bei 60 und 120 Hz prüfen.
+
+## Phase 85 · Vorschlag
+
+- [ ] Aus Highlights eine Schnittliste erstellen und überlappende Ausschnitte zusammenführen.
+- [ ] Auswahl, Reihenfolge und Tempo pro Clip bearbeiten und die Gesamtdauer anzeigen.
+- [ ] Die Liste als zusammenhängende Vorschau abspielen und separat zur Aufnahme speichern und laden. Zuordnung zum Replay prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

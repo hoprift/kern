@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 83 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 84 · Kern 0.21.0
+
+## Phase 84
+
+Nach der Analyse eines Racing-Einzelreplays auf einen Zeitmarker oder auf „Sprung“ bzw. „Drift“ klicken. Der Ausschnitt startet direkt und pausiert am Ende. „Schleife“ wiederholt ihn. Ein manueller Zeitsprung beendet den Ausschnitt. Die Auswahl 1×, 0,5× oder 0,25× gilt bis zum Wechsel oder Stopp des Replays. Zurückspringen baut die Szene neu auf, daher kann der Schleifenanfang bei langen Aufnahmen kurz laden.
+
+Mit laufendem Playground prüft `node tools/director83-browser.mjs` die Regie und Highlights bei 60 und 120 Hz.
 
 ## Phase 83
 
