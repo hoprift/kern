@@ -6,6 +6,8 @@ import { orbit } from '../../engine-runtime/src/camera/modes.ts';
 import type { CameraInput, CameraSubject } from '../../engine-runtime/src/camera/types.ts';
 import { graphicsProfile, type GraphicsLevel } from '../../engine-runtime/src/graphics.ts';
 import { createRenderer, resizeRenderer, disposeObject } from './resources.ts';
+import { Bloom } from './bloom.ts';
+import { Daylight } from './daylight.ts';
 
 /** `orbit` (OrbitControls over the scene) or a camera preset id. */
 export type CameraMode = string;
@@ -33,6 +35,11 @@ export class Viewport {
 
   readonly fill = new THREE.HemisphereLight(0xbfd4ff, 0x2a2420, 0.9);
   readonly sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  readonly daylight = new Daylight();
+  private bloom?: Bloom;
+  private wantBloom = false;
+  private wantShadows = true;
+  get supportsBloom() { return this.renderer.extensions.has('EXT_color_buffer_float'); }
   private ground: THREE.Object3D | null = null;
   /** Camera rig for all non-orbit modes; scenes may call `rig.shake()`. */
   readonly rig = new CameraRig(orbit());
@@ -50,7 +57,7 @@ export class Viewport {
     container.appendChild(this.renderer.domElement);
 
     this.scene.background = new THREE.Color(0x111318);
-    this.scene.add(this.fill);
+    this.scene.add(this.fill, this.daylight.dome);
     this.scene.add(this.sun, this.sun.target, this.root, this.debug);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -63,18 +70,26 @@ export class Viewport {
     this.setQuality(quality);
   }
 
-  setQuality(level: GraphicsLevel) {
-    if (level === this.quality) return;
+  setQuality(level: GraphicsLevel, shadows = this.wantShadows, bloom = this.wantBloom) {
+    if (level === this.quality && shadows === this.wantShadows && bloom === this.wantBloom) return;
+    this.wantBloom = bloom;
+    this.wantShadows = shadows;
     this.quality = level;
-    const { shadow } = this.profile;
+    if (bloom && this.profile.bloom && this.supportsBloom) this.bloom ??= new Bloom();
+    else {
+      this.bloom?.dispose();
+      this.bloom = undefined;
+    }
+    const shadow = shadows ? this.profile.shadow : 0;
     const light = this.sun.shadow;
-    if (light.map) {
+    const size = Math.min(shadow || 1, this.renderer.capabilities.maxTextureSize);
+    if (light.map && light.mapSize.x !== size) {
       light.map.dispose();
       light.map = null;
     }
     this.renderer.shadowMap.enabled = this.sun.castShadow = shadow > 0;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    light.mapSize.setScalar(Math.min(shadow || 1, this.renderer.capabilities.maxTextureSize));
+    light.mapSize.setScalar(size);
     light.needsUpdate = true;
     this.resize();
   }
@@ -86,6 +101,7 @@ export class Viewport {
     this.controls.dispose();
     this.clearScene();
     this.sun.dispose();
+    this.bloom?.dispose();
     disposeObject(this.scene);
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -236,7 +252,8 @@ export class Viewport {
   }
 
   render(): void {
-    this.renderer.render(this.scene, this.camera);
+    if (this.bloom) this.bloom.render(this.renderer, this.scene, this.camera, this.profile.bloom);
+    else this.renderer.render(this.scene, this.camera);
   }
 
   private resize(): void {

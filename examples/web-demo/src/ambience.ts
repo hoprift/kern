@@ -108,6 +108,7 @@ export class Atmosphere {
   private lastTick = 0;
   private scene = '';
   private hour = 14;
+  private firstFrame = true;
   private flash = 0;
   sound?: SpatialAudio;
 
@@ -121,6 +122,7 @@ export class Atmosphere {
     this.scene = scene;
     this.lastTick = this.speed = this.stepDistance = this.flash = 0;
     this.hour = this.cfg.daylight;
+    this.firstFrame = true;
     this.sky.setHex(0x111318);
     this.driving = this.hit = this.drift = false;
     this.grounded = true;
@@ -156,7 +158,8 @@ export class Atmosphere {
     const { v, cfg, effects } = this;
     const elapsed = Math.max(0, Math.min(0.2, time - this.lastTick));
     this.lastTick = time;
-    const alpha = 1 - Math.exp(-4 * dt);
+    const alpha = this.firstFrame ? 1 : 1 - Math.exp(-4 * dt);
+    this.firstFrame = false;
     this.hour += (cfg.daylight - this.hour) * alpha;
     const sky = lighting(this.hour, cfg.weather);
     const outdoors = ['explore', 'forma', 'character', 'racing'].includes(this.scene);
@@ -164,15 +167,11 @@ export class Atmosphere {
     this.sky.lerp(this.scratch, alpha);
     v.scene.background = this.sky;
     this.fog.color.copy(this.sky);
-    this.fog.far += ((outdoors ? sky.distance : 900) - this.fog.far) * alpha;
-    this.fog.near = this.fog.far * 0.23;
+    this.fog.far += ((outdoors ? sky.distance / v.profile.haze : 900) - this.fog.far) * alpha;
+    this.fog.near += (this.fog.far * (outdoors ? sky.fogStart : .23) - this.fog.near) * alpha;
     v.scene.fog = this.fog;
-    v.sun.intensity = sky.intensity;
-    v.fill.intensity = sky.fill;
-    v.sun.color.setHex(sky.day < 0.01 ? 0x95baff : 0xffe1b5).lerp(this.scratch.setHex(0xffffff), sky.day);
     const focus = target ?? this.origin;
-    v.sun.target.position.copy(focus);
-    v.sun.position.set(45 * sky.east, 60 * sky.elevation, 30).add(focus);
+    v.daylight.update(v.camera, v.controls.target, v.sun, v.fill, sky, alpha, outdoors ? this.sky : undefined);
     this.sound?.update(
       v.camera.position,
       v.camera.getWorldDirection(this.direction),

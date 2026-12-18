@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 76 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 77 · Kern 0.21.0**
+
+## Phase 77 · Tageslicht und Atmosphäre
+
+Die Runtime liefert Lichtfarben, Belichtung und Nebelparameter. Der Three.js-Renderer zeichnet Himmel, stabilisierte Sonnenschatten und optionales Bloom im Playground. [GPU-Messungen](docs/benchmarks.md) erfassen beide Effekte getrennt. Als Nächstes sollen Oberflächen und Nässe auf das Licht reagieren.
 
 ## Phase 76 · Gemeinsame Three.js-Darstellung
 

@@ -1,5 +1,19 @@
 # Benchmarks
 
+## Phase 77 · Tageslicht auf der RTX 4060 Ti am 18.12.2026
+
+Windows x64, Ryzen 7 5700X, NVIDIA GeForce RTX 4060 Ti über ANGLE D3D11, Edge 159.0.4402.55, Node 25.8.1. Produktionsbuild, Fenster 1100 × 660, Zeichenfläche 800 × 591 ohne MSAA, Hoch, klare Sicht, feste Kameras wie in Phase 76. Vergleich mit dem Build von `c714cd2` auf derselben GPU. Je 12 Aufwärmbilder und 30 Messbilder in pausierter Szene mit Schatten und ohne Bloom. Alle drei Start-Hashes identisch.
+
+| Szene | Bildabstand p50 vorher → jetzt in ms | p95 jetzt in ms | Draw Calls ohne Effekte / mit Schatten / zusätzlich Bloom | Schattenpass in ms | Bloom-Pässe in ms |
+|---|---:|---:|---:|---:|---:|
+| Racing | 4,165 → 4,170 | 4,270 | 23 / 37 / 39 | 0,232 | 0,063 |
+| Parcours | 4,170 → 4,165 | 4,245 | 17 / 26 / 28 | 0,043 | 0,029 |
+| Stress mit 1000 Objekten | 4,165 → 4,160 | 4,415 | 9 / 10 / 12 | 0,082 | 0,050 |
+
+Die letzten beiden Spalten sind Mediane aus je 30 separaten WebGL-Zeitabfragen mit beiden Effekten aktiv. Gemessen wurden der Aufruf der Schattenkarte und die beiden Vollbildpässe. Das Zeichnen der Szene in den HDR-Puffer ist im Bloom-Wert nicht enthalten. Die Gesamtläufe schwankten selbst bei 15 Gruppen mit je zwölf Renderdurchläufen. Aus Differenzen der Gesamtzeiten lässt sich kein verlässlicher Geschwindigkeitsgewinn ableiten. Die Bildabstände unterliegen dem Takt des Browsers.
+
+Zum Nachmessen in PowerShell im Projektstamm `$env:KERN_GPU="1"` setzen. Mit dem Phase-76-Build in `examples/web-demo/dist` zuerst `node examples/web-demo/renderer76.mjs before` ausführen. Nach dem neuen Build mit `effects` messen. Der Modus `dev` prüft auf Port 5173 die Profilgrenzen, die Projektion bei fünf Kameraschritten um je 0,0005 m und die Nebeldistanzen für alle Wetterlagen. Die Dateien liegen in `.engine/renderer77-gpu`. Für Hardwaremessungen die gemeldete GPU prüfen.
+
 ## Phase 76 · Three.js vor und nach der Umstellung am 18.12.2026
 
 Windows x64, AMD Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 mit SwiftShader ohne MSAA für die Bildauslese. Produktionsbuild, Fenster 1100 × 660, Zeichenfläche 800 × 591, Profil Hoch, pausierter Startzustand mit festen Kameras. Je ein Lauf mit 12 Aufwärmbildern und 30 Messbildern. Links steht Phase 75 (`d021f6d`), rechts Phase 76.

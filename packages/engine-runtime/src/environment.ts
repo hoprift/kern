@@ -36,12 +36,19 @@ export function lighting(hour: number, weather: Weather) {
   const phase = ((hour - 6) * Math.PI) / 12;
   const day = Math.max(0, Math.sin(phase));
   const preset = WEATHER[weather];
+  const cloud = 1 - preset.sun;
+  const night = day < .01;
   return {
     ...preset,
+    sunColor: weather !== 'clear' ? 0xe2edff : 0xfff0d9,
+    ambient: night ? 0x8198ca : preset.sky,
+    ground: night ? 0x242439 : weather === 'clear' ? 0x79614b : 0x565c69,
+    exposure: 1 + .18 * (1 - day) + .09 * cloud,
+    fogStart: weather === 'mist' ? .06 : weather === 'rain' ? .14 : .27,
     day,
     elevation: 0.25 + day,
     east: Math.cos(phase),
     intensity: 0.16 + day * 2.35 * preset.sun,
-    fill: 0.35 + 0.65 * day,
+    fill: 0.35 + (.65 + cloud * .34) * day,
   };
 }

@@ -7,18 +7,22 @@ import assert from 'node:assert/strict';
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const mode = process.argv[2];
-assert.ok(['before','after','dev'].includes(mode));
-const dir = '../../.engine/renderer76';
+assert.ok(['before','after','dev','effects'].includes(mode));
+const hardware = process.env.KERN_GPU === '1';
+const dir = hardware ? '../../.engine/renderer77-gpu' : '../../.engine/renderer76';
 mkdirSync(dir,{recursive:true});
 const server = mode === 'dev' ? null : await preview({preview:{host:'127.0.0.1',port:4176,strictPort:true}});
 const browser = await chromium.launch({
   executablePath: process.env.KERN_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  args: ['--enable-unsafe-swiftshader','--use-angle=swiftshader'],
+  args: hardware ? ['--enable-gpu','--use-angle=d3d11'] : ['--enable-unsafe-swiftshader','--use-angle=swiftshader'],
 });
 try {
   const page = await browser.newPage({viewport:{width:1100,height:660}});
   const errors = [];
   page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
+  page.on('console', m => {
+    if (m.type() === 'error' && /WebGLProgram|Shader Error/.test(m.text())) errors.push(m.text());
+  });
   await page.addInitScript(() => {
     // Avoid SwiftShader MSAA resolve errors on readback.
     const original = HTMLCanvasElement.prototype.getContext;
@@ -29,6 +33,12 @@ try {
   const result = { browser:browser.version(), cpu:cpus()[0].model, node:process.version, scenes:{} };
   await page.goto('http://127.0.0.1:' + (server ? 4176 : 5173) + '/?scene=racing');
   await page.waitForFunction(() => window.playground?.scene != null);
+  result.gpu = await page.evaluate(() => {
+    const gl = window.playground.viewport.renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown';
+  });
+  console.log(result.gpu);
   for (const [id,eye,look] of [
     ['racing',[0,65,84],[0,0,0]], ['character',[0,18,23],[0,0,-6]], ['stress',[0,36,50],[0,0,0]],
   ]) {
@@ -49,6 +59,16 @@ try {
         cpu:sample.renderMs.median, png:r.domElement.toDataURL().split(',')[1] };
     },{id,eye,look});
     const {png,...stats} = data;
+    if (mode === 'effects') {
+      if (hardware) {
+        const baseline = JSON.parse(readFileSync(dir+'/before.json','utf8'));
+        assert.equal(result.gpu,baseline.gpu);
+        assert.equal(stats.hash,baseline.scenes[id].hash);
+        assert.deepEqual(stats.size,baseline.scenes[id].size);
+      }
+      const {measureEffects} = await import('./lighting77.mjs');
+      stats.effects = await measureEffects(page,dir,id,stats.hash);
+    }
     assert.ok(png.length>5000);
     writeFileSync(dir+'/'+mode+'-'+id+'.png',Buffer.from(png,'base64'));
     if (mode === 'after') {
@@ -121,6 +141,8 @@ try {
     assert.equal(checks.hash,result.scenes.stress.hash);
     assert.deepEqual(checks.resources[2],checks.resources[1]);
     result.cameraRun = checks;
+    const {checkLighting} = await import('./lighting77.mjs');
+    await checkLighting(page,dir);
     await page.click('#preferences');
     await page.selectOption('#graphics-quality','low');
     await page.reload();

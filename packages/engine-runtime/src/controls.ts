@@ -18,6 +18,8 @@ export type Mix = (typeof mix)[number];
 import { isGraphicsLevel, type GraphicsLevel } from './graphics.ts';
 export interface Settings {
   quality: GraphicsLevel;
+  bloom: boolean;
+  shadows: boolean;
   version: 1;
   keys: typeof bindings;
   sensitivity: number;
@@ -63,6 +65,8 @@ export function settings(value: unknown = null): Settings {
   return {
     version: 1,
     quality: isGraphicsLevel(x.quality) ? x.quality : 'high',
+    bloom: x.bloom === true,
+    shadows: x.shadows !== false,
     keys,
     sensitivity: num(x.sensitivity, 1, 0.2, 3),
     deadzone: num(x.deadzone, 0.16, 0, 0.5),

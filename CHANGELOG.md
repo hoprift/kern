@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 77 · 18.12.2026
+
+- Tageszeit und Wetter steuern im Playground Sonnenfarbe, Himmelsverlauf, Umgebungslicht, Belichtung und Sichtweite.
+- Kamerageführte Schattenkarte, separat zuschaltbares Bloom und gespeicherte Einstellungen. GPU-Prüfung mit getrennten Zeitmessungen für Schatten und Bloom.
+- Fehlenden Ergebnistyp im MCP-Test aus Phase 76 ergänzt.
+
 ## Phase 76 · 18.12.2026
 
 - Gemeinsames Three.js-Paket für Viewport, Kamera, Instanzen und Ressourcenfreigabe. Racing und Parcours bündeln statische Hindernisse.

@@ -96,7 +96,8 @@ test('protocol errors: unknown method/tool, invalid arguments, parse error', asy
 test('read tools return compact JSON with versions', async () => {
   const out = await call('engine_dependencies', { max: 0 });
   const renderer = await call('engine_dependencies', { module: 'renderer-three:viewport' });
-  assert.ok(renderer.result!.structuredContent.modules.items[0].uses.includes('renderer-three:resources'));
+  const modules = renderer.result!.structuredContent.modules as { items: { uses: string[] }[] };
+  assert.ok(modules.items[0].uses.includes('renderer-three:resources'));
   const r = out.result!.structuredContent;
   assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
   assert.deepEqual(r.cycles, []);

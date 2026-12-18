@@ -472,11 +472,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Gemeinsame Three.js-Darstellung in ein eigenes Paket auslagern. Core und Runtime bleiben rendererfrei.
 - [x] Playground anbinden und Szenenwechsel, Größenänderungen, Ressourcen und Replay-Hashes prüfen.
 
-## Phase 77 · Vorschlag
+## Phase 77
 
-- [ ] Auf echter GPU Referenzläufe wiederholen und die Kosten des Schattenpasses getrennt erfassen.
-- [ ] Sonnenlicht und Schatten an den sichtbaren Bereich anpassen und Flimmern bei Kamerafahrten prüfen.
-- [ ] Nebel und Wetter mit Lichtprofilen abstimmen. Optionales Bloom je Grafikprofil einzeln messen und abschaltbar machen.
+- [x] Referenzläufe auf RTX 4060 Ti und getrennte Zeitmessungen für Schatten und Bloom.
+- [x] Sonnenlicht und Schatten am Blickziel ausrichten und die Schattenmatrix bei kleinen Kamerabewegungen prüfen.
+- [x] Nebel und Wetter mit Lichtprofilen abstimmen und Bloom ab Hoch abschaltbar anbieten.
+
+## Phase 78 · Vorschlag
+
+- [ ] Bestehende Materialkennungen auf visuelle Parameter für Asphalt, Erde, Gras und Metall abbilden. Forma-Pakete unverändert lassen.
+- [ ] Bei Regen Oberflächen schrittweise abdunkeln und Rauheit anpassen. Reflexionen nach Grafikprofil begrenzen.
+- [ ] Trockene und nasse Strecken bei Mittag und Abend vergleichen. Bildzeiten, Ressourcen und identische Replay-Hashes prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

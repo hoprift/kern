@@ -8,6 +8,19 @@ import { EngineBridge } from '../src/engine-bridge.ts';
 import { loadNodeRuntime } from '../../../tools/node-runtime.ts';
 import { courseCheck } from '../../../tools/shared-check.ts';
 
+test('lighting profiles and opt-in effects stay within their display budgets', () => {
+  assert.equal(settings().bloom, false);
+  assert.equal(settings().shadows, true);
+  const custom = settings({ version: 1, bloom: true, shadows: false });
+  assert.ok(custom.bloom && !custom.shadows);
+  for (let hour = 0; hour <= 24; hour += .5) {
+    const clear = lighting(hour, 'clear'), wet = lighting(hour, 'rain'), mist = lighting(hour, 'mist');
+    assert.ok(clear.fogStart > wet.fogStart && wet.fogStart > mist.fogStart);
+    assert.ok(clear.intensity >= wet.intensity && clear.fill <= wet.fill);
+    assert.ok(clear.exposure >= 1 && mist.exposure < 1.3);
+  }
+});
+
 test('settings migration, invalid storage and conflicting bindings', () => {
   assert.equal(settings({ version: 1, quality: 'ultra' }).quality, 'ultra');
   assert.equal(settings({ version: 1, quality: '__proto__' }).quality, 'high');

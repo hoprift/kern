@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 76 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 77 · Kern 0.21.0
+
+## Phase 77
+
+Im Playground unter Einstellungen → Umgebung Uhrzeit und Wetter wechseln. Unter Anzeige sind Schatten ab Mittel und Bloom ab Hoch separat schaltbar. Bloom startet aus, braucht renderbare Float-Texturen und nutzt zwei zusätzliche Zeichenaufrufe. Der Zwischenpuffer ist ohne MSAA. Auf Niedrig entfällt die Schattenkarte. Die eigenständigen Spielseiten behalten ihre Beleuchtung.
+
+Der Schattenbereich folgt dem Blickziel mit abgestufter Größe und einem Raster in Lichtkoordinaten. Kleine Kamerabewegungen wurden automatisch geprüft. Große Zoomwechsel und schnelle Fahrten auf ausgedehnten Forma-Karten weiter visuell prüfen. [Messverfahren und Hardware](docs/benchmarks.md).
 
 ## Phase 76
 

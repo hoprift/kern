@@ -57,7 +57,7 @@ export function preferences(
   const audioState = el('span');
   let resume = false;
   const refresh = () => {
-    view.setQuality(cfg.quality);
+    view.setQuality(cfg.quality, cfg.shadows, cfg.bloom);
     view.sensitivity = cfg.sensitivity;
     view.invertY = cfg.invertY;
     env.sound?.configure(cfg);
@@ -222,9 +222,21 @@ export function preferences(
       }
     });
     quality.id = 'graphics-quality';
+    const shadows = checkbox(cfg.shadows, on => { cfg.shadows = on; save(); });
+    const bloom = checkbox(cfg.bloom, on => { cfg.bloom = on; save(); });
+    shadows.id = 'graphics-shadows';
+    bloom.id = 'graphics-bloom';
+    const syncEffects = () => {
+      shadows.disabled = !view.profile.shadow;
+      bloom.disabled = !view.profile.bloom || !view.supportsBloom;
+    };
+    quality.addEventListener('change', syncEffects);
+    syncEffects();
     const display = section(
       'Anzeige',
       row('Grafikprofil', quality),
+      row('Schatten ab Mittel', shadows),
+      row(view.supportsBloom ? 'Bloom ab Hoch' : 'Bloom nicht verfügbar', bloom),
       row(
         'Spielanzeigen',
         checkbox(cfg.hud, (v) => {
