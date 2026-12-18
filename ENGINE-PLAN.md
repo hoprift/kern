@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 94 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 95 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -17,7 +17,17 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 92 | Entscheidungen und taktisches Verhalten |
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
-| 95 | Große interaktive Beispielwelt auf Forma-Basis |
+| 95 | Physik, zusammengesetzte Körper und Kontaktdiagnose |
+
+## Phase 95 · Physik und Kollisionsqualität
+
+Kern bleibt eine universelle Engine. Der Playground dient als Prüfstand für einzelne Systeme. Der Plan für eine eigene Open-World-Mission entfällt.
+
+Schnelle räumliche Quader prüfen nach Ausschöpfen der Teilschritte ihren Bewegungsweg gegen statische Boxen auf bis zu 15 Trennachsen. Die Orientierung bleibt während des Sweeps fest. Für andere Formpaare gelten die bisherigen Verfahren.
+
+Über `Entity::fit_boxes` bzw. `fit_boxes` in WASM erhält ein dynamischer Körper zwei bis 16 lokal achsenparallele Teilquader. Pro Teil werden Mittelpunkt, Halbausdehnung und positives relatives Gewicht übergeben. Die Engine setzt den Ursprung in den Schwerpunkt und berechnet den Trägheitstensor mit dem Satz von Steiner. Die Darstellung zieht den zurückgegebenen Versatz von den lokalen Teilpositionen ab. Die gemeinsame Hüllbox beschleunigt die Vorauswahl. Der Solver prüft die Teilformen und nutzt bis zu vier Auflagepunkte pro Teilfläche an statischen Quadern. Der Bruch in acht Fragmente bleibt einzelnen Quadern vorbehalten.
+
+Reibung und Rückprall lassen sich für Körperpaare und zugewiesene statische Materialien getrennt kombinieren. Die Standardregeln bleiben geometrisches Mittel und Maximum. Alternativ stehen Minimum, arithmetisches Mittel und Maximum bereit. Die optionale Kontaktausgabe liefert pro Probe neun Floats für geschätzten Kontaktpunkt, Normale und Impuls. Bei direkter statischer Auflösung wird die Geschwindigkeitsänderung eines Teilschritts zusammengefasst. Die angezeigte Kraft ist der größte Einzelimpuls geteilt durch die Tickdauer.
 
 ## Phase 94 · Terrain-Streaming und Detailstufen
 

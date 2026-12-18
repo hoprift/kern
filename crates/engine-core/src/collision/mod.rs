@@ -16,6 +16,7 @@
 
 mod convex;
 mod heightfield;
+mod sweep;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -913,7 +914,7 @@ impl StaticColliders {
         out: &mut Vec<Contact>,
     ) {
         out.clear();
-        self.gather_with(collider, position, margin, scratch, |c, _| out.push(c));
+        self.gather_with(collider, position, margin, scratch, |c, _, _| out.push(c));
     }
 
     pub(crate) fn gather_with(
@@ -922,7 +923,7 @@ impl StaticColliders {
         position: Vec3,
         margin: f32,
         scratch: &mut Vec<u32>,
-        mut emit: impl FnMut(Contact, Option<[f32; 2]>),
+        mut emit: impl FnMut(Contact, Option<[f32; 2]>, Option<&StaticShape>),
     ) {
         let inflated = match collider.shape {
             Shape::Sphere { radius } => Shape::Sphere {
@@ -969,6 +970,7 @@ impl StaticColliders {
                     depth: hit.depth - margin,
                 },
                 c.material,
+                Some(&c.shape),
             );
         };
         match self.grid.as_ref().filter(|_| !self.dirty) {
@@ -992,6 +994,7 @@ impl StaticColliders {
                         normal: hit.normal,
                         depth: hit.depth - margin,
                     },
+                    None,
                     None,
                 );
             }
@@ -1068,8 +1071,12 @@ impl StaticColliders {
                     hit.normal = n;
                 }
                 *position += hit.normal * hit.depth;
-                let [friction, restitution] =
-                    mix_material(response.friction, collider.restitution, c.material);
+                let [friction, restitution] = mix_material(
+                    response.friction,
+                    collider.restitution,
+                    c.material,
+                    response.combine,
+                );
                 Response {
                     friction,
                     ..response
@@ -1138,17 +1145,46 @@ impl StaticColliders {
     }
 }
 
+/// Pair rule for a material coefficient. Standard preserves existing replay arithmetic.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Combine {
+    #[default]
+    Standard,
+    Minimum,
+    Mean,
+    Maximum,
+}
+impl Combine {
+    pub(crate) fn apply(self, a: f32, b: f32, standard: impl FnOnce() -> f32) -> f32 {
+        match self {
+            Self::Standard => standard(),
+            Self::Minimum => a.min(b),
+            Self::Mean => a * 0.5 + b * 0.5,
+            Self::Maximum => a.max(b),
+        }
+    }
+}
+
 /// Velocity response against static colliders. The default (no threshold,
 /// no friction) is the phase-1 behaviour.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Response {
     pub restitution_threshold: f32,
     pub friction: f32,
+    pub combine: [Combine; 2],
 }
 
-pub(crate) fn mix_material(mu: f32, bounce: f32, surface: Option<[f32; 2]>) -> [f32; 2] {
+pub(crate) fn mix_material(
+    mu: f32,
+    bounce: f32,
+    surface: Option<[f32; 2]>,
+    rules: [Combine; 2],
+) -> [f32; 2] {
     match surface {
-        Some([other, elasticity]) => [mu.sqrt() * other.sqrt(), bounce.max(elasticity)],
+        Some([other, elasticity]) => [
+            rules[0].apply(mu, other, || mu.sqrt() * other.sqrt()),
+            rules[1].apply(bounce, elasticity, || bounce.max(elasticity)),
+        ],
         None => [mu, bounce],
     }
 }

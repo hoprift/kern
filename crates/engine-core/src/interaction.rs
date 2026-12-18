@@ -35,7 +35,12 @@ pub(crate) fn yaw_contact(prop: &Entity, actor: &Entity, normal: Vec3) -> (f32, 
         let b = (rotation.conjugate() * tangent).abs().dot(half);
         arm = ((arm - a).max(-b) + (arm + a).min(b)) * 0.5;
     }
-    let gain = arm * 3. * body.inv_mass() / (half.x * half.x + half.z * half.z);
+    let gain = if let Some(b) = &prop.compound {
+        let local = rotation.conjugate() * Vec3::Y;
+        arm * body.inv_mass() * local.dot(b.inverse * local)
+    } else {
+        arm * 3. * body.inv_mass() / (half.x * half.x + half.z * half.z)
+    };
     if gain.is_finite() && (gain * arm).is_finite() {
         (arm, gain)
     } else {
@@ -187,16 +192,19 @@ fn resolve(
             return false;
         }
     } else {
-        let shape = obstacle(collider.shape, q);
         let span = h - 2. * radius;
         let steps = ((span / radius).ceil() as usize).clamp(1, 32);
-        let Some(hit) = (0..=steps)
-            .filter_map(|i| {
-                contact(
-                    Shape::Sphere { radius },
-                    p + Vec3::Y * (radius + span * i as f32 / steps as f32),
-                    &shape,
-                )
+        let Some(hit) = prop
+            .parts(collider)
+            .flat_map(|(part, offset)| {
+                let shape = obstacle(part.shape, q + offset);
+                (0..=steps).filter_map(move |i| {
+                    contact(
+                        Shape::Sphere { radius },
+                        p + Vec3::Y * (radius + span * i as f32 / steps as f32),
+                        &shape,
+                    )
+                })
             })
             .max_by(|a, b| a.depth.total_cmp(&b.depth))
         else {

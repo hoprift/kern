@@ -584,7 +584,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 ## Phase 95
 
-- [ ] 95 · Systeme in einer großen interaktiven Forma-Beispielwelt zusammenführen.
+- [x] Schnelle Quader gegen dünne statische Boxen prüfen, einschließlich seitlicher Streiftreffer.
+- [x] Verbundkörper mit Schwerpunkt, Trägheitstensor und mehreren Auflagepunkten einbauen.
+- [x] Materialregeln, Kontaktdaten und isolierten Prüfstand bei 60 und 120 Hz testen.
+
+## Phase 96
+
+- [ ] Constraints und Gelenke mit isolierten Funktionstests entwerfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

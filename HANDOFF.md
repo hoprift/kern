@@ -1,14 +1,18 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 19.12.2026 · Phase 94 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 95 · Kern 0.21.0
+
+## Phase 95
+
+Im Kern Playground unter „Physik-Sandbox“ den „Kontaktprüfstand“ auswählen. N zeigt den ersten Tick mit einem schnellen Kantenstreifer. Play zeigt eine Kugel in der Rahmenöffnung und einen Treffer am rechten Pfosten. Die graue und grüne Platte vergleichen die Materialregeln. Der Wechsel einer Regel setzt den Versuch zurück. Pink markiert den Schwerpunkt, Gelb die Kontaktproben und Rot die Impulsrichtung.
+
+Nach dem Build mit `node --test packages/engine-runtime/test/contacts95.test.ts` und bei laufendem Playground mit `node tools/contacts95-browser.mjs` prüfen. Umfang und Grenzen von Box-Sweeps, Teilformen und Kontaktproben stehen im ENGINE-PLAN. Für Phase 96 sind Gelenke und Constraints als wiederverwendbare Engine-Funktionen vorgesehen.
 
 ## Phase 94
 
 Im Kern Playground „Valley · Erkundung“ oder „Forma-Welt“ mit „kern-valley“ öffnen. Unter „Terrain-Streaming“ Detailkarte aktivieren und LOD-Reichweite einstellen. Der weiße Punkt markiert die Kamera. Die Geometrieanzeige umfasst das Basisgelände und alle noch gehaltenen Detailmeshes. Gebäude und Vegetation bleiben als GLB geladen.
 
 Mit `node --test packages/engine-runtime/test/stream94.test.ts` die Dateiprüfung testen. Bei laufendem Playground prüft `node tools/stream94-browser.mjs` den Wechsel zwischen Dorf und Kartenrändern, Speicherfreigabe, beide Szenen und gleiche Simulationshashes bei verschiedenen Kamerafahrten. Messbedingungen stehen in docs/benchmarks.md.
-
-Für Phase 95 das Valley-Dorf als spielbaren Bereich nutzen. Die Patrouillen benötigen zuerst ein auf die örtliche Bodenhöhe und begehbare Flächen abgestimmtes Raster. Dann Übergänge zwischen Fußweg, Fahrt, blockierten Durchgängen und Missionsziel testen.
 
 ## Phase 93
 

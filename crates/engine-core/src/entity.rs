@@ -1,3 +1,4 @@
+pub mod compound;
 use crate::collision::Collider;
 use crate::components::{PlayerController, Transform, Velocity};
 use crate::vehicle::Vehicle;
@@ -29,6 +30,7 @@ pub struct Entity {
     pub player: Option<PlayerController>,
     pub vehicle: Option<Vehicle>,
     pub(crate) car_spawn: Option<(glam::Vec3, f32)>,
+    pub(crate) compound: Option<Box<compound::Compound>>,
     pub collider: Option<Collider>,
     /// Rigid body (dynamic physics between entities, see `physics`).
     pub body: Option<crate::components::Body>,
@@ -50,6 +52,7 @@ impl Entity {
             player: None,
             vehicle: None,
             car_spawn: None,
+            compound: None,
             collider: None,
             body: None,
             character: None,
@@ -93,6 +96,9 @@ impl Entity {
         if let Some(player) = &self.player {
             h.write_u64(1);
             h.write_f32s(&[player.speed]);
+        }
+        if let Some(compound) = &self.compound {
+            compound.hash_into(h);
         }
         if let Some(c) = &self.collider {
             c.hash_into(h);

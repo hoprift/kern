@@ -27,7 +27,8 @@ impl Entity {
     }
 
     fn eligible(&self) -> bool {
-        self.vehicle.is_none()
+        self.compound.is_none()
+            && self.vehicle.is_none()
             && self.character.is_none()
             && self.player.is_none()
             && self

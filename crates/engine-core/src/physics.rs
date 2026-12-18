@@ -23,11 +23,92 @@ use crate::collision::{Aabb, Contact, Shape, StaticColliders, StaticShape, conta
 use crate::entity::{Entity, EntityId};
 
 pub use crate::components::{Body, BodyKind};
+pub use crate::entity::compound::BoxPart;
+/// Face, edge or vertex support against a box. Keep only corners on the
+/// supporting plane and within the obstacle. A clipped face with no valid
+/// corner falls back to one projected anchor in the caller.
+fn anchors(
+    shape: Shape,
+    p: Vec3,
+    n: Vec3,
+    other: Option<&crate::StaticShape>,
+    mut emit: impl FnMut(Vec3),
+) {
+    let Shape::Obb { half, rotation } = shape else {
+        return;
+    };
+    let (center, h, q) = match other {
+        Some(crate::StaticShape::Box { center, half, yaw }) => {
+            (*center, *half, glam::Quat::from_rotation_y(*yaw))
+        }
+        Some(crate::StaticShape::OrientedBox {
+            center,
+            half,
+            rotation,
+        }) => (*center, *half, *rotation),
+        _ => return,
+    };
+    let extent = half.dot((rotation.conjugate() * n).abs());
+    for x in [-half.x, half.x] {
+        for y in [-half.y, half.y] {
+            for z in [-half.z, half.z] {
+                let d = rotation * Vec3::new(x, y, z);
+                if d.dot(n) + extent > 0.0001 {
+                    continue;
+                }
+                let point = p + d;
+                if ((q.conjugate() * (point - center)).abs() - h).max_element()
+                    <= STATIC_MARGIN + 0.0001
+                {
+                    emit(point);
+                }
+            }
+        }
+    }
+}
 mod rest;
+
+#[derive(Debug, Clone, Copy)]
+pub struct ContactSample {
+    pub point: Vec3,
+    pub impulse: Vec3,
+    pub normal: Vec3,
+}
+
+/// Restrict the estimated support point to the hit box. In particular a
+/// grazing face can overlap the obstacle even though its centre misses it.
+pub(crate) fn anchor(shape: Shape, center: Vec3, n: Vec3, other: Option<&StaticShape>) -> Vec3 {
+    let p = center + support(shape, -n);
+    let (origin, half, q) = match other {
+        Some(StaticShape::Box { center, half, yaw }) => {
+            (*center, *half, glam::Quat::from_rotation_y(*yaw))
+        }
+        Some(StaticShape::OrientedBox {
+            center,
+            half,
+            rotation,
+        }) => (*center, *half, *rotation),
+        _ => return p,
+    };
+    origin + q * (q.conjugate() * (p - origin)).clamp(-half, half)
+}
+
+pub(crate) fn support(shape: Shape, n: Vec3) -> Vec3 {
+    fn face(h: Vec3, n: Vec3) -> Vec3 {
+        h * n.map(|x| if x.abs() < 1e-5 { 0. } else { x.signum() })
+    }
+    match shape {
+        Shape::Sphere { radius } => n * radius,
+        Shape::Aabb { half } => face(half, n),
+        Shape::Obb { half, rotation } => rotation * face(half, rotation.conjugate() * n),
+    }
+}
 
 /// Global solver settings.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PhysicsConfig {
+    /// Pair rules for friction and restitution respectively.
+    pub combine: [crate::collision::Combine; 2],
     pub gravity: Vec3,
     /// Velocity iterations per tick.
     pub iterations: u32,
@@ -51,6 +132,7 @@ impl Default for PhysicsConfig {
             slop: 0.005,
             correction: 0.8,
             ccd_fraction: 0.5,
+            combine: Default::default(),
         }
     }
 }
@@ -65,6 +147,9 @@ impl PhysicsConfig {
             self.ccd_fraction,
         ]);
         h.write_u64(u64::from(self.iterations));
+        if self.combine != [crate::collision::Combine::Standard; 2] {
+            h.write_u64(0x4d415400 + (self.combine[0] as u64) * 4 + self.combine[1] as u64);
+        }
     }
 }
 
@@ -117,6 +202,7 @@ type WarmKey = (u32, u32, u32, u32);
 
 #[derive(Debug, Clone, Copy)]
 struct ContactPoint {
+    point: Vec3,
     /// Prop index, signed yaw lever and angular response for a vehicle hit.
     yaw: Option<(u32, f32, f32)>,
     a: u32,
@@ -140,9 +226,10 @@ struct ContactPoint {
 /// Reusable buffers and the touching pairs of the previous tick.
 #[derive(Debug, Default, Clone)]
 pub struct PhysicsState {
+    pub(crate) samples: Option<Vec<ContactSample>>,
     proxies: Vec<Proxy>,
     contacts: Vec<ContactPoint>,
-    gathered: Vec<(Contact, Option<[f32; 2]>)>,
+    gathered: Vec<(Contact, Option<[f32; 2]>, Vec3)>,
     scratch: Vec<u32>,
     /// Sorted `(a, b, trigger)` pairs (entity ids) touching after the last tick.
     touching: Vec<(u32, u32, bool)>,
@@ -154,6 +241,16 @@ pub struct PhysicsState {
     islands: rest::Islands,
     /// Pair candidates tested in the last tick (diagnostics).
     pub candidates: u32,
+}
+
+// Signed angular Jacobian and angular velocity change per unit normal impulse.
+fn lever(e: &Entity, point: Vec3, n: Vec3, inv: f32) -> (Vec3, Vec3) {
+    let Some(b) = &e.compound else {
+        return (Vec3::ZERO, Vec3::ZERO);
+    };
+    let axis = (point - e.transform.position).cross(n);
+    let q = e.transform.rotation;
+    (axis, q * (b.inverse * (q.conjugate() * axis)) * inv)
 }
 
 impl PhysicsState {
@@ -178,6 +275,9 @@ impl PhysicsState {
     }
 
     pub fn clear(&mut self) {
+        if let Some(s) = &mut self.samples {
+            s.clear();
+        }
         self.touching.clear();
         self.events.clear();
         self.warm.clear();
@@ -209,10 +309,12 @@ impl PhysicsState {
         for c in contacts {
             let n = c.normal;
             let base = (id(c.a), id(c.b), q(n.x) | (q(n.y) << 5) | (q(n.z) << 10));
-            let occ = match out.last() {
-                Some(&(a, b, n, k)) if (a, b, n) == base => k + 1,
-                _ => 0,
-            };
+            let occ = out
+                .iter()
+                .rev()
+                .take_while(|k| k.0 == base.0 && k.1 == base.1)
+                .filter(|k| k.2 == base.2)
+                .count() as u32;
             out.push((base.0, base.1, base.2, occ));
         }
     }
@@ -241,6 +343,15 @@ impl PhysicsState {
                 .prepare(entities, &mut self.contacts, cfg.gravity);
         }
         self.solve(entities, cfg, sleep);
+        if let Some(samples) = &mut self.samples {
+            for c in &self.contacts {
+                samples.push(ContactSample {
+                    point: c.point,
+                    normal: c.normal,
+                    impulse: c.normal * c.normal_impulse + c.tangent_impulse,
+                });
+            }
+        }
         if sleep {
             self.islands.settle(entities, dt);
         }
@@ -313,71 +424,91 @@ impl PhysicsState {
                     eb.collider.expect("proxy has collider"),
                 );
                 let (pa, pb) = (ea.transform.position, eb.transform.position);
-                let Some((mut normal, depth)) = pair_contact(ca.shape, pa, cb.shape, pb) else {
-                    continue;
-                };
-                if ca.planar || cb.planar {
-                    normal.y = 0.0;
-                    let Some(n) = normal.try_normalize() else {
-                        continue;
-                    };
-                    normal = n;
-                }
-                let id_pair = (ea.id().to_bits(), eb.id().to_bits(), trigger);
-                if trigger {
-                    if depth > 0.0 {
+                for (ca, da) in ea.parts(ca) {
+                    for (cb, db) in eb.parts(cb) {
+                        let Some((mut normal, depth)) =
+                            pair_contact(ca.shape, pa + da, cb.shape, pb + db)
+                        else {
+                            continue;
+                        };
+                        if ca.planar || cb.planar {
+                            normal.y = 0.0;
+                            let Some(n) = normal.try_normalize() else {
+                                continue;
+                            };
+                            normal = n;
+                        }
+                        let id_pair = (ea.id().to_bits(), eb.id().to_bits(), trigger);
+                        if trigger {
+                            if depth > 0.0 {
+                                self.touching_next.push(id_pair);
+                            }
+                            continue;
+                        }
+                        let rel = ea.velocity.linear - eb.velocity.linear;
+                        let yaw = if ea.vehicle.is_some() && eb.compound.is_none() {
+                            let (arm, gain) = crate::interaction::yaw_contact(eb, ea, -normal);
+                            (gain != 0.).then_some((ib, arm, gain))
+                        } else if eb.vehicle.is_some() && ea.compound.is_none() {
+                            let (arm, gain) = crate::interaction::yaw_contact(ea, eb, normal);
+                            (gain != 0.).then_some((ia, arm, gain))
+                        } else {
+                            None
+                        };
+                        let point = if matches!(cb.shape, Shape::Sphere { .. }) {
+                            pb + db + support(cb.shape, normal)
+                        } else {
+                            pa + da + support(ca.shape, -normal)
+                        };
+                        let mut vn = rel.dot(normal)
+                            + yaw.map_or(0., |(i, arm, _)| {
+                                entities[i as usize].velocity.angular.y * arm
+                            });
+                        for (e, n, inv) in [(ea, normal, inv_a), (eb, -normal, inv_b)] {
+                            if e.compound.is_some() {
+                                vn += lever(e, point, n, inv).0.dot(e.velocity.angular);
+                            }
+                        }
+                        if depth <= 0.0 && vn * dt > depth {
+                            continue; // separated and not closing the gap this tick
+                        }
+                        let e = cfg.combine[1].apply(ba.restitution, bb.restitution, || {
+                            ba.restitution.max(bb.restitution)
+                        });
+                        // Bouncing pairs get their full restitution even when the
+                        // contact is still speculative (they meet within this tick),
+                        // otherwise the gap closes exactly.
+                        let target = if vn < -cfg.restitution_threshold {
+                            -e * vn
+                        } else if depth < 0.0 {
+                            depth / dt
+                        } else {
+                            0.0
+                        };
                         self.touching_next.push(id_pair);
+                        self.contacts.push(ContactPoint {
+                            point,
+                            yaw,
+                            a: ia,
+                            b: ib,
+                            normal,
+                            depth,
+                            pa,
+                            pb,
+                            inv_a,
+                            inv_b,
+                            friction: cfg.combine[0].apply(ba.friction, bb.friction, || {
+                                (ba.friction * bb.friction).sqrt()
+                            }),
+                            target,
+                            normal_impulse: 0.0,
+                            tangent_impulse: Vec3::ZERO,
+                        });
                     }
-                    continue;
                 }
-                let rel = ea.velocity.linear - eb.velocity.linear;
-                let yaw = if ea.vehicle.is_some() {
-                    let (arm, gain) = crate::interaction::yaw_contact(eb, ea, -normal);
-                    (gain != 0.).then_some((ib, arm, gain))
-                } else if eb.vehicle.is_some() {
-                    let (arm, gain) = crate::interaction::yaw_contact(ea, eb, normal);
-                    (gain != 0.).then_some((ia, arm, gain))
-                } else {
-                    None
-                };
-                let vn = rel.dot(normal)
-                    + yaw.map_or(0., |(i, arm, _)| {
-                        entities[i as usize].velocity.angular.y * arm
-                    });
-                if depth <= 0.0 && vn * dt > depth {
-                    continue; // separated and not closing the gap this tick
-                }
-                let e = ba.restitution.max(bb.restitution);
-                // Bouncing pairs get their full restitution even when the
-                // contact is still speculative (they meet within this tick),
-                // otherwise the gap closes exactly.
-                let target = if vn < -cfg.restitution_threshold {
-                    -e * vn
-                } else if depth < 0.0 {
-                    depth / dt
-                } else {
-                    0.0
-                };
-                self.touching_next.push(id_pair);
-                self.contacts.push(ContactPoint {
-                    yaw,
-                    a: ia,
-                    b: ib,
-                    normal,
-                    depth,
-                    pa,
-                    pb,
-                    inv_a,
-                    inv_b,
-                    friction: (ba.friction * bb.friction).sqrt(),
-                    target,
-                    normal_impulse: 0.0,
-                    tangent_impulse: Vec3::ZERO,
-                });
             }
         }
     }
-
     /// Support contacts of dynamic bodies with statics/terrain, so stacks
     /// rest on the ground inside the solver (positions were already pushed
     /// out in `step_body`; these are touching or nearly touching).
@@ -399,37 +530,61 @@ impl PhysicsState {
                 continue;
             }
             let p = e.transform.position;
-            self.gathered.clear();
-            statics.gather_with(&collider, p, STATIC_MARGIN, &mut self.scratch, |c, m| {
-                self.gathered.push((c, m))
-            });
-            for (c, m) in &self.gathered {
-                let [friction, restitution] =
-                    crate::collision::mix_material(body.friction, body.restitution, *m);
-                let vn = e.velocity.linear.dot(c.normal);
-                self.contacts.push(ContactPoint {
-                    yaw: None,
-                    a: proxy.index,
-                    b: STATIC,
-                    normal: c.normal,
-                    depth: c.depth,
-                    pa: p,
-                    pb: Vec3::ZERO,
-                    inv_a: body.inv_mass(),
-                    inv_b: 0.0,
-                    friction,
-                    target: if vn < -cfg.restitution_threshold {
-                        -restitution * vn
-                    } else {
-                        0.0
+            for (collider, offset) in e.parts(collider) {
+                self.gathered.clear();
+                statics.gather_with(
+                    &collider,
+                    p + offset,
+                    STATIC_MARGIN,
+                    &mut self.scratch,
+                    |c, m, obstacle| {
+                        let len = self.gathered.len();
+                        if e.compound.is_some() {
+                            anchors(collider.shape, p + offset, c.normal, obstacle, |point| {
+                                self.gathered.push((c, m, point))
+                            });
+                        }
+                        if self.gathered.len() == len {
+                            self.gathered.push((
+                                c,
+                                m,
+                                anchor(collider.shape, p + offset, c.normal, obstacle),
+                            ));
+                        }
                     },
-                    normal_impulse: 0.0,
-                    tangent_impulse: Vec3::ZERO,
-                });
+                );
+                for (c, m, point) in &self.gathered {
+                    let [friction, restitution] = crate::collision::mix_material(
+                        body.friction,
+                        body.restitution,
+                        *m,
+                        cfg.combine,
+                    );
+                    let vn = e.velocity.linear.dot(c.normal);
+                    self.contacts.push(ContactPoint {
+                        point: *point,
+                        yaw: None,
+                        a: proxy.index,
+                        b: STATIC,
+                        normal: c.normal,
+                        depth: c.depth,
+                        pa: p,
+                        pb: Vec3::ZERO,
+                        inv_a: body.inv_mass(),
+                        inv_b: 0.0,
+                        friction,
+                        target: if vn < -cfg.restitution_threshold {
+                            -restitution * vn
+                        } else {
+                            0.0
+                        },
+                        normal_impulse: 0.0,
+                        tangent_impulse: Vec3::ZERO,
+                    });
+                }
             }
         }
     }
-
     // Lever along the normal. Exact inertia for a sphere, isotropic
     // approximation for an axis-aligned box (collision bounds stay fixed).
     fn spin(entities: &[Entity], index: u32, inv: f32, sleep: bool) -> (f32, f32) {
@@ -438,6 +593,7 @@ impl PhysicsState {
         }
         let e = &entities[index as usize];
         if e.vehicle.is_some()
+            || e.compound.is_some()
             || (sleep
                 && e.collider
                     .is_some_and(|c| matches!(c.shape, Shape::Obb { .. } | Shape::Aabb { .. })))
@@ -465,6 +621,10 @@ impl PhysicsState {
                     continue;
                 }
                 let (radius, k) = Self::spin(entities, i, inv, sleep);
+                if entities[i as usize].compound.is_some() {
+                    let (_, gain) = lever(&entities[i as usize], c.point, c.normal * sign, inv);
+                    entities[i as usize].velocity.angular += gain * j.dot(c.normal);
+                }
                 let v = &mut entities[i as usize].velocity;
                 v.linear += j * (sign * inv);
                 if radius > 0. {
@@ -503,6 +663,14 @@ impl PhysicsState {
                 if let Some((i, arm, gain)) = c.yaw {
                     vn += arm * entities[i as usize].velocity.angular.y;
                     normal_mass += arm * gain;
+                }
+                for (i, n, inv) in [(c.a, c.normal, c.inv_a), (c.b, -c.normal, c.inv_b)] {
+                    if inv > 0. && entities[i as usize].compound.is_some() {
+                        let e = &entities[i as usize];
+                        let (axis, gain) = lever(e, c.point, n, inv);
+                        vn += axis.dot(e.velocity.angular);
+                        normal_mass += axis.dot(gain);
+                    }
                 }
                 let mut dj = (c.target - vn) / normal_mass;
                 let old = c.normal_impulse;
@@ -610,7 +778,9 @@ impl PhysicsState {
                     continue;
                 }
                 let pair = (entities[c.a as usize].id(), entities[c.b as usize].id());
-                if let Ok(i) = self.events.binary_search_by_key(&pair, |ev| (ev.a, ev.b)) {
+                if let Ok(i) = self.events.binary_search_by_key(&pair, |ev| (ev.a, ev.b))
+                    && c.normal_impulse >= self.events[i].impulse
+                {
                     self.events[i].impulse = c.normal_impulse;
                     self.events[i].normal = c.normal;
                 }

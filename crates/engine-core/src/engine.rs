@@ -212,6 +212,13 @@ impl Engine {
             .count()
     }
 
+    pub fn trace_contacts(&mut self, on: bool) {
+        self.physics.samples = on.then(Vec::new);
+    }
+    pub fn contact_samples(&self) -> &[crate::physics::ContactSample] {
+        self.physics.samples.as_deref().unwrap_or_default()
+    }
+
     /// Body events of the last tick (begin/end, trigger enter/exit).
     pub fn collision_events(&self) -> &[CollisionEvent] {
         self.physics.events()
@@ -303,21 +310,26 @@ impl Engine {
             + if e.character.is_some() || e.vehicle.is_some() || collider.planar {
                 Vec3::ZERO
             } else {
-                match collider.shape {
-                    crate::Shape::Sphere { radius } => spin * (2.5 * inv / (radius * radius)),
-                    crate::Shape::Aabb { half } | crate::Shape::Obb { half, .. } => {
-                        let q = if matches!(collider.shape, crate::Shape::Obb { .. }) {
-                            e.transform.rotation
-                        } else {
-                            Quat::IDENTITY
-                        };
-                        let squared = half * half;
-                        let moments = Vec3::new(
-                            squared.y + squared.z,
-                            squared.x + squared.z,
-                            squared.x + squared.y,
-                        );
-                        q * ((q.conjugate() * spin) * (3. * inv) / moments)
+                if let Some(b) = &e.compound {
+                    let q = e.transform.rotation;
+                    q * (b.inverse * (q.conjugate() * spin)) * inv
+                } else {
+                    match collider.shape {
+                        crate::Shape::Sphere { radius } => spin * (2.5 * inv / (radius * radius)),
+                        crate::Shape::Aabb { half } | crate::Shape::Obb { half, .. } => {
+                            let q = if matches!(collider.shape, crate::Shape::Obb { .. }) {
+                                e.transform.rotation
+                            } else {
+                                Quat::IDENTITY
+                            };
+                            let squared = half * half;
+                            let moments = Vec3::new(
+                                squared.y + squared.z,
+                                squared.x + squared.z,
+                                squared.x + squared.y,
+                            );
+                            q * ((q.conjugate() * spin) * (3. * inv) / moments)
+                        }
                     }
                 }
             };
@@ -703,6 +715,9 @@ impl Engine {
         let input = inputs[0];
         let arena = self.config.arena_half_extent;
         let mut contacts = 0;
+        if let Some(s) = &mut self.physics.samples {
+            s.clear();
+        }
         self.statics.update_index();
         if let Some(round) = &mut self.round
             && !round.before(
@@ -924,7 +939,7 @@ impl Engine {
                         &mut self.scratch,
                         &cfg,
                         dt,
-                        self.sleep,
+                        (self.sleep, self.physics.samples.as_mut()),
                     );
                 }
                 _ => {
@@ -1363,7 +1378,7 @@ fn step_body(
     scratch: &mut Vec<u32>,
     cfg: &PhysicsConfig,
     dt: f32,
-    sleep: bool,
+    (sleep, mut trace): (bool, Option<&mut Vec<crate::physics::ContactSample>>),
 ) -> u32 {
     if body.kind == BodyKind::Static {
         entity.velocity = Default::default();
@@ -1382,51 +1397,103 @@ fn step_body(
     let response = Response {
         restitution_threshold: cfg.restitution_threshold,
         friction: body.friction,
+        combine: cfg.combine,
     };
-    let steps = ccd_substeps(collider.shape, entity.velocity.linear, dt, cfg);
+    let parts = || {
+        crate::entity::compound::parts(
+            entity.compound.as_deref(),
+            collider,
+            entity.transform.rotation,
+        )
+    };
+    let steps = parts()
+        .map(|(c, _)| ccd_substeps(c.shape, entity.velocity.linear, dt, cfg))
+        .max()
+        .unwrap_or(1);
     let h = dt / steps as f32;
     let mut contacts = 0;
-    let size = match collider.shape {
-        crate::collision::Shape::Sphere { radius } => radius,
-        crate::Shape::Aabb { half } | crate::Shape::Obb { half, .. } => half.min_element(),
-    };
+    let size = parts()
+        .map(|(part, _)| match part.shape {
+            crate::collision::Shape::Sphere { radius } => radius,
+            crate::Shape::Aabb { half } | crate::Shape::Obb { half, .. } => half.min_element(),
+        })
+        .fold(f32::INFINITY, f32::min);
     for _ in 0..steps {
         let travel = entity.velocity.linear * h;
-        // Still too fast for the sub-steps: stop at the first static the
-        // centre would cross (ray), the resolve below then bounces it.
-        if body.kind == BodyKind::Dynamic
-            && travel.length() > size
-            && !collider.planar
-            && let crate::Shape::Sphere { radius } = collider.shape
-            && let Some(point) = statics.sweep_ball(entity.transform.position, travel, radius)
-            && statics
-                .raycast(entity.transform.position, travel, travel.length())
-                .is_none_or(|hit| hit.distance >= point.distance(entity.transform.position))
-        {
-            entity.transform.position = point;
-        } else if body.kind == BodyKind::Dynamic
-            && travel.length() > size
-            && let Some(hit) = statics.raycast(entity.transform.position, travel, travel.length())
-        {
-            entity.transform.position = hit.point;
-        } else {
-            entity.transform.position += travel;
+        let start = entity.transform.position;
+        let mut fraction = 1_f32;
+        if body.kind == BodyKind::Dynamic && travel.length() > size {
+            for (part, offset) in parts() {
+                let p = start + offset;
+                let len = travel.length();
+                if !part.planar {
+                    if let crate::Shape::Sphere { radius } = part.shape {
+                        if let Some(hit) = statics.sweep_ball(p, travel, radius) {
+                            fraction = fraction.min(hit.distance(p) / len);
+                        }
+                    } else if let Some(t) = statics.sweep_box(part.shape, p, travel) {
+                        fraction = fraction.min(t);
+                    }
+                }
+                if let Some(hit) = statics.raycast(p, travel, len) {
+                    fraction = fraction.min(hit.distance / len);
+                }
+            }
         }
+        entity.transform.position += travel * fraction;
         if body.kind == BodyKind::Dynamic {
-            contacts += statics.resolve_inner(
-                &collider,
-                &mut entity.transform.position,
-                &mut entity.velocity.linear,
-                scratch,
-                response,
-                (entity.vehicle.is_none()
-                    && !(sleep
-                        && matches!(
-                            collider.shape,
-                            crate::Shape::Obb { .. } | crate::Shape::Aabb { .. }
-                        )))
-                .then_some(&mut entity.velocity.angular),
-            );
+            for (part, offset) in parts() {
+                let mut point = entity.transform.position + offset;
+                let incoming = entity.velocity.linear;
+                let count = statics.resolve_inner(
+                    &part,
+                    &mut point,
+                    &mut entity.velocity.linear,
+                    scratch,
+                    response,
+                    (entity.vehicle.is_none()
+                        && !(sleep
+                            && matches!(
+                                collider.shape,
+                                crate::Shape::Obb { .. } | crate::Shape::Aabb { .. }
+                            )))
+                    .then_some(&mut entity.velocity.angular),
+                );
+                if count > 0 {
+                    if let Some(samples) = &mut trace {
+                        let impulse = (entity.velocity.linear - incoming) * body.mass;
+                        let normal = (point - entity.transform.position - offset)
+                            .try_normalize()
+                            .unwrap_or_else(|| impulse.normalize_or_zero());
+                        if normal != Vec3::ZERO {
+                            let mut anchor = point + crate::physics::support(part.shape, -normal);
+                            let mut best = 0.;
+                            statics.gather_with(
+                                &part,
+                                entity.transform.position + offset,
+                                0.,
+                                scratch,
+                                |hit, _, shape| {
+                                    let score = hit.normal.dot(normal) * hit.depth;
+                                    if score > best {
+                                        best = score;
+                                        anchor = crate::physics::anchor(
+                                            part.shape, point, hit.normal, shape,
+                                        );
+                                    }
+                                },
+                            );
+                            samples.push(crate::physics::ContactSample {
+                                point: anchor,
+                                impulse,
+                                normal,
+                            });
+                        }
+                    }
+                    entity.transform.position = point - offset;
+                    contacts += count;
+                }
+            }
         }
     }
     let angular = entity.velocity.angular;

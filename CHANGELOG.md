@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 95 · 19.12.2026
+
+- Dynamische Körper können bis zu 16 Teilquader mit unterschiedlicher Gewichtsverteilung besitzen. Öffnungen bleiben für andere Körper frei.
+- Schnelle Quader erkennen auch seitliche Treffer an dünnen statischen Boxen. Der Solver berücksichtigt mehrere Auflagepunkte von Verbundkörpern.
+- Der Kontaktprüfstand zeigt Schwerpunkt, Kontaktproben und Impulse. Reibung und Rückprall lassen sich getrennt kombinieren.
+
 ## Phase 94 · 19.12.2026
 
 - In „Valley · Erkundung“ und auf der Forma-Karte „kern-valley“ lädt die Kamera Geländedetails abschnittsweise nach. Ein grobes Basisgelände bleibt auch bei Ladefehlern sichtbar.

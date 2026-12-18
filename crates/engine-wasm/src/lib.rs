@@ -233,6 +233,7 @@ pub struct WasmEngine {
     wheels: [f32; 18],
     feet: [f32; 8],
     statics: Vec<f32>,
+    contacts: Vec<f32>,
     events: Vec<f32>,
     breaks: Vec<f32>,
     perception: Vec<f32>,
@@ -464,6 +465,7 @@ impl WasmEngine {
             wheels: [0.; 18],
             feet: [0.; 8],
             statics: Vec::new(),
+            contacts: Vec::new(),
             events: Vec::new(),
             breaks: Vec::new(),
             perception: Vec::new(),
@@ -1301,6 +1303,7 @@ impl WasmEngine {
             return false;
         }
         self.with_entity(id, |e| {
+            e.clear_compound();
             e.collider = (radius > 0.0).then(|| Collider {
                 restitution: restitution.clamp(0.0, 1.0),
                 planar,
@@ -1469,6 +1472,61 @@ impl WasmEngine {
         self.engine.collision_events().len() as u32
     }
 
+    /// 0 standard, 1 minimum, 2 arithmetic mean, 3 maximum.
+    pub fn set_material_rules(&mut self, friction: u32, bounce: u32) -> bool {
+        use engine_core::collision::Combine::*;
+        let rules = [Standard, Minimum, Mean, Maximum];
+        let (Some(&f), Some(&b)) = (rules.get(friction as usize), rules.get(bounce as usize))
+        else {
+            return false;
+        };
+        let mut cfg = *self.engine.physics_config();
+        cfg.combine = [f, b];
+        self.engine.set_physics_config(cfg);
+        true
+    }
+
+    pub fn trace_contacts(&mut self, on: bool) {
+        self.engine.trace_contacts(on);
+    }
+    /// Nine floats per contact: estimated anchor, normal, solved impulse.
+    pub fn sync_contacts(&mut self) -> u32 {
+        self.contacts.clear();
+        let samples = self.engine.contact_samples();
+        for c in samples {
+            self.contacts.extend(c.point.to_array());
+            self.contacts.extend(c.normal.to_array());
+            self.contacts.extend(c.impulse.to_array());
+        }
+        samples.len() as u32
+    }
+    pub fn contacts_ptr(&self) -> *const f32 {
+        self.contacts.as_ptr()
+    }
+
+    /// Setup only. Records are local center, half extents and relative mass.
+    /// Returns the local centre of mass or an empty array on failure.
+    pub fn fit_boxes(&mut self, id: u32, data: &[f32]) -> Vec<f32> {
+        if data.len() > 16 * 7 || !data.len().is_multiple_of(7) {
+            return vec![];
+        }
+        let boxes: Vec<_> = data
+            .as_chunks::<7>()
+            .0
+            .iter()
+            .map(|p| engine_core::physics::BoxPart {
+                center: Vec3::from_slice(p),
+                half: Vec3::from_slice(&p[3..]),
+                weight: p[6],
+            })
+            .collect();
+        self.engine
+            .world_mut()
+            .get_mut(EntityId::from_bits(id))
+            .and_then(|e| e.fit_boxes(&boxes))
+            .map_or_else(Vec::new, |v| v.to_array().to_vec())
+    }
+
     pub fn events_ptr(&self) -> *const f32 {
         self.events.as_ptr()
     }
@@ -1621,6 +1679,7 @@ impl WasmEngine {
             return false;
         }
         self.with_entity(id, |e| {
+            e.clear_compound();
             e.collider = Some(Collider {
                 restitution: restitution.clamp(0.0, 1.0),
                 planar,
@@ -1650,6 +1709,7 @@ impl WasmEngine {
                 .collider
                 .filter(|c| c.planar && (e.vehicle.is_some() || c.span.is_some()))
                 .unwrap_or_else(|| Collider::aabb(half));
+            e.clear_compound();
             e.collider = Some(Collider {
                 shape: Shape::Obb { half, rotation },
                 ..base

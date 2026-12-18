@@ -35,23 +35,25 @@ impl Grid {
             let Some(c) = e.collider else {
                 continue;
             };
-            let bounds = c.bounds(e.transform.position);
-            if bounds.min.y >= 1.8 || bounds.max.y <= 0. {
-                continue;
-            }
-            // Half a cell includes clearance for the character and the links
-            // between neighbouring centres. Rotated bodies use their world AABB.
-            let lo = (bounds.min.xz() + glam::Vec2::splat(EDGE - 0.5))
-                .ceil()
-                .max(glam::Vec2::ZERO);
-            let hi = (bounds.max.xz() + glam::Vec2::splat(EDGE + 0.5))
-                .floor()
-                .min(glam::Vec2::splat(2. * EDGE));
-            if lo.x > hi.x || lo.y > hi.y {
-                continue;
-            }
-            for z in lo.y as usize..=hi.y as usize {
-                self.blocked[z * N + lo.x as usize..=z * N + hi.x as usize].fill(true);
+            for (part, offset) in e.parts(c) {
+                let bounds = part.bounds(e.transform.position + offset);
+                if bounds.min.y >= 1.8 || bounds.max.y <= 0. {
+                    continue;
+                }
+                // Half a cell includes clearance for the character and the links
+                // between neighbouring centres. Rotated bodies use their world AABB.
+                let lo = (bounds.min.xz() + glam::Vec2::splat(EDGE - 0.5))
+                    .ceil()
+                    .max(glam::Vec2::ZERO);
+                let hi = (bounds.max.xz() + glam::Vec2::splat(EDGE + 0.5))
+                    .floor()
+                    .min(glam::Vec2::splat(2. * EDGE));
+                if lo.x > hi.x || lo.y > hi.y {
+                    continue;
+                }
+                for z in lo.y as usize..=hi.y as usize {
+                    self.blocked[z * N + lo.x as usize..=z * N + hi.x as usize].fill(true);
+                }
             }
         }
         let changed = self.blocked != self.previous;

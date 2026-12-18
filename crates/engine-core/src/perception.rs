@@ -145,10 +145,16 @@ impl Observer {
             if e.id() == self.id || Some(e.id()) == ignore || e.body.is_some_and(|b| b.trigger) {
                 continue;
             }
-            if let Some(c) = e.collider
-                && let Some(t) = ray_shape(self.eye, dir, &obstacle(c.shape, e.transform.position))
-            {
-                length = length.min(t);
+            if let Some(c) = e.collider {
+                for (part, offset) in e.parts(c) {
+                    if let Some(t) = ray_shape(
+                        self.eye,
+                        dir,
+                        &obstacle(part.shape, e.transform.position + offset),
+                    ) {
+                        length = length.min(t);
+                    }
+                }
             }
         }
         length

@@ -21,6 +21,12 @@ export const BREAK_MATERIALS = {
 export type BreakMaterial = keyof typeof BREAK_MATERIALS;
 
 export interface PhysicsRaw extends CollisionRaw {
+  fit_boxes(id:number, parts:Float32Array):Float32Array;
+  trace_contacts(on:boolean):void;
+  set_material_rules(friction:number,bounce:number):boolean;
+  sync_contacts():number;
+  contacts_ptr():number;
+  set_static_material(id:number,friction:number,restitution:number):boolean;
   start_patrol(player:number,x:number,z:number,posts:Float32Array):boolean;
   add_observer(id:number,eyeHeight:number,range:number,fovDegrees:number):boolean;
   set_breakable(id:number,limit:number):boolean;
@@ -64,6 +70,7 @@ export interface SandboxEntity {
 }
 
 export interface Sandbox {
+  lab?:{frame:number;center:Float32Array;parts:Float32Array;edge:number;through:number;strike:number;drops:number[]};
   observer?:number;
   passages?:{crate:number;vehicle:number;gate:number};
   distraction?:number;
@@ -76,6 +83,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  lab: 'Physik · Kontaktprüfstand',
   navigation: 'Dynamische Wege · Drei Durchgänge',
   stealth: 'Schleichparcours · Drei Wachen',
   perception: 'KI · Sicht und Gehör',
@@ -145,6 +153,33 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
+  if(scenario==='lab'){
+    half=10;
+    floorAndWalls(raw,half);
+    raw.set_motion_options(false,true);
+    raw.trace_contacts(true);
+    // Two feet and a lintel. The left foot carries three times the right one's mass.
+    const parts=new Float32Array([
+      -2,1.2,0, .35,1.2,.45, 3,
+       2,1.2,0, .35,1.2,.45, 1,
+       0,2.7,0, 2.35,.3,.45, 2,
+    ]);
+    const frame=spawnBody(raw,'box',[0,0,0],1,[0,0,0],{mass:36,friction:.65,restitution:0});
+    const center=raw.fit_boxes(frame,parts);
+    if(center.length!==3) throw Error('Invalid compound');
+    const roll=(x:number,z:number)=>add(spawnBody(raw,'sphere',[x,.5,z],1,[0,0,-8],{mass:5,friction:.15,restitution:.12}),'sphere',1);
+    const through=roll(0,4);
+    const strike=roll(2,7);
+    // Only the edge of this fast cube crosses the thin wall.
+    raw.add_static_box(5.6,1,-2.7,.5,1,.01,0);
+    const edge=add(spawnBody(raw,'box',[5,1,2],.4,[0,0,-1800],{restitution:0,gravityScale:0}),'box',.4);
+    const drops=[-5,5].map((x,i)=>{
+      const pad=raw.add_static_box(x,.1,5,1.3,.1,1.3,0);
+      if(!raw.set_static_material(pad,i?.9:.15,i?.85:0)) throw Error('Invalid surface');
+      return add(spawnBody(raw,'sphere',[x,4,5],1,[0,0,0],{restitution:0}),'sphere',1);
+    });
+    return {entities,actor:undefined,car,halfExtent:half,lab:{frame,center,parts,edge,through,strike,drops},note:SANDBOX_SCENARIOS.lab};
+  }
   if (scenario==='navigation') {
     half=15;
     floorAndWalls(raw,half);
