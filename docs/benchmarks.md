@@ -1,5 +1,19 @@
 # Benchmarks
 
+## Phase 87 · Stapel und Reibung am 18.12.2026
+
+Windows x64 10.0.26300, AMD64 Family 25 Model 33, Node 25.8.1, WASM-Release ohne Renderer. Fünf simulierte Sekunden mit Ruhefunktion, Erdschwere und ebenem Boden. Gemessen wurde die Absenkung der obersten Kiste gegenüber der Anfangsposition.
+
+| Vier drehbare Würfel mit je 1 m Kantenlänge bei 60 Hz | Phase 86 | Phase 87 |
+|---|---:|---:|
+| Je 1 kg | 25,7 mm | 5,1 mm |
+| 9, 6, 3, 1 kg von unten | 21,8 mm | 4,1 mm |
+| 1, 2, 4, 8 kg von unten | 42,0 mm | 10,3 mm |
+
+Die Würfel standen anfangs zentriert aufeinander, Reibwert 0,65, Rückprall 0. Bei 60 und 120 Hz schlief zuvor je eine Kiste, danach jeweils der ganze Stapel.
+
+Im Playground-Szenario `stacks` mit 1,2 m Kantenlänge betrug die größte Absenkung 10,3 mm bei 60 Hz und 5,5 mm bei 120 Hz. Alle 14 Körper blieben in den nächsten fünf Sekunden unverändert. Zwei Kisten mit 4 m/s Anfangsgeschwindigkeit glitten bei 60 Hz mit Reibwert 0,15 rund 5,47 m und mit 0,8 rund 1,05 m. Die Tests unter `node --test packages/engine-runtime/test/physics.test.ts` prüfen das Szenario bei beiden Tickraten. Die Messung betrifft die Stabilität und lässt keine Aussage zur Rechenzeit zu.
+
 ## Phase 79 · Radeffekte am 18.12.2026
 
 Windows x64, Ryzen 7 5700X, GeForce RTX 4060 Ti über ANGLE D3D11, Edge 159.0.4402.55, Node 25.8.1. Produktionsbuild, feste Kamera in Racing, Fenster 1100 × 660, Zeichenfläche 800 × 591 ohne MSAA, Profil Hoch. Nach 60 beschleunigten Ticks pausiert und acht Bilder aufgewärmt. GPU-Zeit der ganzen Szene mit ausgeblendeten und eingeblendeten Radeffekten. WebGL-Zeitabfragen über je acht Renderdurchläufe in wechselnder Reihenfolge, pro Bild umgerechnet, Median aus 15 Gruppen.

@@ -1,6 +1,6 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 86 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 87 · Kern 0.21.0**
 
 ## Entwicklungsplan für Phase 86 bis 95
 
@@ -18,6 +18,10 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Große interaktive Beispielwelt auf Forma-Basis |
+
+## Phase 87 · Stapel und Reibung
+
+Bei aktivierter Ruhefunktion behandelt der Core dynamische Körper mit gemeinsamen Kontakten als Gruppe. Nach 30 ruhigen Ticks mit tragendem Kontakt setzt er kleine Restgeschwindigkeiten auf null. Die Kontaktsuche bleibt aktiv, damit ein Treffer die Gruppe wieder aufweckt. Getrennte Stapel auf derselben Bodenfläche bleiben unabhängig. Für drehbare Kisten approximiert der Solver flächige Reibung und dämpft Drehungen am Auflagepunkt. Der Modus verwendet eine engere Toleranz und mehr Durchgänge für die Positionskorrektur. Sein zusätzlicher Aufwand unter Last ist in Phase 90 zu prüfen.
 
 ## Phase 86 · Impulsparcours
 

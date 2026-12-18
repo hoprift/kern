@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 87 · 18.12.2026
+
+- Die Physik-Sandbox enthält drei Kistenstapel und zwei Gleitstrecken mit unterschiedlichen Reibwerten.
+- Bei aktivierter Ruhefunktion schlafen abgestützte Körper gemeinsam ein. Ein Impuls oder eine Kollision weckt den betroffenen Stapel. Drehbare Kisten gleiten und verlieren auf der Auflagefläche Drehgeschwindigkeit.
+
 ## Phase 86 · 18.12.2026
 
 - Die Physik-Sandbox startet im Impulsparcours mit Fahrzeug, Rampe, Kugeln und farblich nach Masse gekennzeichneten Kisten.

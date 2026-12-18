@@ -532,9 +532,12 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Gezielte Stöße und radiale Impulse mit Richtung bzw. Reichweite anzeigen.
 - [x] Masse, Drehung und Determinismus bei 60 und 120 Hz sowie Bedienung im Browser prüfen.
 
-## Phase 87 bis 95
+## Phase 87 · Stapel und Reibung
 
-- [ ] 87 · Stapel mit verschiedenen Massen und Reibwerten prüfen. Drift, Einsinken und Restbewegung messen. Aufwecken durch Stöße testen.
+- [x] Stapel mit verschiedenen Massen und Reibwerten prüfen. Drift, Einsinken und Restbewegung messen. Aufwecken durch Stöße und Kollisionen testen.
+
+## Phase 88 bis 95
+
 - [ ] 88 · Schieben, Anstoßen und Fahrzeugkontakte mit Figuren und Objekten abstimmen.
 - [ ] 89 · Bruchschwellen und reproduzierbare Fragmente für zerstörbare Objekte ergänzen.
 - [ ] 90 · Physiklast bei vielen ruhenden und bewegten Körpern messen und Engpässe reduzieren.

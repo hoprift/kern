@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 86 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 87 · Kern 0.21.0
+
+## Phase 87
+
+Im Playground Physik-Sandbox → „Stapel und Reibung“ wählen, Play starten und auf „14 / 14“ warten. Links stehen vier gleich schwere Kisten, in der Mitte liegt die schwerste unten, rechts oben. Mit „Gezielter Stoß“ die oberste Kiste anklicken. Nach einem Tick bleiben zehn Körper in Ruhe. Reset startet auch den Vergleich der beiden Gleitstrecken neu.
+
+Der Modus nutzt `set_motion_options(false,true)`. Ohne Ruhefunktion bleibt der bisherige Solver aktiv. Direkte Änderungen an der Welt oder das Entfernen eines Körpers wecken vorsorglich alle Körper. Prüfen mit `node tools/physics86-browser.mjs` und `node --test packages/engine-runtime/test/physics.test.ts`. [Messwerte](docs/benchmarks.md)
 
 ## Phase 86
 
