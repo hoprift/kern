@@ -4,6 +4,8 @@ Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 ## Erledigt
 
+- [x] [Phase 62](docs/phase-62.md) · Räumlicher Klang, Materialreaktionen, dynamische Effekte, Leistungsgrenzen und Integration beider Spiele.
+
 - [x] Phase 61 · Fahrgefühl, Bewegung, Kollisionen und Integration in Racing und Shooter.
 
 - [x] Phase 60 · Multiplayer-Optimierung, Netzprofile und Integration in Racing und Shooter.

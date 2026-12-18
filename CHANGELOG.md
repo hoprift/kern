@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 62 · Kern 0.15.0
+
+- Gemeinsame SDK-Funktionen für Schallwege, Raumklang, Oberflächen und wiederverwendbare Partikel.
+- Racing nutzt sie für Vorbeifahrten, Tunnel, Reifen, Boost und Landungen.
+- Der Shooter dämpft Geräusche hinter Deckung und bündelt materialabhängige Einschläge. [Prüfungen und Grenzen](docs/phase-62.md)
+
 ## Phase 61 · Kern 0.14.0
 
 Fahrzeugkontakte, Hindernisprüfung, Federung, Kamera, Bewegungsauflösung, Animation und Rückstoß aktualisiert. [Details](docs/phase-61.md)

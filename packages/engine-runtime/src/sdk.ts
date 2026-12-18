@@ -17,7 +17,7 @@ export { fixedInput, type TickHandler } from './fixed-input.ts'
 export { CHARACTER_ACTION } from './character.ts'
 import { observeSimulation, type ShadowOptions } from './shadow.ts'
 export type { ShadowOptions } from './shadow.ts'
-export const KERN_VERSION = '0.14.0'
+export const KERN_VERSION = '0.15.0'
 
 export interface FormaPin {
     world: { id: string; revision: number }
@@ -100,3 +100,5 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
 export type Kern = Awaited<ReturnType<typeof createKern>>
 
 export { encodeControls, networkLink, playbackClock, retryDelay, correctionWeight } from './network60.ts'
+
+export { effectPool, roomResponse, soundPath, surfaceEffect } from './feedback.ts'

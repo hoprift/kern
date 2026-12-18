@@ -1,10 +1,14 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 61 · Kern 0.14.0
+**Stand:** 18.12.2026 · Phase 62 · Kern 0.15.0
 
 ## Zustand
 
-Beide Spiele verwenden Kern 0.14.0. [Phase 61 und offene Beobachtungen](docs/phase-61.md)
+Beide Spiele verwenden Kern 0.15.0. [Phase 62](docs/phase-62.md)
+
+## Phase 61
+
+[Phase 61 und offene Beobachtungen](docs/phase-61.md)
 
 ## Phase 60
 

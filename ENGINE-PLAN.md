@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 61 · Kern 0.14.0**
+**Stand 18.12.2026 · Phase 62 · Kern 0.15.0**
+
+## Phase 62 · Klang und visuelle Effekte
+
+[Integration, Prüfungen und Grenzen](docs/phase-62.md) für Racing und Shooter mit Kern 0.15.0.
 
 ## Phase 61 · Fahrgefühl und Bewegung
 

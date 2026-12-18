@@ -1,5 +1,18 @@
 # Benchmarks
 
+## Phase 62 · Partikel und Klang am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, Node 25.8.1. Lokaler CPU-Test mit dem Shooter-Modul `impactCloud`, je Durchlauf 1.000 Aufrufe von emit und update, neun angeforderte Metallpartikel am Kamerastandort je Schritt, dt 1/120 s. Median aus elf Durchläufen nach einem Aufwärmdurchlauf.
+
+| Render-Skalierung | Aktive Instanzen | Millisekunden je 1.000 Schritte |
+|---|---:|---:|
+| 1,0 | 64 | 14,53 |
+| 0,6 | 25 | 5,67 |
+
+Enthalten sind Berechnung und Befüllen der Instanzdaten. GPU, Materialsuche und restliches Spiel wurden nicht gemessen. Daraus lässt sich kein FPS-Gewinn ableiten.
+
+Edge im Headless-Modus, Web Audio OfflineAudioContext, Shooter `node check-audio.mjs --check`. Die simulierte Quelle in fünf Metern Entfernung erreichte im freien Profil 0,1052 und im gedämpften Profil 0,0414 lineare Spitzenaussteuerung. Die vollständige Vorschau erreichte 0,5683. Zufällige Klanganteile verändern Einzelwerte. Die Geometrieabfrage für Deckung wird separat getestet.
+
 ## Phasen 54–56 · Shooter am 18.12.2026
 
 Windows x64, Ryzen 7 5700X, Node 25.8.1, Kern 0.12.0 Release. `node --expose-gc tools/benchmark-kern.mjs` im Shooter-Repo, zwei Aufwärmpaare und sieben wechselnd angeordnete Messpaare. Median für je 10.000 Bewegungsaufrufe einschließlich WASM-Übergabe, gleicher Endzustand in jedem Paar.
