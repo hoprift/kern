@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 70 · Serverleistung
+
+- Racing kodiert Spielstände im Renn-Worker, begrenzt Rückstau und gibt alte Spielstände nach Rennende frei.
+- Der Shooter verwaltet Räume in 16 Gruppen und begrenzt gleichzeitige WebSocket-Verbindungen. Ausgehende Posen kopieren nur freigegebene Felder.
+- Der [gemeinsame Lasttest](docs/phase-70.md) erfasst Antwortzeiten, Bestätigungen, Speicher und CPU-Zeit.
+
 ## Phase 69 · Kern 0.21.0
 
 - Racing sendet gehaltene Eingaben seltener und reagiert früher auf Richtungswechsel. Die Glättung gegnerischer Fahrzeuge passt sich der Verbindung an.

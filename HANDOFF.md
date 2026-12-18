@@ -1,8 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 69 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 70 · Kern 0.21.0
 
 ## Zustand
+
+Racing `e03fe17` und Shooter `5757444` verwenden Kern 0.21.0. [Serverbetrieb und Lasttest](docs/phase-70.md) · [Leistung und Grenzen](docs/benchmarks.md)
+
+## Phase 69
 
 Racing `5dfc3d7` und Shooter `568406c` verwenden Kern 0.21.0. [Multiplayer und Kompatibilität](docs/phase-69.md) · [Leistung und Grenzen](docs/benchmarks.md)
 

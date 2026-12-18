@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 69 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 70 · Kern 0.21.0**
+
+## Phase 70 · Skalierbarkeit beider Spielserver
+
+[Lokale Lasttests](docs/phase-70.md) vergleichen Spielserver mit identischen Eingabefolgen. Racing begrenzt ausstehende Spielstände. Der Shooter verteilt Räume auf unabhängig gesperrte Gruppen und begrenzt gleichzeitige Verbindungen.
 
 ## Phase 69 · Multiplayer
 

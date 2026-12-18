@@ -4,7 +4,11 @@ Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 Offen bleiben die Streuung bei Racing Low während der Fahrt und die 1%-Lows des Shooters im Stand. [Phase 68](docs/benchmarks.md) zeigt verbesserte Werte im aktiven Schießstand. Den Einfluss der Radbündelung bei gleicher GPU-Last erneut prüfen.
 
+Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU-Streuung beider Server. [Lastmessungen](docs/benchmarks.md)
+
 ## Erledigt
+
+- [x] [Phase 70](docs/phase-70.md) · Serverlast messen, Rückstau bei Racing begrenzen, Duellräume unabhängig sperren und Verbindungsplätze zurückgeben.
 
 - [x] [Phase 69](docs/phase-69.md) · Eingabeversand, verlustfreie Bewegungspakete, adaptive Gegnerdarstellung und lokale Duelltests.
 

@@ -1,5 +1,30 @@
 # Benchmarks
 
+## Phase 70 · Serverleistung am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, Node 25.8.1 und lokaler Rust-Release-Build. Racing 5dfc3d7 → e03fe17, Shooter 568406c → 5757444. [Testaufbau und Befehle](phase-70.md). Alle Clients und der jeweilige Server liefen auf derselben Maschine. Je Lauf 120 Nachrichten pro Client über rund sechs Sekunden nach dem Countdown. Drei Durchläufe pro Version in der Reihenfolge alt/neu, neu/alt, alt/neu. Die Tabelle zeigt Mediane der Laufwerte.
+
+| Messwert | Racing, 4 Räume, 12 Clients | Shooter, 64 Räume, 128 Clients |
+|---|---:|---:|
+| Bestätigung p50 | 31,20 → 31,43 ms | 3,21 → 3,00 ms |
+| Bestätigung p95 | 33,41 → 33,47 ms | 4,71 → 4,38 ms |
+| Bestätigung p99 | 34,22 → 46,89 ms | 5,55 → 5,50 ms |
+| CPU-Zeit pro Messfenster | 1.906 → 1.578 ms | 1.594 → 1.688 ms |
+| Arbeitsspeicher am Ende | 244,8 → 243,9 MiB | 26,0 → 26,5 MiB |
+| Einzeln bestätigte Sequenzen über alle Läufe | 4.093 → 4.248 von 4.320 | 46.080 → 46.080 von 46.080 |
+
+**Racing.** 120 Hz in allen sechs Läufen. CPU-Zeit und Speicher umfassen Server, Worker und synthetische Clients im selben Node-Prozess. Die CPU-Zeit streute stark (1.062–1.984 ms vorher). Die gemessene Einsparung von 17,2 % im Median lässt sich deshalb nicht allein dem Server zuordnen. Das p99 stieg trotz annähernd gleicher p95-Zeit. Die Eingaben und die regulären Spielstände haben denselben Takt von 50 ms, weshalb die zeitliche Lage der Sendungen die Wartezeit beeinflusst. Bestätigt wird jeweils die neueste Eingabe. Überholte Sequenzen zählen nicht als Einzelbestätigungen. Alle Clients erreichten die letzte Sequenz und alle Räume wurden freigegeben.
+
+**Shooter.** Der Windows-Prozesszähler erfasst nur den Rust-Server. Jede Nachricht enthielt fünf Bewegungsschritte mit neutraler Steuerung, ohne Schüsse. Die mittlere Last betrug rund 2.560 Nachrichten pro Sekunde. Alle Eingaben erhielten eine Bestätigung. Bei um 7,0 % kürzerem p95 stieg die CPU-Zeit im Median um 5,9 % und der Arbeitsspeicher um 0,5 MiB. Ein neuer Lauf erreichte 7,54 ms p95. Die CPU-Zeiten von 1.016–1.953 ms vorher und 1.078–2.219 ms nachher überlappen deutlich.
+
+### Racing mit allen 16 Räumen
+
+Vier Läufe pro Version mit je 48 Clients über den lokalen Raumserver, ohne öffentliche Ticketvergabe. Alle acht Läufe erreichten 120 Hz. Die CPU-Zeit im Testprozess sank im Median von 8.368 auf 5.039 ms (−39,8 %), der Speicher von 742,7 auf 719,2 MiB (−23,4 MiB anhand der ungerundeten Werte). Die CPU-Spanne war mit 2.156–12.454 ms bzw. 2.407–7.530 ms groß. Die Messung belegt keinen festen Faktor für die Serverkapazität.
+
+Die Bestätigungszeiten stiegen von 33,16 auf 34,21 ms im Median, von 53,87 auf 57,86 ms beim p95 und von 65,53 auf 66,43 ms beim p99. Von 23.040 Eingaben je Version wurden 21.996 bzw. 22.212 einzeln bestätigt. Alle Clients erreichten die letzte Sequenz. Nach dem Verlassen waren alle Räume frei.
+
+Diese kurzen Lastfenster prüfen weder eine mehrstündige Speicherentwicklung noch reale Internetlatenzen. Die Grenze von 512 Duellräumen wurde mit einem Belegungstest geprüft. Die aktive Lastmessung umfasste 64 Duelle. Die höhere Bestätigungszeit bei voller Rennbelegung und die Streuung der CPU-Zeit bleiben offen.
+
 ## Phase 69 · Multiplayer am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, Node 25.8.1. Lokale Tests mit Edge und zwei Clients je Spiel über Loopback. [Methodik und Kompatibilität](phase-69.md). Alle Byteangaben betreffen die JSON-Nutzdaten des jeweiligen Nachrichtentyps vor WebSocket-Framing, TLS und eventueller Kompression.
