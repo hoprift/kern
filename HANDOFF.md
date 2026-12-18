@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 77 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 78 · Kern 0.21.0
+
+## Phase 78
+
+Im Playground Racing → Belag wählen und in Einstellungen → Umgebung zwischen Klar und Regen wechseln. Der Regen lässt die Oberfläche allmählich nass werden. Das Trocknen dauert länger. Der explizite Belag „Nasser Asphalt“ bleibt nass und hat wie bisher eigene Kontaktwerte. Reflexionen sind ab Mittel unter Anzeige abschaltbar. Sie nähern Himmel und Boden an. Fahrzeuge und Gebäude spiegeln sich dabei nicht.
+
+Die Zuordnung in `finishes.ts` gilt für exakt benannte, undurchsichtige Standardmaterialien der Forma-Welten. Originalfarben und Texturen bleiben erhalten. Unklassifiziertes Mischterrain, Wasser und unbekannte Namen bleiben unverändert. Bei einem Three.js-Upgrade die Shader-Einfügepunkte in `surfaces.ts` prüfen. [Messwerte und Browserprüfung](docs/benchmarks.md).
 
 ## Phase 77
 

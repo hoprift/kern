@@ -141,6 +141,7 @@ class CharacterScene implements DemoScene {
     this.lastTick = 0;
     this.figure = this.model ? new MannequinAvatar(this.model, this.ctx, this.engine) : new Figure();
     const meshes = courseMeshes(this.course);
+    this.ctx.viewport.surfaces.bind(meshes);
     const index = this.course.shuttleIndex;
     if (index !== undefined) {
       const mesh = meshes.children[index] as THREE.Mesh;
@@ -325,7 +326,10 @@ export function courseMeshes(course: Course): THREE.Group {
   const pick = (label: string) => {
     const key = label.split(' ')[0];
     const color = { Boden: 0x3a3f4a, Treppe: 0x8a7f6a, Rampe: 0x6a8a6f, Wand: 0x6b7385, Tunnel: 0x8a6a6a, Tunneldecke: 0x8a6a6a, Säule: 0x9a9aa8, Plattform: 0x7a6aa0, Kiste: 0xc09040 }[key] ?? 0x777777;
-    return (colors[key] ??= mat(color));
+    const material = colors[key] ??= mat(color);
+    material.userData.kernFinish = { Boden: 'earth', Treppe: 'wood', Rampe: 'grass',
+      Säule: 'metal', Plattform: 'metal', Kiste: 'wood' }[key];
+    return material;
   };
   for (const it of course.items) {
     let geo: THREE.BufferGeometry;
@@ -367,6 +371,7 @@ function terrainMesh(t: Course['terrain']): THREE.Mesh {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x5f7a4a, roughness: 0.95, flatShading: true }));
+  mesh.material.userData.kernFinish = 'grass';
   mesh.receiveShadow = true;
   return mesh;
 }

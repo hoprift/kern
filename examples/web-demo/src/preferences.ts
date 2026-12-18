@@ -226,8 +226,11 @@ export function preferences(
     const bloom = checkbox(cfg.bloom, on => { cfg.bloom = on; save(); });
     shadows.id = 'graphics-shadows';
     bloom.id = 'graphics-bloom';
+    const reflections = checkbox(cfg.reflections, on => { cfg.reflections = on; save(); });
+    reflections.id = 'graphics-reflections';
     const syncEffects = () => {
       shadows.disabled = !view.profile.shadow;
+      reflections.disabled = !view.profile.reflection;
       bloom.disabled = !view.profile.bloom || !view.supportsBloom;
     };
     quality.addEventListener('change', syncEffects);
@@ -236,6 +239,7 @@ export function preferences(
       'Anzeige',
       row('Grafikprofil', quality),
       row('Schatten ab Mittel', shadows),
+      row('Umgebungsreflexionen ab Mittel', reflections),
       row(view.supportsBloom ? 'Bloom ab Hoch' : 'Bloom nicht verfügbar', bloom),
       row(
         'Spielanzeigen',

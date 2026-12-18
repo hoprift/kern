@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 77 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 78 · Kern 0.21.0**
+
+## Phase 78 · Material und Nässe
+
+Die Runtime liefert visuelle Materialprofile. Der Renderer verbindet sie mit den vorhandenen Oberflächen im Playground und berechnet die Reflexionsfarbe aus Himmel, Boden und Blickwinkel. Das Wetter beeinflusst die Darstellung unabhängig von den Kontaktwerten der Simulation. [Referenzmessung](docs/benchmarks.md).
 
 ## Phase 77 · Tageslicht und Atmosphäre
 

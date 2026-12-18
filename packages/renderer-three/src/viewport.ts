@@ -8,6 +8,8 @@ import { graphicsProfile, type GraphicsLevel } from '../../engine-runtime/src/gr
 import { createRenderer, resizeRenderer, disposeObject } from './resources.ts';
 import { Bloom } from './bloom.ts';
 import { Daylight } from './daylight.ts';
+import { Surfaces } from './surfaces.ts';
+import type { Finish } from '../../engine-runtime/src/finishes.ts';
 
 /** `orbit` (OrbitControls over the scene) or a camera preset id. */
 export type CameraMode = string;
@@ -36,6 +38,7 @@ export class Viewport {
   readonly fill = new THREE.HemisphereLight(0xbfd4ff, 0x2a2420, 0.9);
   readonly sun = new THREE.DirectionalLight(0xffffff, 2.2);
   readonly daylight = new Daylight();
+  readonly surfaces = new Surfaces();
   private bloom?: Bloom;
   private wantBloom = false;
   private wantShadows = true;
@@ -108,7 +111,7 @@ export class Viewport {
   }
 
   /** Ground plane with grid; also frames camera, fog and shadows. */
-  setGround(halfExtent: number, opts: { grid?: boolean; color?: number } = {}): void {
+  setGround(halfExtent: number, opts: { grid?: boolean; color?: number; finish?: Finish } = {}): void {
     this.removeGround();
     const size = halfExtent * 2;
     const group = new THREE.Group();
@@ -116,6 +119,7 @@ export class Viewport {
       new THREE.PlaneGeometry(size, size),
       new THREE.MeshStandardMaterial({ color: opts.color ?? 0x1f2229, roughness: 0.95 }),
     );
+    if (opts.finish) this.surfaces.apply(plane.material, opts.finish);
     plane.rotation.x = -Math.PI / 2;
     plane.receiveShadow = true;
     group.add(plane);

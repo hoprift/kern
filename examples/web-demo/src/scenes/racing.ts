@@ -76,7 +76,8 @@ export class RacingScene implements DemoScene {
     const raw = this.engine.raw;
     checkParamLayout(ctx.runtime.wasm.vehicle_param_names(), ctx.runtime.wasm.WasmEngine.default_vehicle_params());
 
-    if (opts.ground !== false) ctx.viewport.setGround(track.halfExtent, { color: 0x24272e });
+    if (this.sceneKind === 'racing' && ctx.playback) testMaterial = ctx.playback.material;
+    if (opts.ground !== false) ctx.viewport.setGround(track.halfExtent, { grid: false, finish: testMaterial ?? 'asphalt' });
     ctx.viewport.frame(40);
     if (track.centerLine.length) ctx.viewport.root.add(trackLine(track.centerLine));
     if (opts.obstacleMeshes !== false) ctx.viewport.root.add(trackObstacles(track));
@@ -84,7 +85,6 @@ export class RacingScene implements DemoScene {
     this.setup = ctx.playback ? ctx.playback.setup ?? 1 :
       this.sceneKind === 'racing' || (track.profile && formaWheels) ? WHEEL_SETUP : track.profile ? MATERIAL_SETUP : RACING_SETUP;
     if (this.sceneKind === 'racing') {
-      if (ctx.playback) testMaterial = ctx.playback.material;
       this.material = testMaterial;
       const options: [string, string][] = Object.entries(MATERIALS).map(([id, m]) => [id, m.label]);
       const choice = selectInput([['', 'Standard'], ...options], testMaterial ?? '', value => {
@@ -102,6 +102,7 @@ export class RacingScene implements DemoScene {
       this.replayExtra = { wheelCourse: track.wheelCourse };
       ctx.settings.append(section('Teststrecke', row('Radtest', test), row('Belag', choice)));
       showCourse(track, ctx.viewport.root);
+      if (track.wheelCourse) ctx.viewport.surfaces.bind(ctx.viewport.root);
     } else if (track.profile) {
       formaWheels = this.setup === WHEEL_SETUP;
       const enabled = checkbox(formaWheels, on => { formaWheels = on; ctx.rebuild(); });

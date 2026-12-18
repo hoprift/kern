@@ -159,7 +159,6 @@ export class Atmosphere {
     const elapsed = Math.max(0, Math.min(0.2, time - this.lastTick));
     this.lastTick = time;
     const alpha = this.firstFrame ? 1 : 1 - Math.exp(-4 * dt);
-    this.firstFrame = false;
     this.hour += (cfg.daylight - this.hour) * alpha;
     const sky = lighting(this.hour, cfg.weather);
     const outdoors = ['explore', 'forma', 'character', 'racing'].includes(this.scene);
@@ -172,6 +171,9 @@ export class Atmosphere {
     v.scene.fog = this.fog;
     const focus = target ?? this.origin;
     v.daylight.update(v.camera, v.controls.target, v.sun, v.fill, sky, alpha, outdoors ? this.sky : undefined);
+    v.surfaces.update(cfg.weather === 'rain', dt, this.firstFrame,
+      cfg.reflections ? v.profile.reflection : 0, this.sky, v.fill);
+    this.firstFrame = false;
     this.sound?.update(
       v.camera.position,
       v.camera.getWorldDirection(this.direction),

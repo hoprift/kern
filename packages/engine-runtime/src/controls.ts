@@ -20,6 +20,7 @@ export interface Settings {
   quality: GraphicsLevel;
   bloom: boolean;
   shadows: boolean;
+  reflections: boolean;
   version: 1;
   keys: typeof bindings;
   sensitivity: number;
@@ -67,6 +68,7 @@ export function settings(value: unknown = null): Settings {
     quality: isGraphicsLevel(x.quality) ? x.quality : 'high',
     bloom: x.bloom === true,
     shadows: x.shadows !== false,
+    reflections: x.reflections !== false,
     keys,
     sensitivity: num(x.sensitivity, 1, 0.2, 3),
     deadzone: num(x.deadzone, 0.16, 0, 0.5),

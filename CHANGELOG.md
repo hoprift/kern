@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 78 · 18.12.2026
+
+- Acht visuelle Oberflächenprofile für Racing und Parcours. Sieben vorhandene Forma-Materialnamen zugeordnet.
+- Regen verändert Farbe und Rauheit mit örtlichen Unterschieden. Vereinfachte Umgebungsreflexionen ab Mittel, separat abschaltbar.
+- Vergleich bei Mittag und Abend, Materialtests und Wiedergabe einer trockenen Rampenaufnahme im Regen.
+
 ## Phase 77 · 18.12.2026
 
 - Tageszeit und Wetter steuern im Playground Sonnenfarbe, Himmelsverlauf, Umgebungslicht, Belichtung und Sichtweite.

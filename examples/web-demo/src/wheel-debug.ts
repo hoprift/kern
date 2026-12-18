@@ -8,6 +8,7 @@ export function showCourse(track: TrackLayout, root: THREE.Group) {
     const width = track.halfExtent + track.spawn.x;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, 2 * track.halfExtent),
       new THREE.MeshStandardMaterial({ color: 0x426436 }));
+    mesh.material.userData.kernFinish = 'grass';
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(track.spawn.x - width / 2, .006, 0);
     mesh.receiveShadow = true;
@@ -24,6 +25,7 @@ export function showCourse(track: TrackLayout, root: THREE.Group) {
     }
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xc98a41 }));
+    mesh.material.userData.kernFinish = 'asphalt';
     mesh.receiveShadow = true;
     root.add(mesh);
   }

@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const mode = process.argv[2];
-assert.ok(['before','after','dev','effects'].includes(mode));
+assert.ok(['before','after','dev','effects','materials'].includes(mode));
 const hardware = process.env.KERN_GPU === '1';
-const dir = hardware ? '../../.engine/renderer77-gpu' : '../../.engine/renderer76';
+const dir = mode === 'materials' ? '../../.engine/renderer78' :
+  hardware ? '../../.engine/renderer77-gpu' : '../../.engine/renderer76';
 mkdirSync(dir,{recursive:true});
 const server = mode === 'dev' ? null : await preview({preview:{host:'127.0.0.1',port:4176,strictPort:true}});
 const browser = await chromium.launch({
@@ -39,6 +40,13 @@ try {
     return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown';
   });
   console.log(result.gpu);
+  if (mode === 'materials' || mode === 'dev') {
+    const { checkMaterials } = await import('./materials78.mjs');
+    result.materials = await checkMaterials(page,dir,mode);
+    await page.evaluate(() => localStorage.removeItem('kern.playground.v1'));
+    await page.reload();
+    await page.waitForFunction(() => window.playground?.scene != null);
+  }
   for (const [id,eye,look] of [
     ['racing',[0,65,84],[0,0,0]], ['character',[0,18,23],[0,0,-6]], ['stress',[0,36,50],[0,0,0]],
   ]) {

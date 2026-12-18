@@ -1,5 +1,20 @@
 # Benchmarks
 
+## Phase 78 · Oberflächen am 18.12.2026
+
+Windows x64, Ryzen 7 5700X, GeForce RTX 4060 Ti über ANGLE D3D11, Edge 159.0.4402.55, Node 25.8.1. Produktionsbuild, Fenster 1100 × 660, Zeichenfläche 800 × 591 ohne MSAA. Racing mit fester Kamera, Profil Hoch, Schatten an, Bloom und Partikel aus. Nach 12 Aufwärmbildern 30 Bildabstände in der pausierten Szene. In allen Varianten 19 Geometrien und 3 Texturen.
+
+| Licht und Wetter | Bildabstand p50 / p95 in ms | Draw Calls | GPU trocken in ms | GPU nass in ms | GPU nass mit Reflexion in ms |
+|---|---:|---:|---:|---:|---:|
+| Mittag klar | 4,160 / 4,220 | 30 | 0,286 | 0,274 | 0,298 |
+| Mittag Regen | 4,165 / 4,215 | 30 | 0,236 | 0,227 | 0,282 |
+| 17.30 Uhr klar | 4,165 / 4,290 | 31 | 0,235 | 0,194 | 0,253 |
+| 17.30 Uhr Regen | 4,165 / 4,270 | 31 | 0,218 | 0,256 | 0,250 |
+
+Die drei GPU-Spalten zeigen die gesamte Szene bei jeweils festem Wetter. Nur Nässe und Reflexion im Shader wurden für diese Messung gezielt überschrieben. WebGL-Zeitabfragen über je acht Renderdurchläufe, auf ein Bild umgerechnet, Median aus 15 Gruppen mit rotierender Reihenfolge. Die Schwankungen erlauben keine verlässliche Aussage über kleine Mehrkosten. Die vier Fahrproben mit identischer Eingabe erreichten nach 180 Ticks jeweils `692a5962c45411cf`.
+
+Im Projektstamm nach dem Demo-Build in PowerShell `$env:KERN_GPU="1"` setzen und `node examples/web-demo/renderer76.mjs materials` ausführen. Bilder und JSON landen in `.engine/renderer78`. Mit laufendem Playground prüft `dev` die Beläge, Wetterwechsel, Profilgrenzen und die Zuordnung in Kern Valley. `node tools/wheels74-browser.mjs` vergleicht die trockene Aufnahme und die Wiedergabe im Regen am selben Flugtick.
+
 ## Phase 77 · Tageslicht auf der RTX 4060 Ti am 18.12.2026
 
 Windows x64, Ryzen 7 5700X, NVIDIA GeForce RTX 4060 Ti über ANGLE D3D11, Edge 159.0.4402.55, Node 25.8.1. Produktionsbuild, Fenster 1100 × 660, Zeichenfläche 800 × 591 ohne MSAA, Hoch, klare Sicht, feste Kameras wie in Phase 76. Vergleich mit dem Build von `c714cd2` auf derselben GPU. Je 12 Aufwärmbilder und 30 Messbilder in pausierter Szene mit Schatten und ohne Bloom. Alle drei Start-Hashes identisch.

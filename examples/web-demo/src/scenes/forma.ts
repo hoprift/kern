@@ -67,6 +67,7 @@ export async function loadMap(ctx: SceneContext, id: string) {
       loaded.world.dispose();
       ctx.signal.throwIfAborted();
     }
+    if (loaded.world.root instanceof THREE.Object3D) ctx.viewport.surfaces.bind(loaded.world.root, true);
     return {map,loaded};
 }
 
