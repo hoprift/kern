@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 95 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 96 · Kern 0.21.0**
 
-## Entwicklungsplan für Phase 86 bis 95
+## Entwicklungsplan für Phase 86 bis 96
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -18,6 +18,15 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 93 | Navigation bei veränderlichen Hindernissen |
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Physik, zusammengesetzte Körper und Kontaktdiagnose |
+| 96 | Gelenke, Federn und Seile |
+
+## Phase 96 · Gelenke und lösbare Verbindungen
+
+`Engine::add_joint` verbindet zwei Starrkörper über lokale Anker in Metern. Mindestens einer muss beweglich sein. Das Scharnier verwendet eine lokale Achse am ersten Körper und Winkelgrenzen im Bogenmaß relativ zur Ausgangslage. Eine starre Verbindung hält auch die Orientierung. Die Distanzverbindung hält eine feste Länge, das Seil begrenzt nur die maximale Länge. Die Feder verwendet Ruhelänge, Steifigkeit (N/m) und Dämpfung (N·s/m).
+
+Der Core löst die Verbindungen zusammen mit Kontakten im festen Zeitschritt. Aktive Verbindungen halten Körper wach. Bei Überschreiten der linearen Bruchkraft in Newton bleibt der letzte Kraftwert bis zum Entfernen erhalten. Null deaktiviert den Bruch. Reines Drehmoment löst keinen Bruch aus. Ein Seil verbindet zwei Punkte direkt, ohne Umlenkung oder eigene Kollision. Spieler, Fahrzeuge und Trigger sind als Anker ausgeschlossen.
+
+Die Runtime stellt `attachJoint` und `jointBuffer` in `joints.ts` bereit. Die geliehene Sicht umfasst 18 Werte je Verbindung und muss nach Synchronisierung oder Speicherwachstum neu gelesen werden.
 
 ## Phase 95 · Physik und Kollisionsqualität
 

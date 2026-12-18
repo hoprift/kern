@@ -233,6 +233,7 @@ pub struct WasmEngine {
     wheels: [f32; 18],
     feet: [f32; 8],
     statics: Vec<f32>,
+    joint_data: Vec<f32>,
     contacts: Vec<f32>,
     events: Vec<f32>,
     breaks: Vec<f32>,
@@ -465,6 +466,7 @@ impl WasmEngine {
             wheels: [0.; 18],
             feet: [0.; 8],
             statics: Vec::new(),
+            joint_data: Vec::new(),
             contacts: Vec::new(),
             events: Vec::new(),
             breaks: Vec::new(),
@@ -1484,6 +1486,66 @@ impl WasmEngine {
         cfg.combine = [f, b];
         self.engine.set_physics_config(cfg);
         true
+    }
+
+    /// Local anchors (6), kind-specific parameters (5), break force (1).
+    pub fn add_joint(&mut self, a: u32, b: u32, kind: u32, data: &[f32]) -> u32 {
+        use engine_core::physics::joints::{Joint, JointKind};
+        if data.len() != 12 || !finite(data) {
+            return 0;
+        }
+        let kind = match kind {
+            0 => JointKind::Fixed,
+            1 => JointKind::Hinge {
+                axis: Vec3::from_slice(&data[6..]),
+                min: data[9],
+                max: data[10],
+            },
+            2 => JointKind::Spring {
+                rest: data[6],
+                stiffness: data[7],
+                damping: data[8],
+            },
+            3 => JointKind::Distance { length: data[6] },
+            4 => JointKind::Rope { max: data[6] },
+            _ => return 0,
+        };
+        self.engine
+            .add_joint(Joint {
+                a: EntityId::from_bits(a),
+                b: EntityId::from_bits(b),
+                kind,
+                local_a: Vec3::from_slice(data),
+                local_b: Vec3::from_slice(&data[3..]),
+                break_force: data[11],
+            })
+            .unwrap_or(0)
+    }
+    pub fn remove_joint(&mut self, id: u32) -> bool {
+        self.engine.remove_joint(id)
+    }
+    /// 18 floats: id, kind, broken, threshold, A xyz, B xyz, axis xyz, angle, reaction xyz, length.
+    pub fn sync_joints(&mut self) -> u32 {
+        let out = &mut self.joint_data;
+        out.clear();
+        for s in self.engine.joints() {
+            out.extend([
+                s.id as f32,
+                s.joint.kind.packet()[0],
+                s.broken as u8 as f32,
+                s.joint.break_force,
+            ]);
+            out.extend(s.from.to_array());
+            out.extend(s.to.to_array());
+            out.extend(s.axis.to_array());
+            out.push(s.angle);
+            out.extend(s.force.to_array());
+            out.push(s.from.distance(s.to));
+        }
+        self.engine.joints().len() as u32
+    }
+    pub fn joints_ptr(&self) -> *const f32 {
+        self.joint_data.as_ptr()
     }
 
     pub fn trace_contacts(&mut self, on: bool) {

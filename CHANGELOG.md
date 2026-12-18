@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 96 · 19.12.2026
+
+- Der Physiksolver unterstützt starre Verbindungen, begrenzte Scharniere, gedämpfte Federn, feste Abstände und Seile mit optionaler Bruchlast.
+- Der Playground zeigt Winkel, Kräfte, Längen und Seilbruch im neuen Gelenkprüfstand. Die Runtime liest alle Zustände über einen gemeinsamen WASM-Puffer.
+
 ## Phase 95 · 19.12.2026
 
 - Dynamische Körper können bis zu 16 Teilquader mit unterschiedlicher Gewichtsverteilung besitzen. Öffnungen bleiben für andere Körper frei.

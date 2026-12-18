@@ -3,6 +3,7 @@
 // The physics itself lives in Rust (engine-core::physics).
 
 import { addStatics, fitCar, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw } from './collision.ts';
+import {attachJoint,type JointRaw,type JointSpec} from './joints.ts';
 import { MATERIALS } from './materials.ts';
 import { characterArray } from './character.ts';
 
@@ -20,7 +21,8 @@ export const BREAK_MATERIALS = {
 } as const;
 export type BreakMaterial = keyof typeof BREAK_MATERIALS;
 
-export interface PhysicsRaw extends CollisionRaw {
+export interface PhysicsRaw extends CollisionRaw,JointRaw {
+  set_angular_velocity(id:number,x:number,y:number,z:number):boolean;
   fit_boxes(id:number, parts:Float32Array):Float32Array;
   trace_contacts(on:boolean):void;
   set_material_rules(friction:number,bounce:number):boolean;
@@ -70,6 +72,7 @@ export interface SandboxEntity {
 }
 
 export interface Sandbox {
+  rig?:{loads:number[];mounts:number[]};
   lab?:{frame:number;center:Float32Array;parts:Float32Array;edge:number;through:number;strike:number;drops:number[]};
   observer?:number;
   passages?:{crate:number;vehicle:number;gate:number};
@@ -83,6 +86,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  joints: 'Physik · Gelenke und Seile',
   lab: 'Physik · Kontaktprüfstand',
   navigation: 'Dynamische Wege · Drei Durchgänge',
   stealth: 'Schleichparcours · Drei Wachen',
@@ -153,6 +157,28 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
+  if(scenario==='joints'){
+    half=11;
+    addStatics(raw,[{kind:'box',center:[0,-.5,0],half:[half,.5,half]}]);
+    const loads:number[]=[],mounts:number[]=[];
+    for(const [i,x] of [-6,-2,2,6].entries()){
+      const a=add(spawnBody(raw,'box',[x,5.6,0],.46,[0,0,0],{kind:BODY_KIND.static}),'box',.46);
+      const shape=i<2?'box':'sphere';
+      const b=add(spawnBody(raw,shape,[x,i===2?4.3:3,0],1.08,[0,0,0],{mass:3,restitution:.15,damping:.04}),shape,1.08);
+      if(i<2)raw.set_collider_obb(b,new Float32Array([.54,.54,.54,0,0,0,1]));
+      const specs:JointSpec[]=[
+        {a,b,kind:'fixed',localB:[0,2.6,0]},
+        {a,b,kind:'hinge',localB:[0,2.6,0],axis:[0,0,1],min:-Math.PI/4,max:Math.PI/4},
+        {a,b,kind:'spring',rest:2.1,stiffness:55,damping:4},
+        {a,b,kind:'rope',max:2.6,breakForce:160},
+      ];
+      attachJoint(raw,specs[i]);
+      if(i===1){raw.set_velocity(b,4.6,0,0);raw.set_angular_velocity(b,0,0,4.6/2.6);}
+      if(i===3)raw.set_velocity(b,-3,0,0);
+      loads.push(b);mounts.push(a);
+    }
+    return {entities,car,halfExtent:half,rig:{loads,mounts},note:SANDBOX_SCENARIOS.joints};
+  }
   if(scenario==='lab'){
     half=10;
     floorAndWalls(raw,half);

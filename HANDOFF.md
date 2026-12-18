@@ -1,12 +1,18 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 19.12.2026 · Phase 95 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 96 · Kern 0.21.0
+
+## Phase 96
+
+Im Playground die Sandbox öffnen, „Physik · Gelenke und Seile“ wählen und starten. „Anstoßen“ belastet alle vier Aufhängungen. „Seil überlasten“ löst die rote Last. Mit Reset wird der Aufbau wiederhergestellt.
+
+Nach dem Build mit `node --test packages/engine-runtime/test/joints96.test.ts` und bei laufendem Playground mit `node tools/joints96-browser.mjs` prüfen. Die Tests vergleichen wiederholte Läufe bei jeweils gleicher Tickrate. Phase 97 ist für räumliche Abfragen und erweiterte Raycasts vorgesehen.
 
 ## Phase 95
 
 Im Kern Playground unter „Physik-Sandbox“ den „Kontaktprüfstand“ auswählen. N zeigt den ersten Tick mit einem schnellen Kantenstreifer. Play zeigt eine Kugel in der Rahmenöffnung und einen Treffer am rechten Pfosten. Die graue und grüne Platte vergleichen die Materialregeln. Der Wechsel einer Regel setzt den Versuch zurück. Pink markiert den Schwerpunkt, Gelb die Kontaktproben und Rot die Impulsrichtung.
 
-Nach dem Build mit `node --test packages/engine-runtime/test/contacts95.test.ts` und bei laufendem Playground mit `node tools/contacts95-browser.mjs` prüfen. Umfang und Grenzen von Box-Sweeps, Teilformen und Kontaktproben stehen im ENGINE-PLAN. Für Phase 96 sind Gelenke und Constraints als wiederverwendbare Engine-Funktionen vorgesehen.
+Nach dem Build mit `node --test packages/engine-runtime/test/contacts95.test.ts` und bei laufendem Playground mit `node tools/contacts95-browser.mjs` prüfen. Umfang und Grenzen von Box-Sweeps, Teilformen und Kontaktproben stehen im ENGINE-PLAN.
 
 ## Phase 94
 

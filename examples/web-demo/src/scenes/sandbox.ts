@@ -3,6 +3,7 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
 import { observerView } from './observer.ts';
+import {jointLab} from './joint-lab.ts';
 import {contactLab} from './contact-lab.ts';
 import { patrolView } from './patrol.ts';
 import { readPatrol } from '../../../../packages/engine-runtime/src/patrol.ts';
@@ -77,6 +78,7 @@ class SandboxScene implements DemoScene {
   private markings?:ReturnType<typeof yardMarkings>;
   private debris?:ReturnType<typeof debrisBatches>;
   private observer?:ReturnType<typeof observerView>;
+  private rig?:ReturnType<typeof jointLab>;
   private lab?:ReturnType<typeof contactLab>;
   private patrol?:ReturnType<typeof patrolView>;
   private lastDebug=false;
@@ -107,6 +109,10 @@ class SandboxScene implements DemoScene {
         this.log,
       ),
     );
+    if(state.scenario==='joints'){
+      this.rig=jointLab(ctx.viewport.root,this.engine.raw,ctx.runtime.memory);
+      ctx.settings.prepend(this.rig.panel);
+    }
     if(state.scenario==='lab'){
       this.lab=contactLab(ctx.viewport.root,this.engine.raw,ctx.runtime.memory,()=>this.reset());
       ctx.settings.prepend(this.lab.panel);
@@ -200,11 +206,18 @@ class SandboxScene implements DemoScene {
   private build(): void {
     const raw = this.engine.raw;
     this.sandbox = buildSandbox(raw, state.scenario,load);
+    if(this.sandbox.rig)this.rig?.reset(this.sandbox.rig);
     if(this.sandbox.lab) this.lab?.reset(this.sandbox.lab);
     const half = this.sandbox.halfExtent;
     this.ctx.viewport.setGround(half, { color: 0x2a2e36,grid:!this.markings });
     const overview=!!this.lab || state.scenario==='load' || state.scenario==='wall' || !!this.patrol;
     this.ctx.viewport.frame(overview?half:state.scenario==='interaction' || state.scenario==='stacks' || this.avatar ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
+    if(this.rig){
+      const v=this.ctx.viewport;
+      v.camera.position.set(1.6,6.3,Math.max(14,22/v.camera.aspect));
+      v.controls.target.set(0,3.3,0);
+      v.controls.update();
+    }
     this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory));
     this.walls?.removeFromParent();
     this.walls = this.wallMeshes();
@@ -266,6 +279,7 @@ class SandboxScene implements DemoScene {
     if (this.markings) (this.boxes.material as THREE.MeshStandardMaterial).map=this.markings.crate;
     if (state.scenario==='wall') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0x5bcabf);
     if (state.scenario==='interaction' || state.scenario==='stacks' || this.avatar) (this.boxes.material as THREE.MeshStandardMaterial).color.set(state.scenario==='navigation'?0x50caff:0xffffff);
+    if(this.rig)for(const m of [this.boxes,this.spheres])(m.material as THREE.MeshStandardMaterial).color.set(0xffffff);
     let iS = 0;
     let iB = 0;
     for (const e of this.sandbox.entities) {
@@ -287,6 +301,7 @@ class SandboxScene implements DemoScene {
         if (e.mass) this.boxes.setColorAt(iB,new THREE.Color(crateColors[this.masses.indexOf(e.mass)]));
         Object.assign(slot, { mesh: this.boxes, index: iB++ });
       }
+      if(this.rig && slot.mesh)slot.mesh.setColorAt(slot.index,new THREE.Color(this.rig.color(e.id)));
     }
   }
 
@@ -380,6 +395,7 @@ class SandboxScene implements DemoScene {
         this.avatar.root.quaternion.setFromRotationMatrix(this.tmp);
         continue;
       }
+      this.rig?.position(s.ids[i],d,i*s.stride);
       if(this.lab?.apply(s,i))continue;
       const slot = this.slots.get(s.ids[i]);
       if (!slot) continue;
@@ -415,6 +431,7 @@ class SandboxScene implements DemoScene {
       const [o]=readPerception(this.engine.raw,this.ctx.runtime.memory,this.lastDebug);
       if(o) this.observer.draw(o,this.sandbox.car);
     }
+    this.rig?.draw();
     if (tick===this.lastEventTick) return;
     this.lab?.draw(this.engine.raw.tick_rate);
     if (this.avatar && this.sandbox.actor) {
@@ -485,6 +502,7 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.rig?.dispose();
     this.lab?.dispose();
     this.patrol?.dispose();
     this.observer?.dispose();

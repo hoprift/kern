@@ -43,6 +43,10 @@ impl World {
         true
     }
 
+    pub(crate) fn slot(&self, id: EntityId) -> Option<usize> {
+        self.index.get(&id).copied()
+    }
+
     pub fn contains(&self, id: EntityId) -> bool {
         self.index.contains_key(&id)
     }

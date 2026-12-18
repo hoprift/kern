@@ -212,6 +212,22 @@ impl Engine {
             .count()
     }
 
+    pub fn add_joint(&mut self, j: crate::physics::joints::Joint) -> Option<u32> {
+        let id = self.physics.joints.add(&self.world, j)?;
+        self.wake_all();
+        Some(id)
+    }
+    pub fn remove_joint(&mut self, id: u32) -> bool {
+        let removed = self.physics.joints.remove(id);
+        if removed {
+            self.wake_all();
+        }
+        removed
+    }
+    pub fn joints(&self) -> impl ExactSizeIterator<Item = &crate::physics::joints::JointState> {
+        self.physics.joints.states()
+    }
+
     pub fn trace_contacts(&mut self, on: bool) {
         self.physics.samples = on.then(Vec::new);
     }
@@ -589,6 +605,7 @@ impl Engine {
     pub fn despawn(&mut self, id: EntityId) -> bool {
         let removed = self.world.despawn(id);
         if removed {
+            self.physics.joints.prune(&self.world);
             self.wake_all();
         }
         removed
@@ -736,6 +753,7 @@ impl Engine {
             return;
         }
         self.advance_shuttle();
+        self.physics.joints.bind(&mut self.world);
         // Edits to geometry, configuration and world_mut wake the world;
         // local impulses wake at least one member and resume island detection.
         if self.sleep
@@ -1045,6 +1063,9 @@ impl Engine {
         }
         let prior_breaks = self.fractures.events.len();
         self.fractures.resolve(&mut self.world, self.tick + 1);
+        if self.fractures.events.len() != prior_breaks {
+            self.physics.joints.prune(&self.world);
+        }
         self.senses.observe(
             &self.world,
             &self.statics,
@@ -1242,6 +1263,7 @@ impl Engine {
         for entity in self.world.iter() {
             entity.hash_into(&mut hasher);
         }
+        self.physics.joints.hash_into(&mut hasher);
         self.statics.hash_into(&mut hasher);
         self.senses.hash_into(&mut hasher);
         if let Some(team) = &self.patrol {

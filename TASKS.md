@@ -590,7 +590,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 ## Phase 96
 
-- [ ] Constraints und Gelenke mit isolierten Funktionstests entwerfen.
+- [x] Fünf Verbindungsarten mit lokalen Ankern und optionaler Bruchlast im Core umsetzen.
+- [x] Zustände gebündelt auslesen und Seilbruch, Reset sowie Szenenwechsel im Playground prüfen.
+- [x] Verhalten und Wiederholbarkeit bei 60 und 120 Hz testen.
+
+## Phase 97
+
+- [ ] Räumliche Abfragen um gefilterte Mehrfachtreffer und Formabfragen erweitern. Treffer im Playground sichtbar machen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

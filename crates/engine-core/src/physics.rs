@@ -66,6 +66,7 @@ fn anchors(
         }
     }
 }
+pub mod joints;
 mod rest;
 
 #[derive(Debug, Clone, Copy)]
@@ -226,6 +227,7 @@ struct ContactPoint {
 /// Reusable buffers and the touching pairs of the previous tick.
 #[derive(Debug, Default, Clone)]
 pub struct PhysicsState {
+    pub(crate) joints: joints::Joints,
     pub(crate) samples: Option<Vec<ContactSample>>,
     proxies: Vec<Proxy>,
     contacts: Vec<ContactPoint>,
@@ -342,6 +344,7 @@ impl PhysicsState {
             self.islands
                 .prepare(entities, &mut self.contacts, cfg.gravity);
         }
+        self.joints.prepare(entities, dt, cfg.gravity);
         self.solve(entities, cfg, sleep);
         if let Some(samples) = &mut self.samples {
             for c in &self.contacts {
@@ -355,6 +358,7 @@ impl PhysicsState {
         if sleep {
             self.islands.settle(entities, dt);
         }
+        self.joints.finish(entities);
         self.finish_events(entities);
         count
     }
@@ -655,6 +659,7 @@ impl PhysicsState {
             kick(entities, c, impulse);
         }
         for _ in 0..cfg.iterations {
+            self.joints.solve(entities);
             for c in &mut self.contacts {
                 let k = c.inv_a + c.inv_b;
                 let rel = vel(entities, c.a) - vel(entities, c.b);
