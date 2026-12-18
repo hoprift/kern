@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 80 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 81 · Kern 0.21.0
+
+## Phase 81
+
+Im Playground unter Einstellungen → Ton den 3D-Ton aktivieren. „Motor“ und „Reifen und Fahrwerk“ sind separat regelbar. In Racing mit W beschleunigen, loslassen und mit S bis zur Rückwärtsfahrt bremsen. Die drei Klangschichten nutzen den Fahrzeug-Panner. Die fünf Vorwärtsgänge und die Drehzahl sind rein akustische Schätzungen. Sprint leitet die Geschwindigkeit aus dem Positionswechsel entlang der Fahrzeugachse pro Simulationsschritt ab.
+
+Mit laufendem Playground erzeugt `node tools/audio81-browser.mjs` eine lokale Mono-Hörprobe des gemischten Web-Audio-Ausgangs unter `.engine/motor81.wav`. Der Test prüft auch den Motorregler und Sprint. `node tools/audio80-browser.mjs` prüft die Reifen und `node tools/wheels74-browser.mjs` die Stummschaltung beim Replay-Sprung. Die Aufnahme enthält keine Mikrofondaten.
 
 ## Phase 80
 

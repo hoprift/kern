@@ -496,11 +496,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Schlupf und Nässe für Kurvenquietschen und Wasserrauschen nutzen. In der Luft ausblenden und Landungen akustisch absetzen.
 - [x] Vorhandene 3D-Ton- und Mischprofile einbinden. Pegel, Übergänge, Pause, Replay-Sprünge und Freigabe der Audioknoten prüfen.
 
-## Phase 81 · Vorschlag
+## Phase 81
 
-- [ ] Motorgeräusch aus Leerlauf, Last und Drehzahl aufbauen. Verfügbare Antriebsdaten prüfen und akustische Schätzungen getrennt halten.
-- [ ] Beschleunigen, Schalten, Ausrollen und Rückwärtsfahrt hörbar unterscheiden. Motorlautstärke separat regelbar machen.
-- [ ] Motor und Reifen zusammen auf Übersteuerung und hörbare Sprünge prüfen. Fahrtests, Replay-Hashes und Hörprobe vorsehen.
+- [x] Motorgeräusch aus Leerlauf, Last und Drehzahl aufbauen. Akustische Schätzungen vom Fahrmodell trennen.
+- [x] Beschleunigen, Schalten, Ausrollen und Rückwärtsfahrt hörbar unterscheiden. Motorlautstärke separat regelbar machen.
+- [x] Motor und Reifen zusammen prüfen. Fahrtests, Replay-Hashes und Hörprobe im Browser durchführen.
+
+## Phase 82 · Vorschlag
+
+- [ ] Verfolgerkamera bei höherem Tempo sanft zurücknehmen und Sichtfeld moderat erweitern.
+- [ ] Blick in Kurven vorausführen und Landungen mit gedämpfter Kamerabewegung begleiten. Intensität regelbar und abschaltbar machen.
+- [ ] Kamerakollisionen, enge Passagen, Rückwärtsfahrt und Replay-Sprünge bei unterschiedlichen Bildraten prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

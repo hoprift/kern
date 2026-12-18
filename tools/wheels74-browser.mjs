@@ -64,6 +64,7 @@ try {
   assert.equal(await page.evaluate(() => window.playground.viewport.surfaces.wetness.value), 1);
   assert.equal(await page.evaluate(() => window.playground.scene.engine.raw.state_hash()), flight.hash);
   assert.equal(await page.evaluate(() => window.playground.scene.ctx.atmosphere.sound.road.active),false);
+  assert.equal(await page.evaluate(() => window.playground.scene.ctx.atmosphere.sound.motor.active),false);
   assert.deepEqual(await page.evaluate(() => ['tyre-tracks','tyre-spray'].map(name =>
     window.playground.viewport.root.getObjectByName(name).geometry.drawRange.count)),[0,0]);
   console.log('Split grip and ramp replay OK');

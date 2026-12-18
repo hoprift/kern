@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 80 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 81 · Kern 0.21.0**
+
+## Phase 81 · Motorsynthese
+
+Die Runtime erzeugt Grundton, Zündharmonische und Rückwärtsgang aus einer akustischen Schätzung von Drehzahl, Gang und Last. Grundlage ist die Geschwindigkeit entlang der Fahrzeugachse. Die Darstellung bleibt unabhängig von Simulation und Replays. Der gemeinsame Audioausgang begrenzt Signalspitzen.
 
 ## Phase 80 · Reifen und Fahrwerk
 

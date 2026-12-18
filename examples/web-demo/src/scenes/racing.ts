@@ -132,7 +132,7 @@ export class RacingScene implements DemoScene {
 
   clearTrails() {
     this.trails?.clear();
-    this.ctx.atmosphere.sound?.resetRoad();
+    this.ctx.atmosphere.sound?.resetVehicle();
   }
 
   reset(): void {
@@ -189,7 +189,7 @@ export class RacingScene implements DemoScene {
       this.trails.update(this.engine.raw.sim_time,p,this.contacts,cfg.tracks,cfg.particles);
     }
     this.ctx.atmosphere.surface = surface;
-    this.ctx.atmosphere.vehicle(this.car.root,t.speed,t.drifting,hit,this.trails ? this.contacts : undefined);
+    this.ctx.atmosphere.vehicle(this.car.root,t.speed,t.forwardSpeed,t.drifting,hit,this.trails ? this.contacts : undefined);
     (this.ring.material as THREE.LineBasicMaterial).color.setHex(hit ? 0xff5a5a : 0x5aa9ff);
     // DOM updates at most 20×/s and only when the text changed.
     this.hudAge += dt;

@@ -133,7 +133,7 @@ async function loadScene(id: string, seeking = false, playback?: SceneContext['p
 }
 
 function setRunning(value: boolean): void {
-  if (!value) atmosphere.sound?.resetRoad();
+  if (!value) atmosphere.sound?.resetVehicle();
   if (running !== value) profiler.reset();
   running = value;
   ui.play.textContent = running ? '❚❚ Pause' : '▶ Play';
@@ -177,7 +177,7 @@ function applyInput(dt=1/60): void {
 
 preferences(viewport,atmosphere,keyboard,()=>running,setRunning);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) atmosphere.sound?.resetRoad();
+  if (document.hidden) atmosphere.sound?.resetVehicle();
 });
 
 // --- UI wiring ------------------------------------------------------------

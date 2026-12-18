@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 81 · 18.12.2026
+
+- Dreischichtiger Motorsound mit Leerlauf, Lastwechseln, akustischen Gangwechseln und Rückwärtsgang im Playground und Sprint.
+- Eigener Motorregler im Playground, gemeinsame Spitzenbegrenzung und Ausblenden bei Pause und Replay-Sprüngen.
+- Browserprüfung mit lokaler Hörprobe und Tests der Schaltübergänge bei 60 und 120 Hz.
+
 ## Phase 80 · 18.12.2026
 
 - Synthetische Rollgeräusche für Asphalt, Gras und Sand im Racing mit vier Radkontakten. Bei Mischbelag bestimmt die Radlast die Anteile.

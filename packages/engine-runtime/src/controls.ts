@@ -28,6 +28,7 @@ export interface Settings {
   invertY: boolean;
   volume: number;
   roadVolume: number;
+  motorVolume: number;
   mix: Mix;
   weather: Weather;
   daylight: number;
@@ -77,6 +78,7 @@ export function settings(value: unknown = null): Settings {
     invertY: x.invertY === true,
     volume: num(x.volume, 0.55, 0, 1),
     roadVolume: num(x.roadVolume, .8, 0, 1),
+    motorVolume: num(x.motorVolume, .8, 0, 1),
     mix: x.mix && mix.includes(x.mix) ? x.mix : 'natural',
     weather: x.weather && weather.includes(x.weather) ? x.weather : 'clear',
     daylight: num(x.daylight, 14, 0, 24),

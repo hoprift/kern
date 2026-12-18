@@ -482,7 +482,7 @@ function draw(dt: number, testing = false) {
     ).toFixed(2)
     bar.value = score
     $('score').textContent = score + ' / 4 · ' + round.score + ' Pkt.'
-    effects?.update(p, round, session.tickRate, session.tick, dt, active)
+    effects?.update(p, round, session.tickRate, session.tick, dt, active, model.quaternion)
     renderer.render(view, camera)
 }
 if (probe) {

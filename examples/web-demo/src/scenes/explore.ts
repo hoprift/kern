@@ -167,7 +167,7 @@ export const exploreScene: SceneDefinition = {
         const p = car.root.position;
         const pos = target().position;
         env.surface = ground?.feedback(pos.x, pos.y - (riding ? 0.5 : 0), pos.z);
-        if (riding) env.vehicle(car.root, speed, drift, raw.contacts > 0);
+        if (riding) env.vehicle(car.root, speed, t[1], drift, raw.contacts > 0);
         else env.walker(hero.position, state[0], Boolean(state[3] & 1));
         const distance = hero.position.distanceTo(p);
         const use = env.cfg.keys.use.replace('Key', '');

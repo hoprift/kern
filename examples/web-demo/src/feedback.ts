@@ -41,14 +41,18 @@ export function feedback(scene: T.Scene, camera: T.Camera, vehicle: boolean) {
     sparks.frustumCulled = false
     scene.add(sparks)
     const before = new T.Vector3(),
-        direction = new T.Vector3()
+        direction = new T.Vector3(),
+        forward = new T.Vector3(),
+        displacement = new T.Vector3()
     let last: Standing | undefined,
         time = 2,
         stride = 0,
-        tick = -1
+        tick = -1,
+        signedSpeed = 0
     function quiet() {
         audio?.update(camera.position, camera.getWorldDirection(direction), before, 0, false)
         last = undefined
+        signedSpeed = 0
         sparks.visible = false
         time = 2
     }
@@ -57,7 +61,7 @@ export function feedback(scene: T.Scene, camera: T.Camera, vehicle: boolean) {
     })
     return {
         quiet,
-        update(p: T.Vector3, row: Standing, hz: number, current: number, dt: number, active: boolean) {
+        update(p: T.Vector3, row: Standing, hz: number, current: number, dt: number, active: boolean, orientation: T.Quaternion) {
             if (!active || document.hidden) {
                 if (last) quiet()
                 return
@@ -68,13 +72,18 @@ export function feedback(scene: T.Scene, camera: T.Camera, vehicle: boolean) {
             }
             const sound = cue(last, row, hz)
             const distance = before.distanceTo(p)
-            const speed = distance / Math.max(dt, 0.001)
+            // A render frame can repeat a simulation tick. Keep the previous pitch then.
+            if (vehicle && current > tick) {
+                forward.set(0,0,1).applyQuaternion(orientation)
+                signedSpeed = T.MathUtils.clamp(displacement.subVectors(p,before).dot(forward)*hz/(current-tick),-60,60)
+            }
             audio?.update(
                 camera.position,
                 camera.getWorldDirection(direction),
                 p,
-                Math.min(speed, 60),
-                vehicle && row.phase === 'running' && current !== tick
+                Math.abs(signedSpeed),
+                vehicle && row.phase === 'running',
+                undefined, current/hz, signedSpeed
             )
             if (sound) audio?.play(sound, p)
             if (!vehicle && distance < 1 && row.phase === 'running' && (stride += distance) > 1.65) {

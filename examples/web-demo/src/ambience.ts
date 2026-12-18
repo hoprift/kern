@@ -102,6 +102,7 @@ export class Atmosphere {
   private exhaust = new T.Vector3();
   private stepDistance = 0;
   private speed = 0;
+  private forward = 0;
   private driving = false;
   private wheels?: readonly TyreContact[];
   private hit = false;
@@ -134,7 +135,8 @@ export class Atmosphere {
     this.sound?.update(this.v.camera.position, this.v.camera.getWorldDirection(this.direction), this.source, 0, false);
   }
 
-  vehicle(car: T.Object3D, speed: number, drift: boolean, hit: boolean, wheels?: readonly TyreContact[]) {
+  vehicle(car: T.Object3D, speed: number, forward: number, drift: boolean, hit: boolean, wheels?: readonly TyreContact[]) {
+    this.forward = forward;
     this.wheels = wheels;
     this.source.copy(car.position);
     car.localToWorld(this.exhaust.set(0.65, -0.26, -2.16));
@@ -184,7 +186,7 @@ export class Atmosphere {
       this.source,
       this.speed,
       this.driving && running,
-      this.wheels, time,
+      this.wheels, time, this.forward,
     );
     const wet = cfg.weather === 'rain' || this.surface?.wet;
     if (!this.driving && this.grounded) {

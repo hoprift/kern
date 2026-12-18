@@ -169,6 +169,13 @@ export function preferences(
         }),
       ),
       row(
+        'Motor',
+        slider(cfg.motorVolume, 0, 1, 0.05, n => {
+          cfg.motorVolume = n;
+          save();
+        }),
+      ),
+      row(
         'Reifen und Fahrwerk',
         slider(cfg.roadVolume, 0, 1, 0.05, n => {
           cfg.roadVolume = n;
