@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 82 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 83 · Kern 0.21.0**
+
+## Phase 83 · Kameraregie für Racing-Replays
+
+Eine separate Wiedergabe in der Runtime prüft Fahrzeugposition, Sichtlinien, Drift und Radlast etwa zehnmal pro Sekunde. Die Regie plant drei Sekunden lange Einstellungen und hängt einen Rest unter 1,5 Sekunden an die letzte Einstellung an. Die Schnittliste entsteht schrittweise und bleibt außerhalb der Aufnahmedaten. Der Renderer berechnet die Perspektive direkt aus Einstellung und Fahrzeugpose. Bei einem Zeitsprung verwirft der Core den angebrochenen Zeitschritt für die Interpolation.
 
 ## Phase 82 · Dynamische Verfolgerkamera
 

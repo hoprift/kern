@@ -53,6 +53,8 @@ try {
   await buttons.nth(2).click();
   await page.waitForFunction(() => window.playground.scene?.engine.raw.playback_status()[0]);
   await page.waitForFunction(() => window.playground.scene?.ctx.atmosphere.sound?.road?.active);
+  // Exercise manual chase recovery independently of the automatic director.
+  await page.selectOption('#camera-select','vehicle.chase');
   await page.evaluate(() => {
     window.playground.setRunning(false);
     window.playground.scene.engine.raw.run_playback_to_end();

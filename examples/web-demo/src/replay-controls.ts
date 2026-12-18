@@ -7,6 +7,7 @@ import type { DemoScene } from './scenes/types.ts';
 import { button, byId, el } from './ui.ts';
 
 interface Deps {
+  director: ReturnType<typeof import('./director.ts').replayDirector>;
   runtime: EngineRuntime;
   scene(): DemoScene | null;
   sceneId(): string;
@@ -56,6 +57,7 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
       deps.setRunning(false);
       say(`aufgenommen: ${summary(lastReplay).ticks} Ticks`);
     } else {
+      deps.director.close();
       raw.stop_playback();
       say('Gestoppt');
       deps.setRunning(false);
@@ -78,6 +80,10 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
       }
       const error = scene.engine.raw.start_playback(bytes);
       if (error) return say(`Fehler: ${error}`);
+      if (meta.scene==='racing') {
+        if (paused) deps.director.resume(scene.cameraTarget?.());
+        else deps.director.start(bytes,scene.cameraTarget?.());
+      }
       deps.lockSetup(true);
       wasActive = true;
       deps.setRunning(!paused);
@@ -135,13 +141,13 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
         scene = fresh;
         cursor = 0;
       }
-      while (cursor < tick) {
+      do {
         if (scene !== deps.scene()) return;
         const next = scene.engine.raw.advance_playback(tick);
-        if (next <= cursor) return;
+        if (next <= cursor && cursor < tick) return;
         cursor = next;
         if (cursor < tick) await new Promise(requestAnimationFrame);
-      }
+      } while (cursor < tick);
       scene.clearTrails?.();
       display(cursor, length);
       number.value = String(cursor);

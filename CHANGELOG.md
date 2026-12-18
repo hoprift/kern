@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 83 · 18.12.2026
+
+- Die Regie wechselt in Racing-Einzelreplays automatisch zwischen Streckenkamera, Verfolger und Motorhaube und wählt für Sprünge und Drifts bevorzugt seitliche Ansichten.
+- Mit V oder der Kameraauswahl lässt sich die Regie übernehmen. Ein Klick auf „Regie“ setzt den Schnittplan fort.
+- Vorwärts- und Rückwärtssprünge auf denselben Replay-Tick liefern jetzt denselben Interpolationsstand.
+
 ## Phase 82 · 18.12.2026
 
 - Verfolgerkamera mit tempoabhängigem Abstand und Sichtfeld, Kurvenvorschau, Driftausrichtung und gedämpften Fahrwerksimpulsen.

@@ -1,6 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 82 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 83 · Kern 0.21.0
+
+## Phase 83
+
+In Racing die Sprungrampe wählen, eine Fahrt aufnehmen und „Replay“ starten. Die Regie zeigt in der Zeitleiste die aktuelle Einstellung und deren Starttick. Mit V zum Verfolger wechseln oder eine Kamera auswählen. „Regie“ schaltet die Automatik wieder ein. Die manuelle Auswahl bleibt beim Zurückspringen erhalten.
+
+Nur Einzelspieler-Replays in Racing. Die Sprungerkennung braucht Radlasten. Bei verdeckter Streckenkamera weicht die Regie auf eine mitfahrende Kamera aus. Sehr kurze Ereignisse zwischen zwei Stichproben können fehlen. Prüfen mit `node tools/director83-browser.mjs` bei laufendem Playground auf Port 5173 und `node --test packages/engine-runtime/test/replay-director.test.ts`.
 
 ## Phase 82
 

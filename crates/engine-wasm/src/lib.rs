@@ -905,6 +905,7 @@ impl WasmEngine {
         let end = (target as usize)
             .min(status.length)
             .min(status.cursor + 120);
+        self.engine.align_playback_tick();
         for _ in status.cursor..end {
             self.step();
         }
@@ -1854,7 +1855,10 @@ mod tests {
 
         let (mut b, car) = setup();
         assert_eq!(b.start_playback(&bytes), "");
+        b.update(0.001);
+        assert!(b.alpha() > 0.0);
         assert_eq!(b.advance_playback(53), 53);
+        assert_eq!(b.alpha(), 0.0);
         assert_eq!(b.advance_playback(20), 53);
         let (mut linear, _) = setup();
         assert_eq!(linear.start_playback(&bytes), "");

@@ -508,11 +508,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Blick in Kurven vorausführen und Landungen mit gedämpfter Kamerabewegung begleiten. Intensität regelbar und abschaltbar machen.
 - [x] Kamerakollisionen, enge Passagen, Rückwärtsfahrt und Replay-Sprünge prüfen. Kamera mit unterschiedlichen Zeitschritten testen.
 
-## Phase 83 · Vorschlag
+## Phase 83
 
-- [ ] Im Racing-Replay zwischen Verfolger, Motorhaube und festen Streckenkameras wechseln.
-- [ ] Geeignete Perspektiven nach Sichtlinie und Fahrzeugposition wählen. Mindestdauer pro Einstellung und manuelle Übernahme anbieten.
-- [ ] Kameraschnitte an Replay-Ticks binden. Bei Sprüngen den Blickwinkel wiederherstellen und unveränderte Simulations-Hashes prüfen.
+- [x] Im Racing-Replay zwischen Verfolger, Motorhaube und festen Streckenkameras wechseln.
+- [x] Geeignete Perspektiven nach Sichtlinie und Fahrzeugposition wählen. Mindestdauer pro Einstellung und manuelle Übernahme anbieten.
+- [x] Kameraschnitte an Replay-Ticks binden. Bei Sprüngen den Blickwinkel wiederherstellen und unveränderte Simulations-Hashes prüfen.
+
+## Phase 84 · Vorschlag
+
+- [ ] Sprünge und Drifts als Zeitbereiche erkennen und zusammengehörige Ereignisse bündeln.
+- [ ] Markierungen auf der Zeitleiste anzeigen und mit Vor- und Nachlauf anspringen.
+- [ ] Ausschnitte in Zeitlupe und als Schleife abspielen. Schnittfolge und Endzustand bei 60 und 120 Hz prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

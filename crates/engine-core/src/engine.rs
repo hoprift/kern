@@ -1155,6 +1155,13 @@ impl Engine {
         self.tick as f64 * self.config.fixed_dt
     }
 
+    /// Discard fractional frame time when seeking to a discrete replay tick.
+    pub fn align_playback_tick(&mut self) {
+        if self.playback.is_some() {
+            self.accumulator = 0.0;
+        }
+    }
+
     /// Fraction of the next tick already accumulated, in `[0, 1)`.
     /// Renderers blend the previous and current tick with it.
     pub fn alpha(&self) -> f32 {

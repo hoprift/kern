@@ -5,6 +5,7 @@ import { applyPreset, findPreset } from '../../engine-runtime/src/camera/presets
 import { orbit } from '../../engine-runtime/src/camera/modes.ts';
 import type { CameraInput, CameraSubject } from '../../engine-runtime/src/camera/types.ts';
 import type { VehicleMotion } from '../../engine-runtime/src/camera/vehicle.ts';
+import { directorPose, type Shot } from '../../engine-runtime/src/replay-director.ts';
 import { graphicsProfile, type GraphicsLevel } from '../../engine-runtime/src/graphics.ts';
 import { createRenderer, resizeRenderer, disposeObject } from './resources.ts';
 import { Bloom } from './bloom.ts';
@@ -201,14 +202,17 @@ export class Viewport {
   }
 
   /** Per-frame camera update; consumes the accumulated mouse input. */
-  updateCamera(dt: number, target?: CameraTarget, move?: [number, number, number], fast = false): void {
+  updateCamera(dt: number, target?: CameraTarget, move?: [number, number, number], fast = false, shot?: Shot): void {
     const input = this.cameraInput;
+    if (shot && target) this.cameraMode = 'replay.director';
     if (this.cameraMode === 'orbit') {
       this.controls.enabled = true;
       this.controls.update();
     } else {
       this.controls.enabled = false;
-      const pose = this.rig.update(dt, target ? this.subjectOf(target) : null, { ...input, move, fast });
+      const subject = target ? this.subjectOf(target) : null;
+      const pose = shot && subject ? directorPose(shot,subject,this.rig.collide)
+        : this.rig.update(dt, subject, { ...input, move, fast });
       this.camera.position.fromArray(pose.position);
       this.camera.up.set(Math.sin(pose.roll), Math.cos(pose.roll), 0);
       this.camera.lookAt(this.tmp.fromArray(pose.look));

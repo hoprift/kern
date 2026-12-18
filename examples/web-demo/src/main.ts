@@ -13,6 +13,7 @@ import { preferences, readSettings } from './preferences.ts';
 import { PlayerInput, isTyping } from './input.ts';
 import { buildInspector } from './inspector.ts';
 import { buildReplayControls } from './replay-controls.ts';
+import { replayDirector } from './director.ts';
 import { exploreScene } from './scenes/explore.ts';
 import { formaScene } from './scenes/forma.ts';
 import { foundationScene } from './scenes/foundation.ts';
@@ -51,6 +52,7 @@ const ui = {
 let scene: DemoScene | null = null;
 let sceneId = new URLSearchParams(location.search).get('scene') ?? SCENES[0].id;
 let running = false;
+const director = replayDirector(runtime,viewport,ui.camera);
 let selectedId = 0;
 let tickRate = Number(ui.tick.value);
 const inspector = buildInspector(viewport.scene, runtime.memory, id => { selectedId = id; });
@@ -74,6 +76,7 @@ function lockSetup(locked:boolean) {
 }
 
 async function loadScene(id: string, seeking = false, playback?: SceneContext['playback']): Promise<void> {
+  if (!seeking) director.close();
   lockSetup(false);
   const def = SCENES.find((s) => s.id === id) ?? SCENES[0];
   loading?.abort();
@@ -195,11 +198,12 @@ ui.camera.append(new Option('Kamera: Szene (Orbit)', 'orbit'));
 for (const p of CAMERA_PRESETS) ui.camera.append(new Option(`Kamera: ${p.label}`, p.id));
 const CAMERA_CYCLE: CameraMode[] = ['orbit', ...CAMERA_PRESETS.map((p) => p.id)];
 ui.camera.addEventListener('change', () => {
-  viewport.setCameraMode(ui.camera.value, scene?.cameraTarget?.());
+  director.select(ui.camera.value, scene?.cameraTarget?.());
   ui.camera.blur();
 });
 ui.debug.addEventListener('change', () => (viewport.debug.visible = ui.debug.checked));
 const replay = buildReplayControls(byId('replay-controls'), {
+  director,
   runtime,
   scene: () => scene,
   sceneId: () => sceneId,
@@ -221,9 +225,9 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyN') step();
   else if (e.code === 'KeyR') reset();
   else if (e.code === 'KeyV') {
-    const next = CAMERA_CYCLE[(CAMERA_CYCLE.indexOf(viewport.cameraMode) + 1) % CAMERA_CYCLE.length];
-    viewport.setCameraMode(next, scene?.cameraTarget?.());
-    ui.camera.value = viewport.cameraMode;
+    const next = ui.camera.value==='replay.director' ? 'vehicle.chase' :
+      CAMERA_CYCLE[(CAMERA_CYCLE.indexOf(viewport.cameraMode) + 1) % CAMERA_CYCLE.length];
+    director.select(next,scene?.cameraTarget?.());
   }
 });
 
@@ -350,7 +354,7 @@ function frame(now: number): void {
     }
     scene.frame?.(dt);
     const target=scene.cameraTarget?.();
-    if(sceneId!=='stress') viewport.updateCamera(dt,target,freeMove,freeFast);
+    if(sceneId!=='stress') viewport.updateCamera(dt,target,freeMove,freeFast,director.shot(scene.engine.raw.tick,target));
     atmosphere.frame(scene.engine.raw.sim_time,dt,running && !document.hidden && !replay.busy(),target?.position);
     const q=viewport.camera.quaternion;
     const heading=Math.atan2(-2*(q.x*q.z+q.w*q.y),1-2*(q.y*q.y+q.x*q.x));
