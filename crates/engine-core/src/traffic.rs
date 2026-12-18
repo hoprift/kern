@@ -138,7 +138,7 @@ fn resolve(p: &mut [f64], rows: &mut [f64], lap: f64, active: bool) -> bool {
             let closing = side * ((b[1] - b[4]) / DT - p[3]);
             if closing > 0. {
                 p[3] = if fresh && room > push {
-                    side * (0.45 + closing * 0.18).min(2.6)
+                    side * rebound(closing)
                 } else {
                     0.
                 };
@@ -214,7 +214,7 @@ pub fn party_impact(p: &mut [f64], event: &[f64]) -> bool {
             p[3] = if blocked || fresh == 0. {
                 0.
             } else {
-                side * (0.45 + closing * 0.18).min(2.6)
+                side * rebound(closing)
             };
         }
         if fresh > 0. && !blocked {
@@ -240,4 +240,16 @@ pub fn party_impact(p: &mut [f64], event: &[f64]) -> bool {
         p[51] = p[51].max(if hard > 0. { 0.42 } else { 0.15 });
     }
     true
+}
+
+// A grazing contact cannot inject a fixed lateral kick into either car.
+fn rebound(closing: f64) -> f64 {
+    (0.45 * smooth(closing, 0., 3.) + closing * 0.18).min(2.6)
+}
+
+#[test]
+fn glancing_contacts_have_no_minimum_kick() {
+    assert_eq!(rebound(0.), 0.);
+    assert!(rebound(0.1) < 0.1);
+    assert_eq!(rebound(20.), 2.6);
 }

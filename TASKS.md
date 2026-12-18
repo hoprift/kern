@@ -4,6 +4,8 @@ Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 ## Erledigt
 
+- [x] Phase 61 · Fahrgefühl, Bewegung, Kollisionen und Integration in Racing und Shooter.
+
 - [x] Phase 60 · Multiplayer-Optimierung, Netzprofile und Integration in Racing und Shooter.
 - [x] Phase 59 · Gemeinsame SDK-Version, Paketbau, Update, Serverabgleich, Regressionstests, lokale Rückkehr und MCP. Siehe [Update-Ablauf](docs/phase-59.md).
 - [x] README mit eigenem Kern-Banner, Playground-Screenshots und Schnellstart für Valley gestalten.

@@ -83,6 +83,29 @@ fn horizontal(
     height: f64,
     min_z: f64,
 ) -> bool {
+    // Bound spatial travel as well as time, including after a large correction.
+    let count = (v.x.hypot(v.z) * h / (R * 0.5)).ceil().max(1.) as u32;
+    if count > 64 {
+        v.x = 0.;
+        v.z = 0.;
+        return true;
+    }
+    let mut wall = false;
+    for _ in 0..count {
+        wall |= move_slice(boxes, p, v, grounded, h / f64::from(count), height, min_z);
+    }
+    wall
+}
+
+fn move_slice(
+    boxes: &[Box3],
+    p: &mut DVec3,
+    v: &mut DVec3,
+    grounded: bool,
+    h: f64,
+    height: f64,
+    min_z: f64,
+) -> bool {
     let mut wall = false;
     p.x += v.x * h;
     p.z += v.z * h;
@@ -106,11 +129,22 @@ fn horizontal(
             let x = p.x - p.x.clamp(b[0], b[3]);
             let z = p.z - p.z.clamp(b[2], b[5]);
             let d = x.hypot(z);
-            if d == 0. {
-                continue;
-            }
-            let normal = DVec3::new(x / d, 0., z / d);
-            *p += normal * (R - d);
+            // Inside a box there is no radial normal. Exit via the nearest face.
+            let (normal, penetration) = if d == 0. {
+                let (depth, axis) = [
+                    (p.x - b[0], -DVec3::X),
+                    (b[3] - p.x, DVec3::X),
+                    (p.z - b[2], -DVec3::Z),
+                    (b[5] - p.z, DVec3::Z),
+                ]
+                .into_iter()
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .unwrap();
+                (axis, R + depth)
+            } else {
+                (DVec3::new(x / d, 0., z / d), R - d)
+            };
+            *p += normal * penetration;
             let into = normal.dot(*v).min(0.);
             wall |= into < 0.;
             *v -= normal * into;
@@ -189,11 +223,11 @@ fn steer(v: &mut DVec3, dir: DVec3, h: f64, target: f64, grounded: bool, wall: b
         let across = v.z * dir.x - v.x * dir.z;
         let cap = speed.max(target);
         let ground_rate = if along < 0. {
-            125.
+            112. + 13. * smooth(-along / 5.3)
         } else if along > target {
             68.
         } else {
-            60.
+            60. + 5. * smooth((target - along) / 5.3)
         };
         let air_rate = if along < 0. { 42. } else { 34. };
         let forward = if grounded {
@@ -516,6 +550,48 @@ mod tests {
         }
         assert_eq!(land, 1);
     }
+    #[test]
+    fn high_speed_slide_and_embedded_start() {
+        let wall = [[-0.01, 0., -4., 0.01, 3., 4.]];
+        let mut p = DVec3::new(-1., 0., 0.);
+        let mut v = DVec3::new(240., 0., 3.);
+        assert!(horizontal(
+            &wall,
+            &mut p,
+            &mut v,
+            true,
+            1. / 120.,
+            1.7,
+            -21.
+        ));
+        assert!((p.x + 0.35).abs() < EPS && v.x == 0. && v.z == 3.);
+        p.x = 0.005;
+        horizontal(&wall, &mut p, &mut v, true, 0., 1.7, -21.);
+        assert!((p.x - 0.35).abs() < EPS);
+    }
+
+    #[test]
+    fn step_requires_headroom_and_descends_without_falling() {
+        let stair = [0., 0., -1., 1., 0.3, 1.];
+        let mut p = DVec3::new(-0.35, 0., 0.);
+        let mut v = DVec3::X * 4.;
+        horizontal(
+            &[stair, [-1., 1.85, -1., 1., 3., 1.]],
+            &mut p,
+            &mut v,
+            true,
+            0.01,
+            1.7,
+            -21.,
+        );
+        assert_eq!(p.y, 0.);
+        v.x = 4.;
+        horizontal(&[stair], &mut p, &mut v, true, 0.01, 1.7, -21.);
+        assert_eq!(p.y, 0.3);
+        assert!(vertical(&[], &mut p, &mut v, true, 0.01, 1.7).is_some());
+        assert_eq!(p.y, 0.);
+    }
+
     #[test]
     fn thin_wall_stops_sprint_even_after_frame_stall() {
         let mut p = spawn();

@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Phase 61 · Kern 0.14.0
+
+Fahrzeugkontakte, Hindernisprüfung, Federung, Kamera, Bewegungsauflösung, Animation und Rückstoß aktualisiert. [Details](docs/phase-61.md)
+
 ## Phase 60 · Kern 0.13.0
 
 Kompakte Steuerdaten, adaptive Wiedergabe und stabilere Wiederverbindungen in Racing und Shooter. [Messwerte](docs/benchmarks.md)

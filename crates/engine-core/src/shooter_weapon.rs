@@ -28,12 +28,16 @@ fn recoil(push: bool, p: &mut [f64]) -> bool {
     } else {
         let dt = p[6];
         p[0] += dt;
-        let decay = (-9. * (p[0] - 0.13).clamp(0., dt)).exp();
-        p[2] *= decay;
-        p[3] *= decay;
-        let t = 1. - (-32. * dt).exp();
-        p[5] = (1. - t) * p[5] + p[2] * t;
-        p[4] = (1. - t) * p[4] + p[3] * t;
+        // Integrate the camera follower against the decaying kick analytically.
+        let release = (p[0] - 0.13).clamp(0., dt);
+        let hold = (-32. * (dt - release)).exp();
+        let decay = (-9. * release).exp();
+        let follow = (-32. * release).exp();
+        for (target, view) in [(2, 5), (3, 4)] {
+            let at_release = p[target] + (p[view] - p[target]) * hold;
+            p[view] = at_release * follow + p[target] * (32. / 23.) * (decay - follow);
+            p[target] *= decay;
+        }
     }
     true
 }
@@ -245,4 +249,18 @@ mod tests {
         assert!(shooter_weapon(3, &mut p));
         assert_eq!(p[0], 0.05 * 0.72);
     }
+}
+
+#[test]
+fn recoil_recovery_is_frame_rate_independent() {
+    let run = |fps: u32| {
+        let mut p = [1., 0., 0., 0., 0., 0., 0.02, 0.];
+        assert!(recoil(true, &mut p));
+        p[6] = 1. / f64::from(fps);
+        for _ in 0..fps / 2 {
+            assert!(recoil(false, &mut p));
+        }
+        p[5]
+    };
+    assert!((run(30) - run(144)).abs() < 1e-12);
 }

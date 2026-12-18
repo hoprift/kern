@@ -582,7 +582,8 @@ fn integrate_road(packet: &mut [f64], motion_only: bool) -> bool {
         response * factor * (1.15 - 0.32 * (v / 75.).min(1.)),
     );
     let transfer = damp(transfer, ((v - speed) / (16. * DT)).clamp(-1., 1.), 9.);
-    let nose = 0.5 + 0.115 * transfer;
+    // Braking loads the front axle more strongly than acceleration unloads it.
+    let nose = 0.5 + (0.115 + 0.012 * transfer.max(0.)) * transfer;
     let adhesion = grip * (mu + (1. - mu) * rough) * (1. + aero * (speed / 74.).powi(2));
     let power = if gas > 0. {
         ((speed - v) / DT).max(0.)
@@ -809,7 +810,7 @@ fn integrate_road(packet: &mut [f64], motion_only: bool) -> bool {
                     track[3] = track[3].max(0.29 + 0.55 * severity);
                 }
             }
-            lat = -side * speed.min(2.7).min(normal * (0.07 + 0.15 * severity));
+            lat = -side * speed.min(2.7).min(normal * (0.035 + 0.185 * severity));
             if side * rate > 0. {
                 rate *= 0.35;
             }

@@ -61,7 +61,7 @@ export function referenceRoadTick(row: Float64Array) {
   const factor=input*oldSteer<0||input*oldSlip<-.1?(Math.abs(oldSlip)>.2?2.45:1.65+.5*straight):
     !input?1.35:Math.abs(oldSteer)<.24&&v>32?.72+.38*straight:1
   let steer=damp(oldSteer,input,response*factor*(1.15-.32*Math.min(1,v/75)))
-  const transfer=damp(load,clamp((v-speed)/(16*dt),-1,1),9), nose=.5+.115*transfer
+  const transfer=damp(load,clamp((v-speed)/(16*dt),-1,1),9), nose=.5+(.115+.012*Math.max(0,transfer))*transfer
   const adhesion=grip*(mu+(1-mu)*rough)*(1+aero*(speed/74)**2)
   const power=gas?Math.max(0,(speed-v)/dt):0
   const circle=(limit:number,n:number)=>Math.sqrt(Math.max(limit**2-n**2,(.32*limit)**2))
@@ -137,7 +137,7 @@ export function referenceRoadTick(row: Float64Array) {
         speed*=1-.65*severity
         if(normal>5)row[51]=Math.max(row[51],.29+.55*severity)
       }
-      lateral=-side*Math.min(speed,2.7,normal*(.07+.15*severity))
+      lateral=-side*Math.min(speed,2.7,normal*(.035+.185*severity))
       if(side*omega>0)omega*=.35
       if(fresh)omega-=side*severity*.85
       if(side*angle>0)angle=damp(angle,0,18+severity*8)

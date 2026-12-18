@@ -771,3 +771,17 @@ Die Browserproben `browser-test.mjs` und `check-party.mjs` zählen die tatsächl
 | Stoßweise | 55 bis 165 ms | jedes 7. | 2.529 | 728 |
 
 Der zusätzliche Puffer kostet bei unregelmäßiger Zustellung bis zu 60 ms Darstellungsverzögerung für andere Spieler. Die lokale Steuerung und die Server-Tickrate bleiben unverändert.
+
+## Phase 61 · Fahr- und Bewegungsphysik
+
+Windows x64, Ryzen 7 5700X, Node 25.8.1. `node tools/physics61.mjs` lädt die geprüften Archive 0.13.0 und 0.14.0 aus `.engine/sdk`. Je Szenario wechseln die Versionen ihre Reihenfolge. Nach drei Aufwärmläufen folgt der Median aus neun Läufen mit jeweils 10.000 Aufrufen inklusive WASM-Übergabe. Die Fahrprobe variiert Lenken, Handbremse und Gas. In den Duellkarten läuft eine Figur mit wechselnder Blickrichtung. Gemessen wird nur der jeweilige Bewegungsschritt.
+
+| 10.000 Aufrufe | 0.13.0 | 0.14.0 |
+|---|---:|---:|
+| Racing | 10,093 ms | 10,017 ms |
+| Frostwerk | 23,520 ms | 25,547 ms |
+| Momiji | 26,837 ms | 29,070 ms |
+
+Die Tabelle zeigt den abschließenden Lauf. In den fünf lokalen Durchläufen schwankte Racing mit 0.14.0 zwischen 7,342 und 11,214 ms. Ein Geschwindigkeitsgewinn ist daraus nicht ableitbar. Im Shooter stieg der Zeitbedarf in allen fünf Läufen. Im letzten Lauf waren es rund 0,20 bis 0,22 Mikrosekunden zusätzlich pro Figur und Schritt. Änderungen an der Laufbahn beeinflussen ebenfalls die Zahl der geprüften Kontakte.
+
+Im separaten Extremtest startet die Figur bei x = −1 m mit 240 m/s quer vor einer 2 cm dünnen Wand um x = 0. Nach einem Schritt von 1/120 s lag sie früher bei +0,994 m und jetzt bei −0,350 m. Das ist ein künstlicher Korrekturfall weit oberhalb des Sprinttempos. Bei einem einzelnen Rückstoß von 0,02 rad betrug die vertikale Abweichung nach 0,5 s zwischen 30 und 144 FPS früher 0,00008944 rad und jetzt rund 1,08 × 10⁻¹⁸ rad.

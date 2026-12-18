@@ -279,18 +279,20 @@ pub fn step(p: &mut [f64]) -> bool {
                 for (i, &[mark, lane, width, travel, vent]) in
                     objects.as_chunks::<5>().0.iter().enumerate()
                 {
-                    if nose >= mark || nose + end - old < mark {
+                    let Some(fraction) = obstacle_fraction(nose, end - old, mark, lap) else {
                         continue;
-                    }
-                    if vent > 0. && (t * 1.84 + mark).sin() <= 0. {
-                        break;
+                    };
+                    let at = t - (1. - fraction) * DT;
+                    if vent > 0. && (at * 1.84 + mark).sin() <= 0. {
+                        continue;
                     }
                     let center = if vent > 0. {
                         0.
                     } else {
-                        lane + travel * (t * 1.22 + mark).sin()
+                        lane + travel * (at * 1.22 + mark).sin()
                     };
-                    let clearance = (x - center).abs() - width - 1.;
+                    let crossing_x = r[47] + (x - r[47]) * fraction;
+                    let clearance = (crossing_x - center).abs() - width - 1.;
                     if clearance < 0. {
                         r[3] *= 0.72;
                         r[26] = 0.3;
@@ -337,4 +339,22 @@ pub fn step(p: &mut [f64]) -> bool {
         }
     }
     true
+}
+
+// Front bumper crosses a thin obstacle plane once, including at the lap seam.
+fn obstacle_fraction(nose: f64, travel: f64, mark: f64, lap: f64) -> Option<f64> {
+    let distance = (mark - nose).rem_euclid(lap);
+    if distance > 0. && distance <= travel {
+        Some(distance / travel)
+    } else {
+        None
+    }
+}
+
+#[test]
+fn crossing_is_continuous_across_lap_boundary() {
+    assert_eq!(obstacle_fraction(99.75, 1., 0.25, 100.), Some(0.5));
+    assert_eq!(obstacle_fraction(4., 1., 4., 100.), None);
+    assert_eq!(obstacle_fraction(4., 1., 5., 100.), Some(1.));
+    assert_eq!(obstacle_fraction(4., -1., 5., 100.), None);
 }
