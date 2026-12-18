@@ -1,5 +1,63 @@
 # Benchmarks
 
+## Phase 67 · Puffer und Transformationen am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11. Vite lokal, 1920 × 1080, Low intern 1440 × 810. Ohne VSync und Browserlimit. Racing f5e70e1 → 6a9b83b, Shooter 9990cc7 → 5484d63. [Versuchsaufbau](phase-67.md)
+
+### Einzelvergleich der Grafikprofile
+
+Je vier Sekunden ab Tick 600 auf Glacier Pass mit fünf KI-Fahrzeugen und gleicher Startaufstellung. Im Shooter nach fünf Sekunden im Schießstand seitwärts gelaufen und geschossen. Die Werte sind jeweils ein Paar pro Profil. Die Reihenfolge wechselt pro Profil. 1%-Low ist der Kehrwert der mittleren Dauer des langsamsten Prozents der Bilder. Die CPU-Spalte misst die Dauer des Zeichen-Callbacks inklusive Wartezeiten. GPU-Zeiten stammen aus WebGL-Timerabfragen. Keine ungültigen Abfragen in diesen 16 Läufen.
+
+| Spiel und Profil | FPS | 1%-Low | p95 Bild in ms | CPU Median in ms | GPU Median in ms |
+|---|---:|---:|---:|---:|---:|
+| Racing Low | 279 → 217 | 173 → 132 | 4,6 → 6,5 | 3,2 → 4,1 | 2,02 → 2,44 |
+| Racing Medium | 169 → 210 | 82 → 130 | 8,9 → 6,7 | 5,0 → 4,1 | 3,27 → 2,76 |
+| Racing High | 289 → 309 | 155 → 137 | 5,1 → 4,4 | 3,0 → 2,8 | 1,97 → 1,77 |
+| Racing Ultra | 261 → 289 | 153 → 153 | 5,2 → 5,1 | 3,4 → 2,9 | 2,11 → 1,87 |
+| Shooter Low | 1782 → 1838 | 608 → 637 | 0,8 → 0,7 | 0,2 → 0,2 | 0,24 → 0,24 |
+| Shooter Medium | 1677 → 1703 | 574 → 563 | 0,8 → 0,8 | 0,3 → 0,3 | 0,39 → 0,39 |
+| Shooter High | 1249 → 1708 | 379 → 361 | 1,2 → 0,8 | 0,4 → 0,3 | 0,49 → 0,47 |
+| Shooter Ultra | 1562 → 1693 | 542 → 546 | 0,9 → 0,8 | 0,3 → 0,3 | 0,49 → 0,48 |
+
+Die Einzelwerte schwanken stark. Auf High fällt in beiden Spielen der 1%-Low trotz höherer durchschnittlicher FPS. Der Schießstand ist eine einfache Szene. Diese Werte lassen keine Aussage zu vollen Online-Partien oder der Bildwiederholfrequenz eines Monitors zu.
+
+### Getrennte Messungen der Renderarbeit
+
+Beim Abschalten der Radbündelung auf Racing Low stiegen die Zeichenaufrufe von rund 384 auf 439, ohne gebündeltes Dekor auf 425. Ohne Sichtprüfung waren es 385, ohne Shader-Vorbereitung ebenfalls 385. Die Bildraten der beiden instrumentierten Referenzläufe lagen bei 179 und 206 FPS, ohne Radbündelung einmalig bei 302 FPS. Eine geringere Zahl von Aufrufen belegt hier keinen Zeitgewinn. Die beiden Bündelungen bleiben aktiv. Die Simulation kostete im ersten Referenzlauf im Mittel 0,20 ms gegenüber 3,92 ms im Welt-Zeichenaufruf. Fahrmodell und KI blieben unverändert.
+
+Node 25.8.1, `node tools/render-workloads.mjs`, Median aus neun Durchgängen nach drei Aufwärmrunden mit wechselnder Reihenfolge. Je 12.000 Fahrzeuganimationen und 100.000 Aktualisierungen der leeren Trefferwolke. Während der lokalen Testserie gemessen, daher nur als Größenordnung zu lesen.
+
+| Funktion | Vorher in µs | Nachher in µs |
+|---|---:|---:|
+| Lenken und Rollen | 2,83 | 1,48 |
+| Unveränderte Radstellung | 2,96 | 0,78 |
+| Leere Trefferwolke | 0,31 | 0,04 |
+
+240 Fahrzustände ergaben identische Instanzmatrizen. Die über Teilupdates rekonstruierten Reifenspuren entsprachen über 810 Schritte mit zwei Pufferumläufen, Sprung und Reset der Referenz. Für sieben Trefferpartikel sank der zur Aktualisierung markierte Bereich der Matrix- und Farbpuffer von 4.864 auf 532 Byte.
+
+### Pufferupdates im Browser
+
+Mit separater Instrumentierung auf Low sank die Datenmenge pro Bild bei Racing von 52.877 und 52.666 auf 26.090 Byte (rund −51 %). Im Shooter sank sie von 5.570 auf 3.077 Byte (−45 %), auf High von 5.850 auf 3.321 Byte (−43 %). Das sind WebGL-Teilupdates ohne Texturen und Erstbelegung. Die Datenmenge hängt auch vom sichtbaren Bildausschnitt ab. Für Racing High liegt nur der neue Wert von 26.137 Byte vor.
+
+### Wiederholungen auf Low
+
+Die erste Messung aus der Tabelle und zwei weitere Durchläufe ergeben pro Version drei Werte. Reihenfolge alt/neu, alt/neu, neu/alt. Der automatische Vergleich meldet bei beiden Spielen **REPEAT**, weil einzelne FPS-Werte um mehr als 15 % vom Median abweichen. Die Mediane zeigen eine Tendenz, keinen gesicherten Effekt.
+
+| Aktiv, Median | Racing | Shooter |
+|---|---:|---:|
+| FPS | 236,8 → 255,0 (+7,7 %) | 1321,8 → 1286,4 (−2,7 %) |
+| 1%-Low | 125,3 → 160,1 (+27,8 %) | 438,4 → 389,2 (−11,2 %) |
+| Bildzeit p95 | 6,9 → 5,4 ms | 1,0 → 1,0 ms |
+| Callback-Median | 3,5 → 3,5 ms | 0,3 → 0,3 ms |
+| GPU-Median | 2,235 → 2,088 ms | 0,243 → 0,244 ms |
+| FPS-Spanne | 158–279 → 217–278 | 1300–1782 → 1118–1838 |
+
+Die angestrebten 10–20 % weniger Zeit für den gesamten CPU-Callback sind nicht nachgewiesen. Beim Shooter bleibt der Rückgang der 1%-Lows zu prüfen. Beim stehenden Fahrzeug ohne Gegner ergab der erste Vergleich mit drei Fenstern zu je 1.200 Bildern 673 → 659 FPS, 355 → 256 FPS beim 1%-Low und unverändert 2,1 ms p95. Auch hier war die Streuung zu groß (REPEAT).
+
+Beim zweiten Standvergleich ohne feste Fahrzeugstile kam Racing auf 522 → 444 FPS (−14,9 %), 317 → 275 beim 1%-Low und 2,6 → 3,2 ms p95. Die GPU-Zeit stieg von 0,859 auf 1,096 ms bei unverändert 262 Zeichenaufrufen. Die Prüfung meldet erneut REPEAT. Ein Rückgang im Stand ist damit möglich und bleibt offen. Der Shooter erreichte im Stand 1616 → 1657 FPS, 984 → 952 beim 1%-Low und 0,8 → 0,9 ms p95 (OK).
+
+Die Standbilder auf Low bestanden den Bildvergleich. Bei Racing lagen 0,43 % und beim Shooter 0,18 % der Pixel über einer mittleren Kanalabweichung von 32. Die Grenze liegt bei 8 %. Der Vergleich deckt nur jeweils eine Ansicht ab.
+
 ## Phase 66 · Renderer am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11. Lokales Vite, 1920 × 1080, Low intern 1440 × 810. Ohne VSync und Browserlimit außer beim separaten Limittest. Vergleich Racing 4ceac66 → f5e70e1 und Shooter b80f0e3 → a02ea84. Für die Shooter-Messung lief ein eigener Export des Phase-66-Commits, damit parallel entwickelte Änderungen an Bewegung und Menü den Vergleich nicht beeinflussen. [Anleitung](phase-66.md)

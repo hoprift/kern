@@ -2,9 +2,11 @@
 
 Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
-Offen aus Phase 65 bleibt die stabile Bestätigung der Bildrate auf Racing Low. Die [Messreihen](docs/benchmarks.md) überschritten die Streuungsgrenze.
+Offen bleiben stabilere Messungen für Racing Low und die 1%-Lows des Shooters. Die [Messreihen aus Phase 67](docs/benchmarks.md) überschritten bei beiden Spielen die Streuungsgrenze. Den Einfluss der Radbündelung bei gleicher GPU-Last erneut prüfen.
 
 ## Erledigt
+
+- [x] [Phase 67](docs/phase-67.md) · Renderabschnitte messen, Radtransformationen und Weltmatrizen wiederverwenden, Effektpools und Pufferübertragungen begrenzen.
 
 - [x] [Phase 66](docs/phase-66.md) · Sichtbarkeit, gebündelte Räder und Zielscheiben, Detailsteuerung, Shader, Taktung und reproduzierbare Startaufstellung.
 

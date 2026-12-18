@@ -4,6 +4,9 @@ import {mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
+import {renderProbe,installProbe} from './render-probe.mjs'
+const variant=process.env.KERN_DISABLE||''
+const parts=process.env.KERN_PARTS==='1'
 const root=fileURLToPath(new URL('../',import.meta.url))
 mkdirSync(resolve(root,'.engine'),{recursive:true})
 const capture=process.env.KERN_CAPTURE||''
@@ -18,8 +21,9 @@ const steady=process.env.KERN_STEADY==='1'
 const mapTest=process.env.KERN_MAP_AB==='1'
 const isolated=process.env.KERN_ISOLATED==='1'
 const fixed=process.env.KERN_GRID==='1'
-const reference=process.env.KERN_REFERENCE==='65'?'65':'64'
+const reference=process.env.KERN_REFERENCE==='66'?'66':process.env.KERN_REFERENCE==='65'?'65':'64'
 const paired=process.env.KERN_PAIRED==='1'
+if(parts&&(!action||paired||process.env.KERN_GPU!=='1'))throw Error('Use active, unpaired GPU runs for component measurements')
 if(steady&&(action||mapTest||process.env.KERN_GPU!=='1'))throw Error('Steady runs require idle GPU measurement')
 if(mapTest&&process.env.KERN_GPU!=='1')throw Error('Map A/B needs GPU timing')
 if(mapTest&&(paired||action||games.length!==1||games[0]!=='racing'||process.env.KERN_ARCHIVE==='64'||process.env.KERN_ARCHIVE==='1'))throw Error('Use current idle Racing for map A/B')
@@ -30,9 +34,9 @@ try{
   const race=game==='racing'
   const runs=paired?profiles.flatMap((profile,i)=>(i%2?['0',reference]:[reference,'0']).map(archive=>({archive,list:[profile]}))):[{archive:process.env.KERN_ARCHIVE,list:profiles}]
   for(const {archive,list} of runs){
-  const dir=resolve(root,archive==='1'?'.engine/phase63':archive==='64'?'.engine/phase64':archive==='65'?'.engine/phase65':isolated&&!race?'.engine/check66':'..',game)
+  const dir=resolve(root,archive==='1'?'.engine/phase63':archive==='64'?'.engine/phase64':archive==='66'?'.engine/phase66':archive==='65'?'.engine/phase65':isolated&&!race?'.engine/check66':'..',game)
   process.chdir(dir)
-  const server=await createServer({root:dir,plugins:[...(fixed&&race?[{
+  const server=await createServer({root:dir,plugins:[...((parts||variant)?[renderProbe(race,variant,parts)]:[]),...(fixed&&race?[{
    name:'fixed-offline-grid',enforce:'pre',transform(code,id){
     if(id.endsWith('/fleet.js')){
      if(!code.includes('export function randomGrid(){'))throw Error('Missing grid generator')
@@ -83,7 +87,8 @@ try{
       proto[key]=function(...args){window.calls++;window.gl=this;return fn.apply(this,args)}
      }
     },{race,profile})
-    if(process.env.KERN_GPU==='1')await page.addInitScript(()=>{
+    if(parts)await page.addInitScript(installProbe)
+    if(!parts&&process.env.KERN_GPU==='1')await page.addInitScript(()=>{
      const raf=window.requestAnimationFrame.bind(window)
      const pending=[],samples=[]
      let active=false,disjoint=0
@@ -167,11 +172,11 @@ try{
      const n=times.length
      const tail=times.slice(-Math.ceil(n/100))
      const adapter=gl.getExtension('WEBGL_debug_renderer_info')
-     return {frames:n,multi:window.multi/n,p99:times[Math.ceil(n*.99)-1],over16:times.filter(t=>t>1000/60+.5).length/n,cpuMs:cpu[Math.floor(cpu.length/2)],cpu95:cpu[Math.ceil(cpu.length*.95)-1],oneLow:1000*tail.length/tail.reduce((a,b)=>a+b),adapter:adapter&&gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL),gpuMs:gpu[Math.floor(gpu.length/2)],gpu95:gpu[Math.ceil(gpu.length*.95)-1],samples:gpu.length,disjoint:window.gpuStats?.disjoint,fps:1000*n/times.reduce((a,b)=>a+b),p95:times[Math.ceil(n*.95)-1],calls:draws/n,size:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
+     return {...window.probe?.report(n),frames:n,multi:window.multi/n,p99:times[Math.ceil(n*.99)-1],over16:times.filter(t=>t>1000/60+.5).length/n,cpuMs:cpu[Math.floor(cpu.length/2)],cpu95:cpu[Math.ceil(cpu.length*.95)-1],oneLow:1000*tail.length/tail.reduce((a,b)=>a+b),adapter:adapter&&gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL),gpuMs:gpu[Math.floor(gpu.length/2)],gpu95:gpu[Math.ceil(gpu.length*.95)-1],samples:gpu.length,disjoint:window.gpuStats?.disjoint,fps:1000*n/times.reduce((a,b)=>a+b),p95:times[Math.ceil(n*.95)-1],calls:draws/n,size:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
     },{longRun:process.env.KERN_LONG==='1',action})
     if(race)result.race=await page.evaluate(()=>{const {ticks,bots}=kernPilot.status();return {ticks,bots}})
     if(action){await page.keyboard.up(race?'w':'d');if(!race)await page.mouse.up()}
-    console.log(JSON.stringify({game,profile,capture,archive,action,force,fixed:fixed&&race,...result,errors}))
+    console.log(JSON.stringify({game,profile,capture,archive,action,variant,force,fixed:fixed&&race,...result,errors}))
     }
     await page.screenshot({path:resolve(root,'.engine',capture+(paired?archive:'')+game+'-'+profile+'.png')})
     if(profile!=='before'){

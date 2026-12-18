@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 66 · Kern 0.19.0**
+**Stand 18.12.2026 · Phase 67 · Kern 0.20.0**
+
+## Phase 67 · Arbeit pro Bild verringern
+
+[CPU- und GPU-Messungen](docs/phase-67.md) für beide Spiele. Unveränderte Matrizen wiederverwenden, leere Effektplätze überspringen und nur genutzte Pufferbereiche an die GPU übertragen.
 
 ## Phase 66 · Renderer und Bildzeiten
 

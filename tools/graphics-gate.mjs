@@ -22,12 +22,13 @@ function median(rows,k){
 }
 const files=process.argv.slice(2)
 assert.ok(files.length===1||files.length===2,'Expected a paired log or two separate logs')
-const [before,after]=files.length===1?[read(files[0],process.env.KERN_REFERENCE==='65'?'65':'64'),read(files[0],'0')]:files.map(f=>read(f))
+const [before,after]=files.length===1?[read(files[0],process.env.KERN_REFERENCE==='66'?'66':process.env.KERN_REFERENCE==='65'?'65':'64'),read(files[0],'0')]:files.map(f=>read(f))
 assert.deepEqual(new Set(before.keys()),new Set(after.keys()))
 for(const [key,base] of before){
  const now=after.get(key)
  assert.ok(base.length>=3&&base.length===now.length,'Need at least three matched runs for '+key)
  for(const row of [...base,...now]){
+  assert.equal(row.variant||'',base[0].variant||'','Different render variants')
   assert.equal(row.adapter,base[0].adapter)
   assert.deepEqual(row.size,base[0].size)
   if(row.game==='racing'){

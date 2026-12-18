@@ -1,8 +1,12 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 66 · Kern 0.19.0
+**Stand:** 18.12.2026 · Phase 67 · Kern 0.20.0
 
 ## Zustand
+
+Racing `6a9b83b` und Shooter `5484d63` verwenden Kern 0.20.0. [Phase 67 und Prüfanleitung](docs/phase-67.md) · [Leistung und Grenzen](docs/benchmarks.md)
+
+## Phase 66
 
 Racing f5e70e1 und Shooter a02ea84 verwenden Kern 0.19.0. [Phase 66 und Prüfanleitung](docs/phase-66.md) · [Messwerte und Grenzen](docs/benchmarks.md)
 

@@ -39,15 +39,17 @@ export function effectPool(capacity:number, range:number) {
     const slots=Array.from({length:capacity},(_,id)=>({
         id,life:0,duration:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,gravity:0,size:1,color:0xffffff,
     }))
-    let next=0,limit=capacity
+    // Exclusive upper bound on occupied slots. Holes retain their stable IDs.
+    let next=0,limit=capacity,end=0
     function reset(){
-        next=0
+        next=end=0
         for(const p of slots)p.life=0
     }
     function quality(scale:number) {
         const cap=Math.max(1,Math.floor(capacity*(scale<.75?.4:scale<.95?.7:1)))
         if(cap===limit)return
         for(let i=cap;i<limit;i++)slots[i].life=0
+        end=Math.min(end,cap)
         limit=cap
         next%=limit
     }
@@ -56,6 +58,7 @@ export function effectPool(capacity:number, range:number) {
         return Math.min(limit,Math.ceil(amount*limit/capacity*clamp(2-2*distance/range)))
     }
     function take(duration:number,gravity:number) {
+        end=Math.max(end,next+1)
         const p=slots[next]
         next=(next+1)%limit
         p.life=p.duration=duration
@@ -66,15 +69,18 @@ export function effectPool(capacity:number, range:number) {
         return p
     }
     function advance(dt:number) {
-        if(!Number.isFinite(dt)||dt<=0)return
-        for(let i=0;i<limit;i++){
+        if(!end||!Number.isFinite(dt)||dt<=0)return
+        const stop=end
+        end=0
+        for(let i=0;i<stop;i++){
             const p=slots[i]
             if(p.life<=0)continue
             p.life=Math.max(0,p.life-dt)
+            if(p.life>0)end=i+1
             p.x+=dt*p.vx;p.z+=dt*p.vz
             p.y+=dt*(p.vy-.5*p.gravity*dt)
             p.vy-=dt*p.gravity
         }
     }
-    return {slots,quality,count,take,advance,reset,get limit(){return limit}}
+    return {slots,quality,count,take,advance,reset,get end(){return end},get limit(){return limit}}
 }

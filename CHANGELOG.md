@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 67 · Kern 0.20.0
+
+- Der Effektpool stellt die exklusive Obergrenze belegter Plätze als `end` bereit. Bestehende IDs und die bisherige Schnittstelle bleiben erhalten.
+- Racing aktualisiert Radmatrizen abhängig von Lenkung und Drehung. Der Shooter spart doppelte Welttransformationen. Beide Spiele übertragen kleinere Ausschnitte der Instanzpuffer.
+- Die lokalen [Grafikwerkzeuge](docs/phase-67.md) messen einzelne CPU-Abschnitte, GPU-Pässe und Pufferupdates. Der Vergleich unterstützt Phase 66 als Referenz.
+
 ## Phase 66 · Kern 0.19.0
 
 - Ein gemeinsamer Taktgeber steuert die Bildausgabe. Der Shooter bietet ein separates FPS-Limit.
