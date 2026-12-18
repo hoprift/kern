@@ -7,7 +7,7 @@ import { explorationLayout } from './forma/track.ts';
 import { touringParams } from './vehicle-params.ts';
 import { addPlayers, standings, type Standing,type Role, installRound, readRound, type RoundRules, type RoundState } from './round.ts';
 import { DRIVE_SCRIPTS } from './drive-tests.ts';
-import { RACING_SETUP, setupRacing, testTrack, type TrackLayout } from './track.ts';
+import { RACING_SETUP, setupRacing, testTrack, WHEEL_SETUP, type WheelCourse, type TrackLayout } from './track.ts';
 import { isMaterial, type MaterialId } from './materials.ts';
 
 export interface ReplayMeta {
@@ -25,6 +25,7 @@ export interface ReplayMeta {
   /** Racing setup version (`RACING_SETUP`); missing = 1 (phase 1). */
   setup?: number;
   material?: MaterialId;
+  wheelCourse?: WheelCourse;
   /** Vehicle parameters used during recording. */
   vehicleParams?: number[];
   note?: string;
@@ -41,6 +42,8 @@ export function decodeMeta(runtime: EngineRuntime, bytes: Uint8Array): ReplayMet
   const raw = runtime.wasm.replay_meta(bytes);
   if (!raw) throw new Error('Keine gültige Replay-Datei');
   const meta = JSON.parse(decoder.decode(raw)) as ReplayMeta;
+  if (meta.wheelCourse !== undefined && (meta.scene !== 'racing' || meta.setup !== WHEEL_SETUP ||
+      meta.material !== undefined || !['split', 'ramp'].includes(meta.wheelCourse))) throw Error('Ungültiger Radtest');
   if (meta.material !== undefined && (meta.scene !== 'racing' || !isMaterial(meta.material)))
     throw Error('Ungültiger Testbelag');
   if (meta.format !== 'engine-replay' || meta.version !== 1) throw new Error('Unbekanntes Replay-Format');
@@ -130,7 +133,7 @@ function buildActors(runtime:EngineRuntime,meta:ReplayMeta,formaTrack?:TrackLayo
   }
   if (meta.scene === 'racing' || meta.scene === 'forma') {
     if (meta.scene === 'forma' && !formaTrack) throw new Error('Forma-Replay braucht das Weltpaket (formaTrack)');
-    const track = meta.scene === 'forma' ? formaTrack! : testTrack();
+    const track = meta.scene === 'forma' ? formaTrack! : testTrack(meta.wheelCourse);
     const engine = new EngineBridge(runtime, track.halfExtent, meta.tickRate);
     try {
       const vehicleId = setupRacing(engine, track, meta.vehicleParams, meta.setup ?? 1, meta.material);

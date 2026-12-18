@@ -76,6 +76,10 @@ impl Entity {
             let s = vehicle.state;
             h.write_f32s(&[s.yaw, s.steer, s.yaw_rate, s.forward_speed, s.lateral_speed]);
             h.write_u64(u64::from(s.drifting));
+            if let Some(chassis) = vehicle.suspension {
+                h.write_u64(0x574845454c);
+                h.write_f32s(&chassis.packet());
+            }
             h.write_f32s(&vehicle.params.to_array());
         }
         if let Some(player) = &self.player {

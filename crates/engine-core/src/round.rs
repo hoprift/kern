@@ -1,7 +1,5 @@
 //! Per-participant tick-based rounds. The UI only reads the results.
-use crate::{
-    Character, Entity, EntityId, InputState, Shape, StaticColliders, Vehicle, World, hash::Fnv1a,
-};
+use crate::{Character, Entity, EntityId, InputState, Shape, StaticColliders, World, hash::Fnv1a};
 use glam::{Quat, Vec2, Vec3};
 
 #[derive(Debug, Clone, Copy)]
@@ -261,7 +259,7 @@ impl Round {
                 *ch = Character::new(ch.config, pos, s.yaw);
                 e.transform.rotation = ch.rotation();
             } else if let Some(v) = &mut e.vehicle {
-                *v = Vehicle::new(v.params, s.yaw);
+                v.reset(s.yaw);
                 e.transform.rotation = v.rotation();
                 e.car_spawn = Some((pos, s.yaw));
             }

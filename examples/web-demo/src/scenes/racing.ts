@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { MATERIALS, type MaterialId } from '../../../../packages/engine-runtime/src/materials.ts';
 import { GroundQueries } from '../../../../packages/engine-runtime/src/forma/ground.ts';
-import { MATERIAL_SETUP } from '../../../../packages/engine-runtime/src/track.ts';
+import { MATERIAL_SETUP, WHEEL_SETUP, type WheelCourse } from '../../../../packages/engine-runtime/src/track.ts';
+import { showCourse, wheelPanel } from '../wheel-debug.ts';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import type { ReplayMeta } from '../../../../packages/engine-runtime/src/replay.ts';
@@ -19,13 +20,16 @@ export const racingScene: SceneDefinition = {
   label: 'Racing',
   preferredCamera: 'vehicle.chase',
   async create(ctx) {
-    return new RacingScene(ctx, testTrack());
+    if (ctx.playback) course = ctx.playback.wheelCourse;
+    return new RacingScene(ctx, testTrack(course));
   },
 };
 
 /** Live-tuned parameters survive scene reloads within the session. */
 let tunedParams: Float32Array | null = null;
 let testMaterial: MaterialId | undefined;
+let course: WheelCourse | undefined;
+let formaWheels = false;
 
 /** Used by replay playback to restore the recorded parameters. */
 export function setTunedParams(params: ArrayLike<number> | undefined): void {
@@ -53,6 +57,9 @@ export class RacingScene implements DemoScene {
   private readonly ground?: GroundQueries;
   private readonly material?: MaterialId;
   protected readonly setup: number;
+  private readonly showWheels?: ReturnType<typeof wheelPanel>;
+  private wheelData?: Float32Array;
+  private halfBase = 1.3;
   /** Extra replay meta (e.g. the Forma world id). */
   protected replayExtra: Partial<ReplayMeta> = {};
 
@@ -73,7 +80,8 @@ export class RacingScene implements DemoScene {
     if (track.centerLine.length) ctx.viewport.root.add(trackLine(track.centerLine));
     if (opts.obstacleMeshes !== false) for (const o of track.obstacles) ctx.viewport.root.add(obstacleMesh(o));
 
-    this.setup = ctx.playback ? ctx.playback.setup ?? 1 : track.profile ? MATERIAL_SETUP : RACING_SETUP;
+    this.setup = ctx.playback ? ctx.playback.setup ?? 1 :
+      this.sceneKind === 'racing' || (track.profile && formaWheels) ? WHEEL_SETUP : track.profile ? MATERIAL_SETUP : RACING_SETUP;
     if (this.sceneKind === 'racing') {
       if (ctx.playback) testMaterial = ctx.playback.material;
       this.material = testMaterial;
@@ -83,10 +91,28 @@ export class RacingScene implements DemoScene {
         ctx.rebuild();
       });
       choice.id = 'track-material';
-      ctx.settings.append(section('Teststrecke', row('Belag', choice)));
+      const test = selectInput([['', 'Ebene'], ['split', 'Asphalt / Gras'], ['ramp', 'Sprungrampe']], course ?? '', value => {
+        course = value ? value as WheelCourse : undefined;
+        testMaterial = undefined;
+        ctx.rebuild();
+      });
+      test.id = 'wheel-course';
+      choice.disabled = !!course;
+      this.replayExtra = { wheelCourse: track.wheelCourse };
+      ctx.settings.append(section('Teststrecke', row('Radtest', test), row('Belag', choice)));
+      showCourse(track, ctx.viewport.root);
+    } else if (track.profile) {
+      formaWheels = this.setup === WHEEL_SETUP;
+      const enabled = checkbox(formaWheels, on => { formaWheels = on; ctx.rebuild(); });
+      enabled.id = 'forma-wheels';
+      ctx.settings.append(section('Fahrwerk', row('Vier Radkontakte', enabled)));
     }
     try {this.vehicleId = setupRacing(this.engine, track, tunedParams ?? undefined, this.setup, this.material);}catch(e){this.engine.dispose();throw e}
-    if (track.profile && this.setup === MATERIAL_SETUP) this.ground = new GroundQueries(track.profile, () => raw);
+    if (track.profile && this.setup >= MATERIAL_SETUP) this.ground = new GroundQueries(track.profile, () => raw);
+    if (this.setup === WHEEL_SETUP) {
+      this.showWheels = wheelPanel(ctx.settings);
+      this.halfBase = raw.vehicle_params(this.vehicleId)[8] / 2;
+    }
     this.car = new CarModel();
     ctx.viewport.root.add(this.car.root);
     ctx.viewport.debug.add(staticCollidersDebug(this.engine, ctx.runtime.memory), this.ring);
@@ -121,11 +147,18 @@ export class RacingScene implements DemoScene {
     if (!this.engine.raw.vehicle_telemetry(this.vehicleId)) return;
     const t = this.readTelemetry();
     this.car.update(t.forwardSpeed, t.steer, dt);
+    if (this.showWheels) {
+      const raw = this.engine.raw;
+      if (!this.wheelData?.byteLength) this.wheelData = new Float32Array(this.ctx.runtime.memory.buffer, raw.wheels_ptr(), 18);
+      this.car.suspend(this.wheelData, this.halfBase);
+      if (this.hudAge + dt >= 0.05) this.showWheels(this.wheelData, raw.tick);
+    }
     const kmh = Math.abs(t.forwardSpeed) * 3.6;
     const gear = t.forwardSpeed < -0.3 ? 'R' : t.speed < 0.3 ? 'N' : 'D';
     const hit = this.engine.raw.contacts > 0;
     const p = this.car.root.position;
-    const surface = this.material ? MATERIALS[this.material] : this.ground?.feedback(p.x, p.y - 0.5, p.z);
+    const surface = this.replayExtra.wheelCourse === 'split' ? (p.x >= this.spawn.x ? MATERIALS.asphalt : MATERIALS.grass)
+      : this.material ? MATERIALS[this.material] : this.ground?.feedback(p.x, p.y - 0.5, p.z);
     this.ctx.atmosphere.surface = surface;
     this.ctx.atmosphere.vehicle(this.car.root,t.speed,t.drifting,hit);
     (this.ring.material as THREE.LineBasicMaterial).color.setHex(hit ? 0xff5a5a : 0x5aa9ff);
@@ -190,7 +223,10 @@ export class RacingScene implements DemoScene {
         slider(values[i], p.min, p.max, p.step, (v) => {
           const current = raw.vehicle_params(this.vehicleId);
           current[i] = v;
-          if (raw.set_vehicle_params(this.vehicleId, current)) tunedParams = current;
+          if (raw.set_vehicle_params(this.vehicleId, current)) {
+            tunedParams = current;
+            this.halfBase = current[8] / 2;
+          }
         }),
         `${p.name} (${p.unit})`,
       ),
@@ -201,11 +237,13 @@ export class RacingScene implements DemoScene {
       el('div', 'buttons', button('Fahrzeug zurücksetzen', () => this.reset()), button('Touring', () => {
         tunedParams = touringParams();
         raw.set_vehicle_params(this.vehicleId, tunedParams);
+        this.halfBase = tunedParams[8] / 2;
         this.paramsUi?.remove();
         this.buildSettings();
       }), button('Standardwerte', () => {
         tunedParams = null;
         raw.set_vehicle_params(this.vehicleId, this.ctx.runtime.wasm.WasmEngine.default_vehicle_params());
+        this.halfBase = raw.vehicle_params(this.vehicleId)[8] / 2;
         this.paramsUi?.remove();
         this.buildSettings();
       })),
@@ -249,6 +287,14 @@ export class CarModel {
       this.root.add(pivot);
       this.wheels.push(wheel);
       if (front) this.frontPivots.push(pivot);
+    }
+  }
+
+  suspend(data: Float32Array, halfBase: number) {
+    for (let i=0; i<4; i++) {
+      const pivot = this.wheels[i].parent!;
+      pivot.position.y = -0.12 + data[6 + 3*i];
+      pivot.position.z = i < 2 ? halfBase : -halfBase;
     }
   }
 

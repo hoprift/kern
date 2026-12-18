@@ -68,6 +68,11 @@ input[type=number] { width: 90px; }
 #entity-list { width: 58%; }
 #entity-delta { color: var(--good); font-size: 11px; }
 #pin-entity { margin-top: 8px; }
+#wheel-data { width: 100%; margin: 8px 0; text-align: right; font-variant-numeric: tabular-nums; }
+#wheel-data :is(th,td) { padding: 3px; }
+#wheel-data :first-child:is(th,td) { text-align: left; }
+#wheel-data td:nth-child(3) { background: linear-gradient(90deg, #224858, #286354) no-repeat; }
+#wheel-status { color: var(--good); font-size: 11px; }
 
 .section { padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .section h2 { margin: 0 0 8px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }

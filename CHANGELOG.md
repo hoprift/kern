@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 74 · 18.12.2026
+
+- [Vier Radkontakte](docs/phase-74.md) mit Federung, Dämpfung, Lastwechseln und Flugphasen. Der Playground zeigt die Werte je Rad und bietet eine geteilte Fahrbahn und eine Sprungrampe.
+- Aufbau 6 speichert den gewählten Radtest im Replay und berücksichtigt den Fahrwerkszustand beim Hashvergleich.
+
 ## Phase 73 · 18.12.2026
 
 - [Sieben Materialprofile](docs/phase-73.md) für die Teststrecke, Forma-Boden und Effekte. Ein Falltest in der Physik-Sandbox zeigt das unterschiedliche Rückprallverhalten von Sand, Holz und Metall.

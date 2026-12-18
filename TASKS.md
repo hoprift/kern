@@ -454,11 +454,17 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Traktion und Bremsen in Rust und Referenz abgleichen, Replay-Hashes und Rückprall prüfen.
 - [x] Materialabhängige Schritte, Fahrgeräusche und Partikeleffekte im Playground.
 
-## Phase 74 · Vorschlag
+## Phase 74
 
-- [ ] Vier Kontaktstellen auf ebenem und geneigtem Boden sowie an Belaggrenzen abfragen.
-- [ ] Federweg, Dämpfung und Radlasten für Bremsen, Beschleunigen und Kurvenfahrt modellieren.
-- [ ] Radkontakte im Inspektor darstellen und gemischte Beläge, Rampen und Replays prüfen.
+- [x] Vier Kontaktstellen auf ebenem und geneigtem Boden sowie an Belaggrenzen abfragen.
+- [x] Federweg, Dämpfung und Radlasten für Bremsen, Beschleunigen und Kurvenfahrt modellieren.
+- [x] Radkontakte im Playground darstellen und gemischte Beläge, Rampen und Replays prüfen.
+
+## Phase 75 · Vorschlag
+
+- [ ] Anfahren, Abbremsen und Richtungswechsel der Spielfigur mit den Animationsübergängen abstimmen.
+- [ ] Bodenkontakt, Stufen und bewegliche Plattformen im Controller prüfen.
+- [ ] Fußplatzierung über inverse Kinematik an Gefälle und Stufen anpassen und mit Replays testen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

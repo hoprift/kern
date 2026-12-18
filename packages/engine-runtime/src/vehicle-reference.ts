@@ -221,6 +221,69 @@ export function referenceRoadTick(row: Float64Array) {
 
 export const HANDBRAKE = 1;
 
+export type ReferenceGround = (x: number, z: number) => {
+  height: number; friction?: number; rollingResistance?: number;
+} | undefined;
+
+/** Separate reference implementation of the vertical spring-damper model. */
+export class ReferenceSuspension {
+  y = 0.5;
+  vy = 0;
+  pitch = 0;
+  roll = 0;
+  pitchRate = 0;
+  rollRate = 0;
+  longitudinal = 0;
+  lateral = 0;
+  readonly wheels = new Float64Array(12);
+
+  sample(x: number, z: number, yaw: number, wheelbase: number, rolling: number, dt: number, ground: ReferenceGround) {
+    const half = Math.min(4, Math.max(0.25, wheelbase / 2));
+    const arms = [[half, .95], [half, -.95], [-half, .95], [-half, -.95]];
+    const contacts = arms.map(([a,b]) => ground(x + a*Math.sin(yaw) + b*Math.cos(yaw),
+      z + a*Math.cos(yaw) - b*Math.sin(yaw)));
+    const steps = Math.ceil(Math.fround(Math.fround(dt) * 120));
+    const h = dt / steps;
+    const clamp = (x: number, n: number) => Math.min(n, Math.max(-n, x));
+    let friction = 0, rollingResistance = 0, split = 0, traction = 0;
+    for (let k = 0; k < steps; k++) {
+      let pitch = 0, roll = 0, load = 0, bottom = -Infinity;
+      friction = rollingResistance = split = 0;
+      for (let j = 0; j < 4; j++) {
+        const [a,b] = arms[j], c = contacts[j], offset = 3*j;
+        this.wheels.set([-.2, 0, 0], offset);
+        if (!c) continue;
+        const floor = c.height - a*this.pitch - b*this.roll;
+        bottom = Math.max(bottom, floor + .28);
+        const travel = floor + .5 - this.y;
+        if (travel < -.2) continue;
+        const rate = this.vy + a*this.pitchRate + b*this.rollRate;
+        const force = Math.max(0, Math.min(4*9.81, 9.81/4 + 48*travel - 4.5*rate));
+        const weight = force/9.81, grip = c.friction ?? 1;
+        this.wheels.set([Math.min(.22, travel), weight, grip], offset);
+        pitch += a*force;
+        roll += b*force;
+        load += weight;
+        friction += weight*grip;
+        rollingResistance += weight*(c.rollingResistance ?? rolling/9.81);
+        split += Math.sign(b)*grip/2;
+      }
+      traction = Math.min(1, friction);
+      friction /= Math.max(1, load);
+      rollingResistance /= Math.max(1, load);
+      const lever = .52*Math.min(1, load);
+      this.vy = clamp(this.vy + (load-1)*9.81*h, 40);
+      this.y += this.vy*h;
+      if (this.y < bottom) { this.y = bottom; this.vy = Math.max(0, this.vy); }
+      this.pitchRate = clamp(this.pitchRate + ((pitch+this.longitudinal*lever)/1.8-1.5*this.pitchRate)*h, 3);
+      this.rollRate = clamp(this.rollRate + ((roll+this.lateral*lever)/.95-1.5*this.rollRate)*h, 3);
+      this.pitch = clamp(this.pitch + this.pitchRate*h, .45);
+      this.roll = clamp(this.roll + this.rollRate*h, .45);
+    }
+    return { friction, rollingResistance, split, traction };
+  }
+}
+
 /** Struct-of-arrays state for `count` vehicles (cache friendly, no objects per tick). */
 export class ReferenceVehicles {
   readonly count: number;
@@ -259,7 +322,8 @@ export class ReferenceVehicles {
   }
 
   /** One fixed tick for all vehicles with the same input. */
-  step(inX: number, inY: number, actions: number, dt: number, surface?:{friction?:number;rollingResistance?:number}): void {
+  step(inX: number, inY: number, actions: number, dt: number, surface?:{friction?:number;rollingResistance?:number},
+    suspension?: { cars: ReferenceSuspension[]; ground: ReferenceGround }): void {
     // InputState::with_actions: clamp axis length to 1.
     const len = Math.hypot(inX, inY);
     if (len > 1) {
@@ -277,6 +341,9 @@ export class ReferenceVehicles {
       let vx = this.vx[i];
       let vz = this.vz[i];
       let yaw = this.yaw[i];
+      const chassis = suspension?.cars[i];
+      const wheels = chassis?.sample(this.x[i], this.z[i], yaw, wheelbase, rolling, dt, suspension!.ground);
+      const contact = wheels ?? surface;
 
       // 1. steering
       const speedBefore = vx * Math.sin(yaw) + vz * Math.cos(yaw);
@@ -287,6 +354,7 @@ export class ReferenceVehicles {
       // 2. yaw
       let yawRate = (-speedBefore * Math.tan(steer)) / wheelbase;
       if (handbrake) yawRate *= 1 + yawBoost;
+      if (wheels) yawRate = (yawRate - wheels.split*inY*.35)*wheels.traction;
       yaw += yawRate * dt;
 
       // 3. decompose in new frame
@@ -309,10 +377,10 @@ export class ReferenceVehicles {
         else if (vf > -maxReverse) accel -= reverseAccel * brake;
       }
       if (handbrake) braking += handbrakeDecel;
-      const traction = Math.min(1, surface?.friction ?? 1);
+      const traction = Math.min(1, contact?.friction ?? 1);
       accel *= traction;
       braking *= traction;
-      braking += surface?.rollingResistance===undefined?rolling:9.81*surface.rollingResistance;
+      braking += contact?.rollingResistance===undefined?rolling:9.81*contact.rollingResistance;
       accel -= drag * vf * Math.abs(vf);
       vf += accel * dt;
       const dv = braking * dt;
@@ -324,11 +392,16 @@ export class ReferenceVehicles {
       let grip = handbrake ? driftGrip : grip0;
       const sliding = handbrake || Math.abs(vs) > slipThreshold;
       if (sliding && !handbrake) grip *= slideFactor;
-      grip *= surface?.friction??1;
+      grip *= contact?.friction??1;
       vs *= Math.exp(-grip * dt);
 
       vx = fx * vf + sx * vs;
       vz = fz * vf + sz * vs;
+      if (chassis) {
+        const ax = (vx-this.vx[i])/dt, az = (vz-this.vz[i])/dt;
+        chassis.longitudinal = Math.min(15, Math.max(-15, ax*fx + az*fz));
+        chassis.lateral = Math.min(15, Math.max(-15, ax*sx + az*sz));
+      }
 
       // Engine::step integrates position after the vehicle update.
       this.x[i] += vx * dt;

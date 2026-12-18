@@ -45,6 +45,7 @@ pub mod shooter_weapon;
 pub mod shot;
 mod signals;
 mod surface;
+pub mod suspension;
 pub mod traffic;
 pub mod vehicle;
 mod world;

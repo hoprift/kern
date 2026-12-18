@@ -1,6 +1,10 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 18.12.2026 · Phase 73 · Kern 0.21.0
+**Stand:** 18.12.2026 · Phase 74 · Kern 0.21.0
+
+## Phase 74
+
+[Radkontakte und Federung](docs/phase-74.md) im Playground unter Racing → Radtest. WASM neu bauen. In kern-valley lässt sich das Fahrwerk in der Forma-Szene zuschalten. Mehrspieler, Erkundung, externe Spiele und SDK-Archiv bleiben unverändert. Browserprüfung mit Edge und SwiftShader. Eine Fahrprobe auf echter Hardware bleibt offen.
 
 ## Phase 73
 

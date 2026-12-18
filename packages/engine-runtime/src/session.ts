@@ -1,7 +1,7 @@
 import type { EngineBridge, EngineRuntime, Snapshot } from './engine-bridge.ts'
 import { buildReplayScene, decodeMeta, encodeMeta, isValley, type ReplayMeta } from './replay.ts'
 import { GroundQueries } from './forma/ground.ts'
-import { MATERIAL_SETUP, PROFILE_SETUP, RACING_SETUP, type TrackLayout } from './track.ts'
+import { MATERIAL_SETUP, PROFILE_SETUP, RACING_SETUP, WHEEL_SETUP, type TrackLayout } from './track.ts'
 import { isMaterial, type MaterialId } from './materials.ts'
 import { readCharacter } from './character.ts'
 
@@ -20,6 +20,7 @@ export interface WorldSource {
     layout: TrackLayout
 }
 export interface SceneOptions {
+    suspension?: boolean
     scene: Scene
     /** Uniform racing surface or slot-based presets on a profiled Forma world. */
     material?: MaterialId | 'forma'
@@ -86,6 +87,8 @@ export class GameSession {
     static load(runtime: EngineRuntime, options: SceneOptions) {
         const { scene, tickRate = 60, world, character, vehicleParams } = options
         const material = options.material
+        if (options.suspension && (options.interactions || options.players || (scene !== 'racing' && scene !== 'forma')))
+            throw Error('Suspension requires single-player racing')
         if (material === 'forma') {
             if (!world?.layout.profile || (scene !== 'forma' && scene !== 'explore')) throw Error('Missing Forma profile')
         } else if (material !== undefined && (scene !== 'racing' || !isMaterial(material))) {
@@ -108,7 +111,7 @@ export class GameSession {
                 players: options.players,
                 interactions: options.interactions,
                 tickRate,
-                setup: material === 'forma' ? MATERIAL_SETUP : scene === 'forma' && world?.layout.profile ? PROFILE_SETUP : RACING_SETUP,
+                setup: options.suspension ? WHEEL_SETUP : material === 'forma' ? MATERIAL_SETUP : scene === 'forma' && world?.layout.profile ? PROFILE_SETUP : RACING_SETUP,
                 material: material === 'forma' ? undefined : material,
                 world: world?.revision,
                 character,
@@ -158,7 +161,7 @@ export class GameSession {
         this.commands = new Float32Array(count * 3)
         this.board = new Uint32Array(count * 11)
         this.actors = Object.freeze(meta.players ? this.standings.map((s) => s.actor) : [this.actor])
-        if (world?.layout.profile && (meta.setup === PROFILE_SETUP || meta.setup === MATERIAL_SETUP))
+        if (world?.layout.profile && (meta.setup ?? 0) >= PROFILE_SETUP)
             this.ground = new GroundQueries(world.layout.profile, () => this.raw)
         engine.raw.enable_signals()
         try {

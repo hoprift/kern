@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AssetCache, FormaLoadError, loadFormaWorld, type FormaWorld, type LoadWorldFn } from '../../../../packages/engine-runtime/src/forma/loader.ts';
 import { formaTrackLayout } from '../../../../packages/engine-runtime/src/forma/track.ts';
 import { pins,worldKey } from '../../../../packages/engine-runtime/src/forma/profile.ts';
-import type {TrackLayout} from '../../../../packages/engine-runtime/src/track.ts'
+import {WHEEL_SETUP, type TrackLayout} from '../../../../packages/engine-runtime/src/track.ts'
 import config from '../../forma.config.json';
 import { markerGizmo, TerrainDebug } from '../debug-draw.ts';
 import type { Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
@@ -125,7 +125,7 @@ class FormaScene extends RacingScene {
     // body is tilted to the surface normal under it.
     const car = this.cameraTarget();
     const raw = this.engine.raw;
-    if (!raw.has_terrain) return;
+    if (this.setup === WHEEL_SETUP || !raw.has_terrain) return;
     const n = raw.normal_at(car.position.x, car.position.z);
     if (n.length !== 3) return;
     this.tilt.setFromUnitVectors(this.up, this.normal.set(n[0], n[1], n[2]));

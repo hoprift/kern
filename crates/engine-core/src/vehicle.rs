@@ -179,6 +179,7 @@ pub struct VehicleState {
 /// Vehicle component of an entity.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Vehicle {
+    pub suspension: Option<crate::suspension::Suspension>,
     pub params: VehicleParams,
     pub state: VehicleState,
 }
@@ -186,6 +187,7 @@ pub struct Vehicle {
 impl Vehicle {
     pub fn new(params: VehicleParams, yaw: f32) -> Self {
         Self {
+            suspension: None,
             params,
             state: VehicleState {
                 yaw,
@@ -195,7 +197,20 @@ impl Vehicle {
     }
 
     pub fn rotation(&self) -> Quat {
-        Quat::from_rotation_y(self.state.yaw)
+        let yaw = Quat::from_rotation_y(self.state.yaw);
+        self.suspension.map_or(yaw, |s| {
+            yaw * Quat::from_rotation_x(-s.tilt.x) * Quat::from_rotation_z(s.tilt.y)
+        })
+    }
+
+    pub fn reset(&mut self, yaw: f32) {
+        self.state = VehicleState {
+            yaw,
+            ..Default::default()
+        };
+        if self.suspension.is_some() {
+            self.suspension = Some(Default::default());
+        }
     }
 }
 
@@ -240,6 +255,10 @@ pub(crate) fn step_on_surface(
     let mut yaw_rate = -speed_before * s.steer.tan() / p.wheelbase;
     if handbrake {
         yaw_rate *= 1.0 + p.drift_yaw_boost;
+    }
+    if let Some(chassis) = vehicle.suspension {
+        let (traction, split) = chassis.steering();
+        yaw_rate = yaw_rate * traction - split * input.move_axis.y * 0.35;
     }
     s.yaw += yaw_rate * dt;
     s.yaw_rate = yaw_rate;
@@ -309,7 +328,13 @@ pub(crate) fn step_on_surface(
     }
     v_s *= (-grip * dt).exp();
 
-    *velocity = fwd * v_f + sd * v_s;
+    let next = fwd * v_f + sd * v_s;
+    if let Some(chassis) = &mut vehicle.suspension {
+        let a = (next - *velocity) / dt;
+        chassis.acceleration =
+            Vec2::new(a.dot(fwd), a.dot(sd)).clamp(Vec2::splat(-15.), Vec2::splat(15.));
+    }
+    *velocity = next;
     s.forward_speed = v_f;
     s.lateral_speed = v_s;
     s.drifting = sliding;

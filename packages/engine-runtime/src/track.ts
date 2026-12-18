@@ -15,8 +15,11 @@ export type Obstacle = StaticShapeInput;
 import {installGround,type GroundPacket} from './forma/ground.ts'
 import { MATERIALS, type MaterialId } from './materials.ts'
 export const MATERIAL_SETUP = 5
+export const WHEEL_SETUP = 6
+export type WheelCourse = 'split' | 'ramp';
 export const PROFILE_SETUP=4
 export interface TrackLayout {
+  wheelCourse?: WheelCourse;
   profile?:import('./forma/profile.ts').Profile;
   zones?:import('./forma/package.ts').EngineStaticCollider[];
   markers?:import('./forma/package.ts').FormaMarker[];
@@ -34,7 +37,7 @@ export interface TrackLayout {
  * An oval course (radii 60 × 36) bounded by pillars on the inside, a
  * chicane of crates on the back straight and walls around the area.
  */
-export function testTrack(): TrackLayout {
+export function testTrack(wheelCourse?: WheelCourse): TrackLayout {
   const half = 110;
   const obstacles: Obstacle[] = [];
   const rx = 60;
@@ -63,7 +66,16 @@ export function testTrack(): TrackLayout {
     { kind: 'box', center: [half - t, h, 0], half: [t, h, half] },
   );
   // Start on the right side of the oval, heading along the course (+Z).
-  return { halfExtent: half, spawn: { x: rx, y: 0.5, z: 0, yaw: 0 }, obstacles, centerLine,
+  let terrain: TerrainHeights | undefined;
+  if (wheelCourse === 'ramp') {
+    const n = 2 * half + 1;
+    const heights = new Float32Array(n * n);
+    for (let z = 10; z <= 22; z++) {
+      for (let x = rx - 5; x <= rx + 5; x++) heights[(z + half) * n + x + half] = (z - 10) * 0.2;
+    }
+    terrain = { nx: n, nz: n, cell: 1, origin: [-half, -half], heights };
+  }
+  return { halfExtent: half, wheelCourse, terrain, spawn: { x: rx, y: 0.5, z: 0, yaw: 0 }, obstacles, centerLine,
     // Leave room inside the row of crates on the back straight.
     botLine: centerLine.map(([x,z]) => [x, Math.max(-29,z)]) };
 }
@@ -78,6 +90,7 @@ export function testTrack(): TrackLayout {
 export const RACING_SETUP = 3;
 
 export interface RacingRaw extends CollisionRaw, TerrainRaw, GroundPacket {
+  enable_suspension?(id: number): boolean;
   set_route?(points: Float32Array): boolean;
   set_collider_span(id: number, base: number, step: number, height: number): boolean;
   spawn_vehicle(x: number, y: number, z: number, yaw: number): number;
@@ -95,26 +108,29 @@ export function setupRacing(
   engine: { raw: RacingRaw },
   track: TrackLayout,
   vehicleParams?: ArrayLike<number>,
-  setup: number = track.profile?PROFILE_SETUP:RACING_SETUP,
+  setup: number = track.wheelCourse ? WHEEL_SETUP : track.profile?PROFILE_SETUP:RACING_SETUP,
   material?: MaterialId,
 ): number {
   if (setup >= 3) engine.raw.set_route?.(Float32Array.from((track.botLine ?? track.centerLine).flat()));
   const {added,rejected}=addStatics(engine.raw, track.obstacles);
   if(rejected.length)throw Error(rejected[0].code+' '+rejected[0].source);
   if (track.terrain) setTerrain(engine.raw, track.terrain);
-  if(track.profile&&setup>=PROFILE_SETUP)installGround(engine.raw,track.profile,setup===MATERIAL_SETUP)
-  if (material) {
+  if(track.profile&&setup>=PROFILE_SETUP)installGround(engine.raw,track.profile,setup>=MATERIAL_SETUP)
+  const split = track.wheelCourse === 'split';
+  if (material || split) {
     if (track.profile || track.terrain) throw Error('Materialwahl nur auf der Teststrecke');
     const h = track.halfExtent;
     setTerrain(engine.raw, { nx: 2, nz: 2, cell: h * 2, origin: [-h, -h], heights: new Float32Array(4) });
-    const { friction, rollingResistance } = MATERIALS[material];
+    const { friction, rollingResistance } = MATERIALS[material ?? 'grass'];
+    const roads = split ? Float32Array.of(85,-h,50,85,h,50,MATERIALS.asphalt.friction,MATERIALS.asphalt.rollingResistance,0,0) : new Float32Array();
     const solids = new Float32Array(added * 3);
     for (let i = 0; i < solids.length; i += 3) solids[i] = solids[i + 1] = -1;
-    if (!engine.raw.set_ground(solids, Float32Array.of(friction, rollingResistance), new Uint8Array(12), new Float32Array()))
+    if (!engine.raw.set_ground(solids, Float32Array.of(friction, rollingResistance), new Uint8Array(12), roads))
       throw Error('Testbelag abgelehnt');
   }
   const { x, y, z, yaw } = track.spawn;
   const id = engine.raw.spawn_vehicle(x, y, z, yaw);
+  if (setup === WHEEL_SETUP && !engine.raw.enable_suspension?.(id)) throw Error('Radaufhängung nicht verfügbar');
   if (vehicleParams) engine.raw.set_vehicle_params(id, Float32Array.from(vehicleParams));
   engine.raw.set_collider_sphere(id, VEHICLE_COLLIDER.radius, VEHICLE_COLLIDER.restitution, true);
   if (setup >= 2) engine.raw.set_collider_span(id, VEHICLE_SPAN.base, VEHICLE_SPAN.step, VEHICLE_SPAN.height);

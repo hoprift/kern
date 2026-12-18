@@ -230,6 +230,7 @@ pub struct WasmEngine {
     buffer: Vec<f32>,
     ids: Vec<u32>,
     telemetry: [f32; TELEMETRY_LEN],
+    wheels: [f32; 18],
     statics: Vec<f32>,
     events: Vec<f32>,
     last_error: String,
@@ -456,6 +457,7 @@ impl WasmEngine {
             buffer: Vec::new(),
             ids: Vec::new(),
             telemetry: [0.0; TELEMETRY_LEN],
+            wheels: [0.; 18],
             statics: Vec::new(),
             events: Vec::new(),
             last_error: String::new(),
@@ -628,7 +630,7 @@ impl WasmEngine {
             let Some(vehicle) = e.vehicle.as_mut() else {
                 return false;
             };
-            *vehicle = engine_core::Vehicle::new(vehicle.params, yaw);
+            vehicle.reset(yaw);
             let rotation = vehicle.rotation();
             e.velocity = Default::default();
             e.teleport(Transform {
@@ -637,6 +639,18 @@ impl WasmEngine {
             });
             true
         })
+    }
+
+    pub fn enable_suspension(&mut self, id: u32) -> bool {
+        if self.engine.tick() != 0 {
+            return false;
+        }
+        self.with_vehicle(id, |v| v.suspension = Some(Default::default()))
+    }
+
+    /// Valid after vehicle_telemetry. Six chassis values then four travel/load/grip triples.
+    pub fn wheels_ptr(&self) -> *const f32 {
+        self.wheels.as_ptr()
     }
 
     /// Fills the telemetry buffer for one vehicle (no allocation).
@@ -650,6 +664,7 @@ impl WasmEngine {
         };
         let s = v.state;
         let p = e.transform.position;
+        self.wheels = v.suspension.map_or([0.; 18], |s| s.packet());
         self.telemetry = [
             e.velocity.linear.length(),
             s.forward_speed,

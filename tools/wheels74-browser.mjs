@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { chromium } from '../../shooter/node_modules/playwright/index.mjs';
+
+const browser = await chromium.launch({
+  executablePath: process.env.KERN_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+});
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('http://127.0.0.1:5173/?scene=racing');
+  const ready = () => page.waitForFunction(() => window.playground?.scene != null);
+  await ready();
+  await page.selectOption('#wheel-course', 'split');
+  await ready();
+  await page.click('#btn-step');
+  await page.waitForFunction(() => document.querySelector('#wheel-status')?.textContent.includes('4/4'));
+  assert.deepEqual(await page.locator('#wheel-data td:last-child').allTextContents(), ['1.00','0.65','1.00','0.65']);
+  await page.selectOption('#wheel-course', 'ramp');
+  await ready();
+  const buttons = page.locator('#replay-controls button');
+  await buttons.nth(0).click();
+  await page.waitForFunction(() => window.playground.scene?.engine.raw.is_recording);
+  const flight = await page.evaluate(() => {
+    const pg = window.playground;
+    pg.setRunning(false);
+    const { engine, vehicleId } = pg.scene;
+    const raw = engine.raw;
+    raw.set_input(0,1,0);
+    for(let i=0;i<300;i++) {
+      raw.step();
+      raw.vehicle_telemetry(vehicleId);
+      const data = new Float32Array(pg.memory.buffer, raw.wheels_ptr(), 18);
+      if (data[7]+data[10]+data[13]+data[16] === 0 && raw.entity_info(vehicleId)[1] > 2)
+        return { tick:raw.tick, hash:raw.state_hash() };
+    }
+  });
+  assert.ok(flight);
+  await page.waitForFunction(() => document.querySelector('#wheel-status').textContent.includes('Flugphase'));
+  await page.evaluate(() => {
+    const raw = window.playground.scene.engine.raw;
+    for(let i=0;i<100;i++) raw.step();
+  });
+  await buttons.nth(1).click();
+  await page.selectOption('#wheel-course', '');
+  await ready();
+  await buttons.nth(2).click();
+  await page.waitForFunction(() => window.playground.scene?.engine.raw.playback_status()[0]);
+  await page.evaluate(() => {
+    window.playground.setRunning(false);
+    window.playground.scene.engine.raw.run_playback_to_end();
+  });
+  await page.fill('#tick-number', String(flight.tick));
+  await page.click('#tick-go');
+  await page.waitForFunction(t => window.playground.scene?.engine.raw.tick === t, flight.tick);
+  assert.equal(await page.inputValue('#wheel-course'), 'ramp');
+  assert.equal(await page.evaluate(() => window.playground.scene.engine.raw.state_hash()), flight.hash);
+  console.log('Split grip and ramp replay OK');
+  await buttons.nth(1).click();
+  await page.selectOption('#scene-select', 'forma');
+  await ready();
+  await page.selectOption('#forma-map', 'kern-valley');
+  await ready();
+  await page.check('#forma-wheels');
+  await ready();
+  await page.click('#btn-step');
+  await page.waitForFunction(() => document.querySelector('#wheel-status')?.textContent.includes('belastet'));
+  assert.equal(await page.evaluate(() => window.playground.scene.replayMeta().setup), 6);
+  assert.deepEqual(errors, []);
+  console.log('Forma Valley OK');
+} finally {
+  await browser.close();
+}

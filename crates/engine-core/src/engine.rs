@@ -680,7 +680,7 @@ impl Engine {
                 if let Some((pos, yaw)) = entity.car_spawn
                     && let Some(v) = entity.vehicle.as_mut()
                 {
-                    *v = Vehicle::new(v.params, yaw);
+                    v.reset(yaw);
                     entity.transform.position = pos;
                     entity.transform.rotation = v.rotation();
                     entity.previous_transform = entity.transform;
@@ -701,7 +701,25 @@ impl Engine {
                     entity.velocity.linear.length(),
                 );
             }
-            if entity.vehicle.is_some() {
+            let suspended = entity.vehicle.is_some_and(|v| v.suspension.is_some());
+            if let Some(car) = entity.vehicle.as_mut()
+                && let Some(suspension) = car.suspension.as_mut()
+            {
+                let coeff = crate::suspension::update(
+                    suspension,
+                    crate::suspension::WheelGeometry {
+                        heading: crate::vehicle::forward(car.state.yaw),
+                        wheelbase: car.params.wheelbase,
+                        rolling_resistance: car.params.rolling_resistance,
+                    },
+                    &mut entity.transform.position,
+                    &mut entity.velocity.linear.y,
+                    &self.statics,
+                    self.ground.as_ref(),
+                    dt,
+                );
+                apply_vehicle(entity, input, dt, coeff);
+            } else if entity.vehicle.is_some() {
                 let coeff = self.ground.as_ref().map_or([-1.; 2], |g| {
                     g.contact(
                         &self.statics,
@@ -798,7 +816,8 @@ impl Engine {
             if contacts > before {
                 self.signals.emit(self.tick + 1, 3, id, 0);
             }
-            if entity.vehicle.is_some()
+            if !suspended
+                && entity.vehicle.is_some()
                 && self.statics.slopes
                 && let Some((p, n, _)) = self.statics.support(
                     entity.transform.position - Vec3::Y * VEHICLE_RIDE_HEIGHT,
@@ -808,7 +827,8 @@ impl Engine {
                 entity.transform.position.y = p.y + VEHICLE_RIDE_HEIGHT;
                 entity.transform.rotation =
                     Quat::from_rotation_arc(Vec3::Y, n) * entity.transform.rotation;
-            } else if entity.vehicle.is_some()
+            } else if !suspended
+                && entity.vehicle.is_some()
                 && let Some(t) = self.statics.terrain()
                 && t.inside(entity.transform.position.x, entity.transform.position.z)
                 && !t.is_hole(entity.transform.position.x, entity.transform.position.z)
@@ -1132,7 +1152,15 @@ fn apply_vehicle(entity: &mut Entity, input: InputState, dt: f32, coeff: [f32; 2
     let linear = &mut entity.velocity.linear;
     let mut planar = Vec2::new(linear.x, linear.z);
     step_on_surface(vehicle, &mut planar, input, dt, coeff);
-    *linear = Vec3::new(planar.x, 0.0, planar.y);
+    *linear = Vec3::new(
+        planar.x,
+        if vehicle.suspension.is_some() {
+            linear.y
+        } else {
+            0.
+        },
+        planar.y,
+    );
     entity.velocity.angular = Vec3::ZERO;
     entity.transform.rotation = vehicle.rotation();
 }

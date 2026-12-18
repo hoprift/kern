@@ -1,10 +1,14 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 73 · Kern 0.21.0**
+**Stand 18.12.2026 · Phase 74 · Kern 0.21.0**
+
+## Phase 74 · Vier Radkontakte
+
+[Fahrwerk und Prüfszenen](docs/phase-74.md) ergänzen das Einspurmodell um Federung, Dämpfung und dynamische Radlasten. Neue Racing-Fahrten im Playground verwenden Aufbau 6. Forma bietet die Umstellung bei vorhandenem Materialprofil an.
 
 ## Phase 73 · Physikalische Materialprofile
 
-[Materialprofile](docs/phase-73.md) verbinden die bestehende Bodenabfrage mit Fahrzeugkräften und Effekten. Auf der Teststrecke ist ein einheitlicher Belag wählbar. Forma-Profile verwenden vorhandene Slots und ergänzen fehlende Koeffizienten. Der nächste vorgeschlagene Schritt ist die Abfrage an vier Radpositionen.
+[Materialprofile](docs/phase-73.md) verbinden die bestehende Bodenabfrage mit Fahrzeugkräften und Effekten. Auf der Teststrecke ist ein einheitlicher Belag wählbar. Forma-Profile verwenden vorhandene Slots und ergänzen fehlende Koeffizienten.
 
 ## Phase 72 · Live-Inspektor und Replay-Debugger
 
