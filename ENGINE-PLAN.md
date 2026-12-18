@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 63 · Kern 0.16.0**
+**Stand 18.12.2026 · Phase 64 · Kern 0.17.0**
+
+## Phase 64 · GPU-Leistung
+
+[Bildzeiten und Grafiksteuerung](docs/phase-64.md) mit einem gemeinsamen FPS-Zielregler für Racing und Shooter.
 
 ## Phase 63 · Grafik und Leistung
 

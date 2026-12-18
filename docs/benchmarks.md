@@ -1,5 +1,64 @@
 # Benchmarks
 
+## Phase 64 · GPU-Messungen am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, NVIDIA GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11. Vite lokal, jeweils leerer Browserkontext. Glacier Pass an der Startlinie ohne Gegner und Cala Sol am Start im Einzelspiel. Vorgängerversionen 78ca759 und e3348e5. [Reproduktion](phase-64.md).
+
+Alle Tabellen zeigen vorher → nachher. GPU-Zeit ist der Median der verfügbaren WebGL-Zeitabfragen pro Zeichen-Callback in ms. FPS bezeichnet die Rate der Animationscallbacks mit Zeichenausgabe. Bei deaktivierter Synchronisation kann diese weit über der Monitorfrequenz liegen. Die Werte hängen auch von GPU-Takt, Scheduling und der Browserlast ab. Kurze Standbilder messen weder ein volles Rennen noch ein Gefecht. Insbesondere spart Racing im Stand mehr Schattenberechnungen als bei hoher Geschwindigkeit.
+
+### Full HD · Hauptlauf mit 1.200 Bildern
+
+Fenster 1920 × 1080, intern auf Low 1440 × 810. Ohne Browserlimit, 480 Aufwärmbilder. Reihenfolge Phase 64 vor Phase 63, jeweils High, Ultra, Medium und Low. Auf Ultra im Shooter lagen 281 gültige GPU-Abfragen für Phase 63 und 1.194 für Phase 64 vor. Der kurze Kontrolllauf zeigt dieselbe Tendenz. Die Messwerte stammen aus jeweils einem Durchlauf pro Profil.
+
+| Szene | GPU ms | GPU p95 ms | FPS | Aufrufe je Bild |
+|---|---:|---:|---:|---:|
+| Racing Low | 0,721 → 0,915 | 1,198 → 1,708 | 640 → 483 | 272 → 272 |
+| Racing Medium | 1,509 → 1,254 | 2,266 → 2,075 | 424 → 424 | 321 → 272 |
+| Racing High | 1,414 → 1,191 | 1,961 → 1,974 | 488 → 499 | 322 → 273 |
+| Racing Ultra | 1,382 → 1,163 | 1,931 → 1,936 | 501 → 520 | 323 → 274 |
+| Shooter Low | 0,229 → 0,241 | 0,679 → 0,577 | 1619 → 1803 | 69 → 31 |
+| Shooter Medium | 0,435 → 0,403 | 0,733 → 0,484 | 1424 → 1590 | 83 → 32 |
+| Shooter High | 0,612 → 0,505 | 0,732 → 0,607 | 1329 → 1618 | 84 → 33 |
+| Shooter Ultra | 0,851 → 0,510 | 0,982 → 0,618 | 1226 → 1574 | 84 → 33 |
+
+Die GPU-Zeit sinkt im Median auf High und Ultra bei Racing um 15,8 und 15,9 Prozent. Die langsamen GPU-Bilder bleiben dort ähnlich teuer. Beim Shooter sinken die Mediane um 17,6 und 40,1 Prozent. Das angestrebte Einsparziel von mindestens 20 Prozent wird im Hauptlauf damit nur beim Shooter auf Ultra erreicht.
+
+**Nachtest für Racing Low und Medium.** Für diese zwei Zeilen wurde nach der letzten Anpassung der Shader-Vorbereitung ein eigener Durchlauf mit 1.200 Bildern durchgeführt, zuerst Phase 63, dann Phase 64. Auf Low bleibt ein Rückgang von 24,6 Prozent bei den FPS. Die Zahl der Aufrufe ist unverändert. Die Ursache ist offen. Medium blieb bei den FPS im Nachtest gleich.
+
+Im ersten langen Lauf mit kompletter Shader-Vorbereitung waren es auf Low 623 → 439 und auf Medium 481 → 437 FPS. Die isolierte Wiederholung ergab 639 → 449 und 496 → 417 FPS. Eine Beschränkung auf das Fahrzeug lieferte zunächst 561 und 486 FPS. Ein zusätzlicher Versuch, den Asphaltfilter auf Low zu reduzieren und die Vorbereitung dort auszulassen, erreichte nur 358 FPS und wurde verworfen. Die folgenden kurzen Kontrollmessungen stammen aus der ersten Fassung mit vollständiger Vorbereitung.
+
+### Full HD · Kontrolllauf mit 180 Bildern
+
+Fenster 1920 × 1080, intern auf Low 1440 × 810. Keine Browserbegrenzung. Erst Phase 63, dann Phase 64. 150 Aufwärmbilder. Auf High im Shooter waren nachher nur 50 Zeitabfragen verfügbar. Bei den übrigen Messungen waren es 146 bis 179. Der längere Lauf unten ist für den Vergleich aussagekräftiger.
+
+| Szene | GPU ms | FPS |
+|---|---:|---:|
+| Racing Low | 1,057 → 0,999 | 499 → 487 |
+| Racing Medium | 1,585 → 0,937 | 458 → 561 |
+| Racing High | 1,540 → 1,416 | 479 → 419 |
+| Racing Ultra | 1,448 → 1,200 | 461 → 513 |
+| Shooter Low | 0,227 → 0,242 | 1422 → 1632 |
+| Shooter Medium | 0,446 → 0,406 | 1144 → 1567 |
+| Shooter High | 0,706 → 0,511 | 1152 → 1365 |
+| Shooter Ultra | 0,859 → 0,516 | 1213 → 1331 |
+
+### Gegenprobe mit normalem Browserlimit und Bildprüfung
+
+Fenster 960 × 600, intern auf Low 720 × 450. 150 Aufwärmbilder und 180 gemessene Bilder. Die FPS lagen meist am Limit von 240. Die GPU-Zeit fiel in mehreren Profilen höher aus, obwohl weniger Zeichenaufrufe nötig waren. Aus dieser Konfiguration lässt sich kein allgemeiner Zeitgewinn ableiten.
+
+| Szene | GPU ms | FPS | Aufrufe je Bild |
+|---|---:|---:|---:|
+| Racing Low | 1,817 → 2,289 | 236 → 240 | 267 → 267 |
+| Racing Medium | 2,353 → 1,902 | 212 → 239 | 316 → 268 |
+| Racing High | 1,776 → 2,651 | 233 → 230 | 317 → 269 |
+| Racing Ultra | 2,203 → 2,700 | 237 → 240 | 318 → 270 |
+| Shooter Low | 1,849 → 2,975 | 240 → 240 | 69 → 31 |
+| Shooter Medium | 1,875 → 0,233 | 240 → 240 | 83 → 35 |
+| Shooter High | 2,288 → 2,849 | 240 → 240 | 84 → 36 |
+| Shooter Ultra | 2,304 → 3,053 | 240 → 240 | 84 → 36 |
+
+Alle acht Bildpaare bestanden den Vergleich. Die mittlere absolute RGB-Abweichung lag auch beim Nachtest unter 2,7 von 255. Bei weniger als 0,6 Prozent der Pixel lag die mittlere Abweichung über 32. Die Prüfung deckt nur die aufgenommenen Ansichten ab.
+
 ## Phase 63 · Browsergrafik am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, Edge 159.0.4402.55 im Headless-Modus mit ANGLE SwiftShader, lokaler Vite-Server, Fenster 960 × 600. Die CPU übernimmt hier die Grafik. Die Werte sind keine Prognose für einen PC mit Hardwarebeschleunigung.

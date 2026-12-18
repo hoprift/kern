@@ -4,6 +4,8 @@ Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 ## Erledigt
 
+- [x] [Phase 64](docs/phase-64.md) · GPU-Zeitmessung, Instancing, Schatten, Shader, Texturen, Nachbearbeitung, adaptive Auflösung und Bildvergleich.
+
 - [x] [Phase 63](docs/phase-63.md) · Beleuchtung, Schatten, Reflexionen, Nachbearbeitung, Atmosphäre, Detailstufen, Grafikprofile und Browservergleich.
 
 - [x] [Phase 62](docs/phase-62.md) · Räumlicher Klang, Materialreaktionen, dynamische Effekte, Leistungsgrenzen und Integration beider Spiele.

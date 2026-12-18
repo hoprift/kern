@@ -14,3 +14,39 @@ export function detailCount(distance:number, farPlane:number, detail:number, nea
     if(distance >= farPlane) return 0
     return distance > 290*detail ? far : distance > 165*detail ? mid : near
 }
+
+// Time comes from the client. Never adjust simulation or network ticks.
+export function frameBudget() {
+    let last=-1, span=0, frames=0, recovery=0, scale=1, target=0
+    function reset() { last=-1; span=frames=recovery=0 }
+    function sample(now:number,hz:number) {
+        if(!Number.isFinite(now))return scale
+        if(!Number.isFinite(hz)||hz<=0){ reset(); target=0; return scale=1 }
+        if(target!==hz){reset();target=hz;scale=1}
+        const elapsed=now-last, first=last<0
+        last=now
+        if(first||elapsed<=0||elapsed>1000)return scale
+        span+=elapsed
+        frames++
+        if(span<1800)return scale
+        const fps=1000*frames/span
+        recovery=fps>=hz*.97?recovery+1:0
+        span=frames=0
+        if(fps<hz*.84)scale=Math.max(.6,scale-.1)
+        else if(recovery>=3){scale=Math.min(1,scale+.05);recovery=0}
+        return scale
+    }
+    return {sample,reset}
+}
+
+// Reuse the last shadow map between updates. A camera cut always wins.
+export function shadowClock() {
+    let elapsed=Infinity
+    return (dt:number,moving:boolean,cut=false)=>{
+        elapsed+=Math.max(0,dt)
+        const step=moving?1/60:.25
+        if(!cut&&elapsed+1e-6<step)return false
+        elapsed=cut||elapsed>=step*2?0:elapsed-step
+        return true
+    }
+}

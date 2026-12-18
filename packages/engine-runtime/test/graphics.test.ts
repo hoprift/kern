@@ -15,3 +15,24 @@ test('only scenery detail is reduced and the far plane wins',()=>{
     assert.equal(count(180,.55),2)
     assert.equal(count(180,1.3),9)
 })
+
+import {frameBudget,shadowClock} from '../src/graphics.ts'
+
+test('budget handles slow devices, target changes, pauses and sustained recovery',()=>{
+    const b=frameBudget()
+    for(let i=0;i<60;i++)b.sample(i*400,60)
+    assert.equal(b.sample(25000,60),.6)
+    b.reset()
+    assert.equal(b.sample(90000,60),.6)
+    for(let i=1;i<=360;i++)b.sample(90000+i*16,60)
+    assert.ok(b.sample(96000,60)>.6)
+    assert.equal(b.sample(97000,120),1)
+    assert.equal(b.sample(98000,0),1)
+})
+test('shadow refresh is bounded and camera cuts invalidate the cache',()=>{
+    const tick=shadowClock()
+    assert.ok(tick(0,false))
+    assert.ok(!tick(.2,false))
+    assert.ok(tick(0,false,true))
+    assert.equal(Array.from({length:240},()=>tick(1/240,true)).filter(Boolean).length,60)
+})

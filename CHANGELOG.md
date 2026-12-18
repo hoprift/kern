@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Phase 64 · Kern 0.17.0
+
+- Gemeinsame Regelung für adaptive Auflösung, FPS-Ziel und die Wiederverwendung von Schattenkarten.
+- Racing bündelt Reifenpartikel. Der Shooter bündelt Trainingsfiguren und Mündungsfunken.
+- Beide Spiele bereiten Shader vor und vermeiden unnötige Kopien des Tiefenpuffers.
+- [GPU-Vergleich und Bildprüfung](docs/phase-64.md) mit WebGL-Zeitmessung und optionalem Hardwarebetrieb in den lokalen Mehrspielertests.
+
 ## Phase 63 · Kern 0.16.0
 
 - Vier gemeinsame Grafikprofile, Entfernungsstufen und Browservergleich für beide Spiele.
