@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 67 · Kern 0.20.0**
+**Stand 18.12.2026 · Phase 68 · Kern 0.20.0**
+
+## Phase 68 · Bildzeiten auf Low
+
+[Statische Sichtprüfungen, aktive Waffenmodelle und Shader](docs/phase-68.md). Die längeren Vergleichsläufe prüfen Simulationstick und Dauer und zählen neue WebGL-Programme während der Spielszene.
 
 ## Phase 67 · Arbeit pro Bild verringern
 

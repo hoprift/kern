@@ -21,7 +21,9 @@ const steady=process.env.KERN_STEADY==='1'
 const mapTest=process.env.KERN_MAP_AB==='1'
 const isolated=process.env.KERN_ISOLATED==='1'
 const fixed=process.env.KERN_GRID==='1'
-const reference=process.env.KERN_REFERENCE==='66'?'66':process.env.KERN_REFERENCE==='65'?'65':'64'
+const durationMs=Number(process.env.KERN_SECONDS??4)*1000
+if(!Number.isInteger(durationMs)||durationMs<4000||durationMs>30000)throw Error('Use 4-30 seconds')
+const reference=process.env.KERN_REFERENCE==='67'?'67':process.env.KERN_REFERENCE==='66'?'66':process.env.KERN_REFERENCE==='65'?'65':'64'
 const paired=process.env.KERN_PAIRED==='1'
 if(parts&&(!action||paired||process.env.KERN_GPU!=='1'))throw Error('Use active, unpaired GPU runs for component measurements')
 if(steady&&(action||mapTest||process.env.KERN_GPU!=='1'))throw Error('Steady runs require idle GPU measurement')
@@ -34,7 +36,7 @@ try{
   const race=game==='racing'
   const runs=paired?profiles.flatMap((profile,i)=>(i%2?['0',reference]:[reference,'0']).map(archive=>({archive,list:[profile]}))):[{archive:process.env.KERN_ARCHIVE,list:profiles}]
   for(const {archive,list} of runs){
-  const dir=resolve(root,archive==='1'?'.engine/phase63':archive==='64'?'.engine/phase64':archive==='66'?'.engine/phase66':archive==='65'?'.engine/phase65':isolated&&!race?'.engine/check66':'..',game)
+  const dir=resolve(root,archive==='1'?'.engine/phase63':archive==='64'?'.engine/phase64':archive==='67'?'.engine/phase67':archive==='66'?'.engine/phase66':archive==='65'?'.engine/phase65':isolated&&!race?'.engine/check66':'..',game)
   process.chdir(dir)
   const server=await createServer({root:dir,plugins:[...((parts||variant)?[renderProbe(race,variant,parts)]:[]),...(fixed&&race?[{
    name:'fixed-offline-grid',enforce:'pre',transform(code,id){
@@ -66,6 +68,12 @@ try{
     page.setDefaultTimeout(75000)
     await page.addInitScript(({race,profile})=>{
      if(profile!=='before')localStorage.setItem(race?'apex-preferences-v1':'riptide.settings.v1',JSON.stringify({graphics:profile}))
+     window.links=0
+     const gl2=WebGL2RenderingContext.prototype,link=gl2.linkProgram
+     gl2.linkProgram=function(program){
+      window.links++
+      return link.call(this,program)
+     }
      window.calls=0
      window.multi=0
      // One extension call may submit several subdraws.
@@ -151,16 +159,17 @@ try{
     if(steady||mapTest)await page.waitForTimeout(5000)
     for(const force of steady?[false,false,false]:mapTest?[true,false,false,true,true,false]:[false]){
     if(mapTest||steady)await page.evaluate(force=>{window.forceMap=force;window.gpuStats.reset()},force)
-    const result=await page.evaluate(async ({longRun,action})=>{
+    const result=await page.evaluate(async ({longRun,action,durationMs})=>{
      const frame=()=>new Promise(requestAnimationFrame)
      const limit=longRun?1200:window.gpuStats?180:60
      for(let i=0;i<(action?2:longRun?480:window.gpuStats?150:20);i++)await frame()
+     const prepared=window.links
      window.measureGPU=true
      let last=await frame(),draws=0
      window.calls=window.multi=0
      const times=[]
      const start=performance.now(),deadline=start+120000
-     while(action?times.length<60||performance.now()-start<4000:times.length<limit){
+     while(action?times.length<60||performance.now()-start<durationMs:times.length<limit){
       if(performance.now()>deadline)throw Error('No rendered frames')
       const t=await frame()
       if(window.calls){times.push(t-last);last=t;draws+=window.calls;window.calls=0}
@@ -172,8 +181,8 @@ try{
      const n=times.length
      const tail=times.slice(-Math.ceil(n/100))
      const adapter=gl.getExtension('WEBGL_debug_renderer_info')
-     return {...window.probe?.report(n),frames:n,multi:window.multi/n,p99:times[Math.ceil(n*.99)-1],over16:times.filter(t=>t>1000/60+.5).length/n,cpuMs:cpu[Math.floor(cpu.length/2)],cpu95:cpu[Math.ceil(cpu.length*.95)-1],oneLow:1000*tail.length/tail.reduce((a,b)=>a+b),adapter:adapter&&gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL),gpuMs:gpu[Math.floor(gpu.length/2)],gpu95:gpu[Math.ceil(gpu.length*.95)-1],samples:gpu.length,disjoint:window.gpuStats?.disjoint,fps:1000*n/times.reduce((a,b)=>a+b),p95:times[Math.ceil(n*.95)-1],calls:draws/n,size:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
-    },{longRun:process.env.KERN_LONG==='1',action})
+     return {prepared,lateLinks:window.links-prepared,durationMs:action?durationMs:0,...window.probe?.report(n),frames:n,multi:window.multi/n,p99:times[Math.ceil(n*.99)-1],over16:times.filter(t=>t>1000/60+.5).length/n,cpuMs:cpu[Math.floor(cpu.length/2)],cpu95:cpu[Math.ceil(cpu.length*.95)-1],oneLow:1000*tail.length/tail.reduce((a,b)=>a+b),adapter:adapter&&gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL),gpuMs:gpu[Math.floor(gpu.length/2)],gpu95:gpu[Math.ceil(gpu.length*.95)-1],samples:gpu.length,disjoint:window.gpuStats?.disjoint,fps:1000*n/times.reduce((a,b)=>a+b),p95:times[Math.ceil(n*.95)-1],calls:draws/n,size:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
+    },{longRun:process.env.KERN_LONG==='1',action,durationMs})
     if(race)result.race=await page.evaluate(()=>{const {ticks,bots}=kernPilot.status();return {ticks,bots}})
     if(action){await page.keyboard.up(race?'w':'d');if(!race)await page.mouse.up()}
     console.log(JSON.stringify({game,profile,capture,archive,action,variant,force,fixed:fixed&&race,...result,errors}))

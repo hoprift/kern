@@ -7,11 +7,12 @@ const browser=await chromium.launch({executablePath:process.env.KERN_BROWSER||'C
 try{
  const page=await browser.newPage()
  const current=process.env.KERN_STILL==='66'
- const phase67=process.env.KERN_STILL==='67'
+ const phase68=process.env.KERN_STILL==='68'
+ const phase67=phase68||process.env.KERN_STILL==='67'
  const still=phase67||current||process.env.KERN_STILL==='1'
  const games=still&&!current?[phase67&&process.env.KERN_GAME==='shooter'?'shooter':'racing']:['racing','shooter']
  for(const game of games)for(const profile of still?['low']:['low','medium','high','ultra']){
-  const pair=(phase67?['idle6766','idle670']:current?['stand65','stand66']:still?['still6564','still650']:['pre','post']).map(prefix=>{
+  const pair=(phase68?['idle6867','idle680']:phase67?['idle6766','idle670']:current?['stand65','stand66']:still?['still6564','still650']:['pre','post']).map(prefix=>{
    const data=readFileSync(new URL('../.engine/'+prefix+game+'-'+profile+'.png',import.meta.url))
    return 'data:image/png;base64,'+data.toString('base64')
   })

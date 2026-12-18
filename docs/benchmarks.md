@@ -1,5 +1,41 @@
 # Benchmarks
 
+## Phase 68 · Bildzeiten auf Low am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11. Lokales Vite, 1920 × 1080, intern 1440 × 810. Ohne VSync und Browserlimit. Racing 6a9b83b → 4643be7, Shooter 5484d63 → c953663. [Versuchsaufbau und Befehle](phase-68.md)
+
+### Arbeit bei gleicher Darstellung
+
+`node tools/render-visibility.mjs` mit Node 25.8.1. In der Testszene mit 1.000 Instanzen eines bestehenden Alpine-Modells und 120 Bildern wechselte die Kamera jedes zweite Bild. 120.720 → 60.360 Kugelprüfungen, bei exakt gleichen sichtbaren Instanzmatrizen. Die Einsparung hängt von der Zahl wiederholter Kamerapositionen ab. Bei durchgehend bewegter Kamera greift diese Wiederverwendung nicht.
+
+Beim Shooter wurden die lokalen Matrixberechnungen im Teilbaum der Ego-Waffen inklusive Szenenwurzel gezählt. Mit den Modellen 0, 1 und Messer sank die Zahl für die aktive erste Waffe von 138 auf 10. Das ist nur ein Ausschnitt der gesamten Szene. Die Tests messen keine GC-Pausen.
+
+### Aktive Szenen
+
+Pro Spiel drei Messpaare mit je zehn Sekunden pro Version, Reihenfolge alt/neu, neu/alt, alt/neu. Glacier Pass ab Tick 600 mit fünf festen KI-Gegnern und Gas, Schießstand nach fünf Sekunden mit Seitwärtsbewegung und Schießen. Die Tabelle vergleicht Mediane je Version. Der 1%-Low ist der Kehrwert der mittleren Dauer des langsamsten Prozents der Bilder. CPU-Zeiten umfassen Wartezeiten des Zeichen-Callbacks. Die Messfenster sind länger als die in Phase 67 dokumentierten vier Sekunden. Für den Vergleich wurde die Referenz erneut gemessen.
+
+| Median | Racing | Shooter |
+|---|---:|---:|
+| FPS | 316,0 → 320,3 (+1,4 %) | 1596,3 → 1777,2 (+11,3 %) |
+| 1%-Low in FPS | 131,1 → 150,3 (+14,6 %) | 443,0 → 491,4 (+10,9 %) |
+| Bildzeit p95 | 4,8 → 4,8 ms | 0,9 → 0,8 ms |
+| CPU-Median | 2,7 → 2,6 ms | 0,3 → 0,2 ms |
+| CPU p95 | 4,2 → 4,2 ms | 0,4 → 0,4 ms |
+| GPU-Median | 1,452 → 1,468 ms | 0,233 → 0,229 ms |
+| Automatische Prüfung | REPEAT | OK |
+
+**Racing.** Die FPS änderten sich innerhalb der Messpaare um +1,62 %, +1,37 % und −2,67 %. Gleichzeitig reichte die Referenz von 214 bis 387 FPS. Das überschreitet die erlaubte Streuung von 15 %. Die Änderungen der 1%-Lows je Paar betrugen −0,90 %, +14,64 % und +2,53 %. Ein stabiler Vorteil ist nicht belegt.
+
+**Shooter.** Innerhalb der Paare änderten sich die FPS um −2,60 %, +17,19 % und +11,33 %. Die 1%-Lows änderten sich um −13,43 %, +17,15 % und +4,45 %. Das erste Paar fiel schlechter aus. Der Schießstand erlaubt keine Hochrechnung auf eine Online-Partie. Die CPU-Mediane sind nahe der Zeitauflösung von 0,1 ms.
+
+Bei Racing wurden vor der Messung 40 → 42 WebGL-Programme verknüpft, beim Shooter jeweils 27. In keinem der zwölf aktiven Messfenster kam eine weitere Verknüpfung hinzu. Späte Verknüpfungen erklären die Schwankungen in diesen Szenen daher nicht. Andere Effekte, Karten und Treiber können abweichen.
+
+### Stand und Bildvergleich
+
+Drei Fenster zu je 1.200 Bildern pro Version. Racing ohne Gegner erreichte 518 → 573 FPS (+10,6 %), 233 → 232 beim 1%-Low und 2,7 → 2,6 ms p95. Der Rückgang aus dem letzten Standtest trat hier nicht erneut auf. Der Shooter erreichte 2172 → 2360 FPS (+8,7 %), 1333 → 1165 beim 1%-Low (−12,6 %) und 0,6 → 0,6 ms p95. Beide Prüfungen bestanden die Grenzwerte. Beim Shooter bleibt der niedrigere 1%-Low im Stand offen.
+
+Im Bildvergleich auf Low überschritten 0,32 % der Racing-Pixel und 0,035 % der Shooter-Pixel eine mittlere Kanalabweichung von 32. Die Grenze liegt bei 8 %. Geprüft wurde eine Ansicht je Spiel.
+
 ## Phase 67 · Puffer und Transformationen am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, GeForce RTX 4060 Ti, Edge 159.0.4402.55 Headless mit ANGLE und Direct3D 11. Vite lokal, 1920 × 1080, Low intern 1440 × 810. Ohne VSync und Browserlimit. Racing f5e70e1 → 6a9b83b, Shooter 9990cc7 → 5484d63. [Versuchsaufbau](phase-67.md)

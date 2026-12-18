@@ -2,9 +2,11 @@
 
 Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
-Offen bleiben stabilere Messungen für Racing Low und die 1%-Lows des Shooters. Die [Messreihen aus Phase 67](docs/benchmarks.md) überschritten bei beiden Spielen die Streuungsgrenze. Den Einfluss der Radbündelung bei gleicher GPU-Last erneut prüfen.
+Offen bleiben die Streuung bei Racing Low während der Fahrt und die 1%-Lows des Shooters im Stand. [Phase 68](docs/benchmarks.md) zeigt verbesserte Werte im aktiven Schießstand. Den Einfluss der Radbündelung bei gleicher GPU-Last erneut prüfen.
 
 ## Erledigt
+
+- [x] [Phase 68](docs/phase-68.md) · Kamerazustand wiederverwenden, inaktive Waffen aus der Szene entfernen, Effektmaterialien vorbereiten und längere Low-Vergleiche ermöglichen.
 
 - [x] [Phase 67](docs/phase-67.md) · Renderabschnitte messen, Radtransformationen und Weltmatrizen wiederverwenden, Effektpools und Pufferübertragungen begrenzen.
 

@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Phase 68 · Bildzeiten auf Low
+
+- Racing verwendet bei identischer Kamera die Sichtbarkeit der statischen Kulisse erneut und bereitet die Materialien der Startaufstellung beim Countdown vor.
+- Der Shooter aktualisiert nur ausgerüstete Modelle in der aktiven Perspektive und berücksichtigt beim Vorbereiten die Effekte der Zielszene.
+- Die [Messwerkzeuge](docs/phase-68.md) unterstützen Phase 67 als Referenz, einstellbare Messdauer und die Zählung neuer Shader-Programme. Die SDK-Version bleibt bei 0.20.0.
+
 ## Phase 67 · Kern 0.20.0
 
 - Der Effektpool stellt die exklusive Obergrenze belegter Plätze als `end` bereit. Bestehende IDs und die bisherige Schnittstelle bleiben erhalten.
