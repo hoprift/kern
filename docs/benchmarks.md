@@ -1,5 +1,37 @@
 # Benchmarks
 
+## Phase 63 · Browsergrafik am 18.12.2026
+
+Windows, AMD Ryzen 7 5700X, Edge 159.0.4402.55 im Headless-Modus mit ANGLE SwiftShader, lokaler Vite-Server, Fenster 960 × 600. Die CPU übernimmt hier die Grafik. Die Werte sind keine Prognose für einen PC mit Hardwarebeschleunigung.
+
+Mit `node tools/graphics-bench.mjs before` wurden zunächst die Clients 00bbffc und 4a1aa01 geprüft, danach die Profile von Kern 0.16.0. Jeweils 20 Aufwärmframes und 60 Bilder mit WebGL-Zeichenaufrufen. FPS aus der gesamten Zeit, p95 als 57. von 60 sortierten Bildzeiten. Zeichenaufrufe umfassen auch Schatten und Nachbearbeitung. Die Auflösung ist der Stand am Ende des Laufs. Je Profil eine kurze Stichprobe mit laufender Animation, wechselnder Hintergrundlast und ohne gesteuerte Bewegung. Kleine Unterschiede sind unsicher.
+
+### Racing · Glacier Pass, Start ohne Gegner
+
+| Profil | Bildpuffer | FPS | p95 in ms | Zeichenaufrufe je Bild |
+|---|---|---:|---:|---:|
+| Vorher | 576 × 360 | 9,99 | 112,5 | 267 |
+| Low | 432 × 270 | 10,17 | 112,5 | 267 |
+| Medium | 576 × 360 | 9,26 | 116,7 | 267 |
+| High | 576 × 360 | 7,15 | 154,2 | 317 |
+| Ultra | 576 × 360 | 6,24 | 170,8 | 318 |
+
+Die erste Medium-Fassung lieferte 7,12 FPS bei 316 Aufrufen. Die adaptive Abschaltung dynamischer Schatten unter Last brachte die Anzahl wieder auf 267. Die geringere Auflösung in Low brachte am Start kaum einen Vorteil. Das Ergebnis bei hoher Geschwindigkeit kann abweichen.
+
+### Shooter · Cala Sol, Startansicht im Solospiel
+
+| Profil | Bildpuffer | FPS | p95 in ms | Zeichenaufrufe je Bild |
+|---|---|---:|---:|---:|
+| Vorher | 960 × 600 | 3,38 | 312,5 | 83 |
+| Low | 720 × 450 | 6,43 | 162,6 | 69 |
+| Medium | 960 × 600 | 3,42 | 316,8 | 83 |
+| High | 960 × 600 | 1,83 | 583,4 | 84 |
+| Ultra | 960 × 600 | 1,65 | 633,3 | 84 |
+
+Medium lag mit zusätzlicher Beleuchtung für die ganze Karte bei 1,78 FPS. Mit Beleuchtung des Waffenmodells liegt die Leistung in dieser Ansicht wieder ungefähr auf dem Ausgangsniveau. Low gewinnt bei geringerer Auflösung und deaktivierten dynamischen Schatten. Die Einzelmessung trennt die Beiträge dieser Änderungen nicht. Der Test umfasst keine Schusswechsel.
+
+Mit `node tools/graphics-compare.mjs` entsteht nach beiden Messläufen ein lokaler Bildvergleich in `.engine/grafikvergleich.html`.
+
 ## Phase 62 · Partikel und Klang am 18.12.2026
 
 Windows, AMD Ryzen 7 5700X, Node 25.8.1. Lokaler CPU-Test mit dem Shooter-Modul `impactCloud`, je Durchlauf 1.000 Aufrufe von emit und update, neun angeforderte Metallpartikel am Kamerastandort je Schritt, dt 1/120 s. Median aus elf Durchläufen nach einem Aufwärmdurchlauf.

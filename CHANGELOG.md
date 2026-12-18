@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Phase 63 · Kern 0.16.0
+
+- Vier gemeinsame Grafikprofile, Entfernungsstufen und Browservergleich für beide Spiele.
+- Racing erhält gerichtete Schatten, Licht bei Boost und Bremsen, Glanz auf Lack und nasser Fahrbahn sowie Bloom im Geschwindigkeitseffekt.
+- Im Shooter steuern die Profile Schatten, Waffenreflexionen, Mündungslicht, Raumnebel und Bloom. Die Darstellung blendet entfernte Objekte außerhalb des Sichtfelds vorübergehend aus.
+- [Details und Grenzen](docs/phase-63.md)
+
 ## Phase 62 · Kern 0.15.0
 
 - Gemeinsame SDK-Funktionen für Schallwege, Raumklang, Oberflächen und wiederverwendbare Partikel.

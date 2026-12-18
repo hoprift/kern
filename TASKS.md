@@ -4,6 +4,8 @@ Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 ## Erledigt
 
+- [x] [Phase 63](docs/phase-63.md) · Beleuchtung, Schatten, Reflexionen, Nachbearbeitung, Atmosphäre, Detailstufen, Grafikprofile und Browservergleich.
+
 - [x] [Phase 62](docs/phase-62.md) · Räumlicher Klang, Materialreaktionen, dynamische Effekte, Leistungsgrenzen und Integration beider Spiele.
 
 - [x] Phase 61 · Fahrgefühl, Bewegung, Kollisionen und Integration in Racing und Shooter.

@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 18.12.2026 · Phase 62 · Kern 0.15.0**
+**Stand 18.12.2026 · Phase 63 · Kern 0.16.0**
+
+## Phase 63 · Grafik und Leistung
+
+[Vier gemeinsame Grafikprofile](docs/phase-63.md) für Racing und Shooter. Kern 0.16.0 liefert die Grenzwerte. Die Spiele übernehmen die Darstellung in Three.js.
 
 ## Phase 62 · Klang und visuelle Effekte
 
