@@ -3,6 +3,7 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
 import { observerView } from './observer.ts';
+import {terrainLab} from './terrain-lab.ts';
 import {cameraLab} from './camera-lab.ts';
 import {queryLab} from './query-lab.ts';
 import {jointLab} from './joint-lab.ts';
@@ -80,6 +81,7 @@ class SandboxScene implements DemoScene {
   private markings?:ReturnType<typeof yardMarkings>;
   private debris?:ReturnType<typeof debrisBatches>;
   private observer?:ReturnType<typeof observerView>;
+  private terrainLab?:ReturnType<typeof terrainLab>;
   private cameraLab?:ReturnType<typeof cameraLab>;
   private queries?:ReturnType<typeof queryLab>;
   private rig?:ReturnType<typeof jointLab>;
@@ -113,6 +115,10 @@ class SandboxScene implements DemoScene {
         this.log,
       ),
     );
+    if(state.scenario==='terrain'){
+      this.terrainLab=terrainLab(ctx.viewport.root,this.engine.raw,ctx.runtime.memory);
+      ctx.settings.prepend(this.terrainLab.panel);
+    }
     if(state.scenario==='camera'){
       this.cameraLab=cameraLab(ctx,this.engine.raw,()=>this.cameraEntity());
       ctx.settings.prepend(this.cameraLab.panel);
@@ -224,6 +230,13 @@ class SandboxScene implements DemoScene {
     this.ctx.viewport.setGround(half, { color: 0x2a2e36,grid:!this.markings });
     const overview=!!this.lab || state.scenario==='load' || state.scenario==='wall' || !!this.patrol;
     this.ctx.viewport.frame(overview?half:state.scenario==='interaction' || state.scenario==='stacks' || this.avatar ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
+    if(this.terrainLab && this.sandbox.terrain){
+      this.terrainLab.reset(this.sandbox.terrain);
+      const v=this.ctx.viewport;
+      v.camera.position.set(1,12,Math.max(16,25/v.camera.aspect));
+      v.controls.target.set(0,2.9,0);
+      v.controls.update();
+    }
     if(this.cameraLab){
       const v=this.ctx.viewport;
       v.camera.position.set(Math.max(13,20/v.camera.aspect),7,5);
@@ -536,6 +549,7 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.terrainLab?.dispose();
     this.cameraLab?.dispose();
     this.queries?.dispose();
     this.rig?.dispose();

@@ -4,6 +4,8 @@
 //! (`j * nx + i`), every cell is split along the diagonal (i,j)–(i+1,j+1);
 //! the triangle with `fx >= fz` uses h00, h10, h11.
 
+mod sweep;
+
 use glam::{Vec2, Vec3};
 
 use super::convex::closest_on_segment;

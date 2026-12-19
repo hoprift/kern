@@ -608,9 +608,15 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Verfolgtes Objekt und Trigger ausnehmen, Kontakt und Kameraweg im Playground anzeigen.
 - [x] Wechsel des Ziels, Kamerawackeln, Decke, Höhenfeld und bewegliches Hindernis prüfen.
 
-## Phase 99 · Vorschlag
+## Phase 99
 
-- [ ] Kugelabfragen gegen Höhenfelder mit Kanten, Gefällen und Löchern ergänzen und in die Kamera integrieren.
+- [x] Kugelabfragen gegen Höhenfelder mit Kanten, Gefällen und Löchern ergänzen und in die Kamera integrieren.
+- [x] Treffer auf Dreiecken, Kanten und Spitzen sowie Überlappungen und Durchgänge testen.
+- [x] Kontakte und Normalen im Playground sichtbar machen.
+
+## Phase 100 · Vorschlag
+
+- [ ] Reproduzierbare Messreihen für Core, WASM und Playground aufnehmen, Engpässe beheben und Stabilität und Modulgrenzen prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

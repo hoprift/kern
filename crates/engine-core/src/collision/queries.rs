@@ -66,11 +66,16 @@ impl StaticColliders {
                 visit(i);
             }
         }
-        if matches!(q.probe, Probe::Ray)
-            && let Some(t) = self.terrain()
-            && let Some(distance) = t.raycast(q.origin, dir, q.range)
-        {
-            let point = q.origin + dir * distance;
+        let Some(t) = self.terrain() else { return };
+        let impact = match q.probe {
+            Probe::Ray => t.raycast(q.origin, dir, q.range).map(|distance| {
+                let p = q.origin + dir * distance;
+                (distance, p, t.normal_at(p.x, p.z))
+            }),
+            Probe::Sphere(radius) => t.cast_sphere(q.origin, dir, q.range, radius),
+            Probe::Box(_) => None,
+        };
+        if let Some((distance, point, normal)) = impact {
             out.push(Hit {
                 id: ColliderId::TERRAIN.to_bits(),
                 entity: false,
@@ -78,7 +83,7 @@ impl StaticColliders {
                 part: 0,
                 distance,
                 point,
-                normal: t.normal_at(point.x, point.z),
+                normal,
             });
         }
     }

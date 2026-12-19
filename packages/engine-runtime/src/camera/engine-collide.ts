@@ -8,9 +8,8 @@ export interface CameraTrace {
   hit?:QueryHit;
 }
 
-/** One batch per pose. Heightfields only support ray tests, so keep the
- * centre and four rim samples there. All other targets use swept volume. */
-export function spatialCamera(raw:QueryRaw & {readonly has_terrain:boolean},memory:WebAssembly.Memory,
+/** One swept volume for terrain, static geometry and entities. */
+export function spatialCamera(raw:QueryRaw,memory:WebAssembly.Memory,
   exclude:()=>number,trace?:CameraTrace,layers=0xffffffff):CameraCollide{
   const batch=new SpatialQueries();
   return (from,to,radius)=>{
@@ -23,28 +22,12 @@ export function spatialCamera(raw:QueryRaw & {readonly has_terrain:boolean},memo
     if(range<1e-6)return 1;
     const base={origin:from,direction:delta,range,excludeEntity:exclude(),layers};
     const queries:SpatialQuery[]=[r>0?{...base,kind:'sphere',radius:r}:{...base,kind:'ray'}];
-    if(r>0 && raw.has_terrain && (layers&1)){
-      const [x,y,z]=delta.map(v=>v/range);
-      const h=Math.hypot(x,z);
-      const ax=h>1e-8?-z/h:1,az=h>1e-8?x/h:0;
-      for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
-        const k=r*.7;
-        queries.push({...base,kind:'ray',layers:1,range:range+r,origin:[
-          from[0]+(a*ax+b*y*az)*k,from[1]+b*(z*ax-x*az)*k,from[2]+(a*az-b*y*ax)*k,
-        ]});
-      }
-    }
-    const [objects,...ground]=batch.run(raw,memory,queries);
+    const [objects]=batch.run(raw,memory,queries);
     // A convex obstacle already touching the pivot cannot block a path
     // directed away from its supporting plane.
-    let hit=objects.find(h=>h.distance>0 || h.normal[0]*delta[0]+h.normal[1]*delta[1]+h.normal[2]*delta[2]<=0);
-    let free=hit?.distance??range;
-    for(const samples of ground){
-      const terrain=samples.find(h=>!h.entity && h.id===0xffffffff);
-      if(terrain && terrain.distance-r<free){hit=terrain;free=terrain.distance-r;}
-    }
+    const hit=objects.find(h=>h.distance>0 || h.normal[0]*delta[0]+h.normal[1]*delta[1]+h.normal[2]*delta[2]<=0);
     if(trace)trace.hit=hit;
-    return hit?Math.max(0,free-.005)/range:1;
+    return hit?Math.max(0,hit.distance-.005)/range:1;
   };
 }
 

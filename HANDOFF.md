@@ -2,13 +2,19 @@
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 98 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 99 · Kern 0.21.0
+
+## Phase 99
+
+In der Sandbox „Physik · Geländeabfragen“ öffnen. Bei 0,78 m Radius trifft die dritte Kugel mit 0,42 m Randabstand die Kante. Mit 1,50 m Randabstand bleibt die Öffnung frei. Die Regler aktualisieren die Abfragen auch bei pausierter Simulation.
+
+Nach dem Build mit `node --test packages/engine-runtime/test/terrain99.test.ts` und bei laufendem Playground mit `node tools/terrain99-browser.mjs` prüfen. Als Phase 100 ist eine Bestandsaufnahme von Performance, Stabilität und Architektur mit gezielten Optimierungen vorgesehen.
 
 ## Phase 98
 
 In der Sandbox „Kamera · Hindernisse“ wählen. Im Orbit zeigt Türkis die erreichte Position, Weiß die weiter entfernte Wunschposition und Rot den blockierten Abschnitt. Play bewegt den Block zur Seite. Mit „Verfolger“ die Fahrt der Kamera aus ihrer Perspektive ansehen. Die drei Regler gelten lokal für diesen Prüfstand.
 
-Nach dem Build mit `node --test packages/engine-runtime/test/camera98.test.ts` und bei laufendem Playground mit `node tools/camera98-browser.mjs` prüfen. Für Phase 99 sind Kugelabfragen gegen Höhenfelder vorgeschlagen.
+Nach dem Build mit `node --test packages/engine-runtime/test/camera98.test.ts` und bei laufendem Playground mit `node tools/camera98-browser.mjs` prüfen.
 
 ## Phase 97
 

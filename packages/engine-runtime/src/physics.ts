@@ -2,7 +2,7 @@
 // tests and `benchmark_run --suite physics` build exactly the same worlds.
 // The physics itself lives in Rust (engine-core::physics).
 
-import { addStatics, fitCar, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw } from './collision.ts';
+import { setTerrain, type TerrainRaw, type TerrainHeights, addStatics, fitCar, VEHICLE_COLLIDER, VEHICLE_SPAN, type CollisionRaw } from './collision.ts';
 import {attachJoint,type JointRaw,type JointSpec} from './joints.ts';
 import { MATERIALS } from './materials.ts';
 import { characterArray } from './character.ts';
@@ -21,7 +21,7 @@ export const BREAK_MATERIALS = {
 } as const;
 export type BreakMaterial = keyof typeof BREAK_MATERIALS;
 
-export interface PhysicsRaw extends CollisionRaw,JointRaw {
+export interface PhysicsRaw extends CollisionRaw,JointRaw,TerrainRaw {
   set_angular_velocity(id:number,x:number,y:number,z:number):boolean;
   fit_boxes(id:number, parts:Float32Array):Float32Array;
   trace_contacts(on:boolean):void;
@@ -72,6 +72,7 @@ export interface SandboxEntity {
 }
 
 export interface Sandbox {
+  terrain?:TerrainHeights;
   rig?:{loads:number[];mounts:number[]};
   lab?:{frame:number;center:Float32Array;parts:Float32Array;edge:number;through:number;strike:number;drops:number[]};
   observer?:number;
@@ -86,6 +87,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  terrain: 'Physik · Geländeabfragen',
   camera: 'Kamera · Hindernisse',
   queries: 'Physik · Räumliche Abfragen',
   joints: 'Physik · Gelenke und Seile',
@@ -167,6 +169,19 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
+  if(scenario==='terrain'){
+    // Diagnostic heightfield, shared by the collision grid and the debug mesh.
+    const nx=19,nz=9;
+    const heights=new Float32Array(nx*nz),holes=new Uint8Array((nx-1)*(nz-1));
+    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+      const x=i-9,z=j-4;
+      heights[j*nx+i]=x < -3 ? .5+(x+9)*.35:x<=3?2.6+Math.max(0,2.1-.7*Math.abs(x)-.35*Math.abs(z)):2.6;
+      if(x>=4 && x<7 && z>=-2 && z<1)holes[j*(nx-1)+i]=1;
+    }
+    const terrain:TerrainHeights={nx,nz,cell:1,origin:[-9,-4],heights,holes};
+    setTerrain(raw,terrain);
+    return {entities,car,halfExtent:13,terrain,note:SANDBOX_SCENARIOS.terrain};
+  }
   if(scenario==='camera'){
     half=14;
     car=parked(0,3.5,0);

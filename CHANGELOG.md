@@ -4,6 +4,11 @@
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 99 · 19.12.2026
+
+- Kugelabfragen prüfen Höhenfelder entlang der gesamten Strecke und liefern Kontaktpunkt, Normale und Weg bis zum ersten Treffer. Auch Ränder von Öffnungen zählen.
+- Die Kamera verwendet für Gelände und Objekte dieselbe Kugelabfrage. Im Playground lassen sich Radius und Abstand zum Lochrand verändern.
+
 ## Phase 98 · 19.12.2026
 
 - Die Kamera prüft den Weg zur gewünschten Position mit einer Kugel. Bewegliche Objekte können die Sicht blockieren, Trigger und das eigene Ziel bleiben ausgenommen.
