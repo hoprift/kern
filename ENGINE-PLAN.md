@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 101 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 102 · Kern 0.21.0**
 
-## Entwicklungsplan für Phase 86 bis 101
+## Entwicklungsplan für Phase 86 bis 102
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -24,6 +24,11 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 99 | Kugelabfragen auf Höhenfeldern |
 | 100 | Leistungsprüfung und Stabilität |
 | 101 | Physikprofil und Kontaktkosten |
+| 102 | Automatisierte Physikvergleiche |
+
+## Phase 102 · Regressionstests
+
+Die [Vergleichssuite](docs/benchmarks.md) trennt Prüfungen auf identisches Verhalten von wiederholten Zeitmessungen. Sie bewertet Simulation und Matrixtransfer separat und liefert maschinenlesbare Berichte. Phase 103 soll die Speicherentwicklung bei vielen Szenenwechseln prüfen.
 
 ## Phase 101 · Kontaktphysik
 

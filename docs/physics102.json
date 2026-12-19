@@ -1,0 +1,695 @@
+{
+  "version": 1,
+  "packages": {
+    "reference": [
+      "5dfa5cf95849dc83dc55ad7b1a4ce7151cdc87c71516256d777933c66fb7f7ba",
+      "1edf6f2f78d1b27844e3c41a156bbbb4d4a3f8f04df19ceeb713af3f0cee4788"
+    ],
+    "current": [
+      "0470f4a6422d65986771d3153398d90b46b2091a85a766542bff957e6fc72aba",
+      "45ebf21d1cf35a4c66de4b79ce896a9a6234bd4a4b97b8ef4b6a6009d9487aa3"
+    ]
+  },
+  "limits": {
+    "median": 5,
+    "p95": 10,
+    "floorMs": 0.01
+  },
+  "summary": {
+    "environment": {
+      "os": [
+        "win32",
+        "10.0.26300",
+        "x64"
+      ],
+      "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+      "node": "v25.8.1"
+    },
+    "signature": [
+      {
+        "mode": "moving",
+        "warm": 30,
+        "repeats": 240,
+        "hash": "2547328eee45c29e"
+      },
+      {
+        "mode": "rest",
+        "warm": 90,
+        "repeats": 240,
+        "hash": "8e2424935d3ec0ef"
+      },
+      {
+        "mode": "contacts",
+        "warm": 8,
+        "repeats": 32,
+        "hash": "7b0b2148d989b919"
+      }
+    ],
+    "rows": [
+      {
+        "mode": "moving",
+        "phase": "step",
+        "metric": "median",
+        "baseline": {
+          "min": 4.6295,
+          "median": 5.3537,
+          "max": 6.1713
+        },
+        "current": {
+          "min": 4.4902,
+          "median": 5.2573,
+          "max": 5.9499
+        },
+        "deltaMs": {
+          "min": -0.22139999999999915,
+          "median": -0.13930000000000042,
+          "max": -0.09640000000000004
+        },
+        "deltaPercent": {
+          "min": -3.587574741140427,
+          "median": -3.008964250999037,
+          "max": -1.800623867605582
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "moving",
+        "phase": "step",
+        "metric": "p95",
+        "baseline": {
+          "min": 5.6093,
+          "median": 7.5659,
+          "max": 7.6895
+        },
+        "current": {
+          "min": 5.5958,
+          "median": 7.186,
+          "max": 7.6196
+        },
+        "deltaMs": {
+          "min": -0.5034999999999998,
+          "median": -0.013500000000000512,
+          "max": 0.05370000000000008
+        },
+        "deltaPercent": {
+          "min": -6.54788997984264,
+          "median": -0.24067174157204127,
+          "max": 0.7097635443238753
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "moving",
+        "phase": "sync",
+        "metric": "median",
+        "baseline": {
+          "min": 0.1299,
+          "median": 0.1659,
+          "max": 0.1708
+        },
+        "current": {
+          "min": 0.1304,
+          "median": 0.1564,
+          "max": 0.1732
+        },
+        "deltaMs": {
+          "min": -0.00949999999999998,
+          "median": 0.0005000000000000004,
+          "max": 0.0023999999999999855
+        },
+        "deltaPercent": {
+          "min": -5.726341169379133,
+          "median": 0.38491147036181717,
+          "max": 1.4051522248243473
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "moving",
+        "phase": "sync",
+        "metric": "p95",
+        "baseline": {
+          "min": 0.1714,
+          "median": 0.2031,
+          "max": 0.2172
+        },
+        "current": {
+          "min": 0.1698,
+          "median": 0.2056,
+          "max": 0.2062
+        },
+        "deltaMs": {
+          "min": -0.01100000000000001,
+          "median": -0.0015999999999999903,
+          "max": 0.0025000000000000022
+        },
+        "deltaPercent": {
+          "min": -5.06445672191529,
+          "median": -0.9334889148191309,
+          "max": 1.2309207287050725
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "rest",
+        "phase": "step",
+        "metric": "median",
+        "baseline": {
+          "min": 0.0249,
+          "median": 0.0294,
+          "max": 0.0313
+        },
+        "current": {
+          "min": 0.0255,
+          "median": 0.0297,
+          "max": 0.0312
+        },
+        "deltaMs": {
+          "min": -0.00010000000000000286,
+          "median": 0.00030000000000000165,
+          "max": 0.0005999999999999998
+        },
+        "deltaPercent": {
+          "min": -0.31948881789138295,
+          "median": 1.0204081632653117,
+          "max": 2.409638554216867
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "rest",
+        "phase": "step",
+        "metric": "p95",
+        "baseline": {
+          "min": 0.036,
+          "median": 0.0405,
+          "max": 0.0522
+        },
+        "current": {
+          "min": 0.0379,
+          "median": 0.0407,
+          "max": 0.0479
+        },
+        "deltaMs": {
+          "min": -0.004300000000000005,
+          "median": 0.0001999999999999988,
+          "max": 0.0019000000000000059
+        },
+        "deltaPercent": {
+          "min": -8.237547892720315,
+          "median": 0.49382716049382414,
+          "max": 5.2777777777777946
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "rest",
+        "phase": "sync",
+        "metric": "median",
+        "baseline": {
+          "min": 0.1242,
+          "median": 0.1321,
+          "max": 0.147
+        },
+        "current": {
+          "min": 0.1238,
+          "median": 0.1321,
+          "max": 0.1479
+        },
+        "deltaMs": {
+          "min": -0.00040000000000001146,
+          "median": 0,
+          "max": 0.0009000000000000119
+        },
+        "deltaPercent": {
+          "min": -0.3220611916264182,
+          "median": 0,
+          "max": 0.6122448979591918
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "rest",
+        "phase": "sync",
+        "metric": "p95",
+        "baseline": {
+          "min": 0.1599,
+          "median": 0.1725,
+          "max": 0.1821
+        },
+        "current": {
+          "min": 0.1592,
+          "median": 0.1736,
+          "max": 0.2099
+        },
+        "deltaMs": {
+          "min": -0.0006999999999999784,
+          "median": 0.0011000000000000176,
+          "max": 0.02779999999999999
+        },
+        "deltaPercent": {
+          "min": -0.43777360850530234,
+          "median": 0.6376811594203001,
+          "max": 15.266337177375064
+        },
+        "violations": 1,
+        "warn": false
+      },
+      {
+        "mode": "contacts",
+        "phase": "step",
+        "metric": "median",
+        "baseline": {
+          "min": 13.4485,
+          "median": 16.9294,
+          "max": 20.76
+        },
+        "current": {
+          "min": 9.5679,
+          "median": 11.6059,
+          "max": 13.2398
+        },
+        "deltaMs": {
+          "min": -7.520200000000001,
+          "median": -5.323500000000001,
+          "max": -3.8805999999999994
+        },
+        "deltaPercent": {
+          "min": -36.224470134874764,
+          "median": -31.44529634836439,
+          "max": -28.85526266869911
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "contacts",
+        "phase": "step",
+        "metric": "p95",
+        "baseline": {
+          "min": 18.0734,
+          "median": 22.8652,
+          "max": 32.3362
+        },
+        "current": {
+          "min": 13.4224,
+          "median": 15.2082,
+          "max": 19.4782
+        },
+        "deltaMs": {
+          "min": -12.857999999999997,
+          "median": -7.657000000000002,
+          "max": -4.651
+        },
+        "deltaPercent": {
+          "min": -39.76348488690693,
+          "median": -33.487570631352455,
+          "max": -25.7339515531112
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "contacts",
+        "phase": "sync",
+        "metric": "median",
+        "baseline": {
+          "min": 0.1333,
+          "median": 0.1506,
+          "max": 0.1684
+        },
+        "current": {
+          "min": 0.1316,
+          "median": 0.1557,
+          "max": 0.1751
+        },
+        "deltaMs": {
+          "min": -0.001700000000000007,
+          "median": 0.005099999999999993,
+          "max": 0.0067000000000000115
+        },
+        "deltaPercent": {
+          "min": -1.275318829707432,
+          "median": 3.3864541832669275,
+          "max": 3.9786223277909807
+        },
+        "violations": 0,
+        "warn": false
+      },
+      {
+        "mode": "contacts",
+        "phase": "sync",
+        "metric": "p95",
+        "baseline": {
+          "min": 0.1773,
+          "median": 0.1914,
+          "max": 0.323
+        },
+        "current": {
+          "min": 0.1781,
+          "median": 0.1991,
+          "max": 0.2833
+        },
+        "deltaMs": {
+          "min": -0.03970000000000001,
+          "median": 0.0007999999999999952,
+          "max": 0.007700000000000012
+        },
+        "deltaPercent": {
+          "min": -12.29102167182663,
+          "median": 0.45121263395374794,
+          "max": 4.022988505747133
+        },
+        "violations": 0,
+        "warn": false
+      }
+    ],
+    "warnings": 0
+  },
+  "parity": [
+    {
+      "scene": "load",
+      "mode": "contacts",
+      "ticks": 4,
+      "events": 20996,
+      "contacts": 116677,
+      "hash": "6841e6cc3dab0719"
+    },
+    {
+      "scene": "load",
+      "mode": "moving",
+      "ticks": 60,
+      "events": 9426,
+      "contacts": 116592,
+      "hash": "fdc03795a85cc075"
+    },
+    {
+      "scene": "load",
+      "mode": "rest",
+      "ticks": 120,
+      "events": 0,
+      "contacts": 300000,
+      "hash": "a839886ff751ed06"
+    },
+    {
+      "scene": "wall",
+      "mode": "moving",
+      "ticks": 120,
+      "events": 830,
+      "contacts": 20301,
+      "hash": "1090210c5efafc2b"
+    },
+    {
+      "scene": "joints",
+      "mode": "moving",
+      "ticks": 120,
+      "events": 0,
+      "contacts": 0,
+      "hash": "aaf6860a41d44c45"
+    },
+    {
+      "scene": "stacks",
+      "mode": "moving",
+      "ticks": 120,
+      "events": 9,
+      "contacts": 1097,
+      "hash": "0be5fcde0a5deff7"
+    }
+  ],
+  "runs": [
+    {
+      "os": [
+        "win32",
+        "10.0.26300",
+        "x64"
+      ],
+      "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+      "node": "v25.8.1",
+      "cases": [
+        {
+          "mode": "moving",
+          "warm": 30,
+          "repeats": 240,
+          "step": [
+            [
+              6.1713,
+              7.5659
+            ],
+            [
+              5.9499,
+              7.6196
+            ]
+          ],
+          "sync": [
+            [
+              0.1708,
+              0.2031
+            ],
+            [
+              0.1732,
+              0.2056
+            ]
+          ],
+          "hash": "2547328eee45c29e"
+        },
+        {
+          "mode": "rest",
+          "warm": 90,
+          "repeats": 240,
+          "step": [
+            [
+              0.0313,
+              0.0405
+            ],
+            [
+              0.0312,
+              0.0407
+            ]
+          ],
+          "sync": [
+            [
+              0.147,
+              0.1725
+            ],
+            [
+              0.1479,
+              0.1736
+            ]
+          ],
+          "hash": "8e2424935d3ec0ef"
+        },
+        {
+          "mode": "contacts",
+          "warm": 8,
+          "repeats": 32,
+          "step": [
+            [
+              16.9294,
+              22.8652
+            ],
+            [
+              11.6059,
+              15.2082
+            ]
+          ],
+          "sync": [
+            [
+              0.1506,
+              0.1914
+            ],
+            [
+              0.1557,
+              0.1991
+            ]
+          ],
+          "hash": "7b0b2148d989b919"
+        }
+      ]
+    },
+    {
+      "os": [
+        "win32",
+        "10.0.26300",
+        "x64"
+      ],
+      "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+      "node": "v25.8.1",
+      "cases": [
+        {
+          "mode": "moving",
+          "warm": 30,
+          "repeats": 240,
+          "step": [
+            [
+              5.3537,
+              7.6895
+            ],
+            [
+              5.2573,
+              7.186
+            ]
+          ],
+          "sync": [
+            [
+              0.1659,
+              0.2172
+            ],
+            [
+              0.1564,
+              0.2062
+            ]
+          ],
+          "hash": "2547328eee45c29e"
+        },
+        {
+          "mode": "rest",
+          "warm": 90,
+          "repeats": 240,
+          "step": [
+            [
+              0.0249,
+              0.036
+            ],
+            [
+              0.0255,
+              0.0379
+            ]
+          ],
+          "sync": [
+            [
+              0.1242,
+              0.1599
+            ],
+            [
+              0.1238,
+              0.1592
+            ]
+          ],
+          "hash": "8e2424935d3ec0ef"
+        },
+        {
+          "mode": "contacts",
+          "warm": 8,
+          "repeats": 32,
+          "step": [
+            [
+              13.4485,
+              18.0734
+            ],
+            [
+              9.5679,
+              13.4224
+            ]
+          ],
+          "sync": [
+            [
+              0.1333,
+              0.1773
+            ],
+            [
+              0.1316,
+              0.1781
+            ]
+          ],
+          "hash": "7b0b2148d989b919"
+        }
+      ]
+    },
+    {
+      "os": [
+        "win32",
+        "10.0.26300",
+        "x64"
+      ],
+      "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+      "node": "v25.8.1",
+      "cases": [
+        {
+          "mode": "moving",
+          "warm": 30,
+          "repeats": 240,
+          "step": [
+            [
+              4.6295,
+              5.6093
+            ],
+            [
+              4.4902,
+              5.5958
+            ]
+          ],
+          "sync": [
+            [
+              0.1299,
+              0.1714
+            ],
+            [
+              0.1304,
+              0.1698
+            ]
+          ],
+          "hash": "2547328eee45c29e"
+        },
+        {
+          "mode": "rest",
+          "warm": 90,
+          "repeats": 240,
+          "step": [
+            [
+              0.0294,
+              0.0522
+            ],
+            [
+              0.0297,
+              0.0479
+            ]
+          ],
+          "sync": [
+            [
+              0.1321,
+              0.1821
+            ],
+            [
+              0.1321,
+              0.2099
+            ]
+          ],
+          "hash": "8e2424935d3ec0ef"
+        },
+        {
+          "mode": "contacts",
+          "warm": 8,
+          "repeats": 32,
+          "step": [
+            [
+              20.76,
+              32.3362
+            ],
+            [
+              13.2398,
+              19.4782
+            ]
+          ],
+          "sync": [
+            [
+              0.1684,
+              0.323
+            ],
+            [
+              0.1751,
+              0.2833
+            ]
+          ],
+          "hash": "7b0b2148d989b919"
+        }
+      ]
+    }
+  ]
+}

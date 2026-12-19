@@ -49,4 +49,6 @@ for(const mode of ['moving','rest','contacts'] as const){
     cases.push({mode,warm,repeats,step:stats('step'),sync:stats('sync'),hash:hashes[0]});
   }finally{for(const e of pair)e.dispose();}
 }
-console.log(JSON.stringify({os:[platform(),release(),arch()],cpu:cpus()[0].model,node:process.version,cases},null,2));
+const report={os:[platform(),release(),arch()],cpu:cpus()[0].model.trim(),node:process.version,cases};
+export type Comparison=typeof report;
+console.log(JSON.stringify(report,null,2));

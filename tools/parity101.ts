@@ -15,7 +15,7 @@ const reference=await loadRuntime(await import(pathToFileURL(resolve(dir,'engine
 const current=await loadNodeRuntime();
 const results=[];
 for(const [scene,mode,ticks] of [
-  ['load','contacts',4],['load','moving',60],['wall','moving',120],
+  ['load','contacts',4],['load','moving',60],['load','rest',120],['wall','moving',120],
   ['joints','moving',120],['stacks','moving',120],
 ] as const){
   const pair=[reference,current].map(rt=>new EngineBridge(rt,0,60));
@@ -59,4 +59,5 @@ for(const [scene,mode,ticks] of [
     results.push({scene,mode,ticks,events,contacts,hash:b.state_hash()});
   }finally{for(const e of pair)e.dispose();}
 }
+export type Parity=typeof results;
 console.log(JSON.stringify(results));
