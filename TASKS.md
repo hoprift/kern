@@ -678,6 +678,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Phase 113 · Betreten, Verlassen, Benutzung, Abhängigkeiten und Ergebnis im Replay prüfen.
 - [x] Phase 114 · Sammelobjekte, Schalter und physische Tür mit Ressourcenverbrauch.
 
+## Block 2 · Gegner und Kampf
+
+- [x] Phase 115 · Gegnerdefinitionen, Waffen und Prüfung in SDK, CLI und MCP.
+- [x] Phase 116 · Patrouillen um Hindernisse und Neuberechnung bei geöffneten Türen.
+- [x] Phase 117 · Sichtkontakt, Verfolgung, Suche und Rückkehr im Rust-Core.
+- [x] Phase 118 · [Kampf und Zielfreigabe](docs/combat.md) mit Replay und Browsertest.
+
 ## Spätere Speicheranalyse
 
 - [ ] Heap-Aufnahmen nach dem Aufwärmen und nach längeren Szenenwechselreihen vergleichen. Langsame Bilder mit Ressourcenaufbau und Speicherbereinigung abgleichen. Nachgewiesene Ursachen beheben und mit identischen Prüfständen nachmessen.

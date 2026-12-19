@@ -1,6 +1,23 @@
 import type {GameDefinition} from './game-definition.ts'
 
 export const examples:Record<string,GameDefinition>={
+  sentinels:{
+    version:1,title:'Wächterhalle',objective:'Besiege drei Wächter und erreiche das grüne Tor.',world:'arena',seconds:90,resource:'Zellen',
+    player:{controller:'character',camera:'third-person',health:100},
+    combat:{clear:true,weapon:{range:7,damage:20,cooldownMs:360},enemies:[
+      {id:'scout',spawn:[-2,-6],patrol:[2,-6],speed:2.4,sight:10,health:60,range:2,damage:15,windupMs:650,cooldownMs:900,reward:50},
+      {id:'hunter',spawn:[3,-12],patrol:[-3,-12],speed:2,sight:9,health:80,range:4,damage:20,windupMs:850,cooldownMs:1200,reward:75},
+      {id:'warden',spawn:[0,-19],speed:1.6,sight:9,health:120,range:5,damage:30,windupMs:1000,cooldownMs:1400,reward:125},
+    ]},
+    objects:[
+      {id:'west',kind:'wall',center:[-6,1,-11],half:[.3,1,16]},
+      {id:'east',kind:'wall',center:[6,1,-11],half:[.3,1,16]},
+      {id:'cover-a',kind:'wall',center:[-3,1,-9],half:[1.8,1,.65]},
+      {id:'cover-b',kind:'wall',center:[3,1,-15],half:[1.8,1,.65]},
+      {id:'med',kind:'pickup',center:[-2,1,-14],half:[1,1.5,1],trigger:{on:'enter',health:30}},
+      {id:'exit',kind:'finish',center:[0,1,-24],half:[3,2,1],trigger:{on:'enter',end:'win',points:100}},
+    ],
+  },
   sprint:{
     version:1,title:'Neon-Sprint',objective:'Durchfahre die drei Tore der Reihe nach.',world:'arena',seconds:20,resource:'Marken',
     player:{controller:'vehicle',camera:'vehicle.chase',health:100},

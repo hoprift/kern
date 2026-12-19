@@ -22,7 +22,20 @@ export interface GameObject {
   half:Vec
   trigger?:Trigger
 }
+export interface Weapon {range:number; damage:number; cooldownMs:number}
+export interface Enemy extends Weapon {
+  id:string
+  spawn:[number,number]
+  patrol?:[number,number]
+  speed:number
+  sight:number
+  health:number
+  windupMs:number
+  reward:number
+}
+export interface Combat {weapon:Weapon; clear:boolean; enemies:Enemy[]}
 export interface GameDefinition {
+  combat?:Combat
   version:1
   title:string
   objective:string
@@ -52,7 +65,7 @@ function vector(v:unknown,path:string,half=false) {
 }
 
 export function parseGame(value:unknown):GameDefinition {
-  fields(value,'version title objective world seconds resource player objects','game')
+  fields(value,'version title objective world seconds resource player objects combat','game')
   const g=value as GameDefinition
   expect(g.version===1,'version','Nur Version 1 wird unterstützt')
   label(g.title,'title');label(g.objective,'objective',200);label(g.resource,'resource',24)
@@ -113,6 +126,44 @@ export function parseGame(value:unknown):GameDefinition {
     if(!o.trigger) {
       const start=p.spawn??[0,0,0]
       expect(!start.every((v,k)=>Math.abs(v-o.center![k])<o.half[k]+(k===1 ? .01 : .3)),o.id,'Start im Hindernis')
+    }
+  }
+  if(g.combat!==undefined) {
+    expect(g.world==='arena'&&p.controller==='character','combat','Figur in der Arena erforderlich')
+    const c=g.combat
+    fields(c,'weapon clear enemies','combat')
+    expect(typeof c.clear==='boolean','combat.clear','Boolean erwartet')
+    fields(c.weapon,'range damage cooldownMs','combat.weapon')
+    function weapon(w:Weapon,path:string) {
+      expect(Number.isFinite(w.range)&&w.range>=.5&&w.range<=40,path+'.range','0,5 bis 40 m erwartet')
+      number(w.damage,path+'.damage',1)
+      number(w.cooldownMs,path+'.cooldownMs',50,60000)
+    }
+    weapon(c.weapon,'combat.weapon')
+    expect(Array.isArray(c.enemies)&&c.enemies.length>0&&c.enemies.length<=12,'combat.enemies','1 bis 12 Gegner erwartet')
+    const names=new Set(ids.keys())
+    const starts=[[p.spawn?.[0]??0,p.spawn?.[2]??0]]
+    for(const [i,e] of c.enemies.entries()){
+      const path='combat.enemies['+i+']'
+      fields(e,'id spawn patrol speed sight health range damage cooldownMs windupMs reward',path)
+      expect(typeof e.id==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(e.id)&&!names.has(e.id),path+'.id','Eindeutige ID erwartet')
+      names.add(e.id)
+      weapon(e,path)
+      number(e.health,path+'.health',1)
+      number(e.reward,path+'.reward')
+      number(e.windupMs,path+'.windupMs',50,10000)
+      expect(Number.isFinite(e.speed)&&e.speed>=.1&&e.speed<=12,path+'.speed','0,1 bis 12 m/s erwartet')
+      expect(Number.isFinite(e.sight)&&e.sight>=e.range&&e.sight<=60,path+'.sight','Sichtweite zwischen Angriffsreichweite und 60 m erwartet')
+      for(const k of ['spawn','patrol'] as const) {
+        const pos=e[k]
+        if(k==='patrol'&&pos===undefined)continue
+        expect(Array.isArray(pos)&&pos.length===2&&pos.every(n=>Number.isFinite(n)&&Math.abs(n)<=79),path+'.'+k,'XZ-Paar in der Arena erwartet')
+        for(const o of g.objects) if(!o.trigger&&o.center![1]+o.half[1]>.05&&o.center![1]-o.half[1]<=1.5)
+          expect([0,2].some((axis,j)=>Math.abs(pos[j]-o.center![axis])>o.half[axis]+.4),path+'.'+k,'Zu nah an '+o.id)
+      }
+      expect(starts.every(a=>Math.hypot(a[0]-e.spawn[0],a[1]-e.spawn[1])>=1),path+'.spawn','Überlappende Startpunkte')
+      starts.push(e.spawn)
+      points+=e.reward
     }
   }
   // Optimistic closure ignores spending and geometry but rejects self-funded cycles.

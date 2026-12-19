@@ -336,6 +336,51 @@ impl WasmEngine {
             .configure_game(EntityId::from_bits(actor), limit, health, rules)
     }
 
+    pub fn configure_combat(
+        &mut self,
+        range: f32,
+        damage: u32,
+        cooldown: u32,
+        clear: bool,
+        data: &[f32],
+    ) -> bool {
+        use engine_core::{EnemySpec, Weapon};
+        let (rows, tail) = data.as_chunks::<12>();
+        if rows.len() > 12 || !tail.is_empty() || !data.iter().all(|n| n.is_finite()) {
+            return false;
+        }
+        let specs = rows
+            .iter()
+            .map(|r| EnemySpec {
+                home: Vec2::new(r[0], r[1]),
+                patrol: Vec2::new(r[2], r[3]),
+                speed: r[4],
+                sight: r[5],
+                health: r[6] as u32,
+                weapon: Weapon {
+                    range: r[7],
+                    damage: r[8] as u32,
+                    cooldown: r[9] as u32,
+                },
+                windup: r[10] as u32,
+                reward: r[11] as u32,
+            })
+            .collect::<Vec<_>>();
+        self.engine.configure_combat(
+            Weapon {
+                range,
+                damage,
+                cooldown,
+            },
+            clear,
+            &specs,
+        )
+    }
+
+    pub fn combat_state(&self, out: &mut [f32]) -> bool {
+        self.engine.combat_state(out)
+    }
+
     pub fn game_state(&self, out: &mut [u32]) -> bool {
         let Some(s) = self.engine.game_state() else {
             return false;

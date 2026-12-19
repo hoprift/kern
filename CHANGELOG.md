@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Kern 0.24.0 · Block 2 · 19.12.2026
+
+- [Gegner und Kampf](docs/combat.md) für Spieldefinitionen in der Arena. Gegner patrouillieren, verfolgen und kündigen Angriffe an. Deckung und Ausweichen schützen vor Treffern.
+- Das SDK ergänzt ATTACK und combatStatus(). Die Wächterhalle demonstriert die Regeln. Bestehende Tastenbelegungen werden um die Angriffstaste ergänzt.
+
 ## Kern 0.23.0 · Block 1 · 19.12.2026
 
 - Phasen 111 bis 114 ergänzen [Spieldefinitionen](docs/game-definition.md) in CLI, MCP, Playground und SDK. Drei spielbare Beispiele unterstützen JSON-Import und Export.

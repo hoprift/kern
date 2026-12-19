@@ -31,6 +31,7 @@ const labels: Record<Action, string> = {
   run: 'Rennen',
   crouch: 'Ducken',
   use: 'Interagieren',
+  attack: 'Angreifen',
 };
 function keyName(key: string) {
   return key

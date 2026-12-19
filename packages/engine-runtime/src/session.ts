@@ -1,5 +1,6 @@
 import type { EngineBridge, EngineRuntime, Snapshot } from './engine-bridge.ts'
 import {parseGame,type GameDefinition} from './game-definition.ts'
+import {combatStatus} from './game.ts'
 import { buildReplayScene, decodeMeta, encodeMeta, isValley, type ReplayMeta } from './replay.ts'
 import { GroundQueries } from './forma/ground.ts'
 import { MATERIAL_SETUP, PROFILE_SETUP, RACING_SETUP, WHEEL_SETUP, type TrackLayout } from './track.ts'
@@ -251,6 +252,13 @@ export class GameSession {
         return this.raw.riding()
     }
     private readonly gamePacket=new Uint32Array(9)
+    private combatPacket?:Float32Array
+    combatStatus() {
+        const g=this.meta.game
+        if(!g?.combat)return null
+        const packet=this.combatPacket??=new Float32Array(2+g.combat.enemies.length*6)
+        return this.raw.combat_state(packet)?combatStatus(packet,g):null
+    }
     gameStatus() {
         const s=this.gamePacket
         if(!this.meta.game||!this.raw.game_state(s)) return null

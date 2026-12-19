@@ -6,6 +6,7 @@ export const bindings = {
   right: 'KeyD',
   primary: 'Space',
   use: 'KeyE',
+  attack: 'KeyF',
   run: 'ShiftLeft',
   crouch: 'KeyC',
 };
@@ -60,6 +61,12 @@ export function settings(value: unknown = null): Settings {
   const num = (v: unknown, base: number, min: number, max: number) =>
     typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : base;
   const keys = { ...bindings };
+  // Migrate saved v1 layouts without stealing an existing binding.
+  if(x.keys && typeof x.keys==='object' && x.keys.attack===undefined) {
+    const used=Object.values(x.keys)
+    const attack=Array.from('FGHJKTUYIL',letter=>'Key'+letter).find(key=>!used.includes(key))
+    if(attack)return settings({...x,keys:{...x.keys,attack}})
+  }
   if (
     x.keys &&
     actions.every((k) => typeof x.keys?.[k] === 'string' && validCode(x.keys[k])) &&
@@ -116,6 +123,7 @@ export function controls(pressed: ReadonlySet<string>, cfg: Settings, pad?: Pad 
       space: !!(pressed.has(cfg.keys.primary) || button(0) > 0.5),
       shift: !!(down('run', 'ShiftRight') || button(4) > 0.5),
       use: !!(pressed.has(cfg.keys.use) || button(2) > 0.5),
+      attack: !!(pressed.has(cfg.keys.attack) || button(3) > 0.5),
       crouch: !!(down('crouch', 'ControlLeft') || button(1) > 0.5),
     },
   };

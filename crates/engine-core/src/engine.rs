@@ -1,6 +1,6 @@
 mod game;
 mod queries;
-pub use game::GameRule;
+pub use game::{EnemySpec, GameRule, Weapon};
 mod rotation;
 use glam::{Quat, Vec2, Vec3};
 pub use queries::{QueryGrid, QueryStats};

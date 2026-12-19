@@ -2,6 +2,7 @@ import {EngineBridge,type EngineRuntime} from './engine-bridge.ts'
 import {gameObjects,parseGame,type GameDefinition} from './game-definition.ts'
 import {MATERIAL_SETUP,setupRacing,type TrackLayout} from './track.ts'
 
+export const ATTACK=1<<15
 export const USE=1<<14
 export function buildGame(rt:EngineRuntime,value:unknown,hz:number,track?:TrackLayout) {
   const definition=parseGame(value)
@@ -46,5 +47,23 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
   }))
   if(!actor||!raw.configure_game(actor,Math.round(raw.tick_rate*g.seconds),g.player.health,bounds,words))
     throw Error('Spielaufbau abgelehnt')
+  if(g.combat) {
+    const {weapon,clear,enemies}=g.combat
+    const ticks=(ms:number)=>Math.max(1,Math.ceil(raw.tick_rate*ms/1000))
+    const data=Float32Array.from(enemies.flatMap(e=>[...e.spawn,...(e.patrol??e.spawn),e.speed,e.sight,e.health,
+      e.range,e.damage,ticks(e.cooldownMs),ticks(e.windupMs),e.reward]))
+    if(!raw.configure_combat(weapon.range,weapon.damage,ticks(weapon.cooldownMs),clear,data))
+      throw Error('Gegnerkonfiguration abgelehnt')
+  }
   return actor
+}
+
+export const enemyModes=['guard','patrol','chase','search','return','windup','recover','down','miss'] as const
+export function combatStatus(packet:Float32Array,definition:GameDefinition) {
+  const combat=definition.combat
+  if(!combat)return null
+  return {reload:packet[0],target:combat.enemies[packet[1]-1]?.id??null,enemies:combat.enemies.map((e,i)=>{
+    const at=2+i*6
+    return {id:e.id,x:packet[at],z:packet[at+1],health:packet[at+2],mode:enemyModes[packet[at+3]],ticks:packet[at+4],flash:packet[at+5]}
+  })}
 }

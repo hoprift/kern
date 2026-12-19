@@ -20,7 +20,7 @@
 //! ```
 
 pub mod collision;
-pub use engine::GameRule;
+pub use engine::{EnemySpec, GameRule, Weapon};
 mod components;
 pub mod controller;
 pub mod duel;

@@ -1,6 +1,17 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 114 · Kern 0.23.0**
+**Stand 19.12.2026 · Phase 118 · Kern 0.24.0**
+
+## Block 2 · Gegner und Kampf
+
+[Konfiguration und Grenzen](docs/combat.md) für Einzelspieler in der flachen Arena.
+
+| Phase | Aufgabe |
+|---|---|
+| 115 | Gegner, Waffen und Belohnungen in Spieldefinitionen |
+| 116 | Wegsuche mit Abstand zu Wänden, Türänderungen und Patrouillen |
+| 117 | Wahrnehmung, Verfolgung, Suche und Rückkehr |
+| 118 | Angriff, Vorwarnung, Ausweichen, Niederlage und Zielfreigabe |
 
 ## Block 1 · Spiele aus Daten
 

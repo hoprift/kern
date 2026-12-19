@@ -1,5 +1,7 @@
 //! Single-player trigger programs. Stable rule indices double as progress bits.
 use super::{ColliderId, Engine, EntityId, Fnv1a, InputState, Vec3};
+mod combat;
+pub use combat::{EnemySpec, Weapon};
 
 #[derive(Clone, Debug)]
 pub struct GameRule {
@@ -26,6 +28,7 @@ pub(super) struct Game {
     rules: Vec<GameRule>,
     identity: u64,
     pressed: bool,
+    combat: Option<combat::Encounter>,
     // outcome, elapsed, health, points, resource, fired, inside, usable, last fired
     state: [u32; 9],
 }
@@ -36,6 +39,9 @@ impl Game {
     }
     pub(super) fn hash(&self, h: &mut Fnv1a) {
         h.write_u64(self.identity);
+        if let Some(c) = &self.combat {
+            c.hash(h)
+        }
         h.write_u64(self.pressed.into());
         for v in self.state {
             h.write_u64(v.into());
@@ -54,6 +60,15 @@ impl Game {
         s[1] += 1;
         s[7] = 0;
         let mut respawn = false;
+        let locked_before = self.combat.as_ref().is_some_and(|c| c.locked());
+        if let Some(c) = &mut self.combat {
+            c.step(pos, input, statics, s);
+            if s[2] == 0 {
+                s[0] = 2;
+                return false;
+            }
+        }
+        let locked = self.combat.as_ref().is_some_and(|c| c.locked());
         for (i, r) in self.rules.iter().enumerate() {
             let bit = 1u32 << i;
             let was = s[6] & bit != 0;
@@ -67,11 +82,12 @@ impl Game {
                 || s[5] & r.requires != r.requires
                 || s[3] < r.min_score
                 || s[4] < r.cost
+                || (r.outcome == 1 && locked)
             {
                 continue;
             }
             let fire = match r.event {
-                0 => inside && !was,
+                0 => inside && (!was || (locked_before && r.outcome == 1)),
                 1 => {
                     if !inside {
                         continue;
@@ -184,6 +200,7 @@ impl Engine {
             rules,
             identity: h.finish(),
             pressed: false,
+            combat: None,
             state: [0, 0, health, 0, 0, 0, 0, 0, 0],
         });
         true

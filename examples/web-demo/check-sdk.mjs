@@ -72,12 +72,14 @@ export function exercise(kern: Kern){
     const results=[]
     const trial=kern.game({version:1,title:'Tor',objective:'Tor erreichen',seconds:10,world:'arena',resource:'Gold',
         player:{controller:'character',camera:'third-person',health:5},
+        combat:{clear:true,weapon:{range:4,damage:10,cooldownMs:500},enemies:[
+            {id:'guard',spawn:[0,-3],speed:1,sight:5,health:10,range:1,damage:5,windupMs:500,cooldownMs:500,reward:5}]},
         objects:[{id:'ziel',kind:'finish',center:[0,1,-2],half:[1,2,.5],trigger:{on:'enter',points:10,end:'win'}}]})
     try {
         trial.record()
         trial.start()
-        for(let i=0;i<120&&!trial.finished;i++)trial.frame(1/60,{x:0,y:1,actions:0})
-        if(trial.gameStatus()?.phase!=='won'||trial.gameStatus()?.score!==10||kern.verify(trial.save()).hash!==trial.hash)
+        for(let i=0;i<120&&!trial.finished;i++)trial.frame(1/60,{x:0,y:1,actions:1<<15})
+        if(trial.combatStatus()?.enemies[0].mode!=='down'||trial.gameStatus()?.phase!=='won'||trial.gameStatus()?.score!==15||kern.verify(trial.save()).hash!==trial.hash)
             throw Error('Game definition or replay')
     } finally {trial.dispose()}
     const road=new Float64Array(36)

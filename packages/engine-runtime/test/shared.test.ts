@@ -46,7 +46,13 @@ test('analog sticks, trigger braking and button mapping', () => {
   assert.equal(s.x, 0);
   assert.equal(s.y, -1);
   assert.deepEqual([s.lookX, s.lookY], [1, 1]);
-  assert.deepEqual(s.keys, { space: false, shift: true, crouch: true, use: true });
+  assert.deepEqual(s.keys, { space: false, shift: true, crouch: true, use: true, attack:false });
+  buttons[3].value=1
+  assert.ok(controls(new Set(),cfg,{axes:[],buttons}).keys.attack)
+  const legacy={...cfg.keys,attack:undefined,forward:'KeyF'}
+  const migrated=settings({version:1,keys:legacy})
+  assert.equal(migrated.keys.forward,'KeyF')
+  assert.equal(migrated.keys.attack,'KeyG')
   assert.equal(axis(NaN, 0.1), 0);
   assert.equal(axis(-2, 0.1), -1);
   assert.equal(controls(new Set(), cfg, null).x, 0);

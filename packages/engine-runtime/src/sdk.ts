@@ -20,9 +20,10 @@ export type { ShadowOptions } from './shadow.ts'
 export { rigFromPreset } from './camera/presets.ts'
 export type { CameraRig, RigOptions } from './camera/rig.ts'
 export type { CameraSubject, CameraInput, Pose as CameraPose } from './camera/types.ts'
-export const KERN_VERSION = '0.23.0'
+export const KERN_VERSION = '0.24.0'
 export {parseGame,type GameDefinition,type GameObject,type Trigger} from './game-definition.ts'
-export {USE} from './game.ts'
+export {USE,ATTACK} from './game.ts'
+export type {Combat,Enemy,Weapon} from './game-definition.ts'
 
 export interface FormaPin {
     world: { id: string; revision: number }
