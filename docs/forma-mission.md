@@ -1,4 +1,28 @@
-# Level aus Forma · Kern 0.27.0
+# Level aus Forma · Kern 0.28.0
+
+## Spiel aus Prompt
+
+Unter **Spiele · Definitionen → Level aus Forma → Spiel aus Prompt** eine Spielidee eingeben und die Vorschau prüfen. **Mit Forma erstellen** fordert die Welt an. Nach erfolgreicher Prüfung zeigt der Playground den Auftrag. P startet, WASD bewegt die Figur, E sammelt und schließt die Mission ab, F greift an und R startet neu. Gespeicherte Pakete enthalten die Spielidee im Klartext.
+
+| Beispiel | Spielregel |
+|---|---|
+| Leichter Ziellauf mit vier Toren in einer Welt mit See und Straße | Vier Ziele durchlaufen |
+| Sammle zwei Pakete in Marea ohne Gegner | Beide Pakete am Ausgang abliefern |
+| Sammle drei gestohlene Gegenstände in einer mediterranen Küstenstadt und entkomme zwei Wachen | Am letzten Fundort erneut E drücken |
+| Sammle zwei Artefakte oder besiege zwei Wachen in der Wüste | Einer von zwei geprüften Siegen genügt |
+| Sammle zwei Münzen und besiege zwei Wachen im Schnee | Der Ausgang erfordert beide Aufgaben |
+
+```powershell
+node tools/engine-cli.ts forma_mission --mode prompt --prompt "Besiege drei Wachen im Schnee in 30 Sekunden" --save
+```
+
+MCP verwendet denselben Modus und prompt. Im SDK liefert die benannte Funktion `planMission(idea)` den Plan mit worldPrompt. Die Anwendung übergibt diesen Weltauftrag an Forma und lädt den verifizierten Export wie unten beschrieben. Anschließend erzeugt `kern.prepareMission(world, {mode:'prompt', idea})` Regeln, Bericht und Replays. Das Zeitlimit gehört in die Spielidee. Die übrigen Modi bleiben unverändert.
+
+Der lokale Planer erkennt einen begrenzten Wortschatz für Einzelspieler zu Fuß. Er kann Details einer freien Beschreibung übergehen. Die Vorschau zeigt die Interpretation. Marea ist ein festes Paket mit drei Zielmarkern. Ein Hafenwunsch wählt diese Küstenwelt, garantiert aber keinen bestimmten Hafenstandort. Frostpine Pass, Copper Bend und Meadow können über den vorhandenen Forma-Worker passende Marker erhalten. Für Aufgaben gibt es bis zu zehn Sammelstellen einer Ressourcenart und zwölf Wachen. Die Mengen stehen direkt vor dem Gegenstand oder vor einem einzelnen Adjektiv. Neue Objekte und Positionen legt ausschließlich Forma fest.
+
+Der Bericht enthält den ursprünglichen plan, die Änderungen in changes und die niedrigste verbleibende Gesundheit der regulären Prüfläufe in health. Die endgültigen Regeln stehen in definition. Bei Zeitüberschreitung wird das Limit erhöht. Leicht, normal und schwer verlangen mindestens acht, fünf und zwei Sekunden Reserve sowie 50, 25 und zehn Restleben. Bei zu hohem Schaden wird dieser halbiert. Blockierte Patrouillen können auf Wachdienst am selben Startmarker wechseln. Jede Änderung löst einen neuen Test aus. Nach höchstens acht Versuchen, bei fehlenden Markern oder unpassierbaren Wegen wird die Mission abgelehnt. Die Prüfläufe messen die Lösbarkeit für den Bot. Der tatsächliche Schwierigkeitsgrad für Spieler kann abweichen.
+
+Mit `node tools/mission135-browser.mjs --shots` lassen sich vier Prompts, der Abschluss eines Ziellaufs, Paketimport und Replay in Edge prüfen.
 
 ## Aufgabenverteilung
 

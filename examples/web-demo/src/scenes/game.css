@@ -18,3 +18,17 @@
 #forma-create {background:#19665b;color:white;margin:6px 6px 6px 0}
 #forma-report {display:block;white-space:pre-line;font-size:12px;line-height:1.55;color:#a6e4ff;margin:6px 0}
 .forma-guide {position:absolute;pointer-events:none;transform:translate(-50%,-50%);background:#102339e8;color:#ffdd79;border:1px solid #fcd176;padding:6px 12px;border-radius:18px;font:600 14px system-ui;box-shadow:0 3px 14px #0005}
+.game-panel[hidden],.mission-brief[hidden],#mission-preview[hidden]{display:none}
+#mission-preview{display:block;color:#9be4d1;font-size:13px;margin:6px 0}
+.mission-brief{
+  position:absolute;left:5%;bottom:9%;z-index:2;pointer-events:none;
+  width:min(440px,82%);padding:24px 28px;box-sizing:border-box;
+  background:linear-gradient(115deg,#08192af7,#10263ced);color:#f5fbff;
+  border:1px solid #90cbd855;border-top:4px solid #69e7cd;border-radius:4px 4px 14px 14px;
+  box-shadow:0 12px 40px #05131e66;font:16px/1.5 system-ui;
+}
+.mission-brief small{color:#77f2d9;letter-spacing:1.6px;text-transform:uppercase;font:bold 12px system-ui}
+.mission-brief h2{color:inherit;font:750 clamp(24px,3vw,38px)/1.1 system-ui;letter-spacing:-1px;margin:10px 0}
+.mission-brief p{color:#d8e7f2;margin:12px 0 18px}
+.mission-brief footer{padding-top:14px;border-top:1px solid #ffffff30;color:#ffd782;font-weight:600;font-size:14px}
+.mission-brief:is([data-result="2"],[data-result="3"]){border-top-color:#ff755f}

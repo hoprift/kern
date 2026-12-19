@@ -692,6 +692,14 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Phase 121 · Bot-Läufe und Replays bei 30, 60 und 120 Hz auswerten.
 - [x] Phase 122 · [Begrenzte Korrekturen](docs/game-generation.md), erneute Prüfung, Bericht und revisionsgeschütztes Speichern.
 
+## Block 6 · Spielideen für Forma-Welten
+
+- [x] Phase 131 · Spielauftrag lokal interpretieren und vorab anzeigen.
+- [x] Phase 132 · Passende Welt und Marker bei Forma anfordern.
+- [x] Phase 133 · Sammeln, Fliehen und Kämpfen mit alternativen oder gemeinsamen Siegbedingungen verbinden.
+- [x] Phase 134 · Einführung, Zielhinweise und Ergebnis aus dem Auftrag ableiten.
+- [x] Phase 135 · [Regeln nach Botläufen korrigieren und erneut testen](docs/forma-mission.md).
+
 ## Block 5 · Missionen in Forma-Welten
 
 - [x] Phase 127 · Props über die exportierte ID bedienen, ausblenden und wiederherstellen.

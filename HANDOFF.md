@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 130 · Kern 0.27.0
+**Stand:** 19.12.2026 · Phase 135 · Kern 0.28.0
+
+## Block 6 · Phasen 131 bis 135
+
+Im Playground unter Spiele · Definitionen im Abschnitt Level aus Forma **Spiel aus Prompt** auswählen. Der ältere Arena-Generator bleibt getrennt. [Anleitung und Grenzen](docs/forma-mission.md). Der lokale Planer verwendet die bisherigen Zahlwörter und Spielregeln. Forma liefert die Marker und alle räumlichen Daten. Der Prüfbericht nennt Anpassungen und Restleben. Mit laufendem IPv4-Entwicklungsserver prüft `node tools/mission135-browser.mjs --shots` vier Spielideen, den Paketimport und ein Replay. Bilder unter .engine/phase135.
 
 ## Block 5 · Phasen 127 bis 130
 

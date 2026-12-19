@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.28.0 · Block 6 · 19.12.2026
+
+- Neuer Modus prompt für Forma-Missionen in Playground, SDK, CLI und MCP. Der vorhandene Ziellauf bleibt voreingestellt.
+- Missionsvorschau, Einführung und Ergebnis mit aufgabenbezogenen Hinweisen. Spielpakete enthalten im neuen Modus die eingegebene Idee.
+- Nachvollziehbare Anpassung von Zeit, Wachschaden und Patrouillen mit erneuter Prüfung der Siegbedingungen.
+
 ## Kern 0.27.0 · Block 5 · 19.12.2026
 
 - Infiltration als zusätzlicher Missionsmodus im Playground, SDK, CLI und MCP. Der Ziellauf bleibt voreingestellt.

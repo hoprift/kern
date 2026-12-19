@@ -1,3 +1,5 @@
+import {planMission,type MissionPlan} from './mission-plan.ts'
+import {composeMission} from './mission-rules.ts'
 import type {WorldSource} from './session.ts'
 import type {EngineRuntime} from './engine-bridge.ts'
 import {parseGame,type GameDefinition,type GameObject} from './game-definition.ts'
@@ -12,7 +14,8 @@ export interface MissionOptions {
   seconds?:number
   ordered?:boolean
   target?:number
-  mode?:'run'|'infiltration'
+  mode?:'run'|'infiltration'|'prompt'
+  idea?:string
   guards?:{spawn:string;patrol?:string}[]
   barrier?:string
 }
@@ -98,7 +101,7 @@ function findRoute(ground:GroundQueries,from:FormaMarker,to:FormaMarker){
   return {from:from.id,to:to.id,path,bypass,turns,narrow,meters:length(path),extraMeters:bypass.length?length(bypass)-length(path):null,climb}
 }
 
-function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],hz:number,assault=false){
+function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],hz:number,assault=false,plan?:MissionPlan){
   const {engine,characterId}=buildGame(rt,g,hz,world.layout)
   const raw=engine.raw,state=new Uint32Array(9)
   try {
@@ -110,24 +113,33 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
       if(tick-last>hz*3)throw Error('Bot blockiert bei Wegpunkt '+i+' · '+hz+' Hz')
       const dx=path[i][0]-p[0],dz=path[i][2]-p[2],d=Math.max(.2,Math.hypot(dx,dz))
       const use=state[7]&&tick%2===0&&(!assault||state[7]&(1<<(g.objects.length-1)))?USE:0
-      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|use|(assault?ATTACK:0))
+      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|use|(assault||plan?.clear?ATTACK:0))
       raw.step()
       raw.game_state(state)
     }
     if(state[0]!==1)throw Error((state[0]===2?'Bot besiegt':'Kein Sieg im Zeitlimit')+' · '+hz+' Hz')
-    if(g.combat&&g.objects[state[8]-1]?.id!==(assault?'assault':'escape'))throw Error('Falscher Missionsabschluss')
+    const ending=g.objects[state[8]-1]?.id
+    if(g.combat&&ending!==(assault||plan?.clear&&!plan.pickups?'assault':plan?'deliver':'escape'))throw Error('Falscher Missionsabschluss')
     const bytes=raw.stop_recording()
     const replay=runReplay(rt,bytes,world.layout)
     if(!replay.ok)throw Error('Forma-Replay abgewichen · '+hz+' Hz')
-    return {hz,ticks:state[1],score:state[3],hash:replay.finalHash,bytes}
+    return {hz,health:state[2],ticks:state[1],score:state[3],hash:replay.finalHash,bytes}
   }finally{engine.dispose()}
 }
 
-export function prepareMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions={}){
+function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,plan?:MissionPlan,damage=12,stationary=false){
   if(options.mode!=='infiltration'&&(options.guards!==undefined||options.barrier!==undefined))throw Error('Wachen und Schranken benötigen Infiltration')
-  if(options.mode!==undefined&&!['run','infiltration'].includes(options.mode))throw Error('Unbekannter Missionsmodus')
+  if(options.mode!==undefined&&!['run','infiltration','prompt'].includes(options.mode))throw Error('Unbekannter Missionsmodus')
   const base=markerMission(world,options)
   const {definition,start,goals,ordered,target}=options.mode==='infiltration'?infiltration(base,options):base
+  if(plan){
+    composeMission(definition,goals,plan,damage)
+    if(stationary)for(const enemy of definition.combat?.enemies??[]){
+      delete enemy.patrol
+      delete enemy.patrolMarker
+    }
+    parseGame(definition)
+  }
   const {engine}=buildGame(rt,definition,60,world.layout)
   const legs:ReturnType<typeof findRoute>[]=[]
   try {
@@ -142,7 +154,7 @@ export function prepareMission(rt:EngineRuntime,world:WorldSource,options:Missio
       if(!ground.path(a.position,b.position,{...walker,radius:.4}).length)throw Error('Patrouille blockiert · '+enemy.id)
     }
     const pending=goals.slice()
-    const exit=definition.combat?pending.pop():undefined
+    const exit=(definition.combat||plan?.pickups)?pending.pop():undefined
     let last=start
     while(pending.length){
       if(!ordered)pending.sort((a,b)=>distance(last.position,a.position)-distance(last.position,b.position))
@@ -154,17 +166,58 @@ export function prepareMission(rt:EngineRuntime,world:WorldSource,options:Missio
   }finally{engine.dispose()}
   const required=legs.slice(0,target)
   const path=required.flatMap(l=>l.path)
-  const runs=[60,30,120].map(hz=>verify(rt,world,definition,path,hz))
-  const combatRuns=definition.combat?[60,30,120].map(hz=>verify(rt,world,definition,path,hz,true)):[]
+  const runs=[60,30,120].map(hz=>verify(rt,world,definition,path,hz,false,plan))
+  const combatRuns=(plan?plan.either:definition.combat)?[60,30,120].map(hz=>verify(rt,world,definition,path,hz,true,plan)):[]
   const alternative=required.flatMap(l=>l.bypass.length?l.bypass:l.path)
   let alternateReplay:Uint8Array|undefined
   if(required.some(l=>l.bypass.length)){
-    try{alternateReplay=verify(rt,world,definition,alternative,60).bytes}
+    try{alternateReplay=verify(rt,world,definition,alternative,60,false,plan).bytes}
     catch(error){if(!/Bot blockiert|Kein Sieg|Bot besiegt/.test((error as Error).message))throw error}
   }
-  const report={target,ordered,combatTests:combatRuns.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash})),meters:length(path),bypass:!!alternateReplay,
+  const report={target,ordered,health:Math.min(...[...runs,...combatRuns].map(r=>r.health)),combatTests:combatRuns.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash})),meters:length(path),bypass:!!alternateReplay,
     spareSeconds:definition.seconds-Math.max(...[...runs,...combatRuns].map(r=>r.ticks/r.hz)),
     legs:legs.map(l=>({from:l.from,to:l.to,meters:l.meters,climb:l.climb,turns:l.turns,narrowSamples:l.narrow,extraMeters:l.extraMeters})),
     tests:runs.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash}))}
   return {definition,report,replay:runs[0].bytes,combatReplay:combatRuns[0]?.bytes,alternateReplay}
+}
+
+export function prepareMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions={}){
+  const plan=options.mode==='prompt'?planMission(options.idea??''):undefined
+  const changes:string[]=[]
+  let stationary=false
+  let seconds=plan?.seconds??options.seconds??90
+  let damage=plan?.difficulty==='hard'?32:plan?.difficulty==='easy'?6:12
+  for(let attempt=0;attempt<8;attempt++){
+    try {
+      const result=testMission(rt,world,plan?{...options,title:plan.title,ordered:plan.ordered,target:plan.gates||undefined,seconds}:options,plan,damage,stationary)
+      if(plan){
+        const margin=plan.difficulty==='easy'?8:plan.difficulty==='hard'?2:5
+        const needed=Math.ceil(seconds-result.report.spareSeconds)+margin
+        if(needed>seconds){
+          changes.push('Zeitreserve erhöht · '+seconds+' → '+needed+' s')
+          seconds=needed
+          continue
+        }
+        const reserve=plan.difficulty==='easy'?50:plan.difficulty==='hard'?10:25
+        if(plan.guards&&result.report.health<reserve)throw Error('Zu wenig Restleben · '+result.report.health)
+      }
+      return {...result,report:{...result.report,plan,changes,damage:plan?.guards?damage:undefined}}
+    }catch(error){
+      if(!plan)throw error
+      const msg=(error as Error).message
+      if(!stationary&&plan.guards&&(msg.startsWith('Patrouille blockiert')||msg.startsWith('Bot blockiert')&&plan.clear)){
+        changes.push(msg+' · Wachen bleiben an ihren Startmarkern')
+        stationary=true
+      }else if(msg.startsWith('Kein Sieg im Zeitlimit')&&seconds<180){
+        const next=Math.min(180,Math.max(30,seconds*2))
+        changes.push('Zeitlimit zu kurz · '+seconds+' → '+next+' s')
+        seconds=next
+      }else if((msg.startsWith('Bot besiegt')||msg.startsWith('Zu wenig Restleben'))&&damage>1){
+        const next=Math.max(1,Math.floor(damage/2))
+        changes.push(msg+' · Schaden '+damage+' → '+next)
+        damage=next
+      }else throw error
+    }
+  }
+  throw Error('Keine spielbare Variante nach acht Prüfungen · '+changes.join(', '))
 }

@@ -14,7 +14,7 @@ import type {SceneDefinition,SceneContext} from './types.ts'
 import {arenaFloor,gameObject} from './game-objects.ts'
 import {encounter} from './game-combat.ts'
 import {promptPanel} from './game-prompt.ts'
-import {missionPanel,missionProps,missionGuide,loadMission,hasMission} from './forma-mission.ts'
+import {missionPanel,missionBrief,missionProps,missionGuide,loadMission,hasMission} from './forma-mission.ts'
 import './game.css'
 
 let selected=examples.vault
@@ -91,6 +91,7 @@ export const gameScene:SceneDefinition={
     const objects=gameObjects(g,layout)
     const rules=objects.filter(o=>o.trigger)
     const updateProps=source?missionProps(source.world,g):undefined
+    const brief=missionBrief(g)
     const guide=layout?missionGuide(ctx,g,hero,rules.map(o=>o.center)):undefined
     const shapes=(layout?[]:objects).map(o=>{
       const shape=gameObject(o,g.resource)
@@ -162,9 +163,11 @@ export const gameScene:SceneDefinition={
         const fight=combat&&raw.combat_state(packet)?combatStatus(packet,g):null
         if(fight)combat!(fight,elapsed)
         updateProps?.(fired)
-        guide?.draw(fired,!!result,amount,points)
+        guide?.draw(fired,!!result,amount,points,fight?.enemies)
         if(displayed===tick) return
         displayed=tick
+        brief?.draw(tick,result,points,elapsed,hp)
+        hud.hidden=!!brief&&(!tick||!!result)
         hud.dataset.phase=String(result)
         health.textContent='♥ '+hp+' / '+g.player.health
         score.textContent=points+' Punkte'+(rules.some(o=>o.trigger?.grant)?'   ·   '+amount+' '+g.resource:'')
@@ -174,11 +177,12 @@ export const gameScene:SceneDefinition={
         }
         time.textContent=Math.max(0,g.seconds-elapsed).toFixed(1)+' s'
         const ending=rules[state[8]-1]?.id
-        hint.textContent=result===1&&layout&&fight?(ending==='escape'?'Mit Schlüsseln entkommen':'Alle Wachen besiegt')+' · R Neustart':result?['','Gewonnen','Verloren','Zeit abgelaufen'][result]+' · R Neustart':
+        const active=rules.find((_,i)=>usable&(1<<i))
+        hint.textContent=brief&&active?(active.kind==='pickup'?'E · '+g.resource+' einsammeln':'E · Mission abschließen'):result===1&&layout&&fight?(ending==='escape'?'Mit Schlüsseln entkommen':'Alle Wachen besiegt')+' · R Neustart':result?['','Gewonnen','Verloren','Zeit abgelaufen'][result]+' · R Neustart':
           usable?'E · Benutzen':fight?.enemies.some(e=>e.mode==='windup')?'Angriff! Ausweichen oder Deckung suchen':
           fight&&g.combat?.clear&&fight.enemies.every(e=>!e.health)?'Ziel freigeschaltet · '+g.objective:g.objective
       },
-      dispose(){guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
+      dispose(){brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
     }
   },
 }

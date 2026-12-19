@@ -26,6 +26,7 @@ import { floats, readGlb } from './glb.ts';
 import { ROOT } from './node-runtime.ts';
 import {exportMission,missionWorld,storeMission} from './forma-mission.ts'
 import {prepareMission} from '../packages/engine-runtime/src/forma-mission.ts'
+import {planMission} from '../packages/engine-runtime/src/mission-plan.ts'
 import { Raster } from './png.ts';
 
 const fail = (code: string, error: string, extra: Record<string, unknown> = {}) => ({ ok: false as const, code, error, ...extra });
@@ -827,11 +828,13 @@ export function game_generate(opts:WriteOpts & {prompt?:string;plan?:GamePlan;id
   })
 }
 
-export function forma_mission(opts:{prompt:string;seconds?:number;mode?:'run'|'infiltration';barrier?:string;guards?:{spawn:string;patrol?:string}[];save?:boolean}){
+export function forma_mission(opts:{prompt:string;seconds?:number;mode?:'run'|'infiltration'|'prompt';barrier?:string;guards?:{spawn:string;patrol?:string}[];save?:boolean}){
   return timed('forma_mission',async()=>{
     try{
-      const data=await exportMission(ROOT,opts.prompt,opts.seconds)
-      data.options={...data.options,mode:opts.mode,barrier:opts.barrier,guards:opts.guards}
+      const plan=opts.mode==='prompt'?planMission(opts.prompt):undefined
+      if(plan&&opts.seconds!==undefined)throw Error('Zeitlimit direkt in der Spielidee angeben')
+      const data=await exportMission(ROOT,plan?.worldPrompt??opts.prompt,plan?.seconds??opts.seconds)
+      data.options={...data.options,mode:opts.mode,idea:plan?opts.prompt:undefined,barrier:opts.barrier,guards:opts.guards}
       const world=await missionWorld(data)
       const {definition,report}=prepareMission(await engineRuntime(),world,data.options)
       const file=opts.save===true?storeMission(ROOT,data):undefined

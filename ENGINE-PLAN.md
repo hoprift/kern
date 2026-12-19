@@ -1,6 +1,18 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 130 · Kern 0.27.0**
+**Stand 19.12.2026 · Phase 135 · Kern 0.28.0**
+
+## Block 6 · Vom Prompt zum individuellen Spiel
+
+[Spiel aus Prompt](docs/forma-mission.md) verbindet den lokalen Spielplan mit einem geprüften Forma-Export. Alle Positionen und statischen Inhalte gehören weiterhin Forma.
+
+| Phase | Aufgabe |
+|---|---|
+| 131 | Aufgabe, Menge, Spielzeit, Schwierigkeit und Siegbedingungen aus der Idee lesen |
+| 132 | Weltauftrag und benötigte Zahl von Zielmarkern an Forma übergeben |
+| 133 | Rollen der Marker, Interaktionen und Kampfvorgaben kombinieren |
+| 134 | Einführung, Hinweise, Fortschritt und Ergebnis im Playground anzeigen |
+| 135 | Mit Bots spielen, Regeln bei Bedarf anpassen und Replays erneut prüfen |
 
 ## Block 5 · Missionen in Forma-Welten
 

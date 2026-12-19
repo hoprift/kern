@@ -1,3 +1,4 @@
+import {planMission} from '../../../../packages/engine-runtime/src/mission-plan.ts'
 import {Cache,Matrix4,InstancedMesh,type Mesh,Object3D,Vector3} from 'three'
 import {missionSource,type MissionBundle} from '../../../../packages/engine-runtime/src/forma-bundle.ts'
 import {loadForma} from '../../../../packages/engine-runtime/src/sdk.ts'
@@ -10,7 +11,8 @@ import type {SceneContext} from './types.ts'
 // Use the trusted, bundled Forma runtime. Never import scripts from a supplied package.
 const runtimes=import.meta.glob<{loadWorld:LoadWorldFn}>('../../worlds/*/forma-world.js')
 let current:{bundle:MissionBundle;key:string;result:ReturnType<typeof prepareMission>}|undefined
-let mode:'run'|'infiltration'='run',barrierId=''
+let mode:'run'|'infiltration'|'prompt'='run',barrierId=''
+let idea='Sammle drei Fundstücke in Marea und entkomme zwei Wachen in 60 Sekunden.'
 let draft='Frostpine Pass'
 export function hasMission(key:string){return current?.key===key}
 export async function loadMission(ctx:SceneContext){
@@ -36,19 +38,58 @@ export async function loadMission(ctx:SceneContext){
   if(loaded.world.root instanceof Object3D)ctx.viewport.surfaces.bind(loaded.world.root,true)
   return loaded
 }
+export function missionBrief(g:GameDefinition){
+  const plan=current?.key===g.world&&current.result.definition.title===g.title?current.result.report.plan:undefined
+  if(!plan)return
+  const label=el('small'),title=el('h2'),copy=el('p'),controls=el('footer')
+  const box=el('aside',{className:'mission-brief'},label,title,copy,controls)
+  const difficulty={easy:'Leicht',normal:'Normal',hard:'Schwer'}[plan.difficulty]
+  label.textContent=plan.place+'   /   '+difficulty+'   /   '+g.seconds+' s'
+  document.getElementById('viewport')!.append(box)
+  return {dispose:()=>box.remove(),draw(tick:number,result:number,points:number,elapsed:number,hp:number){
+    box.hidden=tick>0&&!result
+    if(box.hidden)return
+    box.dataset.result=String(result)
+    if(result){
+      title.textContent=['','Mission geschafft','Besiegt','Zeit abgelaufen'][result]
+      copy.textContent=points+' Punkte   ·   '+elapsed.toFixed(1)+' s   ·   '+hp+' Leben'
+      controls.textContent='R   ·   Noch einmal spielen'
+    }else{
+      title.textContent=plan.genre
+      copy.textContent=g.objective+(plan.pickups===plan.goals?' Am letzten Fundort erneut E drücken.':'')
+      controls.textContent='P Start   ·   WASD Bewegen'+(plan.gates?'':'   ·   E Aktion')+(plan.guards?'   ·   F Angriff':'')
+    }
+  }}
+}
 function download(name:string,data:Blob){
   const url=URL.createObjectURL(data)
   el('a',{href:url,download:name}).click()
   URL.revokeObjectURL(url)
 }
 export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefinition)=>void){
-  const prompt=el('textarea',{id:'forma-prompt',value:draft,rows:3,maxLength:1000})
+  const prompt=el('textarea',{id:'forma-prompt',value:mode==='prompt'?idea:draft,rows:4,maxLength:1000})
   prompt.setAttribute('aria-label','Weltidee für Forma')
-  const barrier=el('input',{id:'mission-barrier',placeholder:'Forma-Prop als Schranke (optional)',value:barrierId,hidden:mode==='run'})
+  const barrier=el('input',{id:'mission-barrier',placeholder:'Forma-Prop als Schranke (optional)',value:barrierId,hidden:mode!=='infiltration'})
   barrier.oninput=()=>{barrierId=barrier.value.trim()}
-  const select=selectInput([['run','Ziellauf'],['infiltration','Infiltration · Schlüssel oder Kampf']],mode,value=>{
-    mode=value==='run'?'run':'infiltration'
-    barrier.hidden=mode==='run'
+  const preview=el('output',{id:'mission-preview'})
+  function update(){
+    preview.hidden=mode!=='prompt'
+    if(preview.hidden)return
+    try{
+      const p=planMission(prompt.value)
+      preview.textContent=p.genre+' · '+p.place+' · '+p.seconds+' s · '+p.goals+' Zielmarker · '+p.guards+' Wachen'+
+        (p.pickups?' · '+p.pickups+' '+p.resource:'')+(p.pickups===p.goals?' · Letzter Fundort ist Ausgang':'')
+    }catch(error){preview.textContent=(error as Error).message}
+  }
+  prompt.oninput=update
+  update()
+  const select=selectInput([['prompt','Spiel aus Prompt'],['run','Ziellauf'],['infiltration','Infiltration · Schlüssel oder Kampf']],mode,value=>{
+    if(mode==='prompt')idea=prompt.value
+    else draft=prompt.value
+    mode=value==='prompt'?'prompt':value==='infiltration'?'infiltration':'run'
+    prompt.value=mode==='prompt'?idea:draft
+    barrier.hidden=mode!=='infiltration'
+    update()
   })
   select.id='mission-mode'
   const note=el('output',{id:'forma-report'})
@@ -60,8 +101,9 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
   file.onchange=()=>{const f=file.files?.[0];file.value='';if(f)void run(f)}
   async function run(local?:File){
     if(create.disabled||ctx.signal.aborted)return
-    draft=prompt.value
-    create.disabled=open.disabled=true
+    if(mode==='prompt')idea=prompt.value
+    else draft=prompt.value
+    create.disabled=open.disabled=select.disabled=prompt.disabled=barrier.disabled=true
     note.textContent='Forma-Export und Wege werden geprüft …'
     try {
       let bundle:MissionBundle
@@ -69,25 +111,32 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
         if(local.size>32*1024*1024)throw Error('Paket größer als 32 MiB')
         bundle=JSON.parse(await local.text())
       }else{
+        const plan=mode==='prompt'?planMission(idea):undefined
         const res=await fetch('/kern-forma',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({prompt:draft}),signal:ctx.signal})
+          body:JSON.stringify({prompt:plan?.worldPrompt??draft,seconds:plan?.seconds}),signal:ctx.signal})
         if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Lokalen Entwicklungsserver starten oder ein Forma-Paket laden.')
         const data=await res.json()
         if(!res.ok)throw Error(data.error??'Export fehlgeschlagen')
         bundle=data
-        bundle.options={...bundle.options,mode,barrier:mode==='infiltration'&&barrierId||undefined}
+        bundle.options={...bundle.options,mode,idea:plan?idea:undefined,barrier:mode==='infiltration'&&barrierId||undefined}
       }
       const source=missionSource(bundle)
       const world=await loadForma(source.base,bundle.pin,{fetch:source.fetch,signal:ctx.signal})
       if(ctx.signal.aborted||file.disabled)return
       const result=prepareMission(ctx.runtime,world,bundle.options)
+      if(local){
+        mode=bundle.options.mode??'run'
+        if(mode==='prompt')idea=bundle.options.idea!
+        else draft=bundle.options.title??draft
+        barrierId=bundle.options.barrier??''
+      }
       current={bundle,key:world.revision,result}
       apply(result.definition)
     }catch(error){note.textContent=(error as Error).message}
-    finally{if(!file.disabled)create.disabled=open.disabled=false}
+    finally{if(!file.disabled)create.disabled=open.disabled=select.disabled=prompt.disabled=barrier.disabled=false}
   }
-  const panel=section('Level aus Forma',prompt,select,barrier,create,open,file,note)
-  if(current?.key===g.world){
+  const panel=section('Level aus Forma',select,prompt,preview,barrier,create,open,file,note)
+  if(current?.key===g.world&&current.result.definition.title===g.title){
     const {bundle,result}=current
     const r=result.report
     note.textContent=r.target+' Ziele · '+r.meters.toFixed(1)+' m · '+(r.ordered?'Feste Reihenfolge':'Freie Reihenfolge')+
@@ -95,6 +144,7 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
       '\nSieg und Replay bei 30, 60 und 120 Hz'+(r.bypass?'\nUmweg bei 60 Hz bestätigt':'')
     panel.append(button('Paket speichern',()=>download('forma-level.json',new Blob([JSON.stringify(bundle)],{type:'application/json'}))),
       button('Lauf speichern',()=>download('forma-lauf.rply',new Blob([new Uint8Array(result.replay)],{type:'application/octet-stream'}))))
+    if(r.plan)note.textContent+='\n'+[...r.changes,'Restleben im schwächsten Lauf · '+r.health].join('\n')
     const combat=result.combatReplay
     if(combat){
       note.textContent+='\nBeide Siege geprüft · F für Angriff, E für Interaktion'
@@ -138,9 +188,11 @@ export function missionGuide(ctx:SceneContext,g:GameDefinition,hero:Object3D,cen
   document.getElementById('viewport')!.append(tag)
   const p=new Vector3()
   const rules=g.objects.filter(o=>o.trigger)
-  return {dispose:()=>tag.remove(),draw(mask:number,done:boolean,amount:number,points:number){
+  return {dispose:()=>tag.remove(),draw(mask:number,done:boolean,amount:number,points:number,enemies?:{x:number;y:number;z:number;health:number}[]){
     let best=Infinity,index=-1
+    const guard=g.combat?.clear?enemies?.find(e=>e.health>0):undefined
     for(const [i,o] of rules.entries()){
+      if(guard&&o.kind==='finish')continue
       const t=o.trigger!
       if(g.combat&&o.kind==='pickup'&&rules.some(r=>r.trigger?.minScore!==undefined&&points>=r.trigger.minScore))continue
       if((t.cost??0)>amount||(t.minScore??0)>points)continue
@@ -148,14 +200,18 @@ export function missionGuide(ctx:SceneContext,g:GameDefinition,hero:Object3D,cen
       const d=p.fromArray(centers[i]).distanceTo(hero.position)
       if(d<best){best=d;index=i}
     }
-    tag.hidden=done||index<0
+    tag.hidden=done||index<0&&!guard
     if(tag.hidden)return
-    p.fromArray(centers[index]);p.y+=1.8
+    if(index<0&&guard){
+      p.set(guard.x,guard.y,guard.z)
+      best=p.distanceTo(hero.position)
+    }else p.fromArray(centers[index])
+    p.y+=1.8
     p.project(ctx.viewport.camera)
     const behind=p.z>1
     const x=behind?(p.x>0?5:95):Math.max(6,Math.min(94,50+p.x*50))
     tag.style.left=x+'%'
     tag.style.top=(behind?45:Math.max(12,Math.min(73,50-p.y*50)))+'%'
-    tag.textContent=(behind?'↶ ': '◇ ')+(g.combat?(rules[index].kind==='pickup'?'Schlüssel '+(index+1):'Ausgang'):index+1)+' · '+Math.ceil(best)+' m'
+    tag.textContent=(behind?'↶ ': '◇ ')+(index<0?'Wache':rules[index].kind==='pickup'?g.resource+' '+(index+1):rules[index].kind==='finish'?'Ausgang':index+1)+' · '+Math.ceil(best)+' m'
   }}
 }
