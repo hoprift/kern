@@ -692,6 +692,15 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Phase 121 · Bot-Läufe und Replays bei 30, 60 und 120 Hz auswerten.
 - [x] Phase 122 · [Begrenzte Korrekturen](docs/game-generation.md), erneute Prüfung, Bericht und revisionsgeschütztes Speichern.
 
+## Block 7 · Fähigkeiten und Spielmodi
+
+- [x] Phase 136 · Bewegung mit Ausdauer und Ausweichrolle sowie optionalem Doppelsprung.
+- [x] Phase 137 · Nahkampf und Fernkampf mit Waffenwechsel und Nachladen.
+- [x] Phase 138 · Wachen mit unterschiedlichen Reichweiten und Gruppenverfolgung.
+- [x] Phase 139 · Verbrauchsgegenstände, temporärer Bonus und stärkerer Schlag.
+- [x] Phase 140 · Fünf zusätzliche Spielmodi für Forma-Welten.
+- [x] Phase 141 · [Prompt-Auswahl, Botläufe und Browserprüfungen](docs/spielprofile.md).
+
 ## Block 6 · Spielideen für Forma-Welten
 
 - [x] Phase 131 · Spielauftrag lokal interpretieren und vorab anzeigen.

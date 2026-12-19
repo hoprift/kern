@@ -27,9 +27,10 @@ export type {GameReport,GameAttempt,Playtest} from './game-playtest.ts'
 import {prepareMission,type MissionOptions} from './forma-mission.ts'
 export type {MissionOptions} from './forma-mission.ts'
 export {planMission,type MissionPlan} from './mission-plan.ts'
-export const KERN_VERSION = '0.28.0'
+export const KERN_VERSION = '0.29.0'
 export {parseGame,type GameDefinition,type GameObject,type Trigger} from './game-definition.ts'
-export {USE,ATTACK} from './game.ts'
+export type {Kit} from './game-definition.ts'
+export {USE,ATTACK,KIT_ACTION} from './game.ts'
 export type {Combat,Enemy,Weapon} from './game-definition.ts'
 
 export interface FormaPin {

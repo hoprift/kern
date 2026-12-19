@@ -1,6 +1,19 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 135 · Kern 0.28.0**
+**Stand 19.12.2026 · Phase 141 · Kern 0.29.0**
+
+## Block 7 · Fähigkeiten und Spielmodi
+
+[Spielprofile](docs/spielprofile.md) aktivieren zusätzliche Regeln in der deterministischen Simulation. Forma liefert weiterhin alle Weltinhalte und Positionen.
+
+| Phase | Aufgabe |
+|---|---|
+| 136 | Ausdauer, Sprint, Ducken, Ausweichrolle und Doppelsprung |
+| 137 | Nahkampf, Fernkampf, Waffenwechsel und begrenzte Munition |
+| 138 | Gemeinsame Verfolgung, Nahkämpfer und Fernkämpfer |
+| 139 | Heilung, vorübergehender Schadensbonus und freischaltbarer Schlag |
+| 140 | Überleben, Verteidigung, Wellen, Schleichen und Zeitrennen |
+| 141 | Spielprofile über Prompt und SDK aktivieren und per Replay prüfen |
 
 ## Block 6 · Vom Prompt zum individuellen Spiel
 

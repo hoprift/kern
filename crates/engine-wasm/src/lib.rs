@@ -274,6 +274,13 @@ impl WasmEngine {
         self.engine.clone_from(&confirmed.engine);
     }
 
+    pub fn configure_kit(&mut self, data: &[u32]) -> bool {
+        self.engine.configure_kit(data)
+    }
+    pub fn kit_state(&self, out: &mut [u32]) -> bool {
+        self.engine.kit_state(out)
+    }
+
     pub fn set_route(&mut self, points: &[f32]) -> bool {
         if points.len() > 8192
             || !points.len().is_multiple_of(2)

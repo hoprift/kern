@@ -1,6 +1,7 @@
 //! Single-player trigger programs. Stable rule indices double as progress bits.
 use super::{ColliderId, Engine, EntityId, Fnv1a, InputState, Vec3};
 mod combat;
+mod kit;
 pub use combat::{EnemySpec, Weapon};
 
 #[derive(Clone, Debug)]
@@ -29,6 +30,7 @@ pub(super) struct Game {
     identity: u64,
     pressed: bool,
     combat: Option<combat::Encounter>,
+    kit: Option<kit::Kit>,
     props: Vec<Option<(usize, bool, crate::collision::StaticShape)>>,
     walkable: Vec<u8>,
     // outcome, elapsed, health, points, resource, fired, inside, usable, last fired
@@ -43,6 +45,9 @@ impl Game {
         h.write_u64(self.identity);
         if let Some(c) = &self.combat {
             c.hash(h)
+        }
+        if let Some(k) = &self.kit {
+            k.hash(h)
         }
         h.write_u64(self.pressed.into());
         for v in self.state {
@@ -64,9 +69,27 @@ impl Game {
         let mut respawn = false;
         let locked_before = self.combat.as_ref().is_some_and(|c| c.locked());
         if let Some(c) = &mut self.combat {
-            c.step(pos, input, statics, s);
+            c.step(pos, input, statics, s, self.kit.as_mut());
             if s[2] == 0 {
                 s[0] = 2;
+                return false;
+            }
+        }
+        if let Some(k) = &self.kit {
+            if k.mode == kit::STEALTH && k.detected() {
+                s[0] = 2;
+                return false;
+            }
+            if k.endless() {
+                if k.base == 0 {
+                    s[0] = 2
+                } else if k.mode == kit::SURVIVAL && s[1] >= self.limit
+                    || k.mode != kit::SURVIVAL && self.combat.as_ref().is_some_and(|c| c.defeated())
+                {
+                    s[0] = 1
+                } else if s[1] >= self.limit {
+                    s[0] = 3
+                }
                 return false;
             }
         }
@@ -221,6 +244,7 @@ impl Engine {
             identity: h.finish(),
             pressed: false,
             combat: None,
+            kit: None,
             props: Vec::new(),
             walkable: Vec::new(),
             state: [0, 0, health, 0, 0, 0, 0, 0, 0],

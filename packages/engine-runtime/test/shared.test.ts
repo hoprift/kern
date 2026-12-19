@@ -46,7 +46,14 @@ test('analog sticks, trigger braking and button mapping', () => {
   assert.equal(s.x, 0);
   assert.equal(s.y, -1);
   assert.deepEqual([s.lookX, s.lookY], [1, 1]);
-  assert.deepEqual(s.keys, { space: false, shift: true, crouch: true, use: true, attack:false });
+  assert.deepEqual(s.keys, { space: false, shift: true, crouch: true, use: true, attack:false,
+    roll:false,swap:false,reload:false,heal:false,boost:false });
+  for (const [action,index] of [['roll',5],['swap',12],['reload',13],['heal',14],['boost',15]] as const) {
+    const pad=Array.from({length:16},(_,i)=>({value:Number(i===index)}))
+    const sample=controls(new Set(),cfg,{axes:[],buttons:pad})
+    assert.equal(sample.keys[action],true)
+    assert.equal(Object.values(sample.keys).filter(Boolean).length,1)
+  }
   buttons[3].value=1
   assert.ok(controls(new Set(),cfg,{axes:[],buttons}).keys.attack)
   const legacy={...cfg.keys,attack:undefined,forward:'KeyF'}

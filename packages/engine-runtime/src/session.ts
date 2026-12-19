@@ -1,6 +1,6 @@
 import type { EngineBridge, EngineRuntime, Snapshot } from './engine-bridge.ts'
 import {parseGame,type GameDefinition} from './game-definition.ts'
-import {combatStatus} from './game.ts'
+import {kitStatus,combatStatus} from './game.ts'
 import { buildReplayScene, decodeMeta, encodeMeta, isValley, type ReplayMeta } from './replay.ts'
 import { GroundQueries } from './forma/ground.ts'
 import { MATERIAL_SETUP, PROFILE_SETUP, RACING_SETUP, WHEEL_SETUP, type TrackLayout } from './track.ts'
@@ -252,6 +252,10 @@ export class GameSession {
         return this.raw.riding()
     }
     private readonly gamePacket=new Uint32Array(9)
+    private readonly kitPacket=new Uint32Array(16)
+    kitStatus(){
+        return this.meta.game?.kit&&this.raw.kit_state(this.kitPacket)?kitStatus(this.kitPacket):null
+    }
     private combatPacket?:Float32Array
     combatStatus() {
         const g=this.meta.game

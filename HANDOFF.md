@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 135 · Kern 0.28.0
+**Stand:** 19.12.2026 · Phase 141 · Kern 0.29.0
+
+## Block 7 · Phasen 136 bis 141
+
+[Spielprofile](docs/spielprofile.md) sind optional. Im Playground **Spiele · Definitionen → Level aus Forma → Spiel aus Prompt** wählen. Das SDK exportiert KIT_ACTION und Kit. Die Logik läuft in engine/game/kit.rs und combat.rs, der Zustand wird als Block über kit_state übertragen. Prüfen mit `node tools/mission141-browser.mjs --shots` bei laufendem Entwicklungsserver auf 127.0.0.1:5173. Die Bilder liegen lokal in .engine/phase141.
 
 ## Block 6 · Phasen 131 bis 135
 

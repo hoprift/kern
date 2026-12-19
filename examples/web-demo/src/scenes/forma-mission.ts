@@ -51,13 +51,15 @@ export function missionBrief(g:GameDefinition){
     if(box.hidden)return
     box.dataset.result=String(result)
     if(result){
-      title.textContent=['','Mission geschafft','Besiegt','Zeit abgelaufen'][result]
+      title.textContent=['','Mission geschafft',g.kit?.mode==='stealth'?'Entdeckt':g.kit?.mode==='defense'?'Basis verloren':'Besiegt','Zeit abgelaufen'][result]
       copy.textContent=points+' Punkte   ·   '+elapsed.toFixed(1)+' s   ·   '+hp+' Leben'
       controls.textContent='R   ·   Noch einmal spielen'
     }else{
       title.textContent=plan.genre
       copy.textContent=g.objective+(plan.pickups===plan.goals?' Am letzten Fundort erneut E drücken.':'')
-      controls.textContent='P Start   ·   WASD Bewegen'+(plan.gates?'':'   ·   E Aktion')+(plan.guards?'   ·   F Angriff':'')
+      controls.textContent='P Start   ·   WASD Bewegen'+(plan.gates||plan.hold?'':'   ·   E Aktion')+
+        (g.kit?.mode==='stealth'?'   ·   C Schleichen':plan.guards?'   ·   F Angriff':'')+
+        (g.kit&&g.kit.mode!=='stealth'?'   ·   Q Rolle'+(plan.guards?'   ·   X Waffe   ·   T Nachladen   ·   H Heilung   ·   B Boost':''):'')
     }
   }}
 }
@@ -144,6 +146,7 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
       '\nSieg und Replay bei 30, 60 und 120 Hz'+(r.bypass?'\nUmweg bei 60 Hz bestätigt':'')
     panel.append(button('Paket speichern',()=>download('forma-level.json',new Blob([JSON.stringify(bundle)],{type:'application/json'}))),
       button('Lauf speichern',()=>download('forma-lauf.rply',new Blob([new Uint8Array(result.replay)],{type:'application/octet-stream'}))))
+    if(r.plan?.hold)note.textContent=r.plan.genre+' · Sieg und Replay bei 30, 60 und 120 Hz'
     if(r.plan)note.textContent+='\n'+[...r.changes,'Restleben im schwächsten Lauf · '+r.health].join('\n')
     const combat=result.combatReplay
     if(combat){

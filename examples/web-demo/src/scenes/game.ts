@@ -1,5 +1,5 @@
 import {Group,Vector3} from 'three'
-import {buildGame,installGame,USE,ATTACK,combatStatus} from '../../../../packages/engine-runtime/src/game.ts'
+import {buildGame,installGame,USE,ATTACK,combatStatus,KIT_ACTION,kitStatus} from '../../../../packages/engine-runtime/src/game.ts'
 import {gameObjects,parseGame,type GameDefinition} from '../../../../packages/engine-runtime/src/game-definition.ts'
 import {examples} from '../../../../packages/engine-runtime/src/game-examples.ts'
 import {cameraRelativeInput,readCharacter,CHARACTER_ACTION} from '../../../../packages/engine-runtime/src/character.ts'
@@ -82,7 +82,14 @@ export const gameScene:SceneDefinition={
     let actor=built.characterId??built.vehicleId
     const car=vehicle?new CarModel():undefined
     const figure:Avatar|undefined=vehicle?undefined:model?new MannequinAvatar(model,ctx,engine):new Figure()
-    const hero=car?.root??figure!.root
+    const pivot=g.kit?new Group():undefined
+    const hero=car?.root??(pivot?new Group():figure!.root)
+    if(pivot&&figure){
+      hero.add(pivot)
+      pivot.position.y=.6
+      pivot.add(figure.root)
+      figure.root.position.y=-.6
+    }
     const target=car?.target??{position:hero.position,quaternion:hero.quaternion,height:1.55}
     const stage=new Group()
     v.root.add(stage,hero)
@@ -92,7 +99,8 @@ export const gameScene:SceneDefinition={
     const rules=objects.filter(o=>o.trigger)
     const updateProps=source?missionProps(source.world,g):undefined
     const brief=missionBrief(g)
-    const guide=layout?missionGuide(ctx,g,hero,rules.map(o=>o.center)):undefined
+    const hold=g.kit&&['defense','waves','survival'].includes(g.kit.mode)
+    const guide=layout&&!hold?missionGuide(ctx,g,hero,rules.map(o=>o.center)):undefined
     const shapes=(layout?[]:objects).map(o=>{
       const shape=gameObject(o,g.resource)
       stage.add(shape.root)
@@ -100,11 +108,16 @@ export const gameScene:SceneDefinition={
       const door=rules.findIndex(a=>a.trigger?.open===o.id)
       return {...shape,bit,door}
     })
-    const combat=g.combat?encounter(stage,g.combat,hero,v.camera,raw.tick_rate,!layout):undefined
+    const base=g.kit?.mode==='defense'?new Vector3().fromArray(layout?.markers?.find(m=>m.kind==='spawn')?.position??g.player.spawn??[0,0,0]).add(new Vector3(0,.6,0)):undefined
+    const combat=g.combat?encounter(stage,g.combat,hero,v.camera,raw.tick_rate,!layout,base):undefined
     const packet=new Float32Array(2+(g.combat?.enemies.length??0)*7)
     const hint=el('strong'),score=el('span'),time=el('span'),health=el('span')
     const hud=el('div',{className:'game-panel'},el('b',{},g.title),health,score,time,hint)
     document.getElementById('viewport')!.append(hud)
+    const kitPacket=new Uint32Array(16)
+    const headline=el('b'),meter=el('meter',{min:0,max:100}),items=el('span'),weapon=el('strong')
+    const panel=el('aside',{className:'kit-panel',hidden:true},headline,meter,weapon,items)
+    if(g.kit)document.getElementById('viewport')!.append(panel)
     const dir=new Vector3()
     const state=new Uint32Array(9)
     let last=0,displayed=-1
@@ -135,7 +148,10 @@ export const gameScene:SceneDefinition={
         if(car) return {...s,actions:s.actions|use}
         v.camera.getWorldDirection(dir)
         const [x,y]=cameraRelativeInput(s.x,s.y,Math.atan2(dir.x,dir.z))
-        return {x,y,actions:use|(s.keys?.attack?ATTACK:0)|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
+        const extra=g.kit&&s.keys?((s.keys.roll?KIT_ACTION.roll:0)|(s.keys.swap?KIT_ACTION.swap:0)|
+          (s.keys.reload?KIT_ACTION.reload:0)|(s.keys.heal?KIT_ACTION.heal:0)|(s.keys.boost?KIT_ACTION.boost:0)|
+          (s.keys.crouch?CHARACTER_ACTION.crouch:0)):0
+        return {x,y,actions:extra|use|(s.keys?.attack?ATTACK:0)|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
           (s.keys?.space?CHARACTER_ACTION.jump:0)|(s.keys?.shift?CHARACTER_ACTION.run:0)}
       },
       transfer:()=>engine.syncTransforms(),
@@ -161,17 +177,31 @@ export const gameScene:SceneDefinition={
         }
         source?.world.update?.(v.camera)
         const fight=combat&&raw.combat_state(packet)?combatStatus(packet,g):null
-        if(fight)combat!(fight,elapsed)
+        const kit=g.kit&&raw.kit_state(kitPacket)?kitStatus(kitPacket):null
+        if(fight)combat!(fight,elapsed,kit?.wave,kit?.melee)
         updateProps?.(fired)
         guide?.draw(fired,!!result,amount,points,fight?.enemies)
+        if(kit&&pivot)pivot.rotation.x=kit.roll?Math.PI*2*(1-kit.roll/Math.max(1,Math.floor(raw.tick_rate*.4))):0
         if(displayed===tick) return
         displayed=tick
         brief?.draw(tick,result,points,elapsed,hp)
         hud.hidden=!!brief&&(!tick||!!result)
         hud.dataset.phase=String(result)
+        if(g.kit&&kit){
+          panel.hidden=!tick||!!result
+          const stealth=g.kit.mode==='stealth'
+          panel.dataset.danger=String(stealth&&kit.alert>50||kit.base<40)
+          const wave='Welle '+kit.wave+(g.kit.mode==='survival'?'':' / '+g.kit.waves)
+          headline.textContent=stealth?'Entdeckung  ·  '+kit.alert+' %':hold?wave+(g.kit.mode==='defense'?'  ·  Basis '+kit.base+' %':''):'Ausdauer  ·  '+kit.stamina+' %'
+          meter.value=stealth?kit.alert:kit.stamina
+          weapon.textContent=stealth?'C  ·  Schleichen':!fight?(!g.kit.doubleJump?'Ausweichrolle':kit.jumpSpent?'Doppelsprung verbraucht':'Doppelsprung bereit'):kit.melee?
+            (kit.kills?'Schwerer Schlag freigeschaltet':'Nahkampf'):kit.loading?'Nachladen  ·  '+(kit.loading/raw.tick_rate).toFixed(1)+' s':'Fernkampf  ·  '+kit.magazine+' / '+kit.reserve
+          items.textContent=stealth?'Keinen Alarm auslösen':fight?'H  Heilung ×'+kit.meds+'    B  '+(kit.boost?'Schaden ×2 · '+Math.ceil(kit.boost/raw.tick_rate)+' s':'Boost ×'+kit.boosts):
+            'Shift  Sprint   ·   Q  Rolle'
+        }
         health.textContent='♥ '+hp+' / '+g.player.health
         score.textContent=points+' Punkte'+(rules.some(o=>o.trigger?.grant)?'   ·   '+amount+' '+g.resource:'')
-        if(fight) {
+        if(fight&&g.kit?.mode!=='stealth') {
           const left=fight.enemies.filter(e=>e.health).length
           score.textContent+=' · '+left+' Gegner · '+(fight.reload?(fight.reload/raw.tick_rate).toFixed(1)+' s':ctx.atmosphere.cfg.keys.attack.replace('Key','')+' bereit')
         }
@@ -182,7 +212,7 @@ export const gameScene:SceneDefinition={
           usable?'E · Benutzen':fight?.enemies.some(e=>e.mode==='windup')?'Angriff! Ausweichen oder Deckung suchen':
           fight&&g.combat?.clear&&fight.enemies.every(e=>!e.health)?'Ziel freigeschaltet · '+g.objective:g.objective
       },
-      dispose(){brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
+      dispose(){panel.remove();brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
     }
   },
 }

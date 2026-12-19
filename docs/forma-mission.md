@@ -1,4 +1,6 @@
-# Level aus Forma · Kern 0.28.0
+# Level aus Forma · Kern 0.29.0
+
+Zusätzlich können Prompts [Spielprofile mit Fähigkeiten und Wellen](spielprofile.md) aktivieren.
 
 ## Spiel aus Prompt
 

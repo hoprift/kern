@@ -925,6 +925,9 @@ impl Engine {
             }
             if let Some(mut ch) = entity.character {
                 chars += 1;
+                if let Some(game) = &mut self.game {
+                    game.movement(id, &mut ch, &mut input)
+                }
                 let (hit, respawn) = crate::controller::step_character(
                     &mut ch,
                     &mut entity.transform.position,

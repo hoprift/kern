@@ -7,6 +7,7 @@ export const bindings = {
   primary: 'Space',
   use: 'KeyE',
   attack: 'KeyF',
+  roll:'KeyQ',swap:'KeyX',reload:'KeyT',heal:'KeyH',boost:'KeyB',
   run: 'ShiftLeft',
   crouch: 'KeyC',
 };
@@ -62,18 +63,17 @@ export function settings(value: unknown = null): Settings {
     typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : base;
   const keys = { ...bindings };
   // Migrate saved v1 layouts without stealing an existing binding.
-  if(x.keys && typeof x.keys==='object' && x.keys.attack===undefined) {
-    const used=Object.values(x.keys)
-    const attack=Array.from('FGHJKTUYIL',letter=>'Key'+letter).find(key=>!used.includes(key))
-    if(attack)return settings({...x,keys:{...x.keys,attack}})
+  if(x.keys && typeof x.keys==='object'){
+    const migrated={...x.keys}
+    for(const action of ['attack','roll','swap','reload','heal','boost'] as const){
+      if(migrated[action]!==undefined)continue
+      const code=[bindings[action],...Array.from('FGHJKTUYILZXBOQM',letter=>'Key'+letter)].find(key=>!Object.values(migrated).includes(key))
+      if(code)migrated[action]=code
+    }
+    if(actions.every(k=>validCode(migrated[k]))&&new Set(actions.map(k=>migrated[k])).size===actions.length)
+      for(const k of actions)keys[k]=migrated[k]
   }
-  if (
-    x.keys &&
-    actions.every((k) => typeof x.keys?.[k] === 'string' && validCode(x.keys[k])) &&
-    new Set(actions.map((k) => x.keys![k])).size === actions.length
-  ) {
-    for (const k of actions) keys[k] = x.keys[k];
-  }
+
   return {
     version: 1,
     quality: isGraphicsLevel(x.quality) ? x.quality : 'high',
@@ -123,6 +123,11 @@ export function controls(pressed: ReadonlySet<string>, cfg: Settings, pad?: Pad 
       space: !!(pressed.has(cfg.keys.primary) || button(0) > 0.5),
       shift: !!(down('run', 'ShiftRight') || button(4) > 0.5),
       use: !!(pressed.has(cfg.keys.use) || button(2) > 0.5),
+      roll:pressed.has(cfg.keys.roll)||button(5)>.5,
+      swap:pressed.has(cfg.keys.swap)||button(12)>.5,
+      reload:pressed.has(cfg.keys.reload)||button(13)>.5,
+      heal:pressed.has(cfg.keys.heal)||button(14)>.5,
+      boost:pressed.has(cfg.keys.boost)||button(15)>.5,
       attack: !!(pressed.has(cfg.keys.attack) || button(3) > 0.5),
       crouch: !!(down('crouch', 'ControlLeft') || button(1) > 0.5),
     },

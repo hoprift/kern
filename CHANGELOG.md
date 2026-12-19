@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.29.0 · Block 7 · 19.12.2026
+
+- Optionale Fähigkeiten in Einzelspieler-Missionen mit Ausdauer, Rolle und Doppelsprung. Belegungen lassen sich im Playground ändern.
+- Waffenwechsel, Munition, Heilung und doppelte Schadenswirkung. Neue Gruppentaktik für Wachen.
+- Fünf neue [Spielprofile](docs/spielprofile.md) mit Bot- und Replay-Prüfung. Das SDK bietet KIT_ACTION und kitStatus().
+
 ## Kern 0.28.0 · Block 6 · 19.12.2026
 
 - Neuer Modus prompt für Forma-Missionen in Playground, SDK, CLI und MCP. Der vorhandene Ziellauf bleibt voreingestellt.

@@ -1,9 +1,14 @@
 import {EngineBridge,type EngineRuntime} from './engine-bridge.ts'
-import {gameObjects,parseGame,type GameDefinition} from './game-definition.ts'
+import {kitModes,gameObjects,parseGame,type GameDefinition} from './game-definition.ts'
 import {MATERIAL_SETUP,setupRacing,setupTrack,type TrackLayout} from './track.ts'
 
 import {solids,patrolMask,GroundQueries} from './forma/ground.ts'
 
+export const KIT_ACTION={roll:1<<16,swap:1<<17,reload:1<<18,heal:1<<19,boost:1<<20} as const
+export function kitStatus(s:Uint32Array){
+  return {stamina:s[0],roll:s[1],melee:!!s[2],magazine:s[3],reserve:s[4],loading:s[5],meds:s[6],boosts:s[7],boost:s[8],
+    wave:s[9],base:s[10],alert:s[11],kills:s[12],jumpSpent:!!s[13],exhausted:!!s[14],rollCooldown:s[15]}
+}
 export const ATTACK=1<<15
 export const USE=1<<14
 export function buildGame(rt:EngineRuntime,value:unknown,hz:number,track?:TrackLayout) {
@@ -89,6 +94,9 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
     if(!raw.configure_combat(weapon.range,weapon.damage,ticks(weapon.cooldownMs),clear,data))
       throw Error('Gegnerkonfiguration abgelehnt')
   }
+  const k=g.kit
+  if(k&&!raw.configure_kit(Uint32Array.of(kitModes.indexOf(k.mode),k.waves,k.ammo,k.meds,k.boosts,+k.doubleJump)))
+    throw Error('Ausrüstung abgelehnt')
   return actor
 }
 

@@ -39,7 +39,17 @@ export interface Enemy extends Weapon {
   reward:number
 }
 export interface Combat {weapon:Weapon; clear:boolean; enemies:Enemy[]}
+export const kitModes=['action','survival','defense','stealth','waves','trial'] as const
+export interface Kit {
+  mode:typeof kitModes[number]
+  waves:number
+  ammo:number
+  meds:number
+  boosts:number
+  doubleJump:boolean
+}
 export interface GameDefinition {
+  kit?:Kit
   combat?:Combat
   version:1
   title:string
@@ -70,7 +80,7 @@ function vector(v:unknown,path:string,half=false) {
 }
 
 export function parseGame(value:unknown):GameDefinition {
-  fields(value,'version title objective world seconds resource player objects combat','game')
+  fields(value,'version title objective world seconds resource player objects combat kit','game')
   const g=value as GameDefinition
   expect(g.version===1,'version','Nur Version 1 wird unterstützt')
   label(g.title,'title');label(g.objective,'objective',200);label(g.resource,'resource',24)
@@ -81,6 +91,16 @@ export function parseGame(value:unknown):GameDefinition {
   expect(p.camera==='top'||p.camera===(p.controller==='vehicle'?'vehicle.chase':'third-person'),'player.camera','Kamera passt nicht zur Steuerung')
   number(p.health,'player.health',1)
   if(p.spawn!==undefined) vector(p.spawn,'player.spawn')
+  if(g.kit!==undefined){
+    const k=g.kit
+    fields(k,'mode waves ammo meds boosts doubleJump','kit')
+    expect(p.controller==='character'&&kitModes.includes(k.mode)&&typeof k.doubleJump==='boolean','kit','Figur und gültiges Profil erforderlich')
+    number(k.waves,'kit.waves',1,k.mode==='defense'||k.mode==='waves'?12:1)
+    number(k.ammo,'kit.ammo',0,999)
+    number(k.meds,'kit.meds',0,9)
+    number(k.boosts,'kit.boosts',0,9)
+    expect(k.mode==='action'||k.mode==='trial'||g.combat,'kit','Wachen erforderlich')
+  }
   label(g.world,'world',180)
   if(g.world!=='arena') {
     expect(/^[\w.-]+@\d+(#[a-f0-9]{64})?$/.test(g.world),'world','Forma-Welt mit Revision erwartet')

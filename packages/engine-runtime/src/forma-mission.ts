@@ -3,7 +3,7 @@ import {composeMission} from './mission-rules.ts'
 import type {WorldSource} from './session.ts'
 import type {EngineRuntime} from './engine-bridge.ts'
 import {parseGame,type GameDefinition,type GameObject} from './game-definition.ts'
-import {ATTACK,USE,buildGame} from './game.ts'
+import {KIT_ACTION,ATTACK,USE,buildGame} from './game.ts'
 import {CHARACTER_ACTION} from './character.ts'
 import {encodeMeta,runReplay} from './replay.ts'
 import {GroundQueries,type Agent} from './forma/ground.ts'
@@ -106,24 +106,38 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
   const raw=engine.raw,state=new Uint32Array(9)
   try {
     raw.start_recording(encodeMeta({format:'engine-replay',version:1,scene:'game',game:g,world:g.world,tickRate:hz}),30)
+    const equipment=new Uint32Array(16)
     let i=0,last=0
     for(let tick=0;tick<Math.min(180,g.seconds)*hz&&!state[0];tick++){
+      if(plan?.hold){
+        raw.kit_state(equipment)
+        let actions=ATTACK
+        if(!equipment[2]&&!equipment[3]&&!equipment[4])actions|=KIT_ACTION.swap
+        if(state[2]&&state[2]<55&&tick%2===0)actions|=KIT_ACTION.heal
+        if(tick===0)actions|=KIT_ACTION.boost
+        raw.set_input(0,0,actions)
+        raw.step()
+        raw.game_state(state)
+        continue
+      }
       const p=raw.entity_info(characterId!)
       while(i<path.length-1&&Math.hypot(p[0]-path[i][0],p[2]-path[i][2])<.24){i++;last=tick}
       if(tick-last>hz*3)throw Error('Bot blockiert bei Wegpunkt '+i+' · '+hz+' Hz')
       const dx=path[i][0]-p[0],dz=path[i][2]-p[2],d=Math.max(.2,Math.hypot(dx,dz))
       const use=state[7]&&tick%2===0&&(!assault||state[7]&(1<<(g.objects.length-1)))?USE:0
-      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|use|(assault||plan?.clear?ATTACK:0))
+      const movement=plan?.kit?.mode==='stealth'?CHARACTER_ACTION.crouch:plan?.kit?.mode==='trial'?CHARACTER_ACTION.run:0
+      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|movement|use|(assault||plan?.clear?ATTACK:0))
       raw.step()
       raw.game_state(state)
     }
-    if(state[0]!==1)throw Error((state[0]===2?'Bot besiegt':'Kein Sieg im Zeitlimit')+' · '+hz+' Hz')
+    if(state[0]!==1)throw Error((state[0]===2?(plan?.kit?.mode==='stealth'?'Bot entdeckt':'Bot besiegt'):'Kein Sieg im Zeitlimit')+' · '+hz+' Hz')
     const ending=g.objects[state[8]-1]?.id
-    if(g.combat&&ending!==(assault||plan?.clear&&!plan.pickups?'assault':plan?'deliver':'escape'))throw Error('Falscher Missionsabschluss')
+    if(!plan?.hold&&g.combat&&ending!==(assault||plan?.clear&&!plan.pickups?'assault':plan?'deliver':'escape'))throw Error('Falscher Missionsabschluss')
     const bytes=raw.stop_recording()
     const replay=runReplay(rt,bytes,world.layout)
     if(!replay.ok)throw Error('Forma-Replay abgewichen · '+hz+' Hz')
-    return {hz,health:state[2],ticks:state[1],score:state[3],hash:replay.finalHash,bytes}
+    if(g.kit)raw.kit_state(equipment)
+    return {hz,health:g.kit?.mode==='defense'?Math.min(state[2],equipment[10]):state[2],ticks:state[1],score:state[3],hash:replay.finalHash,bytes}
   }finally{engine.dispose()}
 }
 
@@ -164,7 +178,7 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
     }
     if(exit)legs.push(findRoute(ground,last,exit))
   }finally{engine.dispose()}
-  const required=legs.slice(0,target)
+  const required=plan?.hold?[]:legs.slice(0,target)
   const path=required.flatMap(l=>l.path)
   const runs=[60,30,120].map(hz=>verify(rt,world,definition,path,hz,false,plan))
   const combatRuns=(plan?plan.either:definition.combat)?[60,30,120].map(hz=>verify(rt,world,definition,path,hz,true,plan)):[]
@@ -193,7 +207,7 @@ export function prepareMission(rt:EngineRuntime,world:WorldSource,options:Missio
       if(plan){
         const margin=plan.difficulty==='easy'?8:plan.difficulty==='hard'?2:5
         const needed=Math.ceil(seconds-result.report.spareSeconds)+margin
-        if(needed>seconds){
+        if(needed>seconds&&plan.kit?.mode!=='survival'){
           changes.push('Zeitreserve erhöht · '+seconds+' → '+needed+' s')
           seconds=needed
           continue

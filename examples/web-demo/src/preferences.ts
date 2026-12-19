@@ -32,6 +32,7 @@ const labels: Record<Action, string> = {
   crouch: 'Ducken',
   use: 'Interagieren',
   attack: 'Angreifen',
+  roll:'Ausweichrolle',swap:'Waffe wechseln',reload:'Nachladen',heal:'Heilen',boost:'Verstärkung',
 };
 function keyName(key: string) {
   return key

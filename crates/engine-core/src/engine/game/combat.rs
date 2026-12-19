@@ -1,4 +1,5 @@
 //! Ground agents in the game arena and on Forma terrain. Steering, attacks and timers run at fixed ticks.
+use super::kit::{DEFENSE, Kit, STEALTH, SURVIVAL};
 use super::{Engine, Fnv1a, InputState, Vec3};
 use crate::{collision::StaticColliders, navigation::Navigation};
 use glam::{Vec2, Vec3Swizzles};
@@ -252,6 +253,9 @@ impl Encounter {
     pub(super) fn invalidate(&mut self) {
         self.walls = usize::MAX
     }
+    pub(super) fn defeated(&self) -> bool {
+        self.agents.iter().all(|a| a.health == 0)
+    }
     pub(super) fn locked(&self) -> bool {
         self.clear && self.agents.iter().any(|a| a.health > 0)
     }
@@ -299,6 +303,7 @@ impl Encounter {
         input: InputState,
         walls: &StaticColliders,
         s: &mut [u32; 9],
+        mut kit: Option<&mut Kit>,
     ) {
         let field = Field {
             walls,
@@ -311,25 +316,80 @@ impl Encounter {
                 a.replan = 0
             }
         }
-        let p = player.xz();
         let distance = |a: &Agent| field.point(a.pos).distance(player);
         self.reload = self.reload.saturating_sub(1);
         for a in &mut self.agents {
             a.flash = a.flash.saturating_sub(1)
         }
-        if self.reload == 0
+        let mut weapon = self.weapon;
+        let mut can_attack = true;
+        let mut target = player;
+        let mut rally = false;
+        let mut stealth = false;
+        let mut dodge = false;
+        if let Some(k) = kit.as_deref_mut() {
+            dodge = k.roll > 0;
+            stealth = k.mode == STEALTH;
+            let seen = self.agents.iter().any(|a| {
+                a.health > 0 && distance(a) <= a.spec.sight && field.visible(a.pos, player)
+            });
+            rally = k.endless() || seen && !stealth;
+            if k.mode == DEFENSE {
+                target = k.anchor
+            }
+            if stealth {
+                let quiet =
+                    input.has(InputState::ACTION_CROUCH) && !input.has(InputState::ACTION_ATTACK);
+                let noticed = if quiet {
+                    self.agents
+                        .iter()
+                        .any(|a| a.health > 0 && distance(a) < 2.5 && field.visible(a.pos, player))
+                } else {
+                    seen
+                };
+                k.alert = if noticed {
+                    k.alert.saturating_add(if quiet { 1 } else { 5 })
+                } else {
+                    k.alert.saturating_sub(3)
+                };
+                if input.has(InputState::ACTION_ATTACK) {
+                    k.alert = self.hz * 4
+                }
+            }
+            can_attack = !stealth && !dodge && (k.melee || k.magazine > 0 && k.loading == 0);
+            if k.melee {
+                weapon = Weapon {
+                    range: 2.6,
+                    damage: if k.kills > 0 { 100 } else { 60 },
+                    cooldown: (self.hz / 2).max(1),
+                }
+            }
+            if k.boost > 0 {
+                weapon.damage = weapon.damage.saturating_mul(2)
+            }
+        }
+        if can_attack
+            && self.reload == 0
             && input.has(InputState::ACTION_ATTACK)
             && let Some((i, a)) = self
                 .agents
                 .iter_mut()
                 .enumerate()
                 .filter(|(_, a)| {
-                    a.health > 0 && distance(a) <= self.weapon.range && field.visible(a.pos, player)
+                    a.health > 0 && distance(a) <= weapon.range && field.visible(a.pos, player)
                 })
                 .min_by(|(_, a), (_, b)| distance(a).total_cmp(&distance(b)))
         {
-            a.health = a.health.saturating_sub(self.weapon.damage);
-            self.reload = self.weapon.cooldown;
+            a.health = a.health.saturating_sub(weapon.damage);
+            if let Some(k) = kit.as_deref_mut() {
+                if !k.melee {
+                    k.magazine -= 1
+                }
+                if a.health == 0 {
+                    k.kills += 1
+                }
+            }
+            self.reload = weapon.cooldown;
             self.target = i as u32 + 1;
             a.flash = (self.hz / 8).max(1);
             if a.health == 0 {
@@ -344,10 +404,10 @@ impl Encounter {
                 continue;
             }
             let e = a.spec;
-            let dist = distance(a);
-            let visible = dist <= e.sight && field.visible(a.pos, player);
+            let dist = field.point(a.pos).distance(target);
+            let visible = !stealth && dist <= e.sight && field.visible(a.pos, target);
             if visible {
-                a.last = p;
+                a.last = target.xz();
                 a.memory = self.hz * 2
             } else {
                 a.memory = a.memory.saturating_sub(1)
@@ -357,7 +417,11 @@ impl Encounter {
                 a.timer -= 1;
                 if a.timer == 0 && a.mode == Mode::Windup {
                     if close {
-                        s[2] = s[2].saturating_sub(e.weapon.damage)
+                        if let Some(k) = kit.as_deref_mut().filter(|k| k.mode == DEFENSE) {
+                            k.base = k.base.saturating_sub(e.weapon.damage)
+                        } else if !dodge {
+                            s[2] = s[2].saturating_sub(e.weapon.damage)
+                        }
                     }
                     a.mode = if close { Mode::Recover } else { Mode::Miss };
                     a.timer = e.weapon.cooldown;
@@ -369,9 +433,9 @@ impl Encounter {
                 a.timer = e.windup;
                 continue;
             }
-            let goal = if visible {
+            let goal = if visible || rally {
                 a.mode = Mode::Chase;
-                p
+                target.xz()
             } else if a.memory > 0 {
                 a.mode = Mode::Search;
                 a.last
@@ -398,6 +462,24 @@ impl Encounter {
                     && next.distance(b.pos) < before.distance(b.pos)
             }) {
                 self.agents[i].pos = before;
+            }
+        }
+        if let Some(k) = kit
+            && k.endless()
+            && self.defeated()
+            && (k.mode == SURVIVAL || k.wave < k.waves)
+        {
+            k.wave += 1;
+            for a in &mut self.agents {
+                a.pos = a.spec.home;
+                a.health = a.spec.health.saturating_add((k.wave - 1).min(12) * 5);
+                a.mode = Mode::Guard;
+                a.timer = self.hz;
+                a.replan = 0;
+                a.flash = 0;
+                a.memory = 0;
+                a.last = a.pos;
+                a.waypoint = a.pos;
             }
         }
     }

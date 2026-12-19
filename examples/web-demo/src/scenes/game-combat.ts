@@ -22,7 +22,7 @@ function beam(parent:T.Group,color:number){
     mesh.quaternion.setFromUnitVectors(up,dir.normalize())
   }
 }
-export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera,hz:number,arena:boolean){
+export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera,hz:number,arena:boolean,base?:T.Vector3){
   const dark=new T.MeshStandardMaterial({color:0x172037,metalness:.45})
   const cyan=new T.MeshBasicMaterial({color:0x4afaff})
   const pulse=beam(stage,0x68ffff)
@@ -39,7 +39,8 @@ export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera
   }
   const drones=c.enemies.map((e,i)=>{
     const root=new T.Group(),body=new T.Group(),bar=new T.Group()
-    const armor=new T.MeshStandardMaterial({color:[0xff603a,0xe6427f,0xff9f25][i%3],roughness:.4})
+    const ranged=e.range>5
+    const armor=new T.MeshStandardMaterial({color:ranged?0x7761e6:[0xff603a,0xe6427f,0xff9f25][i%3],roughness:.4})
     const eye=new T.MeshBasicMaterial({color:0xff4050})
     stage.add(root)
     root.add(body,bar)
@@ -48,6 +49,12 @@ export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera
     part(body,eye,.63,.115,.08,0,.06,.36)
     part(body,eye,.32,.11,.34,0,-.35,0)
     for(const side of [-1,1]){
+      if(ranged){
+        part(body,dark,.24,.25,1.05,side*.64,.12,.19)
+        part(body,cyan,.14,.12,.07,side*.64,.12,.73)
+      }else if(e.range<2){
+        part(body,armor,.12,.42,.6,side*.57,-.19,.47).rotation.x=.4
+      }
       part(body,armor,.23,.55,.72,side*.49,.04,0).rotation.z=side*-.24
       part(body,dark,.14,.53,.42,side*.59,-.15,0).rotation.z=side*.24
       part(body,eye,.07,.45,.06,side*.47,.52,-.22).rotation.z=-side*.44
@@ -62,7 +69,7 @@ export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera
     bar.position.y=2.05
     const shot=beam(stage,0xff4920)
     const origin=new T.Vector3()
-    return (a:NonNullable<ReturnType<typeof combatStatus>>['enemies'][number],time:number,hit:boolean)=>{
+    return (a:NonNullable<ReturnType<typeof combatStatus>>['enemies'][number],time:number,hit:boolean,wave:number,melee:boolean)=>{
       root.position.set(a.x,a.y,a.z)
       body.position.y=1.15+.09*Math.sin(time*3+i)
       origin.copy(root.position).add(body.position)
@@ -70,19 +77,20 @@ export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera
       body.rotation.y=Math.atan2(chest.x-a.x,chest.z-a.z)
       body.scale.setScalar(a.health?1:a.flash/(hz*.13))
       bar.quaternion.copy(camera.quaternion)
-      hp.scale.x=a.health/e.health
+      hp.scale.x=a.health/(e.health+Math.min(wave-1,12)*5)
       hp.position.x=(hp.scale.x-1)*.6
       ring.visible=a.mode==='windup'
       eye.color.setHex(a.flash?0xffffff:ring.visible?0xffab0a:0xff3559)
       armor.emissive.setHex(a.flash?0xf9ffff:ring.visible?0xb22a05:0x180707)
-      shot(origin,chest,a.mode==='recover'&&a.ticks>Math.ceil(e.cooldownMs*hz/1000)-.12*hz&&origin.distanceTo(chest)<=e.range+.1)
-      if(hit)pulse(chest,origin,!!a.flash)
+      const target=base??chest
+      shot(origin,target,e.range>=2&&a.mode==='recover'&&a.ticks>Math.ceil(e.cooldownMs*hz/1000)-.12*hz&&origin.distanceTo(target)<=e.range+.1)
+      if(hit)pulse(chest,origin,!melee&&!!a.flash)
     }
   })
-  return (s:NonNullable<ReturnType<typeof combatStatus>>,time:number)=>{
+  return (s:NonNullable<ReturnType<typeof combatStatus>>,time:number,wave=1,melee=false)=>{
     chest.copy(hero.position)
     chest.y+=1.1
     pulse(chest,chest,false)
-    drones.forEach((draw,i)=>draw(s.enemies[i],time,s.target===s.enemies[i].id))
+    drones.forEach((draw,i)=>draw(s.enemies[i],time,s.target===s.enemies[i].id,wave,melee))
   }
 }
