@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+Die [Studio-API](platform/studio-api.md) verlangt bei neuen Projekten die Spielerwahl. Alte Stände bleiben solo. Studio-Multiplayer läuft bis zur Anbindung einer geprüften Raum-Runtime als lokale Vorschau. Tests in `platform/api` mit `cargo build` und `node studio-test.mjs` verwenden eine temporäre Datenbank.
+
 Studio erstellt und ändert Welten per Prompt. Die Konto-API übergibt den gespeicherten Stand an Forma. Die Tests umfassen Marea, Frostpine Pass und Copper Bend.
 
 Die separate Plattform-API speichert Marea im Studio-Konto. Einrichtung und Test stehen in [Studio-API](platform/studio-api.md). Für neue Inselstände benötigt sie FORMA_ROOT und Node.

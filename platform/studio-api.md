@@ -37,13 +37,21 @@ Die Basis ist `/api/studio/projects`. IDs als einzelnes URL-Segment kodieren. Al
 
 `GET /api/me` enthält `studioApi:1` und das verfügbare Guthaben in `credits`. Die Landing-Bridge übermittelt `studioApi:1` auf oberster Ebene von `hoprift.profile`. Sie übersetzt `{type:"hoprift.studio.request",requestId,action,payload}` in die ersten acht REST-Operationen. Das Payload enthält die Pfad-ID und die jeweiligen Felder ohne requestId. Die Antwort lautet `{type:"hoprift.studio.response",requestId,status,data}` mit REST-JSON oder null. JWT und interne Schlüssel bleiben außerhalb des Studio-Frames.
 
-Beispiel für ein älteres Projekt beim Anlegen
+### Spielerzahl
+
+Vor dem ersten Prompt wählt Studio auf Projektebene `playerMode` mit dem Wert `singleplayer` oder `multiplayer`. Das Feld ist unabhängig von `mode` und vom Chatmodus. POST verlangt die Auswahl. PUT übernimmt bei fehlendem Feld die gespeicherte Wahl. Ungültige Werte, null und Moduswechsel ergeben HTTP 400. Bei bestehenden Versionen ohne Feld liefert die API `singleplayer` aus, auch bei erneutem Abruf eines Auftrags, Restore und Kopie. Alte Snapshots bleiben unverändert.
+
+Für Solo setzt die API `maxPlayers` auf 1. Bei Multiplayer entfernt sie die vom Client angegebene Kapazität. Für Studio gibt es derzeit nur eine lokale Vorschau. Die Projektwahl registriert weder einen Spielserver noch einen gemeinsamen Raum. Projekt-IDs und Manifestangaben erteilen keine Spielberechtigungen.
+
+`GET /api/me` liefert für Katalogspiele `playerMode` und `maxPlayers`. Gemeinsame Starts, Raumfreigaben, Beitritte und die WebSocket-Warteschlange benötigen eine serverseitig freigegebene Runtime. Apex unterstützt sechs, Riptide vier Personen. Ohne Raumfreigabe gilt Solo. Die API prüft beim Beitritt erneut die aktuelle Party unter Datenbanksperre, auch bei älteren Einladungen und geteilten Links. Freunde, Chat und Gruppen ohne Spiel bleiben verfügbar.
+
+Beispiel für ein neues Projekt
 
 ```json
 {
   "requestId": "898e72fe-7955-4c9f-b0ba-127e57324c70",
   "project": {
-    "id": "alt-42", "title": "Meine Runde", "mode": "collect",
+    "id": "alt-42", "title": "Meine Runde", "mode": "collect", "playerMode": "singleplayer",
     "difficulty": "Normal", "theme": "Ocean",
     "updated": 1797638400000, "runs": 0, "best": 0
   }

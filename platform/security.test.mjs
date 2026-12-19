@@ -7,7 +7,7 @@ const other = await account('other')
 const root = '/api/studio/projects'
 const path = root + '/' + run
 const project = {
-    id: run, title: 'Private', mode: 'collect', difficulty: 'Normal',
+    id: run, title: 'Private', mode: 'collect', playerMode: 'singleplayer', difficulty: 'Normal',
     theme: 'Ocean', updated: Date.now(), runs: 0, best: 0,
 }
 const write = () => ({ requestId: randomUUID(), baseVersion: 1 })

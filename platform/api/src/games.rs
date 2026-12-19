@@ -1,5 +1,18 @@
 use super::*;
 use sha2::{Digest, Sha256};
+// Separate from service credentials. Only reviewed room runtimes may match players.
+pub fn room_limits() -> Value {
+    json!({"apex":6,"riptide":4})
+}
+
+pub fn room_limit(game: &str) -> Result<i64, Error> {
+    game_key(game)?;
+    room_limits()[game]
+        .as_i64()
+        .filter(|n| *n > 1)
+        .ok_or(StatusCode::FORBIDDEN)
+}
+
 pub fn game_key(game: &str) -> Result<&'static str, Error> {
     match game {
         "apex" => Ok("APEX_KEY"),
@@ -250,6 +263,9 @@ mod tests {
     #[test]
     fn separate_game_keys() {
         assert_ne!(game_key("apex").unwrap(), game_key("riptide").unwrap());
+        assert_eq!(room_limit("apex"), Ok(6));
+        assert_eq!(room_limit("riptide"), Ok(4));
+        assert_eq!(room_limit("studio"), Err(StatusCode::NOT_FOUND));
         assert!(game_key("billing").is_err());
     }
 }

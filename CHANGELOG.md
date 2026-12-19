@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Hoprift-Plattform
+
+- Die API speichert die Spielerwahl pro Studio-Projekt und behandelt ältere Stände als Einzelspieler. Partys und Warteschlangen prüfen die serverseitige Raumfreigabe. Alte Einladungen zu gesperrten Spielen bleiben unwirksam.
+
 ## Kern 0.37.0 · Blöcke 15 bis 24
 
 - [Spielprofile und Teamregeln](docs/extensions.md) erweitern den SDK-Einstieg. Die WASM-Datei muss mit dem SDK aktualisiert werden.

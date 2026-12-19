@@ -63,6 +63,9 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 ## Hoprift
 
+- [x] Spielerwahl in der Studio-API erhalten und Einladungen, Spielwechsel, Beitritte und Räume serverseitig prüfen.
+- [ ] Gemeinsame Studio-Starts erst nach Integration einer geprüften Runtime und ihrer Kapazitätsgrenzen freigeben.
+
 - [x] Render-Port und HTTP-Healthcheck für Auth und API ergänzen, JWKS-Adresse konfigurierbar machen.
 
 - [x] Hoprift mit öffentlicher Spielauswahl, Anmeldung, Profil, Favoriten, Freunden und Start in neuen Tabs testen.

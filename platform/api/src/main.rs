@@ -51,12 +51,14 @@ fn checked(s: &str, max: usize) -> Result<(), Error> {
 async fn profile(State(app): State<App>, Player(id, _): Player) -> Response {
     let value=sqlx::query_scalar::<_,Value>(r#"SELECT jsonb_build_object(
  'name',name,'code',code,'avatar',avatar,
- 'games',(SELECT jsonb_agg(jsonb_build_object('id',g.id,'title',title,'favorite',coalesce(d.favorite,false),
+ 'games',(SELECT jsonb_agg(jsonb_build_object('id',g.id,'title',title,
+ 'playerMode',CASE WHEN $2::jsonb ? g.id THEN 'multiplayer' ELSE 'singleplayer' END,
+ 'maxPlayers',coalesce($2::jsonb->g.id,'1'::jsonb),'favorite',coalesce(d.favorite,false),
  'revision',coalesce(d.revision,0),'stats',(SELECT jsonb_build_object('played',count(*),'wins',count(*) FILTER(WHERE won),'best',max(score)) FROM results WHERE player=p.id AND game=g.id)) ORDER BY g.id)
  FROM games g LEFT JOIN game_data d ON d.game=g.id AND d.player=p.id),
  'credits',available_credits(p.id),'studioApi',1,
  'plan',coalesce((SELECT plan FROM subscriptions WHERE player=p.id AND expires>now()),'Free')
- ) FROM profiles p WHERE id=$1"#).bind(id).fetch_one(&app.db).await.map_err(db)?;
+ ) FROM profiles p WHERE id=$1"#).bind(id).bind(games::room_limits()).fetch_one(&app.db).await.map_err(db)?;
     Ok(Json(value))
 }
 #[derive(Deserialize)]

@@ -140,12 +140,19 @@ try {
         theme: 'Ocean',
         difficulty: 'Easy',
         mode: 'collect',
+        playerMode: 'singleplayer',
         versions: [],
         definition,
         manifest: { artifacts: ['mine'] },
     }
-    const create = { requestId: randomUUID(), project }
+    for (const playerMode of [undefined, null, 'collect', 1])
+        await call(a, root, 'POST', { requestId: randomUUID(), project: { ...project, playerMode } }, 400)
+    const create = { requestId: randomUUID(), project: { ...project, maxPlayers: 99 } }
     const first = await call(a, root, 'POST', create)
+    assert.equal(first.project.maxPlayers, 1)
+    await db.query("UPDATE studio_versions SET snapshot=snapshot-'playerMode'-'maxPlayers' WHERE project='old id'")
+    assert.deepEqual(await call(a, path), first)
+    assert.deepEqual((await call(a, root)).projects, [first.project])
     assert.equal(first.project.version, 1)
     assert.equal(first.project.manifest.sdk, '1.2.0')
     assert.equal(first.project.manifest.kern, '0.21.0')
@@ -159,6 +166,7 @@ try {
         project: {
             ...project,
             title: 'Two',
+            playerMode: undefined,
             best: 8,
             runs: 2,
             threads: [{ id: 'one', turns: [] }],
@@ -178,6 +186,7 @@ try {
         [{ definition: { ...definition, seconds: 120 } }, 400],
         [{ definition: { ...definition, pin: { ...definition.pin, assets: { bad: 1 } } } }, 400],
         [{ mode: 'bad' }, 400],
+        [{ playerMode: 'multiplayer' }, 400],
     ]) {
         await call(a, path, 'PUT', request(1, { project: { ...project, ...patch } }), status)
         assert.deepEqual(await call(a, path), first)
@@ -203,6 +212,8 @@ try {
     await call(a, path + '/restore', 'POST', { ...restore, version: 2 }, 409)
     const copy = await call(a, path + '/duplicate', 'POST', request(3, { newId: 'copy' }))
     assert.equal(copy.project.version, 1)
+    assert.equal(copy.project.maxPlayers, 1)
+    assert(history.every(v => v.project.playerMode === 'singleplayer' && v.project.maxPlayers === 1))
     assert.equal(copy.project.best, 0)
     assert.equal(copy.project.chat, undefined)
     const del = path + '?' + new URLSearchParams(request(3))
@@ -223,7 +234,72 @@ try {
     )
     assert.deepEqual(await call(a, root + '/legacy'), legacy)
     assert.equal((await call(a, root + '/legacy/versions')).versions.length, 1)
+    const multi = { ...project, id: 'multi', playerMode: 'multiplayer', maxPlayers: 999 }
+    const created = await call(a, root, 'POST', { requestId: randomUUID(), project: multi })
+    const updated = await call(a, root + '/multi', 'PUT', request(1, {
+        project: { ...multi, playerMode: undefined, mode: 'dodge' },
+    }))
+    const reset = await call(a, root + '/multi/restore', 'POST', request(2, { version: 1 }))
+    const cloned = await call(a, root + '/multi/duplicate', 'POST', request(3, { newId: 'clone' }))
+    for (const { project: saved } of [created, updated, reset, cloned, ...(await call(a, root + '/multi/versions')).versions]) {
+        assert.equal(saved.playerMode, 'multiplayer')
+        assert.equal(saved.maxPlayers, undefined)
+    }
+    await call(a, '/api/games/multi/launch', 'POST', {}, 404)
     console.log('Studio HTTP tests passed')
+
+    await db.query("INSERT INTO games VALUES ('solo','Solo','http://localhost')")
+    const alice = await call(a, '/api/me'), bob = await call(b, '/api/me')
+    const solo = alice.games.find(g => g.id === 'solo')
+    assert.equal(solo.playerMode, 'singleplayer')
+    assert.equal(solo.maxPlayers, 1)
+    await call(a, '/api/friends', 'POST', { action: 'invite', code: bob.code })
+    await call(b, '/api/friends', 'POST', { action: 'accept', code: alice.code })
+    const partyPath = '/api/party'
+    await call(a, partyPath, 'POST', { action: 'create' })
+    const party = (await call(a, partyPath)).party.id
+    const command = (token, action, value, status = 200, launch) =>
+        call(token, partyPath, 'POST', { party, action, value, launch }, status)
+    await command(a, 'invite', bob.code)
+    await db.query("UPDATE parties SET game='solo', launch='old',room='old',started_at=now() WHERE id=$1", [party])
+    assert.deepEqual((await call(b, partyPath)).invites, [])
+    const stale = (await call(a, partyPath)).party
+    assert.equal(stale.launch, null)
+    assert.equal(stale.room, null)
+    for (const action of ['game', 'switch', 'start']) await command(a, action, 'solo', 404)
+    await command(a, 'invite', bob.code, 404)
+    await command(b, 'join', undefined, 404)
+    await command(a, 'room', 'ABC123', 404, 'old')
+    await command(a, 'joined', undefined, 404, 'old')
+    await command(a, 'chat', 'Hallo')
+    await command(a, 'lobby')
+    await command(a, 'game', 'apex')
+    await command(b, 'join')
+    await command(a, 'start', 'apex')
+    const launch = (await call(b, partyPath)).party.launch
+    assert(launch)
+    await command(a, 'room', 'ABC123:' + 'a'.repeat(48), 200, launch)
+    await command(b, 'joined', undefined, 200, launch)
+    await command(b, 'chat', 'Hi')
+    assert.equal((await call(a, partyPath)).party.messages.at(-1).body, 'Hi')
+    await command(a, 'switch', 'riptide')
+    const next = (await call(b, partyPath)).party.launch
+    assert.notEqual(next, launch)
+    await command(a, 'room', 'ABC123', 200, next)
+    await db.query(`INSERT INTO "user" VALUES ('c','C'),('d','D'),('e','E');
+        INSERT INTO profiles(id,name) SELECT id,name FROM "user" WHERE id IN ('c','d','e')`)
+    await db.query("INSERT INTO party_members(party,player) VALUES ($1,'c'),($1,'d')", [party])
+    await command(b, 'leave')
+    await db.query("INSERT INTO party_members(party,player) VALUES ($1,'e')", [party])
+    await command(a, 'invite', bob.code, 409)
+    await command(b, 'join', undefined, 409)
+    await command(a, 'switch', 'apex')
+    await command(b, 'join')
+    await command(a, 'switch', 'riptide', 409)
+    await db.query("DELETE FROM party_members WHERE player IN ('c','d','e')")
+    await command(b, 'leave')
+    await command(a, 'leave')
+    console.log('Two-account party tests passed')
     const ledger = '/internal/billing',
         holds = ledger + '/reservations'
     const entry = (delta) => ({ player: 'a', event: randomUUID(), delta, reason: 'test' })

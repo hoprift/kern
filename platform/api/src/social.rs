@@ -62,7 +62,7 @@ pub async fn queue(
     h: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Result<axum::response::Response, Error> {
-    games::game_key(&game)?;
+    games::room_limit(&game)?;
     if h.get("origin").and_then(|v| v.to_str().ok()) != Some(&app.origin) {
         return Err(StatusCode::FORBIDDEN);
     }

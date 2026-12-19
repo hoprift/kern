@@ -33,7 +33,7 @@ pub fn routes() -> Router<App> {
 }
 
 async fn list(State(app): State<App>, Player(owner, _): Player) -> Response {
-    let projects = sqlx::query_scalar::<_, Value>(
+    let mut projects = sqlx::query_scalar::<_, Value>(
         "SELECT snapshot FROM studio_projects p
         JOIN studio_versions v ON v.project=p.id AND v.version=p.head
         WHERE player=$1 AND NOT deleted ORDER BY saved DESC,p.id",
@@ -42,6 +42,9 @@ async fn list(State(app): State<App>, Player(owner, _): Player) -> Response {
     .fetch_all(&app.db)
     .await
     .map_err(db)?;
+    for p in &mut projects {
+        validation::stored(p)?;
+    }
     Ok(Json(json!({"projects":projects})))
 }
 
@@ -50,7 +53,7 @@ async fn read(
     Player(owner, _): Player,
     Path(id): Path<String>,
 ) -> Response {
-    let project = sqlx::query_scalar::<_, Value>(
+    let mut project = sqlx::query_scalar::<_, Value>(
         "SELECT snapshot FROM studio_projects p
         JOIN studio_versions v ON v.project=p.id AND v.version=p.head
         WHERE player=$1 AND p.id=$2 AND NOT deleted",
@@ -61,6 +64,7 @@ async fn read(
     .await
     .map_err(db)?
     .ok_or(MISSING)?;
+    validation::stored(&mut project)?;
     Ok(Json(json!({"project":project})))
 }
 
@@ -70,7 +74,7 @@ async fn history(
     id: String,
     n: Option<i64>,
 ) -> Result<Vec<Value>, Error> {
-    let rows = sqlx::query_scalar::<_, Value>(
+    let mut rows = sqlx::query_scalar::<_, Value>(
         "SELECT jsonb_build_object('version',version,'saved',saved,'project',snapshot)
         FROM studio_projects p JOIN studio_versions v ON v.project=p.id
         WHERE player=$1 AND p.id=$2 AND NOT deleted AND ($3::bigint IS NULL OR version=$3)
@@ -84,6 +88,9 @@ async fn history(
     .map_err(db)?;
     if rows.is_empty() {
         return Err(MISSING);
+    }
+    for row in &mut rows {
+        validation::stored(&mut row["project"])?;
     }
     Ok(rows)
 }
@@ -202,7 +209,7 @@ async fn restore(
 }
 
 async fn snapshot(tx: &mut Tx, owner: &str, id: &str, n: i64) -> Result<Value, Error> {
-    sqlx::query_scalar(
+    let mut p: Value = sqlx::query_scalar(
         "SELECT snapshot FROM studio_projects p JOIN studio_versions v ON v.project=p.id
         WHERE p.player=$1 AND p.id=$2 AND NOT deleted AND version=$3",
     )
@@ -212,7 +219,9 @@ async fn snapshot(tx: &mut Tx, owner: &str, id: &str, n: i64) -> Result<Value, E
     .fetch_optional(&mut **tx)
     .await
     .map_err(db)?
-    .ok_or(MISSING)
+    .ok_or(MISSING)?;
+    validation::stored(&mut p)?;
+    Ok(p)
 }
 
 async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> Response {
@@ -293,7 +302,16 @@ async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> 
         .await
         .map_err(db)?;
         let mut project = match op {
-            Create | Update => w.project.ok_or(INVALID)?,
+            Create | Update => {
+                let mut p = w.project.ok_or(INVALID)?;
+                let saved_mode = if op == Update {
+                    Some(snapshot(&mut tx, &owner, &id, head).await?["playerMode"].clone())
+                } else {
+                    None
+                };
+                validation::player_mode(&mut p, saved_mode.as_ref())?;
+                p
+            }
             Duplicate => {
                 let mut p = snapshot(&mut tx, &owner, &id, head).await?;
                 for field in ["chat", "threads", "saves", "save", "progress"] {

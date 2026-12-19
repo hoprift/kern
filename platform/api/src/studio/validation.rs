@@ -8,6 +8,44 @@ pub(super) fn identifier(id: &str) -> Result<(), Error> {
     Ok(())
 }
 
+// Only the project choice is persisted. Studio has no registered network runtime.
+pub(super) fn player_mode(p: &mut Value, previous: Option<&Value>) -> Result<(), Error> {
+    let fields = p.as_object_mut().ok_or(INVALID)?;
+    let mode = fields
+        .get("playerMode")
+        .or(previous)
+        .and_then(Value::as_str)
+        .ok_or(INVALID)?;
+    if previous.is_some_and(|saved| saved != mode) {
+        return Err(INVALID);
+    }
+    match mode {
+        "singleplayer" => {
+            fields.insert("maxPlayers".into(), json!(1));
+        }
+        "multiplayer" => {
+            fields.remove("maxPlayers");
+        }
+        _ => return Err(INVALID),
+    }
+    if let Some(saved) = previous {
+        fields.insert("playerMode".into(), saved.clone());
+    }
+    Ok(())
+}
+
+pub(super) fn stored(p: &mut Value) -> Result<(), Error> {
+    if !matches!(
+        p["playerMode"].as_str(),
+        Some("singleplayer" | "multiplayer")
+    ) {
+        p.as_object_mut()
+            .ok_or(INVALID)?
+            .insert("playerMode".into(), json!("singleplayer"));
+    }
+    player_mode(p, None)
+}
+
 fn turns(value: &Value) -> bool {
     value.as_array().is_some_and(|items| {
         items.iter().all(|turn| {
