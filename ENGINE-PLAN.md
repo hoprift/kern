@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 105 · Kern 0.22.0**
+**Stand 19.12.2026 · Phase 106 · Kern 0.22.0**
 
-## Entwicklungsplan für Phase 86 bis 105
+## Entwicklungsplan für Phase 86 bis 106
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -28,6 +28,11 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 103 | Speicher über Szenenwechsel und Resets |
 | 104 | Sichtbarkeit und Detailstufen für Instanzgruppen |
 | 105 | Dynamische Instanzverwaltung |
+| 106 | Gebündelte räumliche Abfragen |
+
+## Phase 106 · Räumliche Abfragen
+
+Ab acht Anfragen und 64 Entities baut der Core einmal pro Paket ein XZ-Raster mit vier Metern Zellbreite auf. Die Abfragen teilen sich denselben unveränderlichen Weltzustand. Große Ziele werden zusätzlich über eine eigene Liste geprüft. Für sehr weite Abfragen bleibt die vollständige Suche verfügbar. Die Sortierung nach Distanz, Zielart und ID gilt für beide Wege. Die [Vergleichsmessungen](docs/benchmarks.md) enthalten auch Einzelstrahlen.
 
 ## Phase 105 · Dynamische Instanzverwaltung
 

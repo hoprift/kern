@@ -27,7 +27,8 @@ export interface QueryHit {
 /** Reuse the request buffer. Results are owned and survive WASM memory growth. */
 export class SpatialQueries {
   private words=new Uint32Array(0);
-  run(raw:QueryRaw,memory:WebAssembly.Memory,requests:readonly SpatialQuery[]):QueryHit[][]{
+  /** Borrowed until the next pack or run on this instance. */
+  pack(requests:readonly SpatialQuery[]){
     const size=requests.length*14;
     if(this.words.length<size)this.words=new Uint32Array(size);
     const w=this.words.subarray(0,size);
@@ -45,7 +46,10 @@ export class SpatialQueries {
       w[j+12]=Number(q.triggers??false);
       w[j+13]=q.excludeEntity??0;
     });
-    const count=raw.query_batch(w);
+    return w;
+  }
+  run(raw:QueryRaw,memory:WebAssembly.Memory,requests:readonly SpatialQuery[]):QueryHit[][]{
+    const count=raw.query_batch(this.pack(requests));
     const ids=new Uint32Array(memory.buffer,raw.query_ptr(),count*11);
     const data=new Float32Array(ids.buffer,ids.byteOffset,ids.length);
     const vec=(i:number):V3=>[data[i],data[i+1],data[i+2]];
@@ -56,4 +60,20 @@ export class SpatialQueries {
     }
     return hits;
   }
+}
+
+/** Reproducible probes across the sandbox, with unit directions for debug drawing. */
+export function queryRing(count:number):SpatialQuery[]{
+  return Array.from({length:count},(_,i):SpatialQuery=>{
+    const angle=i*2*Math.PI/count;
+    const x=Math.cos(angle),z=Math.sin(angle);
+    const origin:V3=[x*5,1.25,z*5];
+    const path={origin,direction:[x,0,z] as const,range:24};
+    switch(i%4){
+      case 0:return {...path,kind:'ray'};
+      case 1:return {...path,kind:'sphere',radius:.36};
+      case 2:return {...path,kind:'box',half:[.32,.32,.32]};
+      default:return {kind:'sphere',origin:[x*12,1.25,z*12],radius:1.6};
+    }
+  });
 }

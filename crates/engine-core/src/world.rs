@@ -63,6 +63,10 @@ impl World {
         self.entities.iter()
     }
 
+    pub(crate) fn as_slice(&self) -> &[Entity] {
+        &self.entities
+    }
+
     /// All entities in storage order (the simulation's fixed order).
     pub(crate) fn as_mut_slice(&mut self) -> &mut [Entity] {
         &mut self.entities

@@ -23,7 +23,7 @@ pub struct Query {
     pub triggers: bool,
     pub exclude_entity: u32,
 }
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hit {
     pub id: u32,
     pub entity: bool,

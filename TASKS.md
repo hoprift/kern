@@ -644,9 +644,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 - [x] Die Zuordnung von Entities zu Instanzen aus der Sandbox lösen und bei Spawn, Entfernen, Bruch und Reset einschließlich Objektauswahl prüfen.
 
-## Phase 106 · Vorschlag
+## Phase 106
 
-- [ ] Räumliche Abfragen mit vielen dynamischen Zielen messen. Trefferreihenfolge und Filter bei gleichzeitigen Abfragen, Bewegung und Entfernen prüfen.
+- [x] Räumliche Abfragen mit vielen dynamischen Zielen messen. Trefferreihenfolge und Filter bei gleichzeitigen Abfragen, Bewegung und Entfernen prüfen.
+
+## Phase 107 · Vorschlag
+
+- [ ] Schnelle Körper und rotierende Boxen gegen dünne Wände und Kanten prüfen. Grenzfälle als reproduzierbare Regressionstests sichern.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

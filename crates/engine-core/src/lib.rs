@@ -60,7 +60,7 @@ pub use collision::{
 };
 pub use components::{PlayerController, Transform, Velocity};
 pub use controller::{CHARACTER_PARAM_NAMES, Character, CharacterConfig, CharacterState};
-pub use engine::{Engine, EngineConfig, PlaybackError, VEHICLE_RIDE_HEIGHT};
+pub use engine::{Engine, EngineConfig, PlaybackError, QueryGrid, QueryStats, VEHICLE_RIDE_HEIGHT};
 pub use entity::{Entity, EntityId};
 pub use input::InputState;
 pub use physics::{Body, BodyKind, CollisionEvent, EventKind, PhysicsConfig};

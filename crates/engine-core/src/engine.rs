@@ -1,5 +1,6 @@
 mod queries;
 use glam::{Quat, Vec2, Vec3};
+pub use queries::{QueryGrid, QueryStats};
 
 use crate::collision::{
     ColliderId, Heightfield, Response, ShapeError, StaticColliders, StaticShape,

@@ -8,6 +8,12 @@ Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unverände
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 106 · 19.12.2026
+
+- Räumliche Abfragen teilen sich bei größeren Paketen ein Raster für dynamische Ziele.
+- Der Lasttest zeigt für 128 Abfragen die Laufzeit, Kandidaten, Teilprüfungen, Treffer und Normalen.
+- Vergleich gegen Phase 105 sowie Tests für Filter, Trefferreihenfolge und entfernte Ziele ergänzt.
+
 ## Phase 105 · 19.12.2026
 
 - Instanzen lassen sich über ihre Entity-ID hinzufügen, entfernen und auswählen. Die Verwaltung übernimmt Matrizen und Farben beim Platzwechsel.

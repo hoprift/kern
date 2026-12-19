@@ -1,5 +1,27 @@
 # Benchmarks
 
+## Phase 106 · Gebündelte räumliche Abfragen am 19.12.2026
+
+Windows 10.0.26300 x64, Ryzen 7 5700X, Node 25.8.1, rustc 1.100.1, wasm-pack 0.15.1, WASM Release. [Einzelläufe](queries106.json) für drei Aufrufe von `node tools/queries106.ts .engine/ref106`. Die Referenz ist das separat archivierte WASM-Paket aus Phase 105 (`f77e0e5`). Beide Versionen erhalten dieselben vorbereiteten Anfragen, die Messreihenfolge wechselt pro Tick.
+
+Der Lasttest bewegt je Szene 100, 1.000 oder 5.000 Körper plus Fahrzeug bei 60 Hz. Nach zwölf Aufwärmticks folgen 60 Messticks. Jeder Tick prüft einen Strahl und zwei Pakete mit je gleichen Anteilen Strahl, Kugel, Box und Kugelüberlappung. Gemessen wird ein Aufruf von `query_batch` inklusive Übergabe, Rasteraufbau, Treffertests, Sortierung und Schreiben des Ausgabepuffers. Simulation, Vorbereiten der Anfragen, Umwandlung in JS-Objekte, Ergebnisvergleich und Rendering liegen außerhalb der Messung. Die Werte sind Mediane der drei jeweiligen Laufwerte in ms.
+
+| Körper | Abfragen | Median vorher | Median danach | p95 vorher | p95 danach |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 1 | 0,0089 | 0,0101 | 0,0139 | 0,0135 |
+| 100 | 8 | 0,0573 | 0,0372 | 0,0743 | 0,0507 |
+| 100 | 128 | 0,8478 | 0,5060 | 1,0769 | 0,6157 |
+| 1.000 | 1 | 0,0477 | 0,0628 | 0,0617 | 0,0722 |
+| 1.000 | 8 | 0,3491 | 0,0956 | 0,3957 | 0,1175 |
+| 1.000 | 128 | 5,5666 | 1,2088 | 6,2151 | 1,5121 |
+| 5.000 | 1 | 0,3148 | 0,3017 | 0,4138 | 0,4033 |
+| 5.000 | 8 | 1,6797 | 0,1777 | 2,0796 | 0,2818 |
+| 5.000 | 128 | 24,4622 | 1,3377 | 29,4584 | 1,7156 |
+
+Alle Trefferpuffer stimmten bytegenau überein, die Zustands-Hashes waren nach jedem Tick identisch. Bei 5.000 Körpern und 128 Abfragen wurden pro Lauf 651.945 dynamische Kandidaten statt 38.407.680 möglicher Paarungen betrachtet. Gezählt wird vor der Filterung. Genaue Teilprüfungen zählen einzelne Collider nach dem Test ihrer Begrenzungsbox. Statische Geometrie ist in den Zeiten enthalten und von beiden Zählern ausgenommen.
+
+Der Vorteil hängt von der räumlichen Verteilung ab. Einzelstrahlen durchsuchen weiterhin die ganze Szene und waren bei 100 und 1.000 Körpern langsamer. Ein erster Versuch mit Raster ab 128 Entities ergab bei 100 Körpern und 128 Abfragen 1,1392 ms statt 0,8730 ms. Für die Vergleichsreihe wurde die Schwelle auf 64 Entities gesenkt. Die Anzeige im Browser umfasst zusätzlich das Packen und Dekodieren der Treffer.
+
 ## Phase 104 · Sichtbarkeit und Detailstufen am 19.12.2026
 
 Windows 10.0.26300, Ryzen 7 5700X, RTX 4060 Ti, ANGLE D3D11, Edge 159.0.4402.55, Zeichenpuffer 1300 × 862. Playground mit Release-WASM über `npm run dev` auf Port 5173. Drei separate Aufrufe von `node tools/visibility104-browser.mjs .engine/visibility104.json` mit Playwright aus dem benachbarten Shooter-Projekt. [Alle drei Einzelberichte](visibility104.json).

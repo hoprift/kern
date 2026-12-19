@@ -2,9 +2,13 @@
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 105 · Kern 0.22.0
+**Stand:** 19.12.2026 · Phase 106 · Kern 0.22.0
 
 Das private SDK stellt die [Verfolgerkamera](docs/sdk.md) über `rigFromPreset('vehicle.chase')` bereit. Der Archivtest prüft Bewegung und Neustart einer Figur in Node und im Browser. Die Einbindung und fachliche Abnahme im Studio-Player bleiben separat.
+
+## Phase 106
+
+Im Lasttest der Physik-Sandbox „128 Abfragen messen“ wählen. Bei pausierter Simulation bleiben die Wege, Trefferpunkte und Normalen sichtbar. Mit `node tools/queries106-browser.mjs` bei laufendem Playground auf Port 5173 prüfen. [Messverfahren und Ergebnisse](docs/benchmarks.md) erklären die Unterschiede zwischen Einzelstrahlen und Paketen. Phase 107 untersucht schnelle und rotierende Körper an schmalen Hindernissen.
 
 ## Phase 105
 

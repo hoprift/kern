@@ -6,6 +6,7 @@ import { syncFractures } from '../../../../packages/engine-runtime/src/fractures
 import { debrisBatches } from './debris.ts';
 import { observerView } from './observer.ts';
 import {physicsProfile} from './physics-profile.ts';
+import {queryProfile} from './query-profile.ts';
 import {terrainLab} from './terrain-lab.ts';
 import {cameraLab} from './camera-lab.ts';
 import {queryLab} from './query-lab.ts';
@@ -84,6 +85,7 @@ class SandboxScene implements DemoScene {
   private debris?:ReturnType<typeof debrisBatches>;
   private observer?:ReturnType<typeof observerView>;
   private profile?:ReturnType<typeof physicsProfile>;
+  private probes?:ReturnType<typeof queryProfile>;
   private terrainLab?:ReturnType<typeof terrainLab>;
   private cameraLab?:ReturnType<typeof cameraLab>;
   private queries?:ReturnType<typeof queryLab>;
@@ -164,9 +166,10 @@ class SandboxScene implements DemoScene {
       const detail=selectInput([['auto','Sichtfeld + Detailstufen'],['cull','Nur Sichtfeld'],['full','Alle Details']],
         this.detail,value=>{this.detail=value as DetailMode;});
       detail.id='load-detail';
+      this.probes=queryProfile(ctx,this.engine.raw);
       ctx.settings.append(section('Lasttest',row('Testkörper',count),row('Aufbau',mode),
         row('Darstellung',detail),this.visibility,
-        el('p',{},'Beim Kugelregen kommt ein Fahrzeug hinzu. Das dichte Raster erzeugt viele Kontakte im ersten Tick. Mit Klick ruhende Körper anstoßen.')));
+        el('p',{},'Beim Kugelregen kommt ein Fahrzeug hinzu. Das dichte Raster erzeugt viele Kontakte im ersten Tick. Mit Klick ruhende Körper anstoßen.')),this.probes.panel);
     }
     if(state.scenario==='load' || state.scenario==='wall'){
       this.profile=physicsProfile(ctx,()=>this.engine.raw.tick);
@@ -362,6 +365,7 @@ class SandboxScene implements DemoScene {
   }
 
   private changeRain(add:boolean){
+    this.probes?.clear();
     const raw=this.engine.raw;
     this.frozen=undefined;
     this.restingSince=undefined;
@@ -384,6 +388,7 @@ class SandboxScene implements DemoScene {
   }
 
   reset(): void {
+    this.probes?.clear();
     this.profile?.reset();
     this.patrol?.reset();
     this.clearImpulse();
@@ -498,6 +503,7 @@ class SandboxScene implements DemoScene {
   }
 
   frame(dt:number): void {
+    this.probes?.frame();
     this.cameraLab?.draw(dt,this.cameraTarget());
     const tick=this.engine.raw.tick;
     if(this.patrol && (tick!==this.lastEventTick || this.lastDebug!==this.patrol.debug())) {
