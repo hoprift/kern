@@ -445,7 +445,10 @@ class SandboxScene implements DemoScene {
       if (!slot) continue;
       const o = i * s.stride;
       if (slot.mesh) {
-        (slot.mesh.instanceMatrix.array as Float32Array).set(d.subarray(o, o + 16), slot.index * 16);
+        // Avoid allocating a typed-array view per instance on every frame.
+        const dst=slot.mesh.instanceMatrix.array;
+        const start=slot.index*16;
+        for(let k=0;k<16;k++)dst[start+k]=d[o+k];
       } else if (slot.car) {
         this.tmp.fromArray(d, o);
         const root = slot.car.root;

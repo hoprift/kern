@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 99 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 100 · Kern 0.21.0**
 
-## Entwicklungsplan für Phase 86 bis 99
+## Entwicklungsplan für Phase 86 bis 100
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -22,6 +22,13 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 97 | Räumliche Abfragen und erweiterte Raycasts |
 | 98 | Kamerakollision und gedämpfte Rückkehr |
 | 99 | Kugelabfragen auf Höhenfeldern |
+| 100 | Leistungsprüfung und Stabilität |
+
+## Phase 100 · Leistungsprüfung und Stabilität
+
+Die Physik nutzt die eindeutige Reihenfolge aus X-Minimum und Speicherindex für eine Sortierung ohne Hilfspuffer. Der Abbruch der inneren Schleife garantiert bereits eine Überschneidung auf X. Rotationswerte werden nach der Vorbereitung der Ruhegruppen einmal pro Kontakt gespeichert. Solver-Reihenfolge und Iterationszahl bleiben gleich. Die WASM-Bridge reserviert die nötige Kapazität vor dem Export. Die Sandbox kopiert die 16 Matrixwerte direkt in den jeweiligen Instanzpuffer.
+
+[Bericht und Vorschläge für Phase 101 bis 110](docs/audit100.md) und [Vergleichsmessungen](docs/benchmarks.md).
 
 ## Phase 99 · Kugelabfragen auf Höhenfeldern
 

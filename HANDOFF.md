@@ -2,13 +2,19 @@
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 99 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 100 · Kern 0.21.0
+
+## Phase 100
+
+[Technischer Bericht und Roadmap](docs/audit100.md) · [Messbedingungen und Ergebnisse](docs/benchmarks.md) · [Einzelläufe](docs/audit100.json)
+
+Für den Vergleich `node tools/compare100.ts <Referenz-Paket>` ausführen. Für die Browserprüfung den Playground auf Port 5173 starten und `node tools/audit100-browser.mjs` aufrufen. Der Test vergleicht alle 5.000 Instanzmatrizen, liest das Profil und wiederholt vier Szenenwechselzyklen. Phase 101 soll die Zeitspitzen beim ersten Kontakt und unter Bewegung getrennt untersuchen.
 
 ## Phase 99
 
 In der Sandbox „Physik · Geländeabfragen“ öffnen. Bei 0,78 m Radius trifft die dritte Kugel mit 0,42 m Randabstand die Kante. Mit 1,50 m Randabstand bleibt die Öffnung frei. Die Regler aktualisieren die Abfragen auch bei pausierter Simulation.
 
-Nach dem Build mit `node --test packages/engine-runtime/test/terrain99.test.ts` und bei laufendem Playground mit `node tools/terrain99-browser.mjs` prüfen. Als Phase 100 ist eine Bestandsaufnahme von Performance, Stabilität und Architektur mit gezielten Optimierungen vorgesehen.
+Nach dem Build mit `node --test packages/engine-runtime/test/terrain99.test.ts` und bei laufendem Playground mit `node tools/terrain99-browser.mjs` prüfen.
 
 ## Phase 98
 

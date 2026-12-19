@@ -4,6 +4,12 @@
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 100 · 19.12.2026
+
+- Die Physik sortiert Kollisionskandidaten im vorhandenen Speicher, überspringt redundante Achsentests und verwendet konstante Rotationswerte pro Kontakt erneut.
+- WASM reserviert die Exportpuffer für alle Entities. Die Sandbox überträgt Instanzmatrizen ohne temporäre Sicht pro Körper.
+- Neue Vergleichswerkzeuge, Messprotokolle und ein technischer Bericht dokumentieren Verbesserungen und offene Lastspitzen.
+
 ## Phase 99 · 19.12.2026
 
 - Kugelabfragen prüfen Höhenfelder entlang der gesamten Strecke und liefern Kontaktpunkt, Normale und Weg bis zum ersten Treffer. Auch Ränder von Öffnungen zählen.

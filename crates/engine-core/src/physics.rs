@@ -222,6 +222,8 @@ struct ContactPoint {
     target: f32,
     normal_impulse: f32,
     tangent_impulse: Vec3,
+    // Radius and inverse tangential mass contribution stay constant during solve.
+    spin: [(f32, f32); 2],
 }
 
 /// Reusable buffers and the touching pairs of the previous tick.
@@ -380,7 +382,8 @@ impl PhysicsState {
                 bounds: b,
             });
         }
-        self.proxies.sort_by(|x, y| {
+        // Storage indices break every tie, so an in-place sort preserves order.
+        self.proxies.sort_unstable_by(|x, y| {
             x.bounds
                 .min
                 .x
@@ -401,7 +404,12 @@ impl PhysicsState {
                 if pj.bounds.min.x > pi.bounds.max.x {
                     break;
                 }
-                if !pi.bounds.intersects(&pj.bounds) {
+                // Sorted minima and the break above already guarantee X overlap.
+                if pj.bounds.min.z > pi.bounds.max.z
+                    || pj.bounds.max.z < pi.bounds.min.z
+                    || pj.bounds.min.y > pi.bounds.max.y
+                    || pj.bounds.max.y < pi.bounds.min.y
+                {
                     continue;
                 }
                 // Lower storage index first: order independent of the sort.
@@ -507,6 +515,7 @@ impl PhysicsState {
                             target,
                             normal_impulse: 0.0,
                             tangent_impulse: Vec3::ZERO,
+                            spin: [(0., 0.); 2],
                         });
                     }
                 }
@@ -584,6 +593,7 @@ impl PhysicsState {
                         },
                         normal_impulse: 0.0,
                         tangent_impulse: Vec3::ZERO,
+                        spin: [(0., 0.); 2],
                     });
                 }
             }
@@ -620,11 +630,13 @@ impl PhysicsState {
             if let Some((i, _, gain)) = c.yaw {
                 entities[i as usize].velocity.angular.y += gain * j.dot(c.normal);
             }
-            for (i, inv, sign) in [(c.a, c.inv_a, 1.), (c.b, c.inv_b, -1.)] {
+            for (i, inv, sign, (radius, k)) in [
+                (c.a, c.inv_a, 1., c.spin[0]),
+                (c.b, c.inv_b, -1., c.spin[1]),
+            ] {
                 if inv == 0. {
                     continue;
                 }
-                let (radius, k) = Self::spin(entities, i, inv, sleep);
                 if entities[i as usize].compound.is_some() {
                     let (_, gain) = lever(&entities[i as usize], c.point, c.normal * sign, inv);
                     entities[i as usize].velocity.angular += gain * j.dot(c.normal);
@@ -641,6 +653,10 @@ impl PhysicsState {
         // instead of being held up by position correction alone.
         Self::warm_keys(entities, &self.contacts, &mut self.warm_keys);
         for (c, key) in self.contacts.iter_mut().zip(&self.warm_keys) {
+            c.spin = [
+                Self::spin(entities, c.a, c.inv_a, sleep),
+                Self::spin(entities, c.b, c.inv_b, sleep),
+            ];
             // Bouncing and speculative pair contacts have a non-zero target.
             if c.target != 0.0 {
                 continue;
@@ -686,8 +702,7 @@ impl PhysicsState {
                 let rel = rel + impulse * k;
                 let mut vt = rel - c.normal * rel.dot(c.normal);
                 let mut kt = k;
-                for (i, inv) in [(c.a, c.inv_a), (c.b, c.inv_b)] {
-                    let (radius, extra) = Self::spin(entities, i, inv, sleep);
+                for (i, (radius, extra)) in [(c.a, c.spin[0]), (c.b, c.spin[1])] {
                     if radius > 0. {
                         vt += c.normal.cross(entities[i as usize].velocity.angular) * radius;
                         kt += extra;

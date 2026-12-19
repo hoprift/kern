@@ -1,5 +1,50 @@
 # Benchmarks
 
+## Phase 100 · Vergleich mit Phase 99 am 19.12.2026
+
+**Umgebung** Windows 10.0.26300 x64, Ryzen 7 5700X, Node 25.8.1, rustc 1.100.1, wasm-pack 0.15.1, Release. Referenz `5faef9e`, gleicher Szenenaufbau und 60 Hz. [Messprotokolle](audit100.json) enthalten die aggregierten Einzelläufe. Alle Zeitangaben in ms. p95 ist die Grenze für die schnellsten 95 Prozent der Stichproben.
+
+### Physik und Matrixexport
+
+Drei getrennte Läufe je Version von `node tools/physics-load.ts` lieferten dieselben Endzustandshashes in allen 13 Fällen. Die Zeiten streuten stark. Beim dichten Raster lagen die drei Mediane der neuen Version zwischen 14,77 und 34,35 ms. Deshalb folgt ein zweiter Vergleich mit beiden WASM-Versionen im selben Prozess. Die erste Serie bleibt unter `physics` im Protokoll.
+
+Für `paired` den Quellstand der Referenz mit `git archive 5faef9e Cargo.toml Cargo.lock crates` separat entpacken und dort `wasm-pack build crates/engine-wasm --target web --release` ausführen. Die aktuelle Version mit `npm run build` in `examples/web-demo` bauen. Anschließend im Projekt dreimal `node tools/compare100.ts <Referenzordner>/crates/engine-wasm/pkg` starten. Jeder Schritt läuft abwechselnd zuerst auf der einen und dann auf der anderen Version. Je Spalte steht der Median der drei Laufstatistiken. Das Werkzeug bricht bei ungleichen Endzuständen ab.
+
+| 5.000 Körper | Schritt vorher | Schritt danach | p95 vorher | p95 danach | Matrixexport vorher | Matrixexport danach |
+|---|---:|---:|---:|---:|---:|---:|
+| Bewegt, zusätzlich ein Auto | 5,530 | 5,282 | 7,459 | 7,946 | 0,153 | 0,147 |
+| Ruhend | 0,0284 | 0,0278 | 0,0425 | 0,0412 | 0,135 | 0,132 |
+| Dichtes Raster, erster Tick | 15,073 | 13,895 | 20,031 | 18,295 | 0,141 | 0,137 |
+
+Bewegt und ruhend jeweils 240 Messungen nach 30 bzw. 90 Aufwärmschritten. Dichtes Raster mit 32 Wiederholungen nach acht Aufwärmrunden und Neuaufbau außerhalb der Zeitmessung. Das Raster erzeugt 19.577 Kandidaten. Der Median sinkt um 7,8 %, doch der p95 überschreitet das gesamte 60-Hz-Budget von 16,67 ms. In einem der drei Läufe lag auch der Median über der Referenz. Bei bewegten Körpern sinkt der Median um 4,5 %, der p95 steigt um 6,5 %. Die Einzelmessungen erlauben keine Zusage für schwächere Geräte. Die Änderungen wurden gemeinsam gemessen.
+
+Der native Vergleich mit `cargo run --release -p engine-core --example physics_bench` umfasst pro Stand einen Lauf mit 60 Aufwärm- und 300 Messschritten. Die Kugelgrube hat einen anderen Aufbau als die WASM-Sandbox. Die drei Hashes stimmen jeweils überein.
+
+| Kugeln | Median vorher | Median danach | p95 vorher | p95 danach |
+|---|---:|---:|---:|---:|
+| 10 | 0,0051 | 0,0052 | 0,0084 | 0,0080 |
+| 100 | 0,0696 | 0,0789 | 0,0841 | 0,0922 |
+| 1.000 | 0,7779 | 0,7312 | 1,0237 | 0,9910 |
+
+### Playground und GPU
+
+`node tools/audit100-browser.mjs` mit lokalem Vite-Server auf Port 5173. Edge 159.0.4402.55 headless, ANGLE D3D11 auf RTX 4060 Ti, Fenster 1360 × 900, Zeichenpuffer 1060 × 862. Ein Browserlauf je Version. Bei Tick 75 pausiert, 40 Aufwärmbilder und drei Blöcke zu 120 Bildern. Die Szene exportiert und überträgt die Instanzen weiter. Der Zustands-Hash war jeweils `341fc526b40b5913`. Im neuen Stand wurden zusätzlich alle 5.000 Instanzmatrizen außerhalb der Messung elementweise gegen den Export geprüft.
+
+| Median der drei Blöcke | Vorher | Danach |
+|---|---:|---:|
+| WASM-Transfer | 0,285 | 0,225 |
+| Übernahme in Three.js | 0,475 | 0,270 |
+| Übernahme p95 | 0,620 | 0,375 |
+| Bildintervall | 4,165 | 4,165 |
+
+Die Übernahme kostet hier 43 % weniger Zeit. Bei laufender Simulation zeichnete der Profiler 185 bzw. 183 Bilder auf. Das Bildintervall p95 betrug 8,340 bzw. 8,320 ms. WebGL-Timer lieferten 183 bzw. 181 GPU-Stichproben mit 1,057 bzw. 0,848 ms Median und 2,664 bzw. 2,873 ms p95. Die letzte Stichprobe beider Läufe hatte 30 Zeichenaufrufe und 1.176.914 Dreiecke. Das sind GPU-Zeiten, keine prozentuale GPU-Auslastung. Die Geometrie blieb unverändert. Ein belastbarer FPS-Gewinn lässt sich daraus nicht ableiten.
+
+### Dauerlauf und Speicher
+
+`node --expose-gc tools/quality.ts` prüfte Racing, mediterranean-valley@1, die 100er-Grube sowie zwei Controller-Szenen mit je zehn Figuren. Je zweimal 100.000 Ticks, identische Endzustände pro Szene, endliche Stichproben und kein Wachstum des linearen WASM-Speichers. Bei 200 Zyklen mit jeweils fünf Szenen nach fünf Aufwärmzyklen blieb dieser Speicher bei 3.866.624 Bytes. Der Node-Heap stieg nach Garbage Collection um 218,2 KiB. Zwei Messpunkte reichen für eine Aussage über ein Leck nicht aus. Während des Dauerlaufs liefen zeitweise weitere Build-Aufgaben. Seine Zeitmessungen dienen deshalb keinem Geschwindigkeitsvergleich.
+
+Im Browser blieben nach vier Runden über Gelände, Gelenke, Abfragen und Lasttest jeweils 16 Geometrien, drei Texturen, 14 Programme und 11.665.408 Bytes WASM-Speicher sichtbar. Drei weitere Stabilitätstests liefen je 20.000 Ticks mit endlichen Werten. Nach erzwungenem Speicherwachstum funktionierte die neu bezogene WASM-Sicht. Das Release-Modul änderte sich von 529.349 auf 529.017 Bytes.
+
 ## Phase 94 · Terrain im Playground am 19.12.2026
 
 Windows x64 10.0.26300, Ryzen 7 5700X, Node 25.8.1, Edge 159.0.4402.55 im Headless-Modus mit D3D11-Startoption, 1360 × 900, lokaler Vite-Server, WASM-Release. Ein Lauf von `node tools/stream94-browser.mjs` mit aktiver Detailkarte und pausierter Simulation. Zwischen Seitenaufruf und erstem aktiven Detailabschnitt vergingen 11.047 ms einschließlich Anwendung und Kartenaufbau. Je Position 16 Aufwärmframes und 45 Messframes.

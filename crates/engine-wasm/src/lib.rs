@@ -174,6 +174,9 @@ pub const TELEMETRY_LEN: usize = 9;
 pub fn pack_transforms(engine: &Engine, out: &mut Vec<f32>, ids: &mut Vec<u32>) -> usize {
     out.clear();
     ids.clear();
+    let count = engine.world().len();
+    ids.reserve(count);
+    out.reserve(count * TRANSFORM_STRIDE);
     for (id, t) in engine.interpolated_transforms() {
         ids.push(id.to_bits());
         out.extend_from_slice(&[
@@ -197,6 +200,9 @@ pub fn pack_transforms(engine: &Engine, out: &mut Vec<f32>, ids: &mut Vec<u32>) 
 pub fn pack_matrices(engine: &Engine, out: &mut Vec<f32>, ids: &mut Vec<u32>) -> usize {
     out.clear();
     ids.clear();
+    let count = engine.world().len();
+    ids.reserve(count);
+    out.reserve(count * 16);
     for (id, t) in engine.interpolated_transforms() {
         ids.push(id.to_bits());
         out.extend_from_slice(

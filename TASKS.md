@@ -614,9 +614,15 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Treffer auf Dreiecken, Kanten und Spitzen sowie Überlappungen und Durchgänge testen.
 - [x] Kontakte und Normalen im Playground sichtbar machen.
 
-## Phase 100 · Vorschlag
+## Phase 100
 
-- [ ] Reproduzierbare Messreihen für Core, WASM und Playground aufnehmen, Engpässe beheben und Stabilität und Modulgrenzen prüfen.
+- [x] Core, WASM und Instanzdatenübernahme messen und optimieren.
+- [x] GPU-Zeit, Szenenwechsel, Langzeitstabilität, Wiedergabe und Modulgrenzen prüfen.
+- [x] Produktionsreife einschätzen und Phasen 101 bis 110 priorisieren.
+
+## Phase 101 · Vorschlag
+
+- [ ] Aufwand für Kandidaten, Kontakte, Solver und Positionskorrektur getrennt messen. Zeitspitzen im dichten Raster reduzieren und p95 bei Bewegung absichern.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

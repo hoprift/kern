@@ -1,0 +1,2209 @@
+{
+  "baseline": "5faef9e",
+  "unit": "ms",
+  "pairedOrder": [
+    "baseline",
+    "phase100"
+  ],
+  "quantiles": [
+    "median",
+    "p95"
+  ],
+  "paired": [
+    {
+      "os": [
+        "win32",
+        "10.0.26300",
+        "x64"
+      ],
+      "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+      "node": "v25.8.1",
+      "cases": [
+        {
+          "mode": "moving",
+          "warm": 30,
+          "repeats": 240,
+          "step": [
+            [
+              5.5295,
+              7.3263
+            ],
+            [
+              5.2817,
+              7.3851
+            ]
+          ],
+          "sync": [
+            [
+              0.1534,
+              0.2098
+            ],
+            [
+              0.1474,
+              0.195
+            ]
+          ],
+          "hash": "2547328eee45c29e"
+        },
+        {
+          "mode": "rest",
+          "warm": 90,
+          "repeats": 240,
+          "step": [
+            [
+              0.0284,
+              0.0425
+            ],
+            [
+              0.0278,
+              0.0412
+            ]
+          ],
+          "sync": [
+            [
+              0.1351,
+              0.186
+            ],
+            [
+              0.1318,
+              0.1808
+            ]
+          ],
+          "hash": "8e2424935d3ec0ef"
+        },
+        {
+          "mode": "contacts",
+          "warm": 8,
+          "repeats": 32,
+          "step": [
+            [
+              16.7862,
+              21.7185
+            ],
+            [
+              17.4202,
+              20.2203
+            ]
+          ],
+          "sync": [
+            [
+              0.1575,
+              0.2117
+            ],
+            [
+              0.1462,
+              0.3304
+            ]
+          ],
+          "hash": "7b0b2148d989b919"
+        }
+      ]
+    },
+    {
+      "os": [
+        "win32",
+        "10.0.26300",
+        "x64"
+      ],
+      "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+      "node": "v25.8.1",
+      "cases": [
+        {
+          "mode": "moving",
+          "warm": 30,
+          "repeats": 240,
+          "step": [
+            [
+              7.7347,
+              13.0916
+            ],
+            [
+              7.3237,
+              12.6433
+            ]
+          ],
+          "sync": [
+            [
+              0.1939,
+              0.2968
+            ],
+            [
+              0.1824,
+              0.303
+            ]
+          ],
+          "hash": "2547328eee45c29e"
+        },
+        {
+          "mode": "rest",
+          "warm": 90,
+          "repeats": 240,
+          "step": [
+            [
+              0.0443,
+              0.0883
+            ],
+            [
+              0.0437,
+              0.1036
+            ]
+          ],
+          "sync": [
+            [
+              0.1726,
+              0.2718
+            ],
+            [
+              0.1704,
+              0.2399
+            ]
+          ],
+          "hash": "8e2424935d3ec0ef"
+        },
+        {
+          "mode": "contacts",
+          "warm": 8,
+          "repeats": 32,
+          "step": [
+            [
+              14.9682,
+              20.031
+            ],
+            [
+              13.6971,
+              17.0214
+            ]
+          ],
+          "sync": [
+            [
+              0.1404,
+              0.1708
+            ],
+            [
+              0.1364,
+              0.1858
+            ]
+          ],
+          "hash": "7b0b2148d989b919"
+        }
+      ]
+    },
+    {
+      "os": [
+        "win32",
+        "10.0.26300",
+        "x64"
+      ],
+      "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+      "node": "v25.8.1",
+      "cases": [
+        {
+          "mode": "moving",
+          "warm": 30,
+          "repeats": 240,
+          "step": [
+            [
+              5.3414,
+              7.4587
+            ],
+            [
+              5.0578,
+              7.9455
+            ]
+          ],
+          "sync": [
+            [
+              0.1474,
+              0.2007
+            ],
+            [
+              0.1416,
+              0.194
+            ]
+          ],
+          "hash": "2547328eee45c29e"
+        },
+        {
+          "mode": "rest",
+          "warm": 90,
+          "repeats": 240,
+          "step": [
+            [
+              0.0271,
+              0.0387
+            ],
+            [
+              0.0266,
+              0.0384
+            ]
+          ],
+          "sync": [
+            [
+              0.1332,
+              0.1733
+            ],
+            [
+              0.1291,
+              0.1681
+            ]
+          ],
+          "hash": "8e2424935d3ec0ef"
+        },
+        {
+          "mode": "contacts",
+          "warm": 8,
+          "repeats": 32,
+          "step": [
+            [
+              15.0729,
+              17.4509
+            ],
+            [
+              13.8952,
+              18.2952
+            ]
+          ],
+          "sync": [
+            [
+              0.1407,
+              0.1957
+            ],
+            [
+              0.1366,
+              0.1765
+            ]
+          ],
+          "hash": "7b0b2148d989b919"
+        }
+      ]
+    }
+  ],
+  "browser": [
+    {
+      "browser": "159.0.4402.55",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti (0x00002803) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "size": [
+        1060,
+        862
+      ],
+      "runs": [
+        {
+          "scene": "sandbox",
+          "entities": 5001,
+          "frames": 120,
+          "fps": 240,
+          "frameMs": {
+            "n": 120,
+            "mean": 4.1671,
+            "median": 4.165,
+            "p95": 4.25,
+            "p99": 4.27,
+            "min": 4.055,
+            "max": 4.295
+          },
+          "simMs": {
+            "n": 120,
+            "mean": 0,
+            "median": 0,
+            "p95": 0,
+            "p99": 0,
+            "min": 0,
+            "max": 0
+          },
+          "transferMs": {
+            "n": 120,
+            "mean": 0.2682,
+            "median": 0.26,
+            "p95": 0.355,
+            "p99": 0.48,
+            "min": 0.195,
+            "max": 0.485
+          },
+          "applyMs": {
+            "n": 120,
+            "mean": 0.4491,
+            "median": 0.44,
+            "p95": 0.565,
+            "p99": 0.63,
+            "min": 0.31,
+            "max": 0.65
+          },
+          "renderMs": {
+            "n": 120,
+            "mean": 0.785,
+            "median": 0.755,
+            "p95": 0.99,
+            "p99": 1.295,
+            "min": 0.6,
+            "max": 1.335
+          }
+        },
+        {
+          "scene": "sandbox",
+          "entities": 5001,
+          "frames": 120,
+          "fps": 240,
+          "frameMs": {
+            "n": 120,
+            "mean": 4.1673,
+            "median": 4.165,
+            "p95": 4.25,
+            "p99": 4.305,
+            "min": 4.035,
+            "max": 4.31
+          },
+          "simMs": {
+            "n": 120,
+            "mean": 0,
+            "median": 0,
+            "p95": 0,
+            "p99": 0,
+            "min": 0,
+            "max": 0
+          },
+          "transferMs": {
+            "n": 120,
+            "mean": 0.3017,
+            "median": 0.285,
+            "p95": 0.415,
+            "p99": 0.655,
+            "min": 0.215,
+            "max": 0.68
+          },
+          "applyMs": {
+            "n": 120,
+            "mean": 0.477,
+            "median": 0.475,
+            "p95": 0.62,
+            "p99": 0.69,
+            "min": 0.325,
+            "max": 0.88
+          },
+          "renderMs": {
+            "n": 120,
+            "mean": 0.8028,
+            "median": 0.775,
+            "p95": 1.02,
+            "p99": 1.45,
+            "min": 0.625,
+            "max": 1.455
+          }
+        },
+        {
+          "scene": "sandbox",
+          "entities": 5001,
+          "frames": 120,
+          "fps": 240,
+          "frameMs": {
+            "n": 120,
+            "mean": 4.1669,
+            "median": 4.17,
+            "p95": 4.27,
+            "p99": 4.33,
+            "min": 3.96,
+            "max": 4.36
+          },
+          "simMs": {
+            "n": 120,
+            "mean": 0,
+            "median": 0,
+            "p95": 0,
+            "p99": 0,
+            "min": 0,
+            "max": 0
+          },
+          "transferMs": {
+            "n": 120,
+            "mean": 0.4104,
+            "median": 0.395,
+            "p95": 0.59,
+            "p99": 0.75,
+            "min": 0.23,
+            "max": 0.8
+          },
+          "applyMs": {
+            "n": 120,
+            "mean": 0.5814,
+            "median": 0.56,
+            "p95": 0.69,
+            "p99": 1.03,
+            "min": 0.355,
+            "max": 3.53
+          },
+          "renderMs": {
+            "n": 120,
+            "mean": 0.9764,
+            "median": 0.98,
+            "p95": 1.22,
+            "p99": 1.58,
+            "min": 0.605,
+            "max": 1.72
+          }
+        }
+      ],
+      "hash": "341fc526b40b5913",
+      "memory": [
+        {
+          "geometries": 16,
+          "textures": 3,
+          "programs": 14,
+          "bytes": 11665408
+        },
+        {
+          "geometries": 16,
+          "textures": 3,
+          "programs": 14,
+          "bytes": 11665408
+        },
+        {
+          "geometries": 16,
+          "textures": 3,
+          "programs": 14,
+          "bytes": 11665408
+        },
+        {
+          "geometries": 16,
+          "textures": 3,
+          "programs": 14,
+          "bytes": 11665408
+        }
+      ],
+      "moving": {
+        "frame": {
+          "n": 185,
+          "mean": 4.910054054054055,
+          "median": 4.174999999999727,
+          "p95": 8.340000000000146,
+          "p99": 12.349999999999909,
+          "min": 4.025000000000091,
+          "max": 12.599999999999909
+        },
+        "gpu": {
+          "n": 183,
+          "mean": 1.4425300983606557,
+          "median": 1.056768,
+          "p95": 2.664448,
+          "p99": 2.941952,
+          "min": 0.489472,
+          "max": 2.970624
+        },
+        "calls": 30,
+        "triangles": 1176914
+      }
+    },
+    {
+      "browser": "159.0.4402.55",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti (0x00002803) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "size": [
+        1060,
+        862
+      ],
+      "runs": [
+        {
+          "scene": "sandbox",
+          "entities": 5001,
+          "frames": 120,
+          "fps": 240,
+          "frameMs": {
+            "n": 120,
+            "mean": 4.1672,
+            "median": 4.165,
+            "p95": 4.255,
+            "p99": 4.305,
+            "min": 4.03,
+            "max": 4.32
+          },
+          "simMs": {
+            "n": 120,
+            "mean": 0,
+            "median": 0,
+            "p95": 0,
+            "p99": 0,
+            "min": 0,
+            "max": 0
+          },
+          "transferMs": {
+            "n": 120,
+            "mean": 0.2393,
+            "median": 0.225,
+            "p95": 0.355,
+            "p99": 0.4,
+            "min": 0.16,
+            "max": 0.48
+          },
+          "applyMs": {
+            "n": 120,
+            "mean": 0.2747,
+            "median": 0.27,
+            "p95": 0.36,
+            "p99": 0.385,
+            "min": 0.2,
+            "max": 0.39
+          },
+          "renderMs": {
+            "n": 120,
+            "mean": 0.8163,
+            "median": 0.785,
+            "p95": 1.12,
+            "p99": 1.18,
+            "min": 0.57,
+            "max": 1.3
+          }
+        },
+        {
+          "scene": "sandbox",
+          "entities": 5001,
+          "frames": 120,
+          "fps": 240,
+          "frameMs": {
+            "n": 120,
+            "mean": 4.1667,
+            "median": 4.165,
+            "p95": 4.245,
+            "p99": 4.27,
+            "min": 4.07,
+            "max": 4.305
+          },
+          "simMs": {
+            "n": 120,
+            "mean": 0,
+            "median": 0,
+            "p95": 0,
+            "p99": 0,
+            "min": 0,
+            "max": 0
+          },
+          "transferMs": {
+            "n": 120,
+            "mean": 0.2439,
+            "median": 0.225,
+            "p95": 0.355,
+            "p99": 0.545,
+            "min": 0.15,
+            "max": 0.63
+          },
+          "applyMs": {
+            "n": 120,
+            "mean": 0.2715,
+            "median": 0.26,
+            "p95": 0.375,
+            "p99": 0.425,
+            "min": 0.18,
+            "max": 0.425
+          },
+          "renderMs": {
+            "n": 120,
+            "mean": 0.7707,
+            "median": 0.73,
+            "p95": 1.05,
+            "p99": 1.28,
+            "min": 0.595,
+            "max": 1.55
+          }
+        },
+        {
+          "scene": "sandbox",
+          "entities": 5001,
+          "frames": 120,
+          "fps": 240,
+          "frameMs": {
+            "n": 120,
+            "mean": 4.1674,
+            "median": 4.165,
+            "p95": 4.24,
+            "p99": 4.275,
+            "min": 4.065,
+            "max": 4.29
+          },
+          "simMs": {
+            "n": 120,
+            "mean": 0,
+            "median": 0,
+            "p95": 0,
+            "p99": 0,
+            "min": 0,
+            "max": 0
+          },
+          "transferMs": {
+            "n": 120,
+            "mean": 0.2811,
+            "median": 0.27,
+            "p95": 0.39,
+            "p99": 0.465,
+            "min": 0.175,
+            "max": 0.485
+          },
+          "applyMs": {
+            "n": 120,
+            "mean": 0.3062,
+            "median": 0.295,
+            "p95": 0.4,
+            "p99": 0.445,
+            "min": 0.22,
+            "max": 0.515
+          },
+          "renderMs": {
+            "n": 120,
+            "mean": 0.8379,
+            "median": 0.79,
+            "p95": 1.11,
+            "p99": 1.585,
+            "min": 0.65,
+            "max": 1.675
+          }
+        }
+      ],
+      "hash": "341fc526b40b5913",
+      "memory": [
+        {
+          "geometries": 16,
+          "textures": 3,
+          "programs": 14,
+          "bytes": 11665408
+        },
+        {
+          "geometries": 16,
+          "textures": 3,
+          "programs": 14,
+          "bytes": 11665408
+        },
+        {
+          "geometries": 16,
+          "textures": 3,
+          "programs": 14,
+          "bytes": 11665408
+        },
+        {
+          "geometries": 16,
+          "textures": 3,
+          "programs": 14,
+          "bytes": 11665408
+        }
+      ],
+      "verified": 5000,
+      "moving": {
+        "frame": {
+          "n": 183,
+          "mean": 4.598907103825138,
+          "median": 4.170000000000073,
+          "p95": 8.320000000000164,
+          "p99": 12.49499999999989,
+          "min": 4.039999999999964,
+          "max": 12.495000000000346
+        },
+        "gpu": {
+          "n": 181,
+          "mean": 1.3526304530386741,
+          "median": 0.847872,
+          "p95": 2.873344,
+          "p99": 3.089408,
+          "min": 0.540672,
+          "max": 3.4816
+        },
+        "calls": 30,
+        "triangles": 1176914
+      }
+    }
+  ],
+  "quality": {
+    "ok": true,
+    "quick": false,
+    "forma": "mediterranean-valley@1",
+    "longRuns": [
+      {
+        "scene": "racing",
+        "ticks": 100000,
+        "entities": 1,
+        "ms": {
+          "median": 0.0011,
+          "p95": 0.0018,
+          "p99": 0.0025,
+          "max": 8.8233
+        },
+        "finite": true,
+        "deterministic": true,
+        "hash": "d9e8195e667a5c41",
+        "wasmGrowthBytes": 0
+      },
+      {
+        "scene": "forma-large",
+        "ticks": 100000,
+        "entities": 1,
+        "ms": {
+          "median": 0.0019,
+          "p95": 0.0035,
+          "p99": 0.0041,
+          "max": 0.7266
+        },
+        "finite": true,
+        "deterministic": true,
+        "hash": "ed7c2578593aa05e",
+        "wasmGrowthBytes": 0
+      },
+      {
+        "scene": "physics-pit-100",
+        "ticks": 100000,
+        "entities": 101,
+        "ms": {
+          "median": 0.0906,
+          "p95": 0.1375,
+          "p99": 0.1903,
+          "max": 3.5308
+        },
+        "finite": true,
+        "deterministic": true,
+        "hash": "9165f701ee5d2930",
+        "wasmGrowthBytes": 0
+      },
+      {
+        "scene": "characters-10",
+        "ticks": 100000,
+        "entities": 10,
+        "ms": {
+          "median": 0.0274,
+          "p95": 0.0458,
+          "p99": 0.0583,
+          "max": 7.3024
+        },
+        "finite": true,
+        "deterministic": true,
+        "hash": "f1fdb5d6148ecaa8",
+        "wasmGrowthBytes": 0
+      },
+      {
+        "scene": "directional-10",
+        "ticks": 100000,
+        "entities": 10,
+        "ms": {
+          "median": 0.0502,
+          "p95": 0.0845,
+          "p99": 0.1024,
+          "max": 0.3998
+        },
+        "finite": true,
+        "deterministic": true,
+        "hash": "9a8fefc30b643ff1",
+        "wasmGrowthBytes": 0
+      }
+    ],
+    "sceneSwitches": {
+      "cycles": 200,
+      "scenesPerCycle": 5,
+      "wasmBytesBefore": 3866624,
+      "wasmGrowthBytes": 0,
+      "heapGrowthKB": 218.2,
+      "gcAvailable": true,
+      "msPerSceneBuildRunDispose": 1.38
+    },
+    "viewsAfterGrowth": {
+      "memoryGrew": true,
+      "oldViewDetached": true,
+      "freshViewValid": true,
+      "rule": "Views nach jedem Engine-Aufruf neu holen (EngineBridge.sync* tut das)"
+    },
+    "badInput": {
+      "staticBoxNaN": 0,
+      "staticBoxNegative": 0,
+      "staticBoxInf": 0,
+      "vehicleParamsShort": false,
+      "vehicleParamsNaN": false,
+      "characterNaN": 0,
+      "characterNaNError": "CHARACTER_INVALID",
+      "spawnNaN": 0,
+      "replayGarbage": "not a replay (bad magic)",
+      "replaySummaryGarbage": false,
+      "unknownIdTelemetry": false,
+      "unknownIdInfoEmpty": true,
+      "finiteAfter600": true,
+      "vehicleSpeedFinite": true
+    },
+    "stability": {
+      "resting": {
+        "ticks": 20000,
+        "bodies": 10,
+        "maxSpeedAfter": 0,
+        "minY": 0.499,
+        "finite": true
+      },
+      "pileup": {
+        "ticks": 20000,
+        "bodies": 8,
+        "maxSpeedAfter": 0,
+        "minY": 0.5,
+        "finite": true
+      },
+      "pit-1000": {
+        "ticks": 20000,
+        "bodies": 1001,
+        "maxSpeedAfter": 0.13379,
+        "minY": 0.499,
+        "finite": true
+      }
+    },
+    "tickRates": {
+      "sameScript10s": [
+        {
+          "hz": 30,
+          "x": -13.189,
+          "z": 152.757,
+          "speed": 18.339
+        },
+        {
+          "hz": 60,
+          "x": -15.024,
+          "z": 154.341,
+          "speed": 18.861
+        },
+        {
+          "hz": 120,
+          "x": -12.12,
+          "z": 154.921,
+          "speed": 19.477
+        }
+      ],
+      "farFromOrigin": {
+        "distanceNear": 266.94,
+        "distanceAt50km": 266.977,
+        "deviationM": 0.037
+      }
+    },
+    "replay": {
+      "bytes": 7675,
+      "ticks": 600,
+      "checkpoints": 20,
+      "bytesPerTick": 12.79
+    },
+    "build": {
+      "wasmBytes": 529017,
+      "wasmGzip": 219535,
+      "glueBytes": 65866,
+      "compileMs": {
+        "median": 0.9712,
+        "p95": 1.3763,
+        "p99": 9.9164,
+        "max": 9.9164
+      }
+    },
+    "ms": 56073
+  },
+  "physics": [
+    [
+      {
+        "os": [
+          "win32",
+          "10.0.26300",
+          "x64"
+        ],
+        "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+        "node": "v25.8.1",
+        "results": [
+          {
+            "mode": "contacts",
+            "count": 100,
+            "step": [
+              0.4967,
+              0.7047
+            ],
+            "sync": [
+              0.0153,
+              0.0267
+            ],
+            "sleep": 0,
+            "pairs": 342,
+            "breaks": 0,
+            "hash": "451681d9c8cbe95e"
+          },
+          {
+            "mode": "contacts",
+            "count": 500,
+            "step": [
+              1.6991,
+              2.4006
+            ],
+            "sync": [
+              0.0343,
+              0.047
+            ],
+            "sleep": 0,
+            "pairs": 1868,
+            "breaks": 0,
+            "hash": "593d5780f815f983"
+          },
+          {
+            "mode": "contacts",
+            "count": 1000,
+            "step": [
+              3.4083,
+              4.6572
+            ],
+            "sync": [
+              0.0546,
+              0.0824
+            ],
+            "sleep": 0,
+            "pairs": 3811,
+            "breaks": 0,
+            "hash": "044ce811801e00c8"
+          },
+          {
+            "mode": "contacts",
+            "count": 5000,
+            "step": [
+              14.3503,
+              15.1402
+            ],
+            "sync": [
+              0.1422,
+              0.2208
+            ],
+            "sleep": 0,
+            "pairs": 19577,
+            "breaks": 0,
+            "hash": "7b0b2148d989b919"
+          },
+          {
+            "mode": "rest",
+            "count": 100,
+            "step": [
+              0.0006,
+              0.0012
+            ],
+            "sync": [
+              0.0029,
+              0.0046
+            ],
+            "sleep": 100,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "f94789a6a83a03a0"
+          },
+          {
+            "mode": "rest",
+            "count": 500,
+            "step": [
+              0.0021,
+              0.0023
+            ],
+            "sync": [
+              0.0131,
+              0.0134
+            ],
+            "sleep": 500,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "6999e6999cce1aca"
+          },
+          {
+            "mode": "rest",
+            "count": 1000,
+            "step": [
+              0.0045,
+              0.0069
+            ],
+            "sync": [
+              0.0254,
+              0.0321
+            ],
+            "sleep": 1000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "5f38e7f4562331eb"
+          },
+          {
+            "mode": "rest",
+            "count": 5000,
+            "step": [
+              0.0269,
+              0.0416
+            ],
+            "sync": [
+              0.153,
+              0.2249
+            ],
+            "sleep": 5000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "952558806f81d468"
+          },
+          {
+            "mode": "moving",
+            "count": 100,
+            "step": [
+              0.0649,
+              0.0983
+            ],
+            "sync": [
+              0.0029,
+              0.0045
+            ],
+            "sleep": 6,
+            "pairs": 30,
+            "breaks": 0,
+            "hash": "f5f3aeb34dad4dca"
+          },
+          {
+            "mode": "moving",
+            "count": 500,
+            "step": [
+              0.3871,
+              0.5913
+            ],
+            "sync": [
+              0.013,
+              0.0179
+            ],
+            "sleep": 46,
+            "pairs": 166,
+            "breaks": 0,
+            "hash": "e51dc3b1203c07f9"
+          },
+          {
+            "mode": "moving",
+            "count": 1000,
+            "step": [
+              0.7745,
+              1.0992
+            ],
+            "sync": [
+              0.0259,
+              0.0365
+            ],
+            "sleep": 102,
+            "pairs": 282,
+            "breaks": 0,
+            "hash": "aed9322b1eabda2e"
+          },
+          {
+            "mode": "moving",
+            "count": 5000,
+            "step": [
+              4.7238,
+              5.144
+            ],
+            "sync": [
+              0.1286,
+              0.1525
+            ],
+            "sleep": 465,
+            "pairs": 1697,
+            "breaks": 0,
+            "hash": "67abf6286e36713d"
+          },
+          {
+            "mode": "wall",
+            "count": 240,
+            "step": [
+              0.1965,
+              0.3031
+            ],
+            "sync": [
+              0.0068,
+              0.0107
+            ],
+            "sleep": 174,
+            "pairs": 417,
+            "breaks": 8,
+            "hash": "e81ff25cc84ef2ab"
+          }
+        ]
+      },
+      {
+        "os": [
+          "win32",
+          "10.0.26300",
+          "x64"
+        ],
+        "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+        "node": "v25.8.1",
+        "results": [
+          {
+            "mode": "contacts",
+            "count": 100,
+            "step": [
+              0.5519,
+              0.7028
+            ],
+            "sync": [
+              0.0168,
+              0.0267
+            ],
+            "sleep": 0,
+            "pairs": 342,
+            "breaks": 0,
+            "hash": "451681d9c8cbe95e"
+          },
+          {
+            "mode": "contacts",
+            "count": 500,
+            "step": [
+              2.3822,
+              2.8966
+            ],
+            "sync": [
+              0.037,
+              0.0394
+            ],
+            "sleep": 0,
+            "pairs": 1868,
+            "breaks": 0,
+            "hash": "593d5780f815f983"
+          },
+          {
+            "mode": "contacts",
+            "count": 1000,
+            "step": [
+              3.1679,
+              4.801
+            ],
+            "sync": [
+              0.0444,
+              0.08
+            ],
+            "sleep": 0,
+            "pairs": 3811,
+            "breaks": 0,
+            "hash": "044ce811801e00c8"
+          },
+          {
+            "mode": "contacts",
+            "count": 5000,
+            "step": [
+              15.3386,
+              15.839
+            ],
+            "sync": [
+              0.1476,
+              0.1975
+            ],
+            "sleep": 0,
+            "pairs": 19577,
+            "breaks": 0,
+            "hash": "7b0b2148d989b919"
+          },
+          {
+            "mode": "rest",
+            "count": 100,
+            "step": [
+              0.0006,
+              0.0012
+            ],
+            "sync": [
+              0.0029,
+              0.0043
+            ],
+            "sleep": 100,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "f94789a6a83a03a0"
+          },
+          {
+            "mode": "rest",
+            "count": 500,
+            "step": [
+              0.002,
+              0.003
+            ],
+            "sync": [
+              0.013,
+              0.017
+            ],
+            "sleep": 500,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "6999e6999cce1aca"
+          },
+          {
+            "mode": "rest",
+            "count": 1000,
+            "step": [
+              0.0044,
+              0.0065
+            ],
+            "sync": [
+              0.0251,
+              0.0411
+            ],
+            "sleep": 1000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "5f38e7f4562331eb"
+          },
+          {
+            "mode": "rest",
+            "count": 5000,
+            "step": [
+              0.0344,
+              0.05
+            ],
+            "sync": [
+              0.1566,
+              0.1918
+            ],
+            "sleep": 5000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "952558806f81d468"
+          },
+          {
+            "mode": "moving",
+            "count": 100,
+            "step": [
+              0.0837,
+              0.1483
+            ],
+            "sync": [
+              0.0041,
+              0.0058
+            ],
+            "sleep": 6,
+            "pairs": 30,
+            "breaks": 0,
+            "hash": "f5f3aeb34dad4dca"
+          },
+          {
+            "mode": "moving",
+            "count": 500,
+            "step": [
+              0.4967,
+              0.6092
+            ],
+            "sync": [
+              0.0174,
+              0.019
+            ],
+            "sleep": 46,
+            "pairs": 166,
+            "breaks": 0,
+            "hash": "e51dc3b1203c07f9"
+          },
+          {
+            "mode": "moving",
+            "count": 1000,
+            "step": [
+              1.0324,
+              1.3252
+            ],
+            "sync": [
+              0.0328,
+              0.0406
+            ],
+            "sleep": 102,
+            "pairs": 282,
+            "breaks": 0,
+            "hash": "aed9322b1eabda2e"
+          },
+          {
+            "mode": "moving",
+            "count": 5000,
+            "step": [
+              7.0254,
+              8.3972
+            ],
+            "sync": [
+              0.1625,
+              0.2003
+            ],
+            "sleep": 465,
+            "pairs": 1697,
+            "breaks": 0,
+            "hash": "67abf6286e36713d"
+          },
+          {
+            "mode": "wall",
+            "count": 240,
+            "step": [
+              0.2459,
+              0.433
+            ],
+            "sync": [
+              0.0089,
+              0.0122
+            ],
+            "sleep": 174,
+            "pairs": 417,
+            "breaks": 8,
+            "hash": "e81ff25cc84ef2ab"
+          }
+        ]
+      },
+      {
+        "os": [
+          "win32",
+          "10.0.26300",
+          "x64"
+        ],
+        "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+        "node": "v25.8.1",
+        "results": [
+          {
+            "mode": "contacts",
+            "count": 100,
+            "step": [
+              0.6132,
+              0.9872
+            ],
+            "sync": [
+              0.0223,
+              0.0345
+            ],
+            "sleep": 0,
+            "pairs": 342,
+            "breaks": 0,
+            "hash": "451681d9c8cbe95e"
+          },
+          {
+            "mode": "contacts",
+            "count": 500,
+            "step": [
+              2.3437,
+              2.5822
+            ],
+            "sync": [
+              0.0454,
+              0.0508
+            ],
+            "sleep": 0,
+            "pairs": 1868,
+            "breaks": 0,
+            "hash": "593d5780f815f983"
+          },
+          {
+            "mode": "contacts",
+            "count": 1000,
+            "step": [
+              4.5607,
+              5.509
+            ],
+            "sync": [
+              0.0611,
+              0.093
+            ],
+            "sleep": 0,
+            "pairs": 3811,
+            "breaks": 0,
+            "hash": "044ce811801e00c8"
+          },
+          {
+            "mode": "contacts",
+            "count": 5000,
+            "step": [
+              15.3032,
+              20.8578
+            ],
+            "sync": [
+              0.1455,
+              0.1994
+            ],
+            "sleep": 0,
+            "pairs": 19577,
+            "breaks": 0,
+            "hash": "7b0b2148d989b919"
+          },
+          {
+            "mode": "rest",
+            "count": 100,
+            "step": [
+              0.0006,
+              0.0012
+            ],
+            "sync": [
+              0.0029,
+              0.0043
+            ],
+            "sleep": 100,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "f94789a6a83a03a0"
+          },
+          {
+            "mode": "rest",
+            "count": 500,
+            "step": [
+              0.002,
+              0.0021
+            ],
+            "sync": [
+              0.013,
+              0.0132
+            ],
+            "sleep": 500,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "6999e6999cce1aca"
+          },
+          {
+            "mode": "rest",
+            "count": 1000,
+            "step": [
+              0.0039,
+              0.0045
+            ],
+            "sync": [
+              0.0256,
+              0.0281
+            ],
+            "sleep": 1000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "5f38e7f4562331eb"
+          },
+          {
+            "mode": "rest",
+            "count": 5000,
+            "step": [
+              0.0245,
+              0.0339
+            ],
+            "sync": [
+              0.1256,
+              0.1452
+            ],
+            "sleep": 5000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "952558806f81d468"
+          },
+          {
+            "mode": "moving",
+            "count": 100,
+            "step": [
+              0.0664,
+              0.1047
+            ],
+            "sync": [
+              0.0029,
+              0.0047
+            ],
+            "sleep": 6,
+            "pairs": 30,
+            "breaks": 0,
+            "hash": "f5f3aeb34dad4dca"
+          },
+          {
+            "mode": "moving",
+            "count": 500,
+            "step": [
+              0.4035,
+              0.57
+            ],
+            "sync": [
+              0.0133,
+              0.0192
+            ],
+            "sleep": 46,
+            "pairs": 166,
+            "breaks": 0,
+            "hash": "e51dc3b1203c07f9"
+          },
+          {
+            "mode": "moving",
+            "count": 1000,
+            "step": [
+              0.7963,
+              1.0407
+            ],
+            "sync": [
+              0.0258,
+              0.035
+            ],
+            "sleep": 102,
+            "pairs": 282,
+            "breaks": 0,
+            "hash": "aed9322b1eabda2e"
+          },
+          {
+            "mode": "moving",
+            "count": 5000,
+            "step": [
+              5.4507,
+              7.6973
+            ],
+            "sync": [
+              0.1341,
+              0.178
+            ],
+            "sleep": 465,
+            "pairs": 1697,
+            "breaks": 0,
+            "hash": "67abf6286e36713d"
+          },
+          {
+            "mode": "wall",
+            "count": 240,
+            "step": [
+              0.1979,
+              0.2907
+            ],
+            "sync": [
+              0.0068,
+              0.0088
+            ],
+            "sleep": 174,
+            "pairs": 417,
+            "breaks": 8,
+            "hash": "e81ff25cc84ef2ab"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "os": [
+          "win32",
+          "10.0.26300",
+          "x64"
+        ],
+        "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+        "node": "v25.8.1",
+        "results": [
+          {
+            "mode": "contacts",
+            "count": 100,
+            "step": [
+              0.6483,
+              0.9003
+            ],
+            "sync": [
+              0.0311,
+              0.0526
+            ],
+            "sleep": 0,
+            "pairs": 342,
+            "breaks": 0,
+            "hash": "451681d9c8cbe95e"
+          },
+          {
+            "mode": "contacts",
+            "count": 500,
+            "step": [
+              2.8407,
+              3.1815
+            ],
+            "sync": [
+              0.0521,
+              0.0737
+            ],
+            "sleep": 0,
+            "pairs": 1868,
+            "breaks": 0,
+            "hash": "593d5780f815f983"
+          },
+          {
+            "mode": "contacts",
+            "count": 1000,
+            "step": [
+              4.8334,
+              7.0217
+            ],
+            "sync": [
+              0.0868,
+              0.1198
+            ],
+            "sleep": 0,
+            "pairs": 3811,
+            "breaks": 0,
+            "hash": "044ce811801e00c8"
+          },
+          {
+            "mode": "contacts",
+            "count": 5000,
+            "step": [
+              34.3478,
+              37.2692
+            ],
+            "sync": [
+              0.2478,
+              0.3281
+            ],
+            "sleep": 0,
+            "pairs": 19577,
+            "breaks": 0,
+            "hash": "7b0b2148d989b919"
+          },
+          {
+            "mode": "rest",
+            "count": 100,
+            "step": [
+              0.0011,
+              0.0023
+            ],
+            "sync": [
+              0.0047,
+              0.006
+            ],
+            "sleep": 100,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "f94789a6a83a03a0"
+          },
+          {
+            "mode": "rest",
+            "count": 500,
+            "step": [
+              0.004,
+              0.0052
+            ],
+            "sync": [
+              0.0199,
+              0.0475
+            ],
+            "sleep": 500,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "6999e6999cce1aca"
+          },
+          {
+            "mode": "rest",
+            "count": 1000,
+            "step": [
+              0.0077,
+              0.0092
+            ],
+            "sync": [
+              0.0374,
+              0.053
+            ],
+            "sleep": 1000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "5f38e7f4562331eb"
+          },
+          {
+            "mode": "rest",
+            "count": 5000,
+            "step": [
+              0.0437,
+              0.0615
+            ],
+            "sync": [
+              0.1792,
+              0.2289
+            ],
+            "sleep": 5000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "952558806f81d468"
+          },
+          {
+            "mode": "moving",
+            "count": 100,
+            "step": [
+              0.0908,
+              0.1238
+            ],
+            "sync": [
+              0.0047,
+              0.0063
+            ],
+            "sleep": 6,
+            "pairs": 30,
+            "breaks": 0,
+            "hash": "f5f3aeb34dad4dca"
+          },
+          {
+            "mode": "moving",
+            "count": 500,
+            "step": [
+              0.4264,
+              0.6903
+            ],
+            "sync": [
+              0.0147,
+              0.0205
+            ],
+            "sleep": 46,
+            "pairs": 166,
+            "breaks": 0,
+            "hash": "e51dc3b1203c07f9"
+          },
+          {
+            "mode": "moving",
+            "count": 1000,
+            "step": [
+              1.3568,
+              1.696
+            ],
+            "sync": [
+              0.0419,
+              0.0507
+            ],
+            "sleep": 102,
+            "pairs": 282,
+            "breaks": 0,
+            "hash": "aed9322b1eabda2e"
+          },
+          {
+            "mode": "moving",
+            "count": 5000,
+            "step": [
+              6.9214,
+              12.5989
+            ],
+            "sync": [
+              0.1886,
+              0.2797
+            ],
+            "sleep": 465,
+            "pairs": 1697,
+            "breaks": 0,
+            "hash": "67abf6286e36713d"
+          },
+          {
+            "mode": "wall",
+            "count": 240,
+            "step": [
+              0.256,
+              0.4597
+            ],
+            "sync": [
+              0.0101,
+              0.0146
+            ],
+            "sleep": 174,
+            "pairs": 417,
+            "breaks": 8,
+            "hash": "e81ff25cc84ef2ab"
+          }
+        ]
+      },
+      {
+        "os": [
+          "win32",
+          "10.0.26300",
+          "x64"
+        ],
+        "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+        "node": "v25.8.1",
+        "results": [
+          {
+            "mode": "contacts",
+            "count": 100,
+            "step": [
+              0.6836,
+              0.9139
+            ],
+            "sync": [
+              0.0286,
+              0.0657
+            ],
+            "sleep": 0,
+            "pairs": 342,
+            "breaks": 0,
+            "hash": "451681d9c8cbe95e"
+          },
+          {
+            "mode": "contacts",
+            "count": 500,
+            "step": [
+              2.5846,
+              3.2624
+            ],
+            "sync": [
+              0.0594,
+              0.0736
+            ],
+            "sleep": 0,
+            "pairs": 1868,
+            "breaks": 0,
+            "hash": "593d5780f815f983"
+          },
+          {
+            "mode": "contacts",
+            "count": 1000,
+            "step": [
+              5.7127,
+              6.4281
+            ],
+            "sync": [
+              0.0885,
+              1.6018
+            ],
+            "sleep": 0,
+            "pairs": 3811,
+            "breaks": 0,
+            "hash": "044ce811801e00c8"
+          },
+          {
+            "mode": "contacts",
+            "count": 5000,
+            "step": [
+              31.6843,
+              35.1679
+            ],
+            "sync": [
+              0.239,
+              0.4179
+            ],
+            "sleep": 0,
+            "pairs": 19577,
+            "breaks": 0,
+            "hash": "7b0b2148d989b919"
+          },
+          {
+            "mode": "rest",
+            "count": 100,
+            "step": [
+              0.0012,
+              0.0018
+            ],
+            "sync": [
+              0.0048,
+              0.0146
+            ],
+            "sleep": 100,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "f94789a6a83a03a0"
+          },
+          {
+            "mode": "rest",
+            "count": 500,
+            "step": [
+              0.0041,
+              0.0049
+            ],
+            "sync": [
+              0.0197,
+              0.0215
+            ],
+            "sleep": 500,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "6999e6999cce1aca"
+          },
+          {
+            "mode": "rest",
+            "count": 1000,
+            "step": [
+              0.0079,
+              0.0092
+            ],
+            "sync": [
+              0.0378,
+              0.0553
+            ],
+            "sleep": 1000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "5f38e7f4562331eb"
+          },
+          {
+            "mode": "rest",
+            "count": 5000,
+            "step": [
+              0.0495,
+              0.0736
+            ],
+            "sync": [
+              0.1833,
+              0.2291
+            ],
+            "sleep": 5000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "952558806f81d468"
+          },
+          {
+            "mode": "moving",
+            "count": 100,
+            "step": [
+              0.1158,
+              0.2078
+            ],
+            "sync": [
+              0.0054,
+              0.0072
+            ],
+            "sleep": 6,
+            "pairs": 30,
+            "breaks": 0,
+            "hash": "f5f3aeb34dad4dca"
+          },
+          {
+            "mode": "moving",
+            "count": 500,
+            "step": [
+              0.6721,
+              0.9747
+            ],
+            "sync": [
+              0.0213,
+              0.035
+            ],
+            "sleep": 46,
+            "pairs": 166,
+            "breaks": 0,
+            "hash": "e51dc3b1203c07f9"
+          },
+          {
+            "mode": "moving",
+            "count": 1000,
+            "step": [
+              1.0347,
+              1.3921
+            ],
+            "sync": [
+              0.0388,
+              0.0486
+            ],
+            "sleep": 102,
+            "pairs": 282,
+            "breaks": 0,
+            "hash": "aed9322b1eabda2e"
+          },
+          {
+            "mode": "moving",
+            "count": 5000,
+            "step": [
+              7.9747,
+              13.8217
+            ],
+            "sync": [
+              0.1957,
+              0.2882
+            ],
+            "sleep": 465,
+            "pairs": 1697,
+            "breaks": 0,
+            "hash": "67abf6286e36713d"
+          },
+          {
+            "mode": "wall",
+            "count": 240,
+            "step": [
+              0.2063,
+              0.3798
+            ],
+            "sync": [
+              0.008,
+              0.0117
+            ],
+            "sleep": 174,
+            "pairs": 417,
+            "breaks": 8,
+            "hash": "e81ff25cc84ef2ab"
+          }
+        ]
+      },
+      {
+        "os": [
+          "win32",
+          "10.0.26300",
+          "x64"
+        ],
+        "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+        "node": "v25.8.1",
+        "results": [
+          {
+            "mode": "contacts",
+            "count": 100,
+            "step": [
+              0.4413,
+              0.6479
+            ],
+            "sync": [
+              0.0206,
+              0.025
+            ],
+            "sleep": 0,
+            "pairs": 342,
+            "breaks": 0,
+            "hash": "451681d9c8cbe95e"
+          },
+          {
+            "mode": "contacts",
+            "count": 500,
+            "step": [
+              1.6793,
+              2.2705
+            ],
+            "sync": [
+              0.0305,
+              0.0424
+            ],
+            "sleep": 0,
+            "pairs": 1868,
+            "breaks": 0,
+            "hash": "593d5780f815f983"
+          },
+          {
+            "mode": "contacts",
+            "count": 1000,
+            "step": [
+              2.9655,
+              3.3311
+            ],
+            "sync": [
+              0.0511,
+              0.0824
+            ],
+            "sleep": 0,
+            "pairs": 3811,
+            "breaks": 0,
+            "hash": "044ce811801e00c8"
+          },
+          {
+            "mode": "contacts",
+            "count": 5000,
+            "step": [
+              14.7741,
+              16.9549
+            ],
+            "sync": [
+              0.1447,
+              0.345
+            ],
+            "sleep": 0,
+            "pairs": 19577,
+            "breaks": 0,
+            "hash": "7b0b2148d989b919"
+          },
+          {
+            "mode": "rest",
+            "count": 100,
+            "step": [
+              0.0006,
+              0.0007
+            ],
+            "sync": [
+              0.0029,
+              0.003
+            ],
+            "sleep": 100,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "f94789a6a83a03a0"
+          },
+          {
+            "mode": "rest",
+            "count": 500,
+            "step": [
+              0.0019,
+              0.0034
+            ],
+            "sync": [
+              0.0128,
+              0.0171
+            ],
+            "sleep": 500,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "6999e6999cce1aca"
+          },
+          {
+            "mode": "rest",
+            "count": 1000,
+            "step": [
+              0.0042,
+              0.007
+            ],
+            "sync": [
+              0.0251,
+              0.0341
+            ],
+            "sleep": 1000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "5f38e7f4562331eb"
+          },
+          {
+            "mode": "rest",
+            "count": 5000,
+            "step": [
+              0.0301,
+              0.0599
+            ],
+            "sync": [
+              0.147,
+              0.2795
+            ],
+            "sleep": 5000,
+            "pairs": 0,
+            "breaks": 0,
+            "hash": "952558806f81d468"
+          },
+          {
+            "mode": "moving",
+            "count": 100,
+            "step": [
+              0.0749,
+              0.1132
+            ],
+            "sync": [
+              0.0034,
+              0.0047
+            ],
+            "sleep": 6,
+            "pairs": 30,
+            "breaks": 0,
+            "hash": "f5f3aeb34dad4dca"
+          },
+          {
+            "mode": "moving",
+            "count": 500,
+            "step": [
+              0.3754,
+              0.433
+            ],
+            "sync": [
+              0.0129,
+              0.0155
+            ],
+            "sleep": 46,
+            "pairs": 166,
+            "breaks": 0,
+            "hash": "e51dc3b1203c07f9"
+          },
+          {
+            "mode": "moving",
+            "count": 1000,
+            "step": [
+              0.7463,
+              0.8975
+            ],
+            "sync": [
+              0.0255,
+              0.0348
+            ],
+            "sleep": 102,
+            "pairs": 282,
+            "breaks": 0,
+            "hash": "aed9322b1eabda2e"
+          },
+          {
+            "mode": "moving",
+            "count": 5000,
+            "step": [
+              4.8983,
+              8.0564
+            ],
+            "sync": [
+              0.13,
+              0.1975
+            ],
+            "sleep": 465,
+            "pairs": 1697,
+            "breaks": 0,
+            "hash": "67abf6286e36713d"
+          },
+          {
+            "mode": "wall",
+            "count": 240,
+            "step": [
+              0.2001,
+              0.3119
+            ],
+            "sync": [
+              0.0076,
+              0.0111
+            ],
+            "sleep": 174,
+            "pairs": 417,
+            "breaks": 8,
+            "hash": "e81ff25cc84ef2ab"
+          }
+        ]
+      }
+    ]
+  ]
+}
