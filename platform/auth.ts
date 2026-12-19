@@ -27,7 +27,17 @@ const auth = betterAuth({
     advanced: { cookiePrefix: 'hoprift' },
     emailAndPassword: { enabled: true, minPasswordLength: 10, revokeSessionsOnPasswordReset: true },
     socialProviders: Object.fromEntries(providers),
-    rateLimit: { enabled: true, window: 60, max: 100 },
+    rateLimit: {
+        enabled: true,
+        storage: 'database',
+        window: 60,
+        max: 100,
+        customRules: {
+            '/sign-in/email': { window: 60, max: 3 },
+            '/sign-up/email': { window: 60, max: 3 },
+            '/change-password': { window: 60, max: 3 },
+        },
+    },
     plugins: [
         jwt({
             jwks: { keyPairConfig: { alg: 'RS256' } },
