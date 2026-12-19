@@ -4,11 +4,12 @@ Diese Anleitung gilt für den lokalen Betrieb mit den beiden angepassten Spielpr
 
 ## 1. Projektordner prüfen
 
-Die drei Repositories liegen nebeneinander. Verwende die zusammengehörigen Änderungen aus allen drei Projekten. Die Spiele bringen ihre Kern-Version und die bereits exportierten Forma-Inhalte mit.
+Die drei Repositories liegen nebeneinander. Verwende die zusammengehörigen Änderungen aus allen vier Projekten. Die Spiele bringen ihre Kern-Version und die bereits exportierten Forma-Inhalte mit.
 
 ```text
 Projects/
 ├── gameengine/     Hoprift, Konten, API, Datenbank und Startskript
+├── hoprift/        Website und eingebettetes Social-Menü
 ├── racing/         Apex Rush mit Rust-Spielserver und Node-Gateway
 └── shooter/        Riptide mit Rust-Spielserver
 ```
@@ -104,9 +105,9 @@ flowchart TD
     G -->|Bestätigte Ergebnisse| R
 ```
 
-[Better Auth](auth.ts) stellt kurzlebige JWTs aus. Die [Rust-API](api/src/main.rs) prüft Signatur und aktive Sitzung. Beim Start sendet die [Lobby](../examples/hoprift/account.tsx) ein einmalig verwendbares Ticket per POST an den [Spielzugang](games.mjs). Das Ticket gilt 60 Sekunden. Der Browser erhält ein HttpOnly-Cookie für das jeweilige Spiel. Die Spielsitzung gilt höchstens zwei Stunden und endet spätestens mit dem Widerruf der Hoprift-Sitzung. Nach einem Neustart der Spielserver das Spiel über die Lobby neu öffnen.
+[Better Auth](auth.ts) stellt kurzlebige JWTs aus. Die [Rust-API](api/src/main.rs) prüft Signatur und aktive Sitzung. Beim Start sendet die Lobby im Nachbarprojekt hoprift ein einmalig verwendbares Ticket per POST an den [Spielzugang](games.mjs). Das Ticket gilt 60 Sekunden. Der Browser erhält ein HttpOnly-Cookie für das jeweilige Spiel. Die Spielsitzung gilt höchstens zwei Stunden und endet spätestens mit dem Widerruf der Hoprift-Sitzung. Nach einem Neustart der Spielserver das Spiel über die Lobby neu öffnen.
 
-Der [Speicheradapter](storage.js) lädt den Spielstand vor der Spielinitialisierung und schreibt Änderungen mit einer Versionsnummer. Bei einem Konflikt lädt er die aktuelle Version und übernimmt die noch ausstehenden Änderungen. Die API begrenzt den Anfragekörper auf 128 KiB. Der [optionale Kern-Client](../packages/engine-runtime/src/hoprift.ts) hält Netzwerkzugriffe aus der Simulation heraus.
+Der [lokale Startcode](storage.js) übergibt Spielstand und Tab-Kennung an das Game SDK 1.1. Das SDK übernimmt Offline-Speicherung, Versionskonflikte und Synchronisierung. Die API prüft die Kontozuordnung der Änderungen. Für den Party-Status ist Migration 0006_party_join.sql erforderlich. Die API begrenzt den Anfragekörper auf 128 KiB. Der [optionale Kern-Client](../packages/engine-runtime/src/hoprift.ts) hält Netzwerkzugriffe aus der Simulation heraus.
 
 Nur der jeweilige Spielserver liefert Ergebnisse. Der Zugang identifiziert das Konto beim Verbindungsaufbau und beim Wiederverbinden. Racing meldet abgeschlossene Rennen über einen internen Aufruf. Der Rust-Duellserver sendet seine Ergebnisse über die lokale Prozessleitung. Die API zählt jede Kombination aus Spiel, Partie und Konto höchstens einmal. Die Spielclients erhalten weder Datenbankzugang noch Dienstschlüssel.
 

@@ -132,7 +132,7 @@ if (mode !== 'auth') {
     if (!mode)
         start(
             process.execPath,
-            ['examples/hoprift/node_modules/vite/bin/vite.js', 'examples/hoprift'],
+            ['../hoprift/node_modules/vite/bin/vite.js', '../hoprift'],
             process.env
         )
 }

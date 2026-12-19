@@ -33,7 +33,7 @@ pub async fn state(State(app): State<App>, Player(id, _): Player) -> Response {
         WHERE i.player=$1 AND p.expires>now() AND NOT EXISTS(SELECT FROM blocked_pairs b JOIN party_members m ON m.player=b.other WHERE b.player=$1 AND m.party=p.id)),'[]'),
       'party',(SELECT jsonb_build_object('id',p.id,'leader',u.code,'game',p.game,'room',p.room,'launch',p.launch,'lobby',p.lobby_at>now()-interval '2 minutes' AND me.joined<=p.lobby_at,'recent',p.started_at>now()-interval '2 minutes',
         'members',(SELECT jsonb_agg(jsonb_build_object('code',a.code,'name',a.name,
-          'online',a.seen_at>now()-interval '90 seconds') ORDER BY m.joined)
+          'joinFailed',coalesce(m.failed_launch=p.launch,false),'online',a.seen_at>now()-interval '90 seconds') ORDER BY m.joined)
           FROM party_members m JOIN profiles a ON a.id=m.player WHERE m.party=p.id),
         'messages',coalesce((SELECT jsonb_agg(jsonb_build_object('id',c.id,'name',a.name,'code',a.code,'body',c.body) ORDER BY c.id)
           FROM party_messages c JOIN profiles a ON a.id=c.player WHERE c.party=p.id AND c.sent>=me.joined),'[]'))
@@ -211,12 +211,20 @@ pub async fn update(
                         .await
                         .map_err(db)?;
                 }
-                "start" if leader == id => {
+                "start" | "switch" if leader == id => {
                     games::game_key(value)?;
-                    let started = sqlx::query("UPDATE parties SET launch=$3, started_at=now(), room=NULL WHERE id=$1 AND game=$2 AND (game<>'riptide' OR (SELECT count(*) FROM party_members WHERE party=$1)<=4)")
-                        .bind(&party).bind(value).bind(Uuid::new_v4().simple().to_string())
+                    let started = sqlx::query("UPDATE parties SET game=$2, launch=$3, started_at=now(), lobby_at=NULL, room=NULL WHERE id=$1 AND (game=$2 OR $4) AND ($2<>'riptide' OR (SELECT count(*) FROM party_members WHERE party=$1)<=4)")
+                        .bind(&party).bind(value).bind(Uuid::new_v4().simple().to_string()).bind(action == "switch")
                         .execute(&mut *tx).await.map_err(db)?;
                     if started.rows_affected() == 0 {
+                        return Err(StatusCode::CONFLICT);
+                    }
+                }
+                "join_failed" | "joined" => {
+                    let result = sqlx::query("UPDATE party_members m SET failed_launch=CASE WHEN $4 THEN p.launch END FROM parties p WHERE p.id=$1 AND m.party=p.id AND m.player=$2 AND p.launch=$3")
+                        .bind(&party).bind(&id).bind(input.launch).bind(action == "join_failed")
+                        .execute(&mut *tx).await.map_err(db)?;
+                    if result.rows_affected() == 0 {
                         return Err(StatusCode::CONFLICT);
                     }
                 }

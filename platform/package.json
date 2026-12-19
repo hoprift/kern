@@ -1,7 +1,8 @@
 {
   "dependencies": {
     "better-auth": "^1.7.30",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "sirv": "^3.0.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -11,7 +12,9 @@
     "ws": "^8.23.3"
   },
   "private": true,
-  "scripts": { "check": "tsc -p ." },
+  "scripts": {
+    "check": "tsc -p ."
+  },
   "type": "module",
   "optionalDependencies": {
     "@embedded-postgres/windows-x64": "17.12.0-beta.19"

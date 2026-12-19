@@ -1,5 +1,7 @@
 # TASKS
 
+- [x] Hoprift SDK 1.1 anbinden und Beitrittsfehler, Reload, Offline-Speicherung und direkten Spielwechsel im Zwei-Spieler-Test prüfen.
+
 Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
 
 Offen bleiben die Streuung bei Racing Low während der Fahrt und die 1%-Lows des Shooters im Stand. [Phase 68](docs/benchmarks.md) zeigt verbesserte Werte im aktiven Schießstand. Den Einfluss der Radbündelung bei gleicher GPU-Last erneut prüfen.

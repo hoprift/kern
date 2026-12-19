@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { listen } from '../../racing/server/online.mjs'
-import { gameFiles } from '../../racing/server/static.mjs'
+import sirv from 'sirv'
 
 const env = process.env,
     bridge = randomBytes(32).toString('hex')
@@ -55,7 +55,7 @@ async function body(req) {
 function serve(game, origin, dir, upstream) {
     const url = new URL(origin),
         sessions = new Map()
-    const files = gameFiles(dir, true),
+    const files = sirv(dir, { extensions: [], single: false }),
         html = readFileSync(resolve(dir, 'index.html'), 'utf8')
     const cookie = 'hoprift_' + game
     const get = (req) =>
@@ -158,7 +158,7 @@ function serve(game, origin, dir, upstream) {
         if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
         if (path === '/' || path === '/index.html') {
             const progress = await call(game, 'progress', s.session)
-            const args = JSON.stringify([progress, s.nonce, env.HOPRIFT_ORIGIN]).replaceAll('<', '\\u003c')
+            const args = JSON.stringify([progress, s.nonce]).replaceAll('<', '\\u003c')
             const boot = '<script>(' + storage + ')(...JSON.parse(' + JSON.stringify(args) + '))</script>'
             return res
                 .writeHead(200, { 'content-type': 'text/html;charset=utf-8' })

@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
+
 **Stand:** 19.12.2026 · Phase 97 · Kern 0.21.0
 
 ## Phase 97

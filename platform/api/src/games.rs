@@ -25,6 +25,7 @@ pub async fn read(
 #[derive(Deserialize)]
 pub struct Save {
     revision: i64,
+    owner: Option<String>,
     state: Value,
 }
 pub async fn save(
@@ -144,13 +145,23 @@ async fn scoped(app: &App, game: &str, headers: &HeaderMap) -> Result<Player, Er
     Ok(Player(id, sid))
 }
 
+fn save_owner(game: &str, player: &Player) -> String {
+    format!(
+        "{:x}",
+        Sha256::digest(format!("hoprift:{game}:{}", player.0))
+    )
+}
+
 pub async fn server_read(
     State(app): State<App>,
     Path(game): Path<String>,
     headers: HeaderMap,
 ) -> Response {
     let player = scoped(&app, &game, &headers).await?;
-    read(State(app), Path(game), player).await
+    let owner = save_owner(&game, &player);
+    let Json(mut data) = read(State(app), Path(game), player).await?;
+    data["owner"] = json!(owner);
+    Ok(Json(data))
 }
 
 pub async fn server_save(
@@ -160,6 +171,11 @@ pub async fn server_save(
     input: Json<Save>,
 ) -> Response {
     let player = scoped(&app, &game, &headers).await?;
+    if let Some(owner) = &input.owner
+        && *owner != save_owner(&game, &player)
+    {
+        return Err(StatusCode::FORBIDDEN);
+    }
     save(State(app), Path(game), player, input).await
 }
 #[derive(Deserialize)]

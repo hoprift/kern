@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Hoprift-Plattform · 19.12.2026
+
+Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
+
 ## Phase 97 · 19.12.2026
 
 - Räumliche Abfragen liefern sortierte Treffer für Strahlen, Kugeln und achsenparallele Boxen. Filter berücksichtigen Ebenen, Trigger und eine auszuschließende Entity.
