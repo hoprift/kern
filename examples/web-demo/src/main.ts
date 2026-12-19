@@ -103,6 +103,7 @@ async function loadScene(id: string, seeking = false, playback?: SceneContext['p
       settings: ui.settings,
       tickRate,
       rebuild: () => void loadScene(sceneId),
+      profileStep: () => step(true),
       signal: load.signal,
       progress:(done,total,bytes)=>{
         if(!load.signal.aborted)ui.status.textContent='Welt · '+done+'/'+total+' · '+(bytes/1048576).toFixed(1)+' MiB'
@@ -144,11 +145,13 @@ function setRunning(value: boolean): void {
   ui.status.textContent = running ? 'läuft' : 'pausiert';
 }
 
-function step(): void {
+function step(profile=false): Float64Array | undefined {
   if (!scene || replay.busy()) return;
   setRunning(false);
   if (!scene.engine.raw.playback_status()[0]) applyInput();
+  if(profile)return scene.engine.raw.profile_step();
   scene.engine.raw.step();
+  return undefined;
 }
 
 function reset(): void {

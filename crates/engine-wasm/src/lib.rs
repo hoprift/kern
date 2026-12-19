@@ -21,6 +21,13 @@ use engine_core::{
 use std::sync::Arc;
 use wasm_bindgen::prelude::*;
 
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = performance, js_name = now)]
+    fn now_ms() -> f64;
+}
+
 /// Floats per entity in the transform buffer:
 /// `px py pz | qx qy qz qw | sx sy sz`.
 pub const TRANSFORM_STRIDE: usize = 10;
@@ -794,6 +801,24 @@ impl WasmEngine {
         if let Some(history) = &mut self.rewind {
             history.capture(&self.engine);
         }
+    }
+
+    /// Debug only. Advance one tick and return milliseconds in Phase order
+    /// followed by the remaining tick work. A dormant tick has only the tail.
+    #[cfg(target_arch = "wasm32")]
+    pub fn profile_step(&mut self) -> Vec<f64> {
+        let mut times = vec![0.; 9];
+        let mut last = now_ms();
+        self.engine.step_profiled(&mut |phase| {
+            let now = now_ms();
+            times[phase as usize] += now - last;
+            last = now;
+        });
+        if let Some(history) = &mut self.rewind {
+            history.capture(&self.engine);
+        }
+        times[8] = now_ms() - last;
+        times
     }
 
     /// Changes the simulation frequency in Hz (1–1000). Returns `false` if invalid.

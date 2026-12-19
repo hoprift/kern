@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 100 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 101 · Kern 0.21.0**
 
-## Entwicklungsplan für Phase 86 bis 100
+## Entwicklungsplan für Phase 86 bis 101
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -23,6 +23,11 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 98 | Kamerakollision und gedämpfte Rückkehr |
 | 99 | Kugelabfragen auf Höhenfeldern |
 | 100 | Leistungsprüfung und Stabilität |
+| 101 | Physikprofil und Kontaktkosten |
+
+## Phase 101 · Kontaktphysik
+
+Der Core meldet Abschnittsgrenzen ohne eigene Uhr. Nur beim expliziten Messschritt erfasst die WASM-Brücke Zeiten. Kandidaten werden in stabiler Reihenfolge blockweise verarbeitet. Der Impulslöser darf ohne Gelenke nach einem vollständigen Durchlauf ohne Impulsänderung stoppen. [Messungen und Grenzen](docs/benchmarks.md) bilden die Grundlage für wiederholbare Leistungstests in Phase 102.
 
 ## Phase 100 · Leistungsprüfung und Stabilität
 

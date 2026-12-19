@@ -2,7 +2,13 @@
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 100 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 101 · Kern 0.21.0
+
+## Phase 101
+
+Im Playground bei Kistenwand und Lasttest „Nächsten Tick messen“ wählen. Der Einzelschritt pausiert die Simulation und zeigt neun Zeitanteile. Kleine Werte können wegen der Browserauflösung als null erscheinen. Browserprüfung mit `node tools/physics101-browser.mjs` auf Port 5173.
+
+Für den Versionsvergleich das WASM-Paket von Phase 100 separat aufbewahren. [Messverfahren und Ergebnisse](docs/benchmarks.md) beschreiben Profil, Vergleich und Replayprüfung. Phase 102 soll die Auswertung automatisieren.
 
 ## Phase 100
 

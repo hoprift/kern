@@ -1508,7 +1508,7 @@ fn box_contact(delta: Vec3, a: Vec3, b: Vec3, rotation: Quat) -> Option<Contact>
     Some(best)
 }
 
-fn aabb_vs_aabb(a: Aabb, b: Aabb) -> Option<Contact> {
+pub(crate) fn aabb_vs_aabb(a: Aabb, b: Aabb) -> Option<Contact> {
     if !a.intersects(&b) {
         return None;
     }

@@ -4,6 +4,12 @@
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 101 · 19.12.2026
+
+- Physikprofil für einzelne Ticks in Kistenwand und Lasttest ergänzt.
+- Räumlich getrennte Gruppen früher aussortiert, Boxkontakte direkt berechnet und den Positionspuffer wiederverwendet. Der Solver kann bei unveränderten Impulsen ohne Gelenke früher stoppen.
+- Vergleich mit Phase 100 für Kontaktreihenfolge, Ereignisse, Zustands-Hashes und Replays ergänzt.
+
 ## Phase 100 · 19.12.2026
 
 - Die Physik sortiert Kollisionskandidaten im vorhandenen Speicher, überspringt redundante Achsentests und verwendet konstante Rotationswerte pro Kontakt erneut.

@@ -713,6 +713,12 @@ impl Engine {
 
     /// Executes exactly one fixed tick, independent of the accumulator.
     pub fn step(&mut self) {
+        self.step_profiled(&mut |_| {});
+    }
+
+    /// Same fixed tick with optional phase boundaries for an external profiler.
+    /// No markers are emitted when the body solver is bypassed.
+    pub fn step_profiled(&mut self, mark: &mut dyn FnMut(crate::physics::Phase)) {
         if self
             .playback
             .as_ref()
@@ -1045,6 +1051,7 @@ impl Engine {
                 &cfg,
                 dt,
                 self.sleep,
+                mark,
             );
             if self.senses.enabled() {
                 for (p, impulse) in self.physics.static_impacts() {
