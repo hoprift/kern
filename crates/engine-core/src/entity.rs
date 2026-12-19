@@ -71,6 +71,39 @@ impl Entity {
         let t = &self.transform;
         let v = &self.velocity;
         h.write_u64(u64::from(self.id.0));
+        self.hash_activity(h);
+        h.write_f32s(&t.position.to_array());
+        h.write_f32s(&t.rotation.to_array());
+        h.write_f32s(&t.scale.to_array());
+        h.write_f32s(&v.linear.to_array());
+        h.write_f32s(&v.angular.to_array());
+        self.hash_vehicle(h);
+        self.hash_player(h);
+        self.hash_compound(h);
+        self.hash_collider(h);
+        self.hash_body(h);
+        self.hash_character(h);
+    }
+
+    /// Independent fingerprints in replay diagnostic order. Motion is compared directly.
+    pub fn component_hashes(&self) -> [u64; 7] {
+        [
+            Self::hash_activity,
+            Self::hash_vehicle,
+            Self::hash_player,
+            Self::hash_compound,
+            Self::hash_collider,
+            Self::hash_body,
+            Self::hash_character,
+        ]
+        .map(|write| {
+            let mut h = crate::hash::Fnv1a::new();
+            write(self, &mut h);
+            h.finish()
+        })
+    }
+
+    fn hash_activity(&self, h: &mut crate::hash::Fnv1a) {
         if let Some(limit) = self.break_limit {
             h.write_u64(0x425245414b);
             h.write_f32s(&[limit, self.impact]);
@@ -78,11 +111,9 @@ impl Entity {
         if self.idle > 0 {
             h.write_u64(0x49440000 + u64::from(self.idle));
         }
-        h.write_f32s(&t.position.to_array());
-        h.write_f32s(&t.rotation.to_array());
-        h.write_f32s(&t.scale.to_array());
-        h.write_f32s(&v.linear.to_array());
-        h.write_f32s(&v.angular.to_array());
+    }
+
+    fn hash_vehicle(&self, h: &mut crate::hash::Fnv1a) {
         if let Some(vehicle) = &self.vehicle {
             let s = vehicle.state;
             h.write_f32s(&[s.yaw, s.steer, s.yaw_rate, s.forward_speed, s.lateral_speed]);
@@ -93,19 +124,34 @@ impl Entity {
             }
             h.write_f32s(&vehicle.params.to_array());
         }
+    }
+
+    fn hash_player(&self, h: &mut crate::hash::Fnv1a) {
         if let Some(player) = &self.player {
             h.write_u64(1);
             h.write_f32s(&[player.speed]);
         }
+    }
+
+    fn hash_compound(&self, h: &mut crate::hash::Fnv1a) {
         if let Some(compound) = &self.compound {
             compound.hash_into(h);
         }
+    }
+
+    fn hash_collider(&self, h: &mut crate::hash::Fnv1a) {
         if let Some(c) = &self.collider {
             c.hash_into(h);
         }
+    }
+
+    fn hash_body(&self, h: &mut crate::hash::Fnv1a) {
         if let Some(b) = &self.body {
             b.hash_into(h);
         }
+    }
+
+    fn hash_character(&self, h: &mut crate::hash::Fnv1a) {
         if let Some(c) = &self.character {
             c.hash_into(h);
         }

@@ -34,7 +34,7 @@ const HELP: Record<OpName, string> = {
   engine_modules: '--detail --max N                 Module mit Dateien, Zeilen, Exporten',
   engine_dependencies: '--module <id> --detail          Abhängigkeitsgraph, Zyklen, Import-Hülle',
   game_preview: '--scene sandbox:pit-100|course|drive:<id>|forma:<welt> --frames N --size px',
-  replay_compare: '(nur über MCP/JSON: a/b als Objekte)',
+  replay_compare: '--a script:accelerate --b script:turn_right | --a a.rply --b b.rply [--max N] [--detail]',
   controller_outline: '--id <id> --detail                Character-Parameter und gespeicherte Controller',
   controller_create: '(MCP: id, config, dryRun)',
   controller_update: '(MCP: id, expectedRevision, changes, dryRun)',
@@ -80,7 +80,10 @@ async function main(): Promise<number> {
     console.log(JSON.stringify({ ok: false, error: (e as Error).message }));
     return 2;
   }
-  const result = await (OPS[op as OpName] as (a: object) => Promise<{ ok: boolean }>)(args);
+  const source = (v:unknown) => typeof v!=='string' ? {} :
+    v.startsWith('script:') ? {script:v.slice(7)} : {file:v};
+  const result = await (OPS[op as OpName] as (a: object) => Promise<{ ok: boolean }>)(
+    op==='replay_compare'?{...args,a:source(args.a),b:source(args.b)}:args);
   console.log(JSON.stringify(result, null, 2));
   return result.ok ? 0 : 1;
 }

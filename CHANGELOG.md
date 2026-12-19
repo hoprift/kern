@@ -12,6 +12,12 @@ Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unverände
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 108 · 19.12.2026
+
+- Der A/B-Vergleich zeigt im Playground den ersten abweichenden Tick, Entity-IDs und Bewegungswerte. Eigene Dateien, die letzte Aufnahme und Fahrskripte sind kombinierbar.
+- CLI und MCP liefern denselben strukturierten Bericht. Unterschiedliche Längen und abweichende gespeicherte Endwerte werden separat ausgewiesen.
+- Escape schließt den aktiven Dialog, ohne zusätzlich die Einstellungen zu öffnen.
+
 ## Phase 107 · 19.12.2026
 
 - Schnelle planare Boxen erfassen schmale Hindernisse auch an den Außenkanten. Anfangsüberlappungen werden vor schnellen Bewegungen korrigiert.

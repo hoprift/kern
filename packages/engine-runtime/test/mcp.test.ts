@@ -115,6 +115,9 @@ test('read tools return compact JSON with versions', async () => {
   const diff = (await call('replay_compare', { a: { script: 'slalom' }, b: { script: 'brake' } })).result!.structuredContent;
   assert.equal(diff.identical, false);
   assert.equal(typeof diff.firstDivergentTick, 'number');
+  const delta=diff.divergence as {entities:{items:{id:number;changes:{component:string}[]}[]}};
+  assert.equal(delta.entities.items[0].id,1);
+  assert.ok(delta.entities.items[0].changes.some(c=>c.component==='linearVelocity'));
   const outside = await call('replay_run', { file: '../racing/x.rply' });
   assert.equal(outside.result!.isError, true);
   assert.equal(outside.result!.structuredContent.code, 'PATH_OUTSIDE_PROJECT');

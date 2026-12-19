@@ -724,6 +724,25 @@ impl WasmEngine {
         self.telemetry.as_ptr()
     }
 
+    /// One diagnostic batch at the first differing tick. Each row has an ID,
+    /// 16 exact motion words and seven low/high component hash pairs.
+    pub fn replay_snapshot(&self) -> Vec<u32> {
+        let mut words = Vec::with_capacity(self.engine.world().len() * 31);
+        for e in self.engine.world().iter() {
+            words.push(e.id().to_bits());
+            let (t, v) = (e.transform, e.velocity);
+            words.extend(t.position.to_array().map(f32::to_bits));
+            words.extend(t.rotation.to_array().map(f32::to_bits));
+            words.extend(t.scale.to_array().map(f32::to_bits));
+            words.extend(v.linear.to_array().map(f32::to_bits));
+            words.extend(v.angular.to_array().map(f32::to_bits));
+            for h in e.component_hashes() {
+                words.extend([h as u32, (h >> 32) as u32]);
+            }
+        }
+        words
+    }
+
     /// Inspector data for one entity:
     /// `[px py pz, qx qy qz qw, sx sy sz, vx vy vz, ax ay az,
     /// collider_kind (0 none, 1 sphere, 2 aabb, 3 obb), collider_size (radius or

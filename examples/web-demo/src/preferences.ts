@@ -364,7 +364,7 @@ export function preferences(
   }
   byId('preferences').addEventListener('click', open);
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && !dialog.open && !e.repeat) {
+    if (e.code === 'Escape' && !document.querySelector('dialog[open]') && !e.repeat) {
       e.preventDefault();
       open();
     }

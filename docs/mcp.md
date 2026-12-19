@@ -48,7 +48,7 @@ Optional `ENGINE_CONTENT_DIR`: Ablage für schreibende Werkzeuge, relativ zum En
 | `game_preview` | schreibt `.engine/previews/` | Draufsicht-Kontaktbogen als PNG; die Antwort enthält nur Pfad und Kennzahlen, keine Bilddaten |
 | `benchmark_run` | lesend | Median/P95/P99 der Suites stress, vehicles, collision, physics |
 | `replay_run` | `saveAs` → `.engine/replays/` | Replay prüfen (Datei im Projekt oder Fahrskript) |
-| `replay_compare` | lesend | zwei Replays im Gleichschritt, erster abweichender Tick, Metadaten-Diff |
+| `replay_compare` | lesend | [Erster abweichender Tick, Entities, Komponenten und Metadaten](#replay-vergleich) |
 | `controller_outline` / `_create` / `_update` | `content/controllers/` | Character-Controller-Konfigurationen mit Smoke-Test (Geh- und Renntempo, Sprunghöhe) |
 | `camera_outline` / `camera_apply` | `content/cameras/` | Kamera-Presets: Modus-Parameter prüfen, 2 s simulieren |
 | `animation_outline` / `animation_apply` | `content/animations/` | Rig-Check, Clips, Graph; Anpassungen von Tempo, Clip und Übergangszeiten |
@@ -94,3 +94,18 @@ Die Tests nutzen `ENGINE_CONTENT_DIR=.engine/mcp-test-content` und räumen danac
   - `Body` lag in `physics.rs` und wurde von `entity.rs` benutzt; jetzt liegt es in `components.rs`, `physics` exportiert es weiter.
 - Heute gibt es keine Zyklen. Testmodule (`#[cfg(test)]`) zählen nicht zum Graphen.
 - `camera` und `animation` im Runtime-Paket haben keine internen und keine externen Abhängigkeiten (Import-Hülle = 1 Modul).
+
+## Replay-Vergleich
+
+```powershell
+node tools/engine-cli.ts replay_compare --a script:accelerate --b script:turn_right
+node tools/engine-cli.ts replay_compare --a .engine/replays/a.rply --b .engine/replays/b.rply --max 10 --detail
+```
+
+MCP akzeptiert etwa `{"a":{"script":"accelerate"},"b":{"script":"turn_right"}}`. Jede Seite kann auch ein Objekt mit `file` innerhalb des Projekts sein. A dient als Referenz. Das Beispiel meldet bei Tick 61 die ersten Unterschiede an Entity 1.
+
+- `ok` beschreibt die Ausführung. `identical` bezieht sich auf den rekonstruierten Zustandsverlauf, Länge und gespeicherten End-Hash. Metadaten und Prüfpunktfehler stehen separat in `metaDiff` und `checkpointErrors`.
+- Bei `reason: "state"` enthält `divergence.entities.items` pro ID die Änderungen mit `expected` und `actual`. Position, Quaternion, Skalierung und Geschwindigkeiten sind achsenweise aufgeschlüsselt. Interne Komponenten liefern Prüfsummen. Eine leere Liste bei `more: 0` kann eine globale Änderung etwa am Rundenzustand bedeuten. `max` begrenzt die Ausgabe auf standardmäßig 20 Entities.
+- Bei `length` benennt `firstDivergentTick` den ersten fehlenden Tick. Bei `recordedHash` unterscheiden sich nur die gespeicherten End-Hashes der sonst gleich verlaufenden Läufe. Der historische Fehlerzeitpunkt bleibt unbekannt.
+
+Beide Läufe verwenden dieselbe aktuelle Engine. Für eine einzelne alte Aufnahme liefert `replay_run` die verfügbaren Prüfpunkte. Aus einer Prüfsumme allein lassen sich frühere Komponentenwerte zwischen zwei Prüfpunkten nicht rekonstruieren.

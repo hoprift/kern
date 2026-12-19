@@ -5,6 +5,7 @@ import { setCourseProfile } from './scenes/character.ts';
 import { setTunedParams } from './scenes/racing.ts';
 import type { DemoScene } from './scenes/types.ts';
 import { button, byId, el } from './ui.ts';
+import { comparisonButton } from './replay-comparison.ts';
 import type { Highlight } from '../../../packages/engine-runtime/src/replay-highlights.ts';
 
 interface Deps {
@@ -115,7 +116,8 @@ export function buildReplayControls(target: HTMLElement, deps: Deps) {
     await play(bytes)();
   });
 
-  target.append(record, stop, playButton, save, load, fileInput, status);
+  target.append(record, stop, playButton, save, load, fileInput,
+    comparisonButton(deps.runtime,()=>lastReplay,()=>deps.scene()?.source), status);
 
   let wasActive = false;
   function display(cursor: number, length: number) {

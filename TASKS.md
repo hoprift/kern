@@ -654,9 +654,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 - [x] Schnelle Körper und rotierende Boxen gegen dünne Wände und Kanten prüfen. Grenzfälle als reproduzierbare Regressionstests sichern.
 
-## Phase 108 · Vorschlag
+## Phase 108
 
-- [ ] Bei Replay-Abweichungen den ersten fehlerhaften Tick ermitteln, betroffene Entities und Komponenten mit Soll- und Istwerten ausgeben und durch gezielte Abweichungen testen.
+- [x] Bei Replay-Abweichungen den ersten fehlerhaften Tick ermitteln, betroffene Entities und Komponenten mit Soll- und Istwerten ausgeben und durch gezielte Abweichungen testen.
+
+## Phase 109 · Vorschlag
+
+- [ ] Getrennte Clients mit Verzögerung, Paketverlust und Wiederverbindung prüfen. Nach dem Aufholen den Zustand mit Server und Replay vergleichen und Abweichungen reproduzierbar melden.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

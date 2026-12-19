@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 107 · Kern 0.22.0**
+**Stand 19.12.2026 · Phase 108 · Kern 0.22.0**
 
-## Entwicklungsplan für Phase 86 bis 107
+## Entwicklungsplan für Phase 86 bis 108
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -30,6 +30,11 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 105 | Dynamische Instanzverwaltung |
 | 106 | Gebündelte räumliche Abfragen |
 | 107 | Schnelle und rotierende Boxen an schmalen Hindernissen |
+| 108 | Replay-Diagnose bis auf Entity- und Komponentenebene |
+
+## Phase 108 · Replay-Diagnose
+
+Zwei rekonstruierte Szenen vergleichen ihre Zustands-Hashes ab Tick 0 im Gleichschritt. Beim ersten Unterschied exportiert WASM einmal je Welt die aktuellen Bewegungsdaten und sieben Komponentenprüfsummen pro Entity. Die Runtime ordnet sie über die IDs zu. Reihenfolge und Inhalt des bisherigen Zustands-Hashes sowie das Replay-Format bleiben erhalten. [Grenzen und Bedienung](docs/mcp.md#replay-vergleich).
 
 ## Phase 107 · Schnelle und rotierende Boxen
 

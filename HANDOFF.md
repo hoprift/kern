@@ -4,9 +4,13 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 107 · Kern 0.22.0
+**Stand:** 19.12.2026 · Phase 108 · Kern 0.22.0
 
 Das private SDK stellt die [Verfolgerkamera](docs/sdk.md) über `rigFromPreset('vehicle.chase')` bereit. Der Archivtest prüft Bewegung und Neustart einer Figur in Node und im Browser. Die Einbindung und fachliche Abnahme im Studio-Player bleiben separat.
+
+## Phase 108
+
+Im Playground oben „A/B“ wählen und „Geradeaus“ mit „Rechtskurve“ vergleichen. Die erste Abweichung liegt bei Tick 61. Die beiden Läufe haben eigene Engine-Instanzen. Für Forma und Valley zuerst die passende Weltrevision öffnen. Browserprüfung bei laufendem Playground mit `node tools/replay108-browser.mjs`. CLI und MCP siehe [Replay-Vergleich](docs/mcp.md#replay-vergleich). Als Nächstes folgt der Netzwerktest mit getrennten Clients.
 
 ## Phase 107
 

@@ -13,6 +13,7 @@ import { STATIC_KIND, STATIC_STRIDE } from '../packages/engine-runtime/src/colli
 import { EngineBridge } from '../packages/engine-runtime/src/engine-bridge.ts';
 import { DRIVE_SCRIPTS } from '../packages/engine-runtime/src/drive-tests.ts';
 import { buildSandbox, SANDBOX_SCENARIOS, type SandboxScenario } from '../packages/engine-runtime/src/physics.ts';
+import { compareReplays } from '../packages/engine-runtime/src/replay-compare.ts';
 import { buildReplayScene, decodeMeta, recordDriveScript, type ReplayMeta } from '../packages/engine-runtime/src/replay.ts';
 import { setupRacing } from '../packages/engine-runtime/src/track.ts';
 import { bounded, engineRuntime, formaTrackFor, formaWorlds, moduleFiles, timed, type CommonOptions, type OpResult } from './engine-ops.ts';
@@ -437,41 +438,12 @@ export function replay_compare(opts: CommonOptions & { a?: { file?: string; scri
     const ma = decodeMeta(rt, ba);
     const mb = decodeMeta(rt, bb);
     const metaDiff = diff(ma, mb).map((d) => d.path);
-    const build = async (meta: ReplayMeta, bytes: Uint8Array) => {
-      const track = meta.scene === 'forma' ? await formaTrackFor(meta.world) : undefined;
-      const { engine } = buildReplayScene(rt, meta, track);
-      const err = engine.raw.start_playback(bytes);
-      if (err) {
-        engine.dispose();
-        throw new Error(err);
-      }
-      return engine;
+    return {
+      ok:true,
+      ...await compareReplays(rt,ba,bb,{track:formaTrackFor,max:opts.max}),
+      metaDiff: bounded(metaDiff,opts.max ?? 20),
+      ...(opts.detail ? {meta:{a:ma,b:mb}} : {}),
     };
-    const ea = await build(ma, ba);
-    const eb = await build(mb, bb);
-    try {
-      const ticks = Math.min(sa.ticks, sb.ticks);
-      let first: number | null = ea.raw.state_hash() === eb.raw.state_hash() ? null : 0;
-      for (let t = 0; t < ticks && first === null; t++) {
-        ea.raw.step();
-        eb.raw.step();
-        if (ea.raw.state_hash() !== eb.raw.state_hash()) first = t + 1;
-      }
-      const identical = first === null && sa.ticks === sb.ticks && sa.final_hash === sb.final_hash;
-      return {
-        ok: true,
-        identical,
-        firstDivergentTick: first,
-        ticks: { a: sa.ticks, b: sb.ticks, compared: ticks },
-        finalHash: { a: sa.final_hash, b: sb.final_hash },
-        initialHash: { a: sa.initial_hash, b: sb.initial_hash },
-        metaDiff: bounded(metaDiff, opts.max ?? 20),
-        ...(opts.detail ? { meta: { a: ma, b: mb } } : {}),
-      };
-    } finally {
-      ea.dispose();
-      eb.dispose();
-    }
   });
 }
 

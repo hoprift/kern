@@ -90,6 +90,7 @@ export const exploreScene: SceneDefinition = {
     v.camera.lookAt(hero.position.x, hero.position.y + 1.25, hero.position.z);
     return {
       engine,
+      source:{layout,revision:worldKey(map)},
       replayMeta: () => ({format:'engine-replay', version:1, scene:'explore', world:worldKey(map),
         setup:version, carBox, tickRate:raw.tick_rate}),
       apply,

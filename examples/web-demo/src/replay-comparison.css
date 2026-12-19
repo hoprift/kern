@@ -1,0 +1,24 @@
+.replay-comparison {
+  color:var(--text); background:var(--panel); border:1px solid #424b5a;
+  border-radius:12px; padding:20px; width:min(660px,94vw); max-height:88vh;
+  box-shadow:0 12px 48px #0008;
+}
+.replay-comparison::backdrop {background:#080c164d}
+.replay-comparison header,.replay-comparison h3 {display:flex;align-items:center;justify-content:space-between}
+.replay-comparison h2 {margin:0;font-size:18px;color:var(--text)}
+.replay-comparison fieldset {border:0;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:18px 0 0;padding:0}
+.replay-comparison label {display:grid;gap:6px;flex:1;min-width:145px;color:#b8c2d2}
+.replay-comparison input {max-width:210px}
+.replay-comparison fieldset button {background:#245bbe;border-color:#528bf0;color:white}
+.replay-comparison h3 {margin:22px 0 8px;font-size:14px}
+.replay-comparison strong {font:600 16px monospace;color:var(--warn)}
+.compare-line {position:relative;height:5px;margin:12px 0;background:linear-gradient(to right,var(--good) var(--until),#394150 var(--until))}
+.compare-line::after {content:"";position:absolute;left:var(--until);top:-4px;height:13px;width:3px;background:var(--warn)}
+.replay-comparison small {font-size:11px;color:#aab7ca;white-space:pre-wrap}
+.replay-comparison table {width:100%;margin:16px 0 12px;border-collapse:collapse;white-space:nowrap}
+.replay-comparison th,.replay-comparison td {text-align:right;padding:8px;border-bottom:1px solid var(--line)}
+.replay-comparison th {background:#252d39}
+.replay-comparison td:not(:first-child) {font:12px monospace}
+.replay-comparison :is(th,td):first-child {text-align:left}
+.replay-comparison td:nth-child(2) {color:#88c4ff}
+.replay-comparison td:nth-child(3) {color:#ffd096}

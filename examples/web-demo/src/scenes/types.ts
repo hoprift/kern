@@ -32,6 +32,7 @@ import type { CameraTarget } from '@kern/renderer-three';
  */
 export interface DemoScene {
   readonly engine: EngineBridge;
+  readonly source?: { layout: import('../../../../packages/engine-runtime/src/track.ts').TrackLayout; revision:string };
   /** Rebuilds the world from scratch (seeded, reproducible). */
   reset(): void;
   clearTrails?(): void;
