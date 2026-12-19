@@ -86,6 +86,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  camera: 'Kamera · Hindernisse',
   queries: 'Physik · Räumliche Abfragen',
   joints: 'Physik · Gelenke und Seile',
   lab: 'Physik · Kontaktprüfstand',
@@ -166,6 +167,19 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
+  if(scenario==='camera'){
+    half=14;
+    car=parked(0,3.5,0);
+    // A sliding barrier clears the camera path under core damping.
+    add(spawnBody(raw,'box',[0,1.6,-1.6],3.2,[1.65,0,0],
+      {gravityScale:0,damping:.35}),'box',3.2);
+    addStatics(raw,[
+      {kind:'box',center:[0,-.5,0],half:[half,.5,half]},
+      {kind:'box',center:[-3,2,0],half:[.18,2,7.6]},
+      {kind:'box',center:[0,2,-7.6],half:[3.18,2,.18]},
+    ]);
+    return {entities,car,halfExtent:half,note:SANDBOX_SCENARIOS.camera};
+  }
   if(scenario==='queries'){
     half=11;
     for(const t of QUERY_TARGETS){

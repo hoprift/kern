@@ -2,13 +2,19 @@
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 97 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 98 · Kern 0.21.0
+
+## Phase 98
+
+In der Sandbox „Kamera · Hindernisse“ wählen. Im Orbit zeigt Türkis die erreichte Position, Weiß die weiter entfernte Wunschposition und Rot den blockierten Abschnitt. Play bewegt den Block zur Seite. Mit „Verfolger“ die Fahrt der Kamera aus ihrer Perspektive ansehen. Die drei Regler gelten lokal für diesen Prüfstand.
+
+Nach dem Build mit `node --test packages/engine-runtime/test/camera98.test.ts` und bei laufendem Playground mit `node tools/camera98-browser.mjs` prüfen. Für Phase 99 sind Kugelabfragen gegen Höhenfelder vorgeschlagen.
 
 ## Phase 97
 
 In der Sandbox „Physik · Räumliche Abfragen“ öffnen. Bei aktiven Triggern erfasst der Strahl drei Ziele, Kugel und Box je vier. „Überlappung“ prüft nur den gewählten Startpunkt. Dort erfasst der Strahl als Punktprobe die seitlich versetzte Kugel bei der Voreinstellung nicht.
 
-Nach dem Build mit `node --test packages/engine-runtime/test/queries97.test.ts` und bei laufendem Playground mit `node tools/queries97-browser.mjs` prüfen. Die unterstützten Formen stehen im ENGINE-PLAN. Für Phase 98 ist eine kollisionsbewusste Verfolgerkamera vorgeschlagen.
+Nach dem Build mit `node --test packages/engine-runtime/test/queries97.test.ts` und bei laufendem Playground mit `node tools/queries97-browser.mjs` prüfen. Die unterstützten Formen stehen im ENGINE-PLAN.
 
 ## Phase 96
 

@@ -236,6 +236,8 @@ export class RacingScene implements DemoScene {
     };
   }
 
+  cameraEntity() { return this.vehicleId; }
+
   cameraTarget() {
     return this.car.target;
   }

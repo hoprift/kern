@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 97 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 98 · Kern 0.21.0**
 
-## Entwicklungsplan für Phase 86 bis 97
+## Entwicklungsplan für Phase 86 bis 98
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -20,6 +20,13 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 95 | Physik, zusammengesetzte Körper und Kontaktdiagnose |
 | 96 | Gelenke, Federn und Seile |
 | 97 | Räumliche Abfragen und erweiterte Raycasts |
+| 98 | Kamerakollision und gedämpfte Rückkehr |
+
+## Phase 98 · Kamerakollision
+
+`spatialCamera` bündelt die Abfragen für die gewünschte Kameraposition. Eine Kugel prüft statische Formen und Entities einschließlich Verbundkörpern. `cameraEntity()` liefert die aktuell auszuschließende ID. Trigger werden ignoriert. Für Höhenfelder ergänzen ein Mittelstrahl und vier versetzte Strahlen den Test. Die bisherige Funktion `engineCollide` bleibt für reine Raycast-Adapter verfügbar.
+
+Third Person und Verfolger prüfen die Position nach Perspektivwechsel und Kamerawackeln. Ein Treffer begrenzt den Abstand sofort. Bei freier Sicht steuert `recover` in 1/s die exponentielle Rückkehr. `distance` und `collisionRadius` sind in Metern angegeben. Der Prüfstand verwendet einen dynamischen Block mit Dämpfung im Core und stellt die Kamera im Orbit von außen dar.
 
 ## Phase 97 · Räumliche Abfragen
 

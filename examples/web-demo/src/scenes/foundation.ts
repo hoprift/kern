@@ -113,6 +113,8 @@ class FoundationScene implements DemoScene {
     }
   }
 
+  cameraEntity() { return this.playerId; }
+
   cameraTarget() {
     return this.meshes.get(this.playerId);
   }

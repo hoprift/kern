@@ -221,6 +221,8 @@ class CharacterScene implements DemoScene {
 
   hudMode(){return this.height<1.5?'Geduckt':'Zu Fuß';}
 
+  cameraEntity() { return this.id; }
+
   cameraTarget() {
     this.target.position.copy(this.figure.root.position);
     this.target.quaternion.copy(this.figure.root.quaternion);

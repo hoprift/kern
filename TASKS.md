@@ -602,9 +602,15 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Abfragen gebündelt ausführen und Treffer samt Normalen im Playground anzeigen.
 - [x] Verbundkörper, Kanten, Ebenen, Trigger, unveränderten Simulationszustand und Szenenwechsel testen.
 
-## Phase 98 · Vorschlag
+## Phase 98
 
-- [ ] Verfolgerkamera mit räumlichen Abfragen vor Hindernissen abfangen und nach freier Sicht weich zurückführen.
+- [x] Kamera mit räumlichen Abfragen vor Hindernissen abfangen und nach freier Sicht weich zurückführen.
+- [x] Verfolgtes Objekt und Trigger ausnehmen, Kontakt und Kameraweg im Playground anzeigen.
+- [x] Wechsel des Ziels, Kamerawackeln, Decke, Höhenfeld und bewegliches Hindernis prüfen.
+
+## Phase 99 · Vorschlag
+
+- [ ] Kugelabfragen gegen Höhenfelder mit Kanten, Gefällen und Löchern ergänzen und in die Kamera integrieren.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

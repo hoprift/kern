@@ -4,6 +4,11 @@
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 98 · 19.12.2026
+
+- Die Kamera prüft den Weg zur gewünschten Position mit einer Kugel. Bewegliche Objekte können die Sicht blockieren, Trigger und das eigene Ziel bleiben ausgenommen.
+- Schulter- und Verfolgerkamera berücksichtigen Übergänge und Kamerawackeln. Die Rückkehr lässt sich einstellen. Ein Prüfstand zeigt Kontakt und Kamerapositionen.
+
 ## Phase 97 · 19.12.2026
 
 - Räumliche Abfragen liefern sortierte Treffer für Strahlen, Kugeln und achsenparallele Boxen. Filter berücksichtigen Ebenen, Trigger und eine auszuschließende Entity.

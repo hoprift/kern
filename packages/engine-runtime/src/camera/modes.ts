@@ -2,21 +2,10 @@
 // the modes it uses. All distances in metres, angles in radians, rates in 1/s.
 import { angleDelta, clamp, copy3, damp, direction } from './math.ts';
 import { ChaseMotion } from './vehicle.ts';
-import type { CameraMode, CameraSubject, ModeContext, Pose, V3 } from './types.ts';
+import type { CameraMode, CameraSubject, Pose, V3 } from './types.ts';
 
 function pivotOf(s: CameraSubject, heightOverride?: number): V3 {
   return [s.position[0], s.position[1] + (heightOverride ?? s.height ?? 1.5), s.position[2]];
-}
-
-/** Pulls a boom camera towards its pivot when the view is blocked. */
-function boom(ctx: ModeContext, pivot: V3, dir: V3, length: number, radius: number, out: V3): number {
-  const want: V3 = [pivot[0] - dir[0] * length, pivot[1] - dir[1] * length, pivot[2] - dir[2] * length];
-  const f = ctx.collide ? clamp(ctx.collide(pivot, want, radius), 0, 1) : 1;
-  const len = length * f;
-  out[0] = pivot[0] - dir[0] * len;
-  out[1] = pivot[1] - dir[1] * len;
-  out[2] = pivot[2] - dir[2] * len;
-  return len;
 }
 
 export interface ThirdPersonOptions {
@@ -48,14 +37,31 @@ export const THIRD_PERSON_DEFAULTS: ThirdPersonOptions = {
 export function thirdPerson(opts: Partial<ThirdPersonOptions> = {}): CameraMode & { yaw: number; pitch: number; distance: number } {
   const o = { ...THIRD_PERSON_DEFAULTS, ...opts };
   const pivot: V3 = [0, 0, 0];
-  let current = o.distance;
+  let current = Infinity;
   let started = false;
   return {
     kind: 'third',
     yaw: 0,
     pitch: o.pitch,
     distance: o.distance,
+    reset(){started=false;current=Infinity;},
+    constrain(pose,s,dt,collide){
+      // Check the final pose from the real subject, including shoulder offset,
+      // pivot lag, mode blending and camera shake.
+      const origin=pivotOf(s,o.height);
+      const v=pose.position;
+      const length=Math.hypot(v[0]-origin[0],v[1]-origin[1],v[2]-origin[2]);
+      if(length<1e-6)return;
+      const free=length*(collide?clamp(collide(origin,v,o.collisionRadius),0,1):1);
+      current=free<=current?free:current+(free-current)*damp(o.recover,dt);
+      for(let i=0;i<3;i++){
+        const shift=(origin[i]-v[i])*(1-current/length);
+        v[i]+=shift;
+        pose.look[i]+=shift;
+      }
+    },
     enter(from, subject) {
+      current=Infinity;
       started = false;
       if (subject) {
         // Keep the current viewing direction when switching in.
@@ -85,18 +91,12 @@ export function thirdPerson(opts: Partial<ThirdPersonOptions> = {}): CameraMode 
       // Shoulder offset to the right of the view direction.
       const right: V3 = [-Math.cos(this.yaw), 0, Math.sin(this.yaw)];
       const p: V3 = [pivot[0] + right[0] * o.shoulder, pivot[1], pivot[2] + right[2] * o.shoulder];
-      const free = boom(ctx, p, dir, this.distance, o.collisionRadius, out.position);
-      // Pull in at once, ease back out.
-      current = free < current ? free : current + (free - current) * damp(o.recover, ctx.dt);
-      if (current < free - 1e-6) {
-        out.position[0] = p[0] - dir[0] * current;
-        out.position[1] = p[1] - dir[1] * current;
-        out.position[2] = p[2] - dir[2] * current;
-      }
+      for(let i=0;i<3;i++)out.position[i]=p[i]-dir[i]*this.distance;
       out.look[0] = p[0] + dir[0] * 10;
       out.look[1] = p[1] + dir[1] * 10;
       out.look[2] = p[2] + dir[2] * 10;
       out.fov = o.fov;
+      if(ctx.collide)this.constrain!(out,s,ctx.dt,ctx.collide);
     },
   };
 }
@@ -148,6 +148,7 @@ export interface ChaseOptions {
   /** How fast the camera swings behind the heading. */
   yawFollow: number;
   positionFollow: number;
+  recover: number;
   collisionRadius: number;
   fov: number;
   minDistance: number;
@@ -156,7 +157,7 @@ export interface ChaseOptions {
 }
 
 export const CHASE_DEFAULTS: ChaseOptions = {
-  distance: 8, height: 3.2, lookAhead: 4, lookHeight: 1, yawFollow: 5, positionFollow: 8,
+  distance: 8, height: 3.2, lookAhead: 4, lookHeight: 1, yawFollow: 5, positionFollow: 8, recover: 4,
   collisionRadius: 0.3, fov: 60, minDistance: 4, maxDistance: 20, zoomStep: 1,
 };
 
@@ -182,7 +183,7 @@ export function chase(opts: Partial<ChaseOptions> = {}): CameraMode & { yaw: num
       const pivot: V3 = [s.position[0], s.position[1] + o.lookHeight, s.position[2]];
       const free = collide ? clamp(collide(pivot,pose.position,o.collisionRadius),0,1) : 1;
       // Pull in instantly, then ease out to avoid popping at pillars.
-      clearance = Math.min(free,clearance+(1-clearance)*damp(4,dt));
+      clearance = Math.min(free,clearance+(1-clearance)*damp(o.recover,dt));
       for (let i=0;i<3;i++) pose.position[i] = pivot[i]+(pose.position[i]-pivot[i])*clearance;
     },
     update(ctx, out) {

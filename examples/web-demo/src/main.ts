@@ -24,7 +24,7 @@ import { buildTools } from './tools.ts';
 import { byId } from './ui.ts';
 import { Viewport, type CameraMode } from '@kern/renderer-three';
 import { CAMERA_PRESETS } from '../../../packages/engine-runtime/src/camera/presets.ts';
-import { engineCollide } from '../../../packages/engine-runtime/src/camera/engine-collide.ts';
+import { spatialCamera } from '../../../packages/engine-runtime/src/camera/engine-collide.ts';
 
 const SCENES: SceneDefinition[] = [foundationScene, stressScene, racingScene, formaScene, exploreScene, sandboxScene, characterScene, animationScene];
 
@@ -130,7 +130,7 @@ async function loadScene(id: string, seeking = false, playback?: SceneContext['p
   scene = created;
   setRunning(running);
   viewport.debug.visible = ui.debug.checked;
-  viewport.rig.collide = engineCollide(created.engine.raw);
+  viewport.rig.collide = spatialCamera(created.engine.raw,runtime.memory,()=>created.cameraEntity?.()??0);
   viewport.setCameraMode(def.preferredCamera ?? 'orbit', created.cameraTarget?.());
   ui.camera.value = viewport.cameraMode;
 }

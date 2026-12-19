@@ -40,6 +40,8 @@ export interface DemoScene {
   /** Maps the keyboard sample to engine input (default: unchanged). */
   input?(sample: InputSample): InputSample;
   /** Object the follow/top cameras track. */
+  /** The followed collider is excluded from camera sweeps. */
+  cameraEntity?(): number;
   cameraTarget?(): CameraTarget | undefined;
   /** Entity id under a canvas pixel, 0 if none. */
   pick(clientX: number, clientY: number): number;

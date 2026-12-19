@@ -3,6 +3,7 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
 import { observerView } from './observer.ts';
+import {cameraLab} from './camera-lab.ts';
 import {queryLab} from './query-lab.ts';
 import {jointLab} from './joint-lab.ts';
 import {contactLab} from './contact-lab.ts';
@@ -79,6 +80,7 @@ class SandboxScene implements DemoScene {
   private markings?:ReturnType<typeof yardMarkings>;
   private debris?:ReturnType<typeof debrisBatches>;
   private observer?:ReturnType<typeof observerView>;
+  private cameraLab?:ReturnType<typeof cameraLab>;
   private queries?:ReturnType<typeof queryLab>;
   private rig?:ReturnType<typeof jointLab>;
   private lab?:ReturnType<typeof contactLab>;
@@ -111,6 +113,10 @@ class SandboxScene implements DemoScene {
         this.log,
       ),
     );
+    if(state.scenario==='camera'){
+      this.cameraLab=cameraLab(ctx,this.engine.raw,()=>this.cameraEntity());
+      ctx.settings.prepend(this.cameraLab.panel);
+    }
     if(state.scenario==='queries'){
       this.queries=queryLab(ctx.viewport.root,this.engine.raw,ctx.runtime.memory);
       ctx.settings.prepend(this.queries.panel);
@@ -218,6 +224,13 @@ class SandboxScene implements DemoScene {
     this.ctx.viewport.setGround(half, { color: 0x2a2e36,grid:!this.markings });
     const overview=!!this.lab || state.scenario==='load' || state.scenario==='wall' || !!this.patrol;
     this.ctx.viewport.frame(overview?half:state.scenario==='interaction' || state.scenario==='stacks' || this.avatar ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
+    if(this.cameraLab){
+      const v=this.ctx.viewport;
+      v.camera.position.set(Math.max(13,20/v.camera.aspect),7,5);
+      v.controls.target.set(0,1.4,0);
+      v.controls.update();
+      this.cameraLab.reset();
+    }
     if(this.queries){
       const v=this.ctx.viewport;
       v.camera.position.set(1,13,Math.max(10,21/v.camera.aspect));
@@ -289,6 +302,11 @@ class SandboxScene implements DemoScene {
     // Instance matrices carry the entity scale = diameter / edge length.
     this.spheres = make(new THREE.SphereGeometry(0.5, 16, 10), nS, 0x5aa9ff);
     this.boxes = make(new THREE.BoxGeometry(1, 1, 1), nB, 0xd9a441);
+    if(this.cameraLab){
+      const material=this.boxes.material as THREE.MeshStandardMaterial;
+      material.color.set(0xffffff);
+      material.map=this.cameraLab.map;
+    }
     if (this.markings) (this.boxes.material as THREE.MeshStandardMaterial).map=this.markings.crate;
     if (state.scenario==='wall') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0x5bcabf);
     if (state.scenario==='interaction' || state.scenario==='stacks' || this.avatar) (this.boxes.material as THREE.MeshStandardMaterial).color.set(state.scenario==='navigation'?0x50caff:0xffffff);
@@ -432,7 +450,8 @@ class SandboxScene implements DemoScene {
     if (this.boxes) { this.boxes.instanceMatrix.needsUpdate = true; this.boxes.boundingSphere=null; }
   }
 
-  frame(): void {
+  frame(dt:number): void {
+    this.cameraLab?.draw(dt,this.cameraTarget());
     const tick=this.engine.raw.tick;
     if(this.patrol && (tick!==this.lastEventTick || this.lastDebug!==this.patrol.debug())) {
       this.lastDebug=this.patrol.debug();
@@ -468,6 +487,8 @@ class SandboxScene implements DemoScene {
     }
     this.info.textContent = `${this.engine.raw.entity_count} Körper · ${this.engine.raw.contacts} Kontakte · ${this.engine.raw.pair_candidates} Paare · ${this.eventCount} Events`;
   }
+
+  cameraEntity() { return this.avatar && !this.driving ? this.sandbox.actor??0 : this.sandbox.car; }
 
   cameraTarget() {
     if (this.avatar && !this.driving) return this.avatar.root;
@@ -515,6 +536,7 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.cameraLab?.dispose();
     this.queries?.dispose();
     this.rig?.dispose();
     this.lab?.dispose();
