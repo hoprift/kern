@@ -1,5 +1,45 @@
 # Kern für Browser und Node
 
+## Verfolgerkamera ab 0.22.0
+
+Nach der Installation des privaten Archivs liefert `rigFromPreset('vehicle.chase')` eine rendererfreie Verfolgerkamera. Das vorhandene Preset folgt auch einer Figur ohne Fahrzeugdaten. Die Typen `CameraRig`, `RigOptions`, `CameraSubject`, `CameraInput` und `CameraPose` kommen direkt aus `@kern/runtime`.
+
+Das Browserbeispiel verwendet dieselbe interpolierte Pose für Figur und Kamera. Die Drehung des lokalen Vorwärtsvektors +Z ergibt den Blickwinkel in Radiant. Der Snapshot gilt bis zum nächsten WASM-Aufruf.
+
+```ts
+import { init, rigFromPreset, type CameraSubject } from '@kern/runtime'
+
+const kern = await init()
+const camera = rigFromPreset('vehicle.chase')
+let game = kern.open({ scene: 'character', tickRate: 60 })
+game.start()
+
+function frame(dt: number, forward: number) {
+    const { ids, data, stride } = game.frame(dt, { x: 0, y: forward, actions: 0 })
+    const index = ids.indexOf(game.actor)
+    if (index < 0) throw Error('Missing player')
+    const offset = index * stride
+    const [x, y, z, qx, qy, qz, qw] = data.subarray(offset, offset + 7)
+    const subject: CameraSubject = {
+        position: [x, y, z],
+        yaw: Math.atan2(2 * (qx*qz + qw*qy), 1 - 2 * (qx*qx + qy*qy)),
+    }
+    return camera.update(dt, subject)
+}
+
+const initial = structuredClone(frame(0, 0))
+for (let i = 0; i < 60; i++) frame(1 / 60, 1)
+game.dispose()
+game = kern.open({ scene: 'character', tickRate: 60 })
+game.start()
+camera.resetChase()
+const restarted = frame(0, 0)
+console.log(initial, restarted)
+game.dispose()
+```
+
+Pro Bild erhält `update` die Zeit in Sekunden. Der Renderer übernimmt `position`, Blickpunkt `look`, Sichtfeld `fov` in Grad und `roll` in Radiant. Die Kamera verwendet das Ergebnisobjekt erneut. Für einen späteren Vergleich daher eine Kopie speichern. `resetChase()` löscht den Verlauf und behält den Zoom. Bei gleicher Pose und gleichem Zoom entsteht wieder die Ausgangsansicht.
+
 Der [Racing-Multiplayer](phase-44.md) verwendet zusätzlich die Stufen 14 bis 16 von `raceStage`. Stufe 14 berechnet Windschatten und Platzierungen aus einem gemeinsamen Feld mit zwölf Werten pro Fahrer. Die Stufen 15 und 16 verwenden das Inventar- und Trefferformat der Stufen 4 und 5 für menschliche Fahrer. Kontakte laufen über `roadPairs` und `partyImpact`.
 
 Die [Offline-Regeln](phase-43.md) verwenden `raceStage(stage, packet)` mit wiederverwendbaren Float64-Puffern. Der Rückgabewert `false` stoppt den Schritt. Die Nummern sind in `crates/engine-core/src/offline/mod.rs` definiert.
