@@ -1,3 +1,5 @@
+import {gameplay,type GameplayDefinition,type GameplayOptions,type GameplaySave} from './gameplay.ts'
+export {GAMEPLAY_VERSION,type GameplayDefinition,type GameplayOptions,type GameplaySave,type Gameplay,type GameplayState,type GameplayEvent,type GameplayFrame,type MarkerGame} from './gameplay.ts'
 export {reviseMission,reviseBundle,compareMissions} from './mission-edits.ts'
 export {presentationFor,palettes,type Presentation} from './presentation.ts'
 import { EngineBridge, loadRuntime, type WasmModule } from './engine-bridge.ts'
@@ -29,7 +31,7 @@ export type {GameReport,GameAttempt,Playtest} from './game-playtest.ts'
 import {prepareMission,type MissionOptions} from './forma-mission.ts'
 export type {MissionOptions} from './forma-mission.ts'
 export {planMission,type MissionPlan} from './mission-plan.ts'
-export const KERN_VERSION = '0.31.0'
+export const KERN_VERSION = '0.32.0'
 export {parseGame,type GameDefinition,type GameObject,type Trigger} from './game-definition.ts'
 export type {Kit} from './game-definition.ts'
 export {USE,ATTACK,KIT_ACTION} from './game.ts'
@@ -98,6 +100,8 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
         return GameSession.game(runtime,definition,tickRate,world)
     }
     return Object.freeze({ version: KERN_VERSION, open, game, replay, verify, loadForma, physics, shadow,
+        gameplay:(definition:GameplayDefinition,options?:GameplayOptions)=>gameplay(runtime,KERN_VERSION,definition,options),
+        restoreGameplay:(save:GameplaySave,world?:WorldSource)=>gameplay(runtime,KERN_VERSION,save.definition,{world,tickRate:save.tickRate},save),
         prepareGame:(idea:string|GamePlan)=>prepareGame(runtime,idea),
         prepareMission:(world:WorldSource,options?:MissionOptions)=>prepareMission(runtime,world,options),
         playtest:(definition:unknown,hz=60)=>playtest(runtime,definition,hz),
@@ -125,3 +129,4 @@ export { encodeControls, networkLink, playbackClock, retryDelay, correctionWeigh
 
 export { graphicsProfile, detailCount, frameBudget, presentationClock, framePacer, detailScale, shadowClock } from './graphics.ts'
 export { effectPool, roomResponse, soundPath, surfaceEffect } from './feedback.ts'
+export {missionSource,type MissionBundle} from './forma-bundle.ts'

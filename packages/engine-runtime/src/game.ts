@@ -61,6 +61,12 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
   }))
   if(!actor||!raw.configure_game(actor,Math.round(raw.tick_rate*g.seconds),g.player.health,bounds,words))
     throw Error('Spielaufbau abgelehnt')
+  if(rules.some(o=>o.trigger!.anyOf||o.trigger!.minHealth)){
+    const packet=Uint32Array.from(rules.flatMap(({trigger:t})=>[
+      (t!.anyOf??[]).reduce((bits,id)=>bits|(1<<rules.findIndex(o=>o.id===id)),0),t!.minHealth??0
+    ]))
+    if(!raw.configure_conditions(packet))throw Error('Spielbedingungen abgelehnt')
+  }
   if(g.world!=='arena'&&track?.profile&&g.player.controller==='character'){
     const profile=track.profile
     const list=solids(profile)

@@ -392,14 +392,20 @@ impl WasmEngine {
         self.engine.combat_state(out)
     }
 
+    pub fn configure_conditions(&mut self, words: &[u32]) -> bool {
+        self.engine.configure_conditions(words)
+    }
+
     pub fn game_state(&self, out: &mut [u32]) -> bool {
         let Some(s) = self.engine.game_state() else {
             return false;
         };
-        if out.len() != s.len() {
+        if out.len() == s.len() + 1 {
+            out[s.len()] = self.engine.game_activations();
+        } else if out.len() != s.len() {
             return false;
         }
-        out.copy_from_slice(&s);
+        out[..s.len()].copy_from_slice(&s);
         true
     }
 

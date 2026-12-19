@@ -1,5 +1,12 @@
 # TASKS
 
+## Block 10 · Gameplay für die Sandbox
+
+- [x] 155–156 · Spieldefinition und Studio-Markerrunde über ein gemeinsames Sitzungsmodell öffnen.
+- [x] 157–158 · Ereignisse einschließlich wiederholter Auslösungen und kombinierbare Bedingungen in Rust bereitstellen.
+- [x] 159–160 · Spielstände, Fortsetzung und gebündelte Zustände im SDK anbieten.
+- [x] 161–162 · Unabhängige Verbraucher prüfen und Kompatibilitätsgrenzen dokumentieren.
+
 ## Block 9 · Folgeprompts
 
 - [x] 149–150 · Ausgangsversion auswerten und einzelne Regeln, Ziele, Gegner und Darstellung anpassen.

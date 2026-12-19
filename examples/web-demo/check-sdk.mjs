@@ -71,6 +71,19 @@ function exerciseCamera(kern: Kern) {
 export function exercise(kern: Kern){
     const generated=kern.prepareGame('Sammle drei Kristalle und öffne die Tür')
     if(!generated.ok||kern.playtest(generated.definition).outcome!=='won')throw Error('Generated game failed')
+    const live=kern.gameplay(generated.definition)
+    try{
+        live.start()
+        const input={x:0,y:1,actions:0}
+        for(let i=0;i<15;i++)live.step(input)
+        const restored=kern.restoreGameplay(JSON.parse(JSON.stringify(live.save())))
+        try{
+            const expected=live.step(input),actual=restored.step(input)
+            if(expected.state.tick!==16||actual.state.tick!==16||
+                !actual.transforms.count||JSON.stringify(actual.events)!==JSON.stringify(expected.events)||
+                live.save().hash!==restored.save().hash)throw Error('Gameplay restore mismatch')
+        }finally{restored.dispose()}
+    }finally{live.dispose()}
     const results=[]
     const trial=kern.game({version:1,title:'Tor',objective:'Tor erreichen',seconds:10,world:'arena',resource:'Gold',
         player:{controller:'character',camera:'third-person',health:5},

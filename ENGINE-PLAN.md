@@ -1,6 +1,21 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 154 · Kern 0.31.0**
+**Stand 19.12.2026 · Phase 162 · Kern 0.32.0**
+
+## Block 10 · Gemeinsame Gameplay-Schnittstelle
+
+Die [Gameplay-Schnittstelle](docs/gameplay.md) stellt der Sandbox Einzelspielerlogik zur Verfügung. Forma liefert die Welt. Die Sandbox verantwortet Einbettung und Auslieferung.
+
+| Phase | Aufgabe |
+|---|---|
+| 155 | Spieldefinitionen und vorhandene Studio-Markerrunden über einen gemeinsamen Einstieg laden |
+| 156 | Eingabe, feste Ticks, Pause, Neustart und Sitzungsende vereinheitlichen |
+| 157 | Signale, Auslösungen und Zustandsänderungen pro Tick bündeln |
+| 158 | Alternative Voraussetzungen und Mindestleben mit Siegbedingungen kombinieren |
+| 159 | Spielstände reproduzieren und per Zustands-Hash prüfen |
+| 160 | Figur, Fahrzeug, Kampf, Ausrüstung und Transformationen im SDK bereitstellen |
+| 161 | Unabhängigen Verbraucher in Node und Browser prüfen |
+| 162 | Versionsgrenzen und Integrationsvertrag dokumentieren |
 
 ## Block 9 · Spiele per Prompt weiterentwickeln
 

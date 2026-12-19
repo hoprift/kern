@@ -28,6 +28,10 @@ pub(super) struct Game {
     max_health: u32,
     rules: Vec<GameRule>,
     identity: u64,
+    // Optional (any prior trigger, minimum health) pairs, one per rule.
+    conditions: Vec<u32>,
+    // Output only. Unlike the progress mask this includes repeat activations.
+    activated: u32,
     pressed: bool,
     combat: Option<combat::Encounter>,
     kit: Option<kit::Kit>,
@@ -60,6 +64,7 @@ impl Game {
         input: InputState,
         statics: &mut super::StaticColliders,
     ) -> bool {
+        self.activated = 0;
         let pressed = input.has(InputState::ACTION_USE);
         let mut use_edge = pressed && !self.pressed;
         self.pressed = pressed;
@@ -102,6 +107,11 @@ impl Game {
                 s[6] |= bit;
             } else {
                 s[6] &= !bit;
+            }
+            if let Some(pair) = self.conditions.get(i * 2..i * 2 + 2)
+                && ((pair[0] != 0 && s[5] & pair[0] == 0) || s[2] < pair[1])
+            {
+                continue;
             }
             if r.once && s[5] & bit != 0
                 || s[5] & r.requires != r.requires
@@ -147,6 +157,7 @@ impl Game {
                     c.invalidate()
                 }
             }
+            self.activated |= bit;
             s[5] |= bit;
             s[8] = i as u32 + 1;
             s[2] = s[2].saturating_add_signed(r.health).min(self.max_health);
@@ -242,6 +253,8 @@ impl Engine {
             max_health: health,
             rules,
             identity: h.finish(),
+            conditions: Vec::new(),
+            activated: 0,
             pressed: false,
             combat: None,
             kit: None,
@@ -300,6 +313,38 @@ impl Engine {
         g.walkable = walkable.to_vec();
         g.identity = hash.finish();
         true
+    }
+
+    pub fn configure_conditions(&mut self, words: &[u32]) -> bool {
+        let Some(g) = self.game.as_mut() else {
+            return false;
+        };
+        if self.tick != 0
+            || self.recording.is_some()
+            || self.playback.is_some()
+            || !g.conditions.is_empty()
+            || words.len() != 2 * g.rules.len()
+            || words
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .enumerate()
+                .any(|(i, p)| p[0] >> i != 0 || p[1] > g.max_health)
+        {
+            return false;
+        }
+        let mut h = Fnv1a::new();
+        h.write_u64(g.identity);
+        for &value in words {
+            h.write_u64(value.into());
+        }
+        g.identity = h.finish();
+        g.conditions.extend_from_slice(words);
+        true
+    }
+
+    pub fn game_activations(&self) -> u32 {
+        self.game.as_ref().map_or(0, |g| g.activated)
     }
 
     pub fn game_state(&self) -> Option<[u32; 9]> {
@@ -365,15 +410,21 @@ mod tests {
         };
         assert!(!engine.configure_game(actor, 0, 3, vec![goal.clone()]));
         assert!(engine.configure_game(actor, 60, 3, vec![reward, goal]));
+        assert!(!engine.configure_conditions(&[0, 0, 2, 1]));
+        assert!(!engine.configure_conditions(&[0, 0, 1, 4]));
+        assert!(engine.configure_conditions(&[0, 0, 1, 1]));
         let press = InputState::with_actions(glam::Vec2::ZERO, InputState::ACTION_USE);
         engine.set_input(press);
         engine.step();
+        assert_eq!(engine.game_activations(), 1);
         engine.step();
+        assert_eq!(engine.game_activations(), 0);
         assert_eq!(&engine.game_state().unwrap()[2..5], &[2, 5, 1]);
         engine.set_input(InputState::default());
         engine.step();
         engine.set_input(press);
         engine.step();
+        assert_eq!(engine.game_activations(), 1);
         engine.world.get_mut(actor).unwrap().transform.position.x = 5.;
         engine.step();
         assert_eq!(&engine.game_state().unwrap()[..5], &[1, 5, 3, 10, 0]);

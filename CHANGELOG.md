@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.32.0 · Block 10 · 19.12.2026
+
+- [Gameplay-Schnittstelle](docs/gameplay.md) für GameDefinition 1 und Studio-Markerrunden mit Kern-Kennung 0.21.0. Zustände, Ereignisse und Transformationen pro Tick abrufen.
+- Neue Triggerbedingungen `anyOf` und `minHealth` sowie wiederholte Auslösungen im Rust-Kern. Bestehende Regeln behalten ihre bisherige Hash-Berechnung.
+- Spielstand mit Eingabefolge sichern, beim Laden prüfen und weiterspielen. Öffentliche Paketprüfung in Node und Browser erweitert.
+
 ## Kern 0.31.0 · Block 9 · 19.12.2026
 
 - [Folgeprompts](docs/mission-edits.md) für Forma-Spiele im Playground, SDK und über `forma_mission` mit `base`.

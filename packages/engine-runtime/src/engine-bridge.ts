@@ -21,6 +21,7 @@ export async function loadRuntime(wasm: WasmModule, source?: BufferSource): Prom
   const out = await wasm.default(source ? { module_or_path: source } : undefined);
   if (wasm.kern_abi?.() !== KERN_ABI || wasm.transform_stride?.() !== TRANSFORM_STRIDE ||
       typeof wasm.duel_tick !== 'function' || typeof wasm.traffic !== 'function' ||
+      typeof wasm.WasmEngine?.prototype?.configure_conditions !== 'function' ||
       typeof wasm.WasmEngine?.prototype?.move_platform !== 'function' ||
       typeof wasm.shot_batch !== 'function' || typeof wasm.road_tick !== 'function' || typeof wasm.road_events !== 'function' || typeof wasm.road_pairs !== 'function' || typeof wasm.WasmEngine?.prototype?.set_motion_options !== 'function' ||
       typeof wasm.WasmEngine?.prototype?.apply_loads !== 'function')
@@ -58,6 +59,12 @@ export class EngineBridge {
     if (runtime.wasm.transform_stride() !== TRANSFORM_STRIDE) {
       throw new Error('engine-wasm transform layout changed; rebuild the runtime');
     }
+  }
+
+  vehicleStatus(id:number){
+    if(!this.raw.vehicle_telemetry(id))return null
+    const t=new Float32Array(this.memory.buffer,this.raw.telemetry_ptr(),9)
+    return {speed:t[0],forward:t[1],lateral:t[2],steer:t[3],yaw:t[4],yawRate:t[5],drifting:!!t[6],x:t[7],z:t[8]}
   }
 
   /** Interpolated transforms, stride 10. */

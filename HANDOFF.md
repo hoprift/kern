@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 154 · Kern 0.31.0
+**Stand:** 19.12.2026 · Phase 162 · Kern 0.32.0
+
+## Block 10 · Phasen 155 bis 162
+
+[Gameplay-Vertrag](docs/gameplay.md) für Einzelspieler. Einstieg über `kern.gameplay` und `kern.restoreGameplay`. Der Adapter liest Studio-Markerrunden. Die Konto-API behält ihre bestehende Freigabeliste. Spielstände benötigen die gleiche Kern-Version und die passende Welt. Ladedauer steigt mit der Tickzahl. Die Sandbox ist separat anzubinden. Tests in gameplay.test.ts und check-sdk.mjs. Bei geänderten Triggerbedingungen das WASM-Modul gemeinsam mit dem SDK neu bauen.
 
 ## Block 9 · Phasen 149 bis 154
 

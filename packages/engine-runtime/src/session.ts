@@ -251,7 +251,9 @@ export class GameSession {
     get riding() {
         return this.raw.riding()
     }
-    private readonly gamePacket=new Uint32Array(9)
+    private readonly gamePacket=new Uint32Array(10)
+    /** Activation bits from the most recent gameStatus read. */
+    get activations(){return this.gamePacket[9]}
     private readonly kitPacket=new Uint32Array(16)
     kitStatus(){
         return this.meta.game?.kit&&this.raw.kit_state(this.kitPacket)?kitStatus(this.kitPacket):null
@@ -275,6 +277,9 @@ export class GameSession {
     }
     get divergence() {
         return this.raw.playback_divergence()
+    }
+    vehicleStatus(){
+        return this.car ? this.engine.vehicleStatus(this.car) : null
     }
     characterState() {
         return this.character ? readCharacter(this.raw, this.character) : null
@@ -327,6 +332,11 @@ export class GameSession {
         input: Input = { x: 0, y: 0, actions: 0 },
         others?: ReadonlyMap<number, Input>
     ): Snapshot {
+        this.advance(dt,input,others)
+        return this.transforms()
+    }
+    transforms(){return this.engine.syncTransforms()}
+    advance(dt:number,input:Input,others?:ReadonlyMap<number,Input>){
         const raw = this.raw
         if (this.mode === 'running') {
             if (this.replayLength === null) {
@@ -362,6 +372,5 @@ export class GameSession {
             }
         }
         if (this.mode === 'disposed') throw new Error('Session disposed')
-        return this.engine.syncTransforms()
     }
 }

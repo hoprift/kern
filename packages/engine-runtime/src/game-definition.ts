@@ -6,6 +6,8 @@ export interface Trigger {
   on:'enter'|'use'|'exit'
   once?:boolean
   requires?:string[]
+  anyOf?:string[]
+  minHealth?:number
   minScore?:number
   cost?:number
   health?:number
@@ -139,13 +141,17 @@ export function parseGame(value:unknown):GameDefinition {
       continue
     }
     const at=path+'.trigger'
-    fields(t,'on once requires minScore cost health points grant open hideProp showProp respawn end',at)
+    fields(t,'on once requires anyOf minHealth minScore cost health points grant open hideProp showProp respawn end',at)
     expect(t && ['enter','use','exit'].includes(t.on),at+'.on','enter, use oder exit erwartet')
     for(const k of ['once','respawn'] as const) if(t[k]!==undefined) expect(typeof t[k]==='boolean',at+'.'+k,'Boolean erwartet')
     for(const k of ['cost','points','grant','minScore','health'] as const)
       if(t[k]!==undefined) number(t[k],at+'.'+k,k==='health'?-1000000:0)
     if(t.end!==undefined) expect(['win','lose'].includes(t.end)&&!t.respawn,at+'.end','win oder lose ohne Respawn erwartet')
     if(t.requires!==undefined) expect(Array.isArray(t.requires)&&t.requires.length<=32&&t.requires.every(id=>ready.has(id)),at+'.requires','Nur vorherige Trigger referenzieren')
+    if(t.anyOf!==undefined)expect(Array.isArray(t.anyOf)&&t.anyOf.length>0&&t.anyOf.length<=32&&t.anyOf.every(id=>ready.has(id)),at+'.anyOf','Mindestens einen vorherigen Trigger angeben')
+    if(t.minHealth!==undefined)number(t.minHealth,at+'.minHealth',1,p.health)
+    if((t.anyOf||t.minHealth)&&g.kit&&['waves','defense','survival'].includes(g.kit.mode))
+      throw Error(at+' · Dieses Profil wertet keine räumlichen Trigger aus')
     if(t.hideProp!==undefined||t.showProp!==undefined){
       const key=t.hideProp!==undefined?'hideProp':'showProp'
       label(t[key],at+'.'+key)
@@ -218,7 +224,7 @@ export function parseGame(value:unknown):GameDefinition {
     for(const o of g.objects) {
       const t=o.trigger
       if(!t||possible.has(o.id)||t.requires?.some(id=>!possible.has(id))||
-          (t.minScore??0)>points||(t.cost??0)>grants) continue
+          (t.anyOf&&!t.anyOf.some(id=>possible.has(id)))||(t.minScore??0)>points||(t.cost??0)>grants) continue
       possible.add(o.id)
       if(t.end) continue
       if(t.points) points=t.once===false?Infinity:points+t.points
