@@ -182,6 +182,9 @@ export class Replica {
     snaps = 0
     private requested = -Infinity
     private waitingForGap = false
+    private firstPoll?: number
+    get recovering() { return this.waitingForGap }
+    recoveries = 0
     resyncs = 0
     get predictionTicks() { return this.lead }
     done = false
@@ -206,6 +209,21 @@ export class Replica {
         this.confirmed.dispose()
         this.predicted.dispose()
     }
+    private requestSuffix(now:number, request:(base:number)=>void) {
+        this.waitingForGap = true
+        if (now - this.requested < 300) return
+        this.requested = now
+        this.resyncs++
+        request(this.confirmed.tick)
+    }
+    /** A lost initial/final update or repair has no subsequent packet to expose the gap. */
+    pollStream(now:number, request:(base:number)=>void) {
+        if (!Number.isFinite(now)) throw Error('Invalid stream time')
+        if (this.done) return
+        this.firstPoll ??= now
+        const last = this.current ? this.arrival : this.firstPoll
+        if (this.waitingForGap || now - last >= 750) this.requestSuffix(now,request)
+    }
     /** Request only the missing input suffix. Ignore late duplicates on a live stream. */
     receiveStream(packet: ArrayBuffer, now: number, request: (base: number) => void) {
         if (packet.byteLength < 16 || !Number.isFinite(now)) throw Error('Invalid state header')
@@ -215,12 +233,7 @@ export class Replica {
         const confirmed = this.confirmed.tick
         if (this.current && tick <= confirmed) return false
         if (base !== confirmed) {
-            if (now - this.requested >= 300) {
-                this.requested = now
-                this.waitingForGap = true
-                this.resyncs++
-                request(confirmed)
-            }
+            this.requestSuffix(now,request)
             return false
         }
         this.receive(packet,now)
@@ -295,6 +308,7 @@ export class Replica {
         } else this.correctionAt = -Infinity
         const ms = (tick * 1000) / hz
         if (this.waitingForGap) {
+            this.recoveries++
             this.frames.length = 0
             this.lastDisplay = -Infinity
             this.interval = this.jitter = 0

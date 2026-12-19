@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { loadNodeRuntime } from '../../tools/node-runtime.ts'
 import { Match, Replica, CommandGate, neutral } from '../../packages/engine-runtime/src/network.ts'
+import { runReplay } from '../../packages/engine-runtime/src/replay.ts'
 
 const runtime = await loadNodeRuntime()
 const interactions = process.argv.includes('--physics')
@@ -16,34 +17,33 @@ function run(scene,hz,delay,loss) {
     const last=new Float64Array(4), queue=new Map(), ready=new Uint32Array(8)
     let now=0,dropped=0,bytes=0,sent=0,base=0
     const hashes=[match.game.hash]
-    function send(channel,deliver,reliable=false) {
+    function send(channel,deliver) {
         sent++
-        if (!reliable && random()<loss) {dropped++;return}
+        if (random()<loss) {dropped++;return}
         const latency=delay*(.5+random())
         const slot=ready[channel]=Math.max(ready[channel],now+Math.max(1,Math.round(latency*hz/1000)))
         if(!queue.has(slot)) queue.set(slot,[])
         queue.get(slot).push(deliver)
     }
-    function publish(i,from,reliable=false) {
+    const request=replicas.map((_,i)=>missing=>send(i+4,()=>publish(i,missing)))
+    function publish(i,from) {
         const packet=match.packet(from,true)
         bytes+=packet.byteLength
         send(i,()=>{
             const replica=replicas[i]
-            const applied=replica.receiveStream(packet,now*1000/hz,missing=>{
-                send(i+4,()=>publish(i,missing,true),true)
-            })
+            const applied=replica.receiveStream(packet,now*1000/hz,request[i])
             if(applied) assert.equal(replica.confirmed.hash,hashes[replica.confirmed.tick])
-        },reliable)
+        })
     }
     try {
+        match.game.record()
         for(const r of replicas) r.receive(match.packet(0,true),0)
-        for(now=1;now<=hz*34;now++){
+        for(now=1;now<=hz*38;now++){
             for(const deliver of queue.get(now)??[]) deliver()
             queue.delete(now)
+            if(now%(hz/4)===0) replicas.forEach((r,i)=>r.pollStream(now*1000/hz,request[i]))
             if(match.done) {
                 if(replicas.every(r=>r.done)) break
-                // The final state is retransmitted on the reliable control channel.
-                if(now%hz===0) replicas.forEach((r,i)=>{if(!r.done) publish(i,r.confirmed.tick,true)})
                 continue
             }
             replicas.forEach((r,i)=>{
@@ -65,11 +65,13 @@ function run(scene,hz,delay,loss) {
             match.advance(words,seq)
             hashes.push(match.game.hash)
             if(match.done||now%(hz/20)===0){
-                replicas.forEach((_,i)=>publish(i,base,match.done))
+                replicas.forEach((_,i)=>publish(i,base))
                 base=match.game.tick
             }
         }
         assert.ok(match.done && replicas.every(r=>r.done && r.confirmed.hash===match.game.hash))
+        const replay=runReplay(runtime,match.game.save())
+        assert.ok(replay.ok && replay.finalHash===match.game.hash)
         const sum=key=>replicas.reduce((s,r)=>s+r[key],0)
         if(loss) assert.ok(dropped && sum('resyncs'))
         return {scene,hz,nominalRttMs:2*delay,loss,sent,dropped,resyncs:sum('resyncs'),

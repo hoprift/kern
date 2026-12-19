@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 108 · Kern 0.22.0**
+**Stand 19.12.2026 · Phase 109 · Kern 0.22.0**
 
-## Entwicklungsplan für Phase 86 bis 108
+## Entwicklungsplan für Phase 86 bis 109
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -31,6 +31,11 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 106 | Gebündelte räumliche Abfragen |
 | 107 | Schnelle und rotierende Boxen an schmalen Hindernissen |
 | 108 | Replay-Diagnose bis auf Entity- und Komponentenebene |
+| 109 | Netzwerkstabilität bei Ausfällen und Wiedereinstieg |
+
+## Phase 109 · Netzwerkstabilität
+
+Spieler-Clients fordern fehlende Schritte ab dem letzten bestätigten Tick auch dann nach, wenn keine weiteren Spielstände eintreffen. Die lokale Vorhersage bleibt vom geprüften Zustand getrennt. Zwei unabhängige Browserkontexte prüfen Platz, Endzustand und aufgezeichnete Befehlsfolgen über die [Netzwerkprüfung](docs/network.md#phase-109).
 
 ## Phase 108 · Replay-Diagnose
 

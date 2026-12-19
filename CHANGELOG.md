@@ -12,6 +12,12 @@ Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unverände
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 109 · 19.12.2026
+
+- Sprint und Parcours fordern fehlende Updates auch bei ausbleibender Erstlieferung, verlorenem Endstand oder verlorener Ersatzlieferung nach.
+- Die Netzwerkansicht zeigt den bestätigten Tick, Vorhersage, Korrekturen und Wiederverbindungen. Zähler bleiben beim automatischen Wiedereinstieg in die Runde erhalten.
+- Zwei getrennte Browserkontexte prüfen die empfangenen Befehlsfolgen mit der Replay-Diagnose. Der Lasttest lässt auch Reparaturanfragen und Antworten ausfallen.
+
 ## Phase 108 · 19.12.2026
 
 - Der A/B-Vergleich zeigt im Playground den ersten abweichenden Tick, Entity-IDs und Bewegungswerte. Eigene Dateien, die letzte Aufnahme und Fahrskripte sind kombinierbar.

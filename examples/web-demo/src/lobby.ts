@@ -25,8 +25,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
     const stats = document.createElement('div')
     stats.id = 'netstats'
     stats.hidden = true
-    stats.title =
-        'Spielstände pro Sekunde · Ping · Ankunftsschwankung · Puffer · Nutzdaten pro Sekunde · Anteil des Tickbudgets für diesen Raum'
+    stats.title = 'Bestätigter Tick · Vorhersage in Ticks · sanfte und direkte Korrekturen · abgeschlossene und angeforderte Neuabgleiche'
     document.body.append(stats)
     let hz = 60,
         updates = 20,
@@ -81,7 +80,28 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
     let retries = 0,
         stopped = false
     let retry: number | undefined
+    const emptyStats = () => ({ reconnects:0, corrections:0, snaps:0, recoveries:0, resyncs:0 })
+    let prior = emptyStats()
+    function showNetwork(r:Replica) {
+        stats.hidden = false
+        stats.dataset.state = r.done ? 'done' : r.recovering ? 'gap' : 'live'
+        stats.dataset.tick = String(r.confirmed.tick)
+        const state = r.done ? 'Endstand geprüft' : r.recovering ? 'Hole Spielstand nach' : received ? 'Synchron' : 'Warte auf Spielstand'
+        stats.textContent = state + ' · Tick ' + r.confirmed.tick + ' · ' + hz + ' Hz · ' + updates +
+            '/s · Ping ' + (ping ? Math.round(ping) + ' ms' : '–') + ' · Jitter ' + Math.round(r.jitter) +
+            ' ms · Puffer ' + Math.round(r.bufferMs) + ' ms · ' + traffic.toFixed(1) + ' kB/s · Server ' +
+            load.toFixed(2) + ' %\nVorlauf ' + r.predictionTicks + ' Ticks · Korrekturen ' + (prior.corrections+r.corrections) +
+            ' sanft / ' + (prior.snaps+r.snaps) + ' direkt · Neuabgleich ' + (prior.recoveries+r.recoveries) +
+            '/' + (prior.resyncs+r.resyncs) + ' · Wieder verbunden ' + prior.reconnects
+    }
+    // Independent of rendering: the first packet may be missing, or the game may have ended.
+    const watchdog = window.setInterval(()=>{
+        if (!replica || replica.done || socket?.readyState!==WebSocket.OPEN) return
+        replica.pollStream(performance.now(),base=>socket!.send(JSON.stringify({type:'resync',round,base})))
+        showNetwork(replica)
+    },250)
     function reset(error: string) {
+        prior = emptyStats()
         ticket = undefined
         remember()
         received = false
@@ -125,6 +145,12 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
             )
         ws.onclose = () => {
             if (stopped || socket !== ws) return
+            if (replica) {
+                prior.corrections += replica.corrections
+                prior.snaps += replica.snaps
+                prior.recoveries += replica.recoveries
+                prior.resyncs += replica.resyncs
+            }
             received = false
             ready.hidden = rematch.hidden = results.hidden = true
             replica?.dispose()
@@ -156,6 +182,8 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     received = true
                     panel.hidden = !replica!.done
                     if (replica!.done) {
+                        showNetwork(replica!)
+                        stats.dataset.hash = replica!.confirmed.hash
                         results.hidden = false
                         results.replaceChildren(
                             ...replica!.confirmed.standings
@@ -194,6 +222,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                     return reset(msg.error)
                 }
                 if (msg.type === 'seat') {
+                    if (type==='resume') prior.reconnects++
                     accepted = true
                     ticket = msg
                     remember()
@@ -208,6 +237,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 connected = msg.connected
                 names = msg.names
                 const n = connected.filter(Boolean).length
+                if (round && round!==msg.round) prior = emptyStats()
                 round = msg.round
                 const host = ticket.index === msg.host
                 closeRoom.hidden = !host || msg.paused || (msg.started && !msg.done)
@@ -259,6 +289,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                           (msg.paused ? n : connected.length) +
                           ' bereit')
                 if (msg.started && !replica) {
+                    delete stats.dataset.hash
                     stamp = performance.now()
                     bytes = ping = load = traffic = 0
                     replica = new Replica(runtime, scene, connected.length, ticket.index, hz)
@@ -318,6 +349,7 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
         if (e.persisted) return
         stopped = true
         clearTimeout(retry)
+        clearInterval(watchdog)
         socket?.close()
         replica?.dispose()
     })
@@ -347,22 +379,6 @@ export function lobby(runtime: EngineRuntime, scene: Trial) {
                 echo.setFloat64(1, now, true)
                 socket.send(echo.buffer)
                 bytes = 9
-                stats.hidden = false
-                stats.textContent =
-                    hz +
-                    ' Hz · ' +
-                    updates +
-                    '/s · Ping ' +
-                    Math.round(ping) +
-                    ' ms · Jitter ' +
-                    Math.round(replica!.jitter) +
-                    ' ms · Puffer ' +
-                    Math.round(replica!.bufferMs) +
-                    ' ms · ' +
-                    traffic.toFixed(1) +
-                    ' kB/s · Server ' +
-                    load.toFixed(2) +
-                    ' % · Korrekturen ' + replica!.corrections + ' · Neuabgleich ' + replica!.resyncs
             }
             return replica!.sample(input, now, (data) => {
                 if (socket?.readyState === WebSocket.OPEN) {

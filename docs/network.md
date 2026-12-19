@@ -1,5 +1,24 @@
 # Sprint und Parcours über lokale WebSockets
 
+## Phase 109
+
+Die Spieleransicht prüft alle 250 ms mit `Replica.pollStream`, ob ein Update fehlt. Nach 750 ms ohne Fortschritt fordert sie ab dem letzten bestätigten Tick nach. Erkennt ein Paket vorher eine Lücke, reagiert die Replica sofort. Für beide Wege gilt derselbe Mindestabstand von 300 ms zwischen Anfragen. Nach einem geprüften Endstand stoppt die Nachforderung. Der Zuschauerkanal bleibt unverändert.
+
+Die Anzeige zeigt Vorlauf, sanfte und direkte Korrekturen sowie behobene Lücken im Verhältnis zu gesendeten Anfragen. Mehrere Versuche können eine einzige Lücke schließen. Die Zähler bleiben bei automatischer Wiederverbindung innerhalb der Runde erhalten. Ein Neuladen der Seite setzt die lokalen Zähler zurück.
+
+Bei laufendem Playground auf Port 5173 im Projektordner ausführen. Wie die anderen Browserprüfungen verwendet das Skript Playwright aus dem benachbarten Shooter-Projekt und Edge. Mit `KERN_BROWSER` lässt sich ein anderer Chromium-Pfad wählen.
+
+```powershell
+node tools/network109-browser.mjs --shots
+node tools/network109-browser.mjs --character --120 --shots
+node examples/web-demo/network-stress.mjs
+node examples/web-demo/network-stress.mjs --physics
+```
+
+Zwei getrennte Browserkontexte nutzen echte lokale WebSockets. Der Gast verzögert Nachrichten, verwirft jeden siebten Eingabebefehl und ein Zustandsupdate, trennt die Verbindung und steigt wieder ein. Vom Endstand fehlen die erste Lieferung und die erste Ersatzlieferung. Der Test prüft die Platznummer, die bestätigten Hashes gegen den Server und die aus den empfangenen Befehlen erzeugten Replays Tick für Tick. Die optionalen Bilder liegen in `.engine/phase109/`.
+
+Die zusätzlichen deterministischen Vier-Client-Läufe variieren Laufzeit und Verlust auch bei Reparaturanfragen und Antworten. Beide Tests simulieren Ausfälle auf Nachrichtenebene. Transportverluste auf realen Netzen und getrennte Geräte sind gesondert zu prüfen.
+
 ## Phase 30 · Pakete und Puffer
 
 Der Client spielt den empfangenen Abschnitt zuerst in der Vorhersagesitzung ab. Erst nach gültigen Befehlen, passendem Hash und bei älteren Paketen übereinstimmenden Posen übernimmt er den Stand. Ein Fehler verwirft die spekulativen Schritte. Die bestätigte Ticknummer und die ausstehenden Befehle bleiben erhalten. Ein korrektes Paket mit derselben Basis kann anschließend verarbeitet werden. Die Prüfung schützt vor unbeabsichtigten Abweichungen und ersetzt keine Authentifizierung.

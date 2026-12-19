@@ -658,9 +658,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 - [x] Bei Replay-Abweichungen den ersten fehlerhaften Tick ermitteln, betroffene Entities und Komponenten mit Soll- und Istwerten ausgeben und durch gezielte Abweichungen testen.
 
-## Phase 109 · Vorschlag
+## Phase 109
 
-- [ ] Getrennte Clients mit Verzögerung, Paketverlust und Wiederverbindung prüfen. Nach dem Aufholen den Zustand mit Server und Replay vergleichen und Abweichungen reproduzierbar melden.
+- [x] Getrennte Clients mit Verzögerung, Paketverlust und Wiederverbindung prüfen. Nach dem Aufholen den Zustand mit Server und Replay vergleichen und Abweichungen reproduzierbar melden.
+
+## Phase 110 · Vorschlag
+
+- [ ] Freigabekriterien und Zielgeräte festlegen, Messungen mit Versionsstand und Umgebung zusammenführen und offene Risiken einschließlich echter Netzbedingungen bewerten.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
