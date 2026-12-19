@@ -1,0 +1,103 @@
+use super::*;
+
+pub(super) fn identifier(id: &str) -> Result<(), Error> {
+    checked(id, 512)?;
+    if matches!(id, "." | "..") || id.contains(['/', '\\']) {
+        return Err(INVALID);
+    }
+    Ok(())
+}
+
+fn turns(value: &Value) -> bool {
+    value.as_array().is_some_and(|items| {
+        items.iter().all(|turn| {
+            turn["prompt"].is_string()
+                && turn["reply"].is_string()
+                && turn.get("images").is_none_or(|images| {
+                    images.as_array().is_some_and(|items| {
+                        items.iter().all(|image| {
+                            image
+                                .as_str()
+                                .is_some_and(|src| src.starts_with("data:image/"))
+                        })
+                    })
+                })
+        })
+    })
+}
+
+// Keep this allowlist in sync with Studio/player/definition.ts. Never resolve client URLs.
+fn definition(value: &Value) -> Result<(), Error> {
+    let seconds = value["seconds"].as_i64().ok_or(INVALID)?;
+    if !matches!(seconds, 60 | 90)
+        || *value
+            != json!({
+                "schema":1,"game":"markerRound","kern":"0.21.0",
+                "pin":{
+                    "world":{"id":"switchback","revision":0},
+                    "manifestHash":"75ed559f122c741f621daf4b78a72af01a2671946649a9e3a389bc5873830f74",
+                    "sourceHash":"d4154498287b898455dffe31b5a0dde80e35bd1be1f978930328ac90ab31c2fd",
+                    "assets":{}
+                },
+                "spawn":"start","goals":["gate1","gate2","gate3"],"seconds":seconds
+            })
+    {
+        return Err(INVALID);
+    }
+    Ok(())
+}
+
+pub(super) async fn project(
+    tx: &mut Tx,
+    owner: &str,
+    id: &str,
+    p: &mut Value,
+) -> Result<(), Error> {
+    if p["id"] != id
+        || !p["title"].is_string()
+        || !matches!(p["mode"].as_str(), Some("collect" | "dodge"))
+        || !matches!(p["difficulty"].as_str(), Some("Easy" | "Normal" | "Hard"))
+        || !matches!(p["theme"].as_str(), Some("Sunset" | "Ocean" | "Forest"))
+        || !["updated", "runs", "best"]
+            .iter()
+            .all(|key| p[*key].is_number())
+        || !p.get("chat").is_none_or(turns)
+        || !p.get("threads").is_none_or(|v| {
+            v.as_array().is_some_and(|threads| {
+                threads
+                    .iter()
+                    .all(|t| t["id"].is_string() && turns(&t["turns"]))
+            })
+        })
+    {
+        return Err(INVALID);
+    }
+    if let Some(value) = p.get("definition") {
+        definition(value)?;
+    }
+    let mut files = Vec::new();
+    if let Some(manifest) = p.get("manifest") {
+        for item in manifest["artifacts"].as_array().ok_or(INVALID)? {
+            let file = item.as_str().ok_or(INVALID)?;
+            identifier(file)?;
+            files.push(file.to_owned());
+        }
+        if !files.is_empty() {
+            let found = sqlx::query_scalar::<_, String>(
+                "SELECT id FROM studio_files WHERE player=$1 AND id=ANY($2) FOR SHARE",
+            )
+            .bind(owner)
+            .bind(&files)
+            .fetch_all(&mut **tx)
+            .await
+            .map_err(db)?;
+            if found.len() != files.len() {
+                return Err(MISSING);
+            }
+        }
+    }
+    p.as_object_mut().ok_or(INVALID)?.remove("versions");
+    p["manifest"] = json!({"player":if p.get("definition").is_some() {"markerRound-v1"} else {"legacy-v1"},
+        "kern":"0.21.0","sdk":"1.2.0","artifacts":files});
+    Ok(())
+}

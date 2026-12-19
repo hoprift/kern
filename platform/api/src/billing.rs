@@ -16,16 +16,10 @@ pub async fn update(State(app): State<App>, headers: HeaderMap, Json(e): Json<En
     auth::service(&headers, "BILLING_KEY")?;
     checked(&e.event, 128)?;
     checked(&e.reason, 200)?;
-    if e.delta == 0 && e.subscription.is_none() {
+    if e.event.starts_with("job:") || (e.delta == 0 && e.subscription.is_none()) {
         return Err(StatusCode::BAD_REQUEST);
     }
-    let mut tx = app.db.begin().await.map_err(db)?;
-    sqlx::query("SELECT id FROM profiles WHERE id=$1 FOR UPDATE")
-        .bind(&e.player)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(db)?
-        .ok_or(StatusCode::NOT_FOUND)?;
+    let mut tx = reservations::locked(&app, &e.player).await?;
     sqlx::query("INSERT INTO ledger(event,player,delta,reason) VALUES($1,$2,$3,$4)")
         .bind(e.event)
         .bind(&e.player)
@@ -34,11 +28,7 @@ pub async fn update(State(app): State<App>, headers: HeaderMap, Json(e): Json<En
         .execute(&mut *tx)
         .await
         .map_err(db)?;
-    let balance = sqlx::query_scalar::<_, i64>("SELECT sum(delta) FROM ledger WHERE player=$1")
-        .bind(&e.player)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(db)?;
+    let balance = reservations::balance(&mut tx, &e.player).await?;
     if balance < 0 {
         return Err(StatusCode::CONFLICT);
     }

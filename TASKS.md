@@ -1,5 +1,7 @@
 # TASKS
 
+- [x] Kern 0.22.0 · Verfolgerkamera im installierten SDK exportieren, Spielerpose und Reset dokumentieren und im isolierten Verbraucher unter Node und im Browser testen.
+
 - [x] Hoprift SDK 1.1 anbinden und Beitrittsfehler, Reload, Offline-Speicherung und direkten Spielwechsel im Zwei-Spieler-Test prüfen.
 
 Stand 18.12.2026. Erledigtes ist abgehakt, Offenes nach Priorität sortiert.
