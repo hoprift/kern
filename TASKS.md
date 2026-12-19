@@ -1,5 +1,11 @@
 # TASKS
 
+## Block 12 · NPCs und Eskorten
+
+- [x] 171–173 · Rollen, Beitritt, Sichtkegel und Geräusche im Rust-Kern.
+- [x] 174–177 · Dynamisch ausweichen, Deckung suchen, Gruppen führen und Wachen alarmieren.
+- [x] 178 · SDK, Exportpuffer, Verhaltensprüfungen, Replays und Playground-Aufnahmen.
+
 ## Block 11 · Missionsregeln
 
 - [x] 163–165 · Variablen, Bedingungen und mehrstufige Aufgaben.

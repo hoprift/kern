@@ -1,3 +1,5 @@
+import {companions} from './game-npcs.ts'
+import {npcBuffer,npcStatus} from '../../../../packages/engine-runtime/src/npcs.ts'
 import {ABILITY,storyStatus} from '../../../../packages/engine-runtime/src/story.ts'
 import {gameFeel} from './game-feel.ts'
 import {GroundQueries} from '../../../../packages/engine-runtime/src/forma/ground.ts'
@@ -77,6 +79,7 @@ export const gameScene:SceneDefinition={
     picker(ctx,g)
     const vehicle=g.player.controller==='vehicle'
     const model=vehicle?null:await loadMannequin(ctx)
+    const people=await Promise.all((g.squad?.people??[]).map(()=>loadMannequin(ctx)))
     const source=await loadWorld(ctx,g)
     const layout=source?.layout
     const {viewport:v}=ctx
@@ -100,6 +103,7 @@ export const gameScene:SceneDefinition={
     const target=car?.target??{position:hero.position,quaternion:hero.quaternion,height:1.55}
     const stage=new Group()
     v.root.add(stage,hero)
+    const group=companions(stage,people),npcPacket=npcBuffer(g)
     if(layout) v.frame(layout.halfExtent)
     else {v.setGround(80,{grid:false,color:0x142434});arenaFloor(stage,vehicle)}
     const objects=gameObjects(g,layout)
@@ -143,7 +147,7 @@ export const gameScene:SceneDefinition={
     document.getElementById('viewport')!.append(hud)
     const flowPacket=new Uint32Array(23)
     const progress=el('div',{className:'story-progress'})
-    if(g.story)hud.prepend(progress)
+    if(g.story||g.squad?.exit)hud.prepend(progress)
     const kitPacket=new Uint32Array(16)
     const headline=el('b'),meter=el('meter',{min:0,max:100}),items=el('span'),weapon=el('strong')
     const panel=el('aside',{className:'kit-panel',hidden:true},headline,meter,weapon,items)
@@ -227,7 +231,9 @@ export const gameScene:SceneDefinition={
           captive.root.rotation.y=Math.atan2(hero.position.x-captive.root.position.x,hero.position.z-captive.root.position.z)
           captive.update({grounded:true,speed:0,height:flow?.profile==='protect'?1.8:1.3},dt)
         }
-        if(fight)combat!(fight,elapsed,kit?.wave,kit?.melee,flow?.profile==='passive')
+        const party=npcPacket&&raw.npc_state(npcPacket)?npcStatus(g,npcPacket):null
+        if(party)group.draw(party,dt)
+        if(fight)combat!(fight,elapsed,kit?.wave,kit?.melee,flow?.profile==='passive',party?.guards)
         updateProps?.(fired)
         guide?.draw(fired,!!result,amount,points,fight?.enemies)
         if(displayed===tick) return
@@ -261,6 +267,18 @@ export const gameScene:SceneDefinition={
         hint.textContent=brief&&active?(active.kind==='pickup'?'E · '+g.resource+' einsammeln':'E · Mission abschließen'):result===1&&layout&&fight?(ending==='escape'?'Mit Schlüsseln entkommen':'Alle Wachen besiegt')+' · R Neustart':result?['','Gewonnen','Verloren','Zeit abgelaufen'][result]+' · R Neustart':
           usable?'E · Benutzen':fight?.enemies.some(e=>e.mode==='windup')?'Angriff! Ausweichen oder Deckung suchen':
           fight&&g.combat?.clear&&fight.enemies.every(e=>!e.health)?'Ziel freigeschaltet · '+g.objective:g.objective
+        if(party&&g.squad?.exit){
+          const n=party.people.length,joined=party.people.filter(p=>p.faction==='ally').length
+          const safe=party.people.filter(p=>p.mode==='safe').length
+          const alarm=party.guards.some(a=>a.cue!=='none')
+          const fleeing=party.people.some(p=>p.mode==='flee'||p.mode==='cover')
+          progress.textContent='Befreit  '+joined+' / '+n+'    ·    Evakuiert  '+safe+' / '+n
+          headline.textContent=alarm?'Wachen alarmiert':fleeing?'Gruppe sucht Schutz':'Eskorte  ·  '+(joined-safe)+' folgen'
+          panel.dataset.danger=String(alarm||fleeing)
+          score.textContent=points+' Punkte  ·  Gruppe '+Math.min(...party.people.map(p=>p.health))+' Leben'
+          if(!result)hint.textContent=active?(active.id===g.squad.exit?'E  ·  Evakuieren':'E  ·  Person befreien'):
+            fleeing?'Sichere den Weg für die Gruppe':joined<n?'Erreiche die nächste Person':safe===n?'E  ·  Evakuieren':(state[6]&(1<<rules.findIndex(o=>o.id===g.squad!.exit)))?'Warte auf die Gruppe':'Führe die Gruppe zum Start zurück'
+        }
         if(g.story&&flow){
           progress.textContent='Auftrag '+(flow.stage+1)+' / '+g.story.stages.length+'    ·    '+flow.title
           if(rescue&&kit){
@@ -277,7 +295,7 @@ export const gameScene:SceneDefinition={
         }
       },
       prepareView(){feel?.project()},
-      dispose(){feel?.dispose();panel.remove();brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
+      dispose(){group.dispose();feel?.dispose();panel.remove();brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
     }
   },
 }

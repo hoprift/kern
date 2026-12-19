@@ -47,7 +47,8 @@ function edit(p:MissionPlan,command:string){
   p.aggression=aggression
   if(p.guards)p.guards=quantity('gegner[n]?|wachen?|wächter[n]?','Wachen',p.guards,1,12)
   if(p.gates)p.gates=quantity('tore?n?|ziele?n?|checkpoints?','Kontrollpunkte',p.gates,1,12)
-  if(p.pickups)p.pickups=quantity('sammelobjekte?|fundstücke?|gegenstände?|'+p.resource.toLowerCase(),'Sammelobjekte',p.pickups,1,10)
+  if(p.escort)p.pickups=quantity('personen|gefangene[n]?|geiseln|zivilisten|begleiter','Personen',p.pickups,1,10)
+  else if(p.pickups)p.pickups=quantity('sammelobjekte?|fundstücke?|gegenstände?|'+p.resource.toLowerCase(),'Sammelobjekte',p.pickups,1,10)
   if(p.gates||p.pickups){
     const ordered=/beliebig|freie.*reihenfolge/.test(text)?false:/feste.*reihenfolge|der reihe nach/.test(text)?true:p.ordered
     change('Reihenfolge',p.ordered?'Fest':'Frei',ordered?'Fest':'Frei');p.ordered=ordered

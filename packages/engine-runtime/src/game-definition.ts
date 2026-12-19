@@ -1,3 +1,4 @@
+import {npcPacket,type Squad,type Awareness} from './npcs.ts'
 import {validPresentation,type Presentation} from './presentation.ts'
 import {compileStory,type Story} from './story.ts'
 import type {TrackLayout} from './track.ts'
@@ -31,6 +32,7 @@ export interface GameObject {
 }
 export interface Weapon {range:number; damage:number; cooldownMs:number}
 export interface Enemy extends Weapon {
+  awareness?:Awareness
   id:string
   spawnMarker?:string
   patrolMarker?:string
@@ -53,6 +55,7 @@ export interface Kit {
   doubleJump:boolean
 }
 export interface GameDefinition {
+  squad?:Squad
   story?:Story
   presentation?:Presentation
   kit?:Kit
@@ -86,7 +89,7 @@ function vector(v:unknown,path:string,half=false) {
 }
 
 export function parseGame(value:unknown):GameDefinition {
-  fields(value,'version title objective world seconds resource player objects combat kit presentation story','game')
+  fields(value,'version title objective world seconds resource player objects combat kit presentation story squad','game')
   const g=value as GameDefinition
   expect(g.version===1,'version','Nur Version 1 wird unterstützt')
   label(g.title,'title');label(g.objective,'objective',200);label(g.resource,'resource',24)
@@ -195,7 +198,7 @@ export function parseGame(value:unknown):GameDefinition {
     const starts:number[][]=g.world!=='arena'?[]:[[p.spawn?.[0]??0,p.spawn?.[2]??0]]
     for(const [i,e] of c.enemies.entries()){
       const path='combat.enemies['+i+']'
-      fields(e,'id spawn patrol spawnMarker patrolMarker speed sight health range damage cooldownMs windupMs reward',path)
+      fields(e,'id spawn patrol spawnMarker patrolMarker speed sight health range damage cooldownMs windupMs reward awareness',path)
       expect(typeof e.id==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(e.id)&&!names.has(e.id),path+'.id','Eindeutige ID erwartet')
       names.add(e.id)
       if(g.world!=='arena'){
@@ -236,6 +239,8 @@ export function parseGame(value:unknown):GameDefinition {
   for(const id of ready) expect(possible.has(id),id,'Punkte, Ressourcen oder Voraussetzungen nicht erreichbar')
   if(g.story!==undefined){expect(g.story,'story','Mission erwartet');compileStory(g,60)}
   else expect(win,'objects','Mindestens ein Sieg-Auslöser fehlt')
+  if(g.squad!==undefined)expect(g.squad,'squad','Gruppe erwartet')
+  npcPacket(g)
   return g
 }
 

@@ -1,4 +1,6 @@
-# Gameplay-Schnittstelle 1 · Kern 0.33.0
+# Gameplay-Schnittstelle 1 · Kern 0.34.0
+
+Über `squad` und `awareness` lassen sich [Begleiter und Wachgruppen](npcs.md) konfigurieren.
 
 Das optionale Feld `story` ergänzt [mehrstufige Missionen und Inventar](story.md).
 

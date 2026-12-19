@@ -87,7 +87,7 @@ impl Game {
                 self.kit.as_mut(),
                 self.story.as_ref(),
             );
-            if s[2] == 0 {
+            if s[2] == 0 || c.lost_escort() {
                 s[0] = 2;
                 return false;
             }
@@ -176,6 +176,9 @@ impl Game {
                 if let Some(c) = &mut self.combat {
                     c.invalidate()
                 }
+            }
+            if let Some(c) = &mut self.combat {
+                c.release(bit)
             }
             self.activated |= bit;
             s[5] |= bit;

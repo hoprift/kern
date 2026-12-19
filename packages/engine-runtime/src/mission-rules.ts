@@ -2,7 +2,7 @@ import type {MissionPlan} from './mission-plan.ts'
 import type {GameDefinition,GameObject} from './game-definition.ts'
 import type {FormaMarker} from './forma/package.ts'
 
-export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPlan,damage:number){
+export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPlan,damage:number,start:FormaMarker){
   if(goals.length<Math.max(p.pickups,p.guards,p.gates))throw Error('Zu wenige Forma-Ziele für diesen Spielplan')
   g.presentation=p.presentation
   if(p.kit)g.kit=p.kit
@@ -26,6 +26,23 @@ export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPla
       return {id:'guard-'+(i+1),spawnMarker:m.id,spawn:point(m),patrolMarker:next?.id,patrol:next?point(next):undefined,
         health:75,windupMs:(p.difficulty==='hard'?700:950)-p.aggression*175,range:p.kit?(i%2?6.5:1.9):3,damage,cooldownMs:1100,reward:300,speed:(p.hold?(i%2?4.8:6):p.difficulty==='easy'?1.7:2.2)*(1+p.aggression*.2),sight:13+p.aggression*3}
     })}
+  }
+  if(p.escort&&g.combat){
+    const exit=objects.at(-1)!
+    exit.marker=start.id
+    exit.half=[1.6,2,1.6]
+    g.squad={exit:exit.id,people:objects.slice(0,p.pickups).map((o,i)=>({
+      id:'captive-'+(i+1),at:o.id,join:o.id,faction:'neutral',health:100,speed:5.5
+    }))}
+    g.objective='Befreie '+p.pickups+' Personen mit E. Führe alle zum Start zurück und drücke dort E.'
+    g.combat.weapon={range:10,damage:50,cooldownMs:300}
+    for(const [i,e] of g.combat.enemies.entries()){
+      const home=goals[goals.length-1-i],patrol=goals[(goals.length*2-2-i)%goals.length]
+      e.spawnMarker=home.id;e.spawn=[home.position[0],home.position[2]]
+      e.patrolMarker=patrol.id;e.patrol=[patrol.position[0],patrol.position[2]]
+      e.awareness={yaw:Math.atan2(e.patrol[0]-e.spawn[0],e.patrol[1]-e.spawn[1]),fov:110,hearing:15,group:1}
+    }
+    return
   }
   if(p.protect&&g.combat){
     const count=p.pickups

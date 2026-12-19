@@ -64,13 +64,15 @@ function read(session:GameSession){
   const game=session.gameStatus(),round=session.round
   return {tick:session.tick,phase:game?.phase??round!.phase,score:game?.score??round!.score,
     elapsed:game?.elapsed??round!.elapsed,game,round,combat:session.combatStatus(),kit:session.kitStatus(),
-    story:session.storyStatus(),vehicle:session.vehicleStatus(),character:session.characterState(),actor:session.actor}
+    npcs:session.npcStatus(),story:session.storyStatus(),vehicle:session.vehicleStatus(),character:session.characterState(),actor:session.actor}
 }
 export type GameplayState=ReturnType<typeof read>
 export type GameplayEvent=
   | {type:'signal';tick:number;signal:GameEvent}
   | {type:'trigger'|'goal'|'enemyDown';tick:number;id:string}
   | {type:'score'|'health'|'resource'|'wave'|'base';tick:number;before:number;after:number}
+  | {type:'npc';tick:number;id:string;mode:string;health:number;faction:string}
+  | {type:'perception';tick:number;id:string;cue:string}
   | {type:'rule';tick:number;id:string}
   | {type:'stage';tick:number;stage:number;title:string}
   | {type:'value';tick:number;id:string;before:number;after:number}
@@ -79,7 +81,7 @@ export interface GameplayFrame {state:GameplayState;events:GameplayEvent[];trans
 
 // Keep only scalar values so consumers can retain or mutate their own frames.
 function previous(s:GameplayState){
-  return {stage:s.story?.stage,values:{...s.story?.values},phase:s.phase,score:s.score,health:s.game?.health,resource:s.game?.resource,
+  return {people:s.npcs?.people.map(p=>({mode:p.mode,health:p.health})),cues:s.npcs?.guards.map(g=>g.cue),stage:s.story?.stage,values:{...s.story?.values},phase:s.phase,score:s.score,health:s.game?.health,resource:s.game?.resource,
     wave:s.kit?.wave,base:s.kit?.base,low:s.round?.maskLow??0,high:s.round?.maskHigh??0,
     alive:s.combat?.enemies.reduce((bits,e,i)=>e.health?bits|(1<<i):bits,0)??0}
 }
@@ -100,6 +102,12 @@ function events(out:GameplayEvent[],a:ReturnType<typeof previous>,b:GameplayStat
   delta('base',a.base,b.kit?.base)
   b.combat?.enemies.forEach((e,i)=>{
     if((!e.health||a.wave!==b.kit?.wave)&&(a.alive&(1<<i)))out.push({type:'enemyDown',tick,id:e.id})
+  })
+  b.npcs?.people.forEach(({id,health,mode,faction},i)=>{
+    if(a.people?.[i].mode!==mode||a.people[i].health!==health)out.push({type:'npc',tick,id,mode,health,faction})
+  })
+  b.npcs?.guards.forEach(({id,cue},i)=>{
+    if(a.cues?.[i]!==cue)out.push({type:'perception',tick,id,cue})
   })
   if(a.phase!==b.phase&&ended(b))out.push({type:'finished',tick,phase:b.phase})
 }

@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 170 · Kern 0.33.0
+**Stand:** 19.12.2026 · Phase 178 · Kern 0.34.0
+
+## Block 12 · Phasen 171 bis 178
+
+[NPCs und Eskorte](docs/npcs.md) verwenden `squad` und `awareness`. Die Simulation steht in game/combat/squad.rs, die Paketübersetzung in npcs.ts. Die Web-Demo nutzt game-npcs.ts. Bei laufendem Playground auf 127.0.0.1:5173 prüft `node tools/mission178-browser.mjs --shots` den Marea-Lauf und schreibt die Aufnahmen nach .engine/phase178. Das externe Sandbox-Projekt bleibt unabhängig.
 
 ## Block 11 · Phasen 163 bis 170
 

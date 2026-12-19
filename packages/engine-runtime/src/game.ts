@@ -1,3 +1,4 @@
+import {npcPacket} from './npcs.ts'
 import {EngineBridge,type EngineRuntime} from './engine-bridge.ts'
 import {compileStory} from './story.ts'
 import {kitModes,gameObjects,parseGame,type GameDefinition} from './game-definition.ts'
@@ -79,7 +80,7 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
         throw Error('Ein einzelner Forma-Boxcollider wird benötigt · '+prop)
       return (list.indexOf(matches[0])+1)*(t.hideProp?1:-1)
     }))
-    if((slots.some(Boolean)||g.combat)&&!raw.bind_mission(slots,g.combat?patrolMask(profile):new Uint8Array()))
+    if((slots.some(Boolean)||g.combat||g.squad)&&!raw.bind_mission(slots,g.combat||g.squad?patrolMask(profile):new Uint8Array()))
       throw Error('Forma-Bindung abgelehnt')
     const ground=new GroundQueries(profile,()=>raw)
     for(const enemy of g.combat?.enemies??[]){
@@ -101,6 +102,8 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
     if(!raw.configure_combat(weapon.range,weapon.damage,ticks(weapon.cooldownMs),clear,data))
       throw Error('Gegnerkonfiguration abgelehnt')
   }
+  const npcs=npcPacket(g)
+  if(npcs&&!raw.configure_npcs(npcs.exit,npcs.people,npcs.senses))throw Error('NPC-Konfiguration oder Position abgelehnt')
   const k=g.kit
   if(k&&!raw.configure_kit(Uint32Array.of(kitModes.indexOf(k.mode),k.waves,k.ammo,k.meds,k.boosts,+k.doubleJump)))
     throw Error('Ausrüstung abgelehnt')

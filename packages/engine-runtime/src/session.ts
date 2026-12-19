@@ -1,3 +1,4 @@
+import {npcBuffer,npcStatus} from './npcs.ts'
 import type { EngineBridge, EngineRuntime, Snapshot } from './engine-bridge.ts'
 import {parseGame,type GameDefinition} from './game-definition.ts'
 import {kitStatus,combatStatus} from './game.ts'
@@ -161,6 +162,7 @@ export class GameSession {
         )
             throw new Error('World revision mismatch')
         this.meta = meta
+        if(meta.game)this.npcPacket=npcBuffer(meta.game)
         const { engine, vehicleId, characterId } = buildReplayScene(runtime, meta, world?.layout)
         this.engine = engine
         this.car = vehicleId
@@ -255,6 +257,10 @@ export class GameSession {
     private readonly gamePacket=new Uint32Array(10)
     /** Activation bits from the most recent gameStatus read. */
     get activations(){return this.gamePacket[9]}
+    private readonly npcPacket?:Float32Array
+    npcStatus(){
+        return this.meta.game&&this.npcPacket&&this.raw.npc_state(this.npcPacket)?npcStatus(this.meta.game,this.npcPacket):null
+    }
     private readonly storyPacket=new Uint32Array(23)
     storyStatus(){
         const story=this.meta.game?.story

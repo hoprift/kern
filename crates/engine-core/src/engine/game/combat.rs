@@ -1,4 +1,5 @@
 //! Ground agents in the game arena and on Forma terrain. Steering, attacks and timers run at fixed ticks.
+mod squad;
 use super::kit::{DEFENSE, Kit, STEALTH, SURVIVAL};
 use super::{Engine, Fnv1a, InputState, Vec3};
 use crate::{collision::StaticColliders, navigation::Navigation};
@@ -124,6 +125,7 @@ pub(super) struct Encounter {
     reload: u32,
     target: u32,
     mask: Vec<u8>,
+    squad: Option<squad::Squad>,
 }
 
 // Segment versus expanded boxes. Movement needs clearance, sight uses the center line.
@@ -225,23 +227,44 @@ impl Field<'_> {
 fn ground(p: Vec2) -> Vec3 {
     Vec3::new(p.x, 0., p.y)
 }
+fn steering(
+    pos: Vec2,
+    goal: Vec2,
+    waypoint: &mut Vec2,
+    replan: &mut u32,
+    hz: u32,
+    nav: &Navigation,
+    field: Field<'_>,
+) -> Vec2 {
+    if field.free(pos, goal) {
+        *waypoint = goal;
+        *replan = 0;
+    } else if *replan == 0 {
+        let path = nav.path(field.point(pos), Some(field.point(goal)), &[]);
+        *waypoint = path
+            .iter()
+            .rev()
+            .map(|p| p.xz())
+            .find(|&p| field.free(pos, p))
+            .unwrap_or(pos);
+        *replan = hz / 4;
+    } else {
+        *replan -= 1
+    }
+
+    *waypoint
+}
 impl Agent {
     fn steer(&mut self, goal: Vec2, dt: f32, hz: u32, nav: &Navigation, field: Field<'_>) {
-        if field.free(self.pos, goal) {
-            self.waypoint = goal;
-            self.replan = 0;
-        } else if self.replan == 0 {
-            let path = nav.path(field.point(self.pos), Some(field.point(goal)), &[]);
-            self.waypoint = path
-                .iter()
-                .rev()
-                .map(|p| p.xz())
-                .find(|&p| field.free(self.pos, p))
-                .unwrap_or(self.pos);
-            self.replan = hz / 4;
-        } else {
-            self.replan -= 1
-        }
+        steering(
+            self.pos,
+            goal,
+            &mut self.waypoint,
+            &mut self.replan,
+            hz,
+            nav,
+            field,
+        );
         let next = self.pos + (self.waypoint - self.pos).clamp_length_max(self.spec.speed * dt);
         if field.free(self.pos, next) {
             self.pos = next.clamp(Vec2::splat(-79.5), Vec2::splat(79.5))
@@ -257,9 +280,12 @@ impl Encounter {
         self.agents.iter().all(|a| a.health == 0)
     }
     pub(super) fn locked(&self) -> bool {
-        self.clear && self.agents.iter().any(|a| a.health > 0)
+        self.blocked_exit() || self.clear && self.agents.iter().any(|a| a.health > 0)
     }
     pub(super) fn hash(&self, h: &mut Fnv1a) {
+        if let Some(s) = &self.squad {
+            s.hash(h)
+        }
         h.write_u64(0x434f4d42);
         h.write_f32s(&[self.weapon.range]);
         for v in [
@@ -307,9 +333,7 @@ impl Encounter {
         story: Option<&super::story::Story>,
     ) {
         let profile = story.map_or(0, |f| f.profile());
-        if profile == 1 {
-            return;
-        }
+
         let shield = story.is_some_and(|f| f.packet()[2] > 0);
         let power = story.is_some_and(|f| f.packet()[3] > 0);
         let field = Field {
@@ -322,6 +346,15 @@ impl Encounter {
             for a in &mut self.agents {
                 a.replan = 0
             }
+        }
+        if profile == 1 {
+            if let Some(s) = &mut self.squad {
+                s.move_people(&[], field, &self.nav, player.xz(), self.hz, true)
+            }
+            return;
+        }
+        if let Some(s) = &mut self.squad {
+            s.sense(&self.agents, field, player, input);
         }
         let distance = |a: &Agent| field.point(a.pos).distance(player);
         self.reload = self.reload.saturating_sub(1);
@@ -337,10 +370,13 @@ impl Encounter {
         if let Some(k) = kit.as_deref_mut() {
             dodge = k.roll > 0;
             stealth = k.mode == STEALTH;
-            let seen = self.agents.iter().any(|a| {
-                a.health > 0 && distance(a) <= a.spec.sight && field.visible(a.pos, player)
+            let seen = self.agents.iter().enumerate().any(|(i, a)| {
+                self.squad.as_ref().map_or_else(
+                    || a.health > 0 && distance(a) <= a.spec.sight && field.visible(a.pos, player),
+                    |s| s.cue(i) == 1,
+                )
             });
-            rally = profile >= 2 || k.endless() || seen && !stealth;
+            rally = profile >= 2 || k.endless() || seen && !stealth && self.squad.is_none();
             if k.mode == DEFENSE || profile == 3 {
                 target = k.anchor
             }
@@ -415,8 +451,15 @@ impl Encounter {
             }
             let e = a.spec;
             let dist = field.point(a.pos).distance(target);
-            let visible = !stealth && dist <= e.sight && field.visible(a.pos, target);
-            if visible {
+            let cue = self.squad.as_ref().map_or(0, |s| s.cue(i));
+            let visible = !stealth
+                && dist <= e.sight
+                && field.visible(a.pos, target)
+                && (self.squad.is_none() || cue == 1 || rally);
+            if visible || cue > 1 && !stealth {
+                if let Some(s) = &mut self.squad {
+                    s.turn(i, target.xz() - a.pos)
+                }
                 a.last = target.xz();
                 a.memory = self.hz * 2
             } else {
@@ -476,6 +519,12 @@ impl Encounter {
             }) {
                 self.agents[i].pos = before;
             }
+            if let Some(s) = &mut self.squad {
+                s.turn(i, self.agents[i].pos - before)
+            }
+        }
+        if let Some(s) = &mut self.squad {
+            s.move_people(&self.agents, field, &self.nav, player.xz(), self.hz, shield)
         }
         if let Some(k) = kit
             && (k.endless() || profile == 3)
@@ -560,6 +609,7 @@ impl Engine {
             agents,
             nav: field.grid(),
             mask: g.walkable.clone(),
+            squad: None,
             walls: self.statics.iter().len(),
             hz: (1. / self.config.fixed_dt).round().clamp(1., 1000.) as u32,
             reload: 0,

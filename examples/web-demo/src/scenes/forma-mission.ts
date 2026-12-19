@@ -55,14 +55,14 @@ export function missionBrief(g:GameDefinition){
     if(box.hidden)return
     box.dataset.result=String(result)
     if(result){
-      title.textContent=['','Mission geschafft',g.kit?.mode==='stealth'?'Entdeckt':g.kit?.mode==='defense'?'Basis verloren':'Besiegt','Zeit abgelaufen'][result]
+      title.textContent=['','Mission geschafft',g.squad?.exit?'Eskorte gescheitert':g.kit?.mode==='stealth'?'Entdeckt':g.kit?.mode==='defense'?'Basis verloren':'Besiegt','Zeit abgelaufen'][result]
       label.textContent=plan.place+'   /   '+plan.genre+'   /   '+difficulty
       copy.textContent=points+' Punkte   ·   '+elapsed.toFixed(1)+' s   ·   '+hp+' Leben'
       controls.textContent='R   ·   Noch einmal spielen'
     }else{
       label.textContent=plan.place+'   /   '+difficulty+'   /   '+g.seconds+' s'
       title.textContent=plan.genre
-      copy.textContent=g.objective+(plan.pickups===plan.goals?' Am letzten Fundort erneut E drücken.':'')
+      copy.textContent=g.objective+(!plan.escort&&plan.pickups===plan.goals?' Am letzten Fundort erneut E drücken.':'')
       controls.textContent='P Start   ·   WASD Bewegen'+(plan.gates||plan.hold?'':'   ·   E Aktion')+
         (g.kit?.mode==='stealth'?'   ·   C Schleichen':plan.guards?'   ·   F Angriff':'')+
         (g.kit&&g.kit.mode!=='stealth'?'   ·   Q Rolle'+(plan.guards?'   ·   X Waffe   ·   T Nachladen   ·   H Heilung   ·   B '+(plan.protect?'Schild':'Boost'):''):'')
@@ -87,7 +87,7 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
       const p=planMission(prompt.value)
       const light={night:'Nacht',coast:'Mittag',alpine:'Morgen',dusk:'Dämmerung',storm:'Regen',sunset:'Abend'}[p.presentation.look]
       preview.textContent=light+' · '+p.genre+' · '+p.place+' · '+p.seconds+' s · '+p.goals+' Zielmarker · '+p.guards+' Wachen'+
-        (p.pickups?' · '+p.pickups+' '+p.resource:'')+(p.pickups===p.goals?(p.protect?' · Letzter Fundort ist Rettungspunkt':' · Letzter Fundort ist Ausgang'):'')
+        (p.pickups?' · '+p.pickups+' '+p.resource:'')+(p.escort?' · Evakuierung am Start':p.pickups===p.goals?(p.protect?' · Letzter Fundort ist Rettungspunkt':' · Letzter Fundort ist Ausgang'):'')
     }catch(error){preview.textContent=(error as Error).message}
   }
   prompt.oninput=update
@@ -238,6 +238,6 @@ export function missionGuide(ctx:SceneContext,g:GameDefinition,hero:Object3D,cen
     const x=behind?(p.x>0?5:95):Math.max(6,Math.min(94,50+p.x*50))
     tag.style.left=x+'%'
     tag.style.top=(behind?45:Math.max(12,Math.min(73,50-p.y*50)))+'%'
-    tag.textContent=(behind?'↶ ': '◇ ')+(index<0?'Wache':rules[index].kind==='pickup'?g.resource+' '+(index+1):rules[index].kind==='finish'?(g.story?'Gefangener':'Ausgang'):index+1)+' · '+Math.ceil(best)+' m'
+    tag.textContent=(behind?'↶ ': '◇ ')+(index<0?'Wache':rules[index].kind==='pickup'?(g.squad?.exit?'Person':g.resource)+' '+(index+1):rules[index].kind==='finish'?(g.squad?.exit?'Evakuierung':g.story?'Gefangener':'Ausgang'):index+1)+' · '+Math.ceil(best)+' m'
   }}
 }

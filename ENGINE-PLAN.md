@@ -1,6 +1,21 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 170 · Kern 0.33.0**
+**Stand 19.12.2026 · Phase 178 · Kern 0.34.0**
+
+## Block 12 · NPCs und Eskorten
+
+[Personen und Wachen](docs/npcs.md) nutzen die Navigation der Engine. Die Simulation läuft im festen Rust-Tick. Forma liefert die räumlichen Bindungen und die Sandbox erhält die Ergebnisse über das SDK.
+
+| Phase | Aufgabe |
+|---|---|
+| 171 | NPCs an vorhandene Auslöser binden und Zustände gebündelt ausgeben |
+| 172 | Neutrale Personen, Verbündete und feindliche Wachen unterscheiden |
+| 173 | Blickrichtung, Sichtfeld und Geräusche auswerten |
+| 174 | Navigation mit Ausweichen und Gruppenabständen verbinden |
+| 175 | Patrouille, Verfolgung, Suche, Flucht und Deckung unterstützen |
+| 176 | Begleiter befreien und zur Evakuierung führen |
+| 177 | Sichtungen und Geräusche innerhalb von Wachgruppen melden |
+| 178 | Verhalten, Zustandswiederherstellung, SDK und Replays prüfen |
 
 ## Block 11 · Mehrstufige Missionen
 

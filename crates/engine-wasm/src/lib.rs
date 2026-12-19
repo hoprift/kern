@@ -274,6 +274,12 @@ impl WasmEngine {
         self.engine.clone_from(&confirmed.engine);
     }
 
+    pub fn configure_npcs(&mut self, exit: u32, people: &[u32], senses: &[f32]) -> bool {
+        self.engine.configure_npcs(exit, people, senses)
+    }
+    pub fn npc_state(&self, out: &mut [f32]) -> bool {
+        self.engine.npc_state(out)
+    }
     pub fn configure_kit(&mut self, data: &[u32]) -> bool {
         self.engine.configure_kit(data)
     }

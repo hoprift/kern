@@ -127,11 +127,11 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
       }
       const p=raw.entity_info(characterId!)
       while(i<path.length-1&&Math.hypot(p[0]-path[i][0],p[2]-path[i][2])<.24){i++;last=tick}
-      if(tick-last>hz*3)throw Error('Bot blockiert bei Wegpunkt '+i+' · '+hz+' Hz')
+      if(tick-last>hz*(plan?.escort&&i===path.length-1?18:3))throw Error('Bot blockiert bei Wegpunkt '+i+' · '+hz+' Hz')
       const dx=path[i][0]-p[0],dz=path[i][2]-p[2],d=Math.max(.2,Math.hypot(dx,dz))
       const use=state[7]&&tick%2===0&&(!assault||state[7]&(1<<(g.objects.length-1)))?USE:0
       const movement=plan?.kit?.mode==='stealth'?CHARACTER_ACTION.crouch:plan?.kit?.mode==='trial'?CHARACTER_ACTION.run:0
-      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|movement|use|(assault||plan?.clear?ATTACK:0))
+      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|movement|use|(assault||plan?.clear||plan?.escort?ATTACK:0))
       raw.step()
       raw.game_state(state)
     }
@@ -152,7 +152,7 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
   const base=markerMission(world,options)
   const {definition,start,goals,ordered,target}=options.mode==='infiltration'?infiltration(base,options):base
   if(plan){
-    composeMission(definition,goals,plan,damage)
+    composeMission(definition,goals,plan,damage,start)
     if(stationary)for(const enemy of definition.combat?.enemies??[]){
       delete enemy.patrol
       delete enemy.patrolMarker
@@ -172,8 +172,8 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
       const a=goals.find(m=>m.id===enemy.spawnMarker)!,b=goals.find(m=>m.id===enemy.patrolMarker)!
       if(!ground.path(a.position,b.position,{...walker,radius:.4}).length)throw Error('Patrouille blockiert · '+enemy.id)
     }
-    const pending=goals.slice()
-    const exit=(definition.combat||plan?.pickups)?pending.pop():undefined
+    const pending=plan?.escort?goals.slice(0,plan.pickups):goals.slice()
+    const exit=plan?.escort?start:(definition.combat||plan?.pickups)?pending.pop():undefined
     let last=start
     while(pending.length){
       if(!ordered)pending.sort((a,b)=>distance(last.position,a.position)-distance(last.position,b.position))
@@ -183,7 +183,7 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
     }
     if(exit)legs.push(findRoute(ground,last,exit))
   }finally{engine.dispose()}
-  const required=plan?.hold?[]:legs.slice(0,target)
+  const required=plan?.hold?[]:plan?.escort?legs:legs.slice(0,target)
   const path=required.flatMap(l=>l.path)
   const runs=[60,30,120].map(hz=>verify(rt,world,definition,path,hz,false,plan))
   const combatRuns=(plan?plan.either:definition.combat)?[60,30,120].map(hz=>verify(rt,world,definition,path,hz,true,plan)):[]

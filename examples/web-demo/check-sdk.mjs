@@ -71,6 +71,24 @@ function exerciseCamera(kern: Kern) {
 export function exercise(kern: Kern){
     const generated=kern.prepareGame('Sammle drei Kristalle und öffne die Tür')
     if(!generated.ok||kern.playtest(generated.definition).outcome!=='won')throw Error('Generated game failed')
+    const escort=kern.gameplay({version:1,title:'Team',objective:'Folge',seconds:10,world:'arena',resource:'Team',
+        player:{controller:'character',camera:'third-person',health:100},
+        objects:[{id:'home',kind:'switch',center:[0,1,0],half:[1,2,1],trigger:{on:'use'}},
+          {id:'exit',kind:'finish',center:[0,1,-9],half:[1,2,1],trigger:{on:'use',end:'win'}}],
+        squad:{exit:'exit',people:[{id:'friend',at:'home',join:'home',faction:'neutral',health:100,speed:4}]}})
+    try{
+        escort.start()
+        const frame=escort.step({x:0,y:0,actions:1<<14})
+        if(frame.state.npcs?.people[0].faction!=='ally'||!frame.events.some(e=>e.type==='npc'))
+            throw Error('NPC join missing')
+        const copy=kern.restoreGameplay(JSON.parse(JSON.stringify(escort.save())))
+        try{
+            const input={x:0,y:1,actions:0}
+            for(let i=0;i<60;i++){copy.step(input);escort.step(input)}
+            if(copy.save().hash!==escort.save().hash||copy.state().npcs!.people[0].z>=0)
+                throw Error('Escort continuation mismatch')
+        }finally{copy.dispose()}
+    }finally{escort.dispose()}
     const live=kern.gameplay(generated.definition)
     try{
         live.start()

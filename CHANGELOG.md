@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.34.0 · Block 12 · 19.12.2026
+
+- [NPCs und Eskorten](docs/npcs.md) ergänzen neutrale Personen, Verbündete, Flucht, Deckung und Gruppenabstände.
+- Wachen können ihr Sichtfeld, Geräusche und Meldungen aus derselben Gruppe auswerten.
+- Das SDK liefert `state.npcs` sowie Ereignisse für Rollenwechsel, Verhalten, Gesundheit und Wahrnehmung. Die Marea-Eskorte wird bei 30, 60 und 120 Hz geprüft.
+
 ## Kern 0.33.0 · Block 11 · 19.12.2026
 
 - [Missionen mit mehreren Phasen](docs/story.md) unterstützen eigene Werte, Inventar, Zeitziel, Fähigkeiten und Gegnerprofile.
