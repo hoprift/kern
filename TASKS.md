@@ -629,9 +629,14 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 - [x] Wiederholte Lastvergleiche mit Hash-Prüfpunkten, Streuung und konfigurierbaren Warnschwellen automatisieren.
 
-## Phase 103 · Vorschlag
+## Phase 103
 
-- [ ] WASM-Speicher, JS-Heap und Renderer-Ressourcen über viele Szenenwechsel erfassen und dauerhaftes Wachstum eingrenzen.
+- [x] WASM-Speicher, JS-Heap und Renderer-Ressourcen über viele Szenenwechsel erfassen und dauerhaftes Wachstum eingrenzen.
+- [x] Renderressourcen beim Zurücksetzen der Sandbox freigeben und mit dem Browserprüflauf absichern.
+
+## Phase 104 · Vorschlag
+
+- [ ] Große Instanzgruppen räumlich aufteilen, Sichtbarkeit und Detailstufen prüfen sowie GPU-Zeit und Bildqualität vergleichen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

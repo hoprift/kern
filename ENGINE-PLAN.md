@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 102 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 103 · Kern 0.21.0**
 
-## Entwicklungsplan für Phase 86 bis 102
+## Entwicklungsplan für Phase 86 bis 103
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -25,6 +25,11 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 100 | Leistungsprüfung und Stabilität |
 | 101 | Physikprofil und Kontaktkosten |
 | 102 | Automatisierte Physikvergleiche |
+| 103 | Speicher über Szenenwechsel und Resets |
+
+## Phase 103 · Speicher und Lebensdauer
+
+Der Browserprüflauf vergleicht wiederholt dieselben Szenenzustände nach der Speicherbereinigung. Die Sandbox gibt beim Reset die Ressourcen der ersetzten Objekte frei. [Messverfahren und Rohdaten](docs/benchmarks.md) bilden die Grundlage für weitere Renderer-Tests.
 
 ## Phase 102 · Regressionstests
 

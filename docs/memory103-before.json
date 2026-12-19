@@ -1,0 +1,202 @@
+{
+  "browser": "159.0.4402.55",
+  "os": [
+    "win32",
+    "10.0.26300"
+  ],
+  "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti (0x00002803) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "size": [
+    660,
+    531
+  ],
+  "cycles": 6,
+  "route": [
+    [
+      "terrain",
+      0
+    ],
+    [
+      "joints",
+      8
+    ],
+    [
+      "queries",
+      12
+    ],
+    [
+      "load",
+      5001
+    ]
+  ],
+  "samples": [
+    {
+      "kind": "switch",
+      "i": 0,
+      "heap": 8163248,
+      "nodes": 1686,
+      "listeners": 111,
+      "wasm": 11665408,
+      "geometries": 16,
+      "textures": 3,
+      "programs": 14,
+      "materials": 22
+    },
+    {
+      "kind": "switch",
+      "i": 1,
+      "heap": 7953336,
+      "nodes": 1686,
+      "listeners": 111,
+      "wasm": 11665408,
+      "geometries": 16,
+      "textures": 3,
+      "programs": 14,
+      "materials": 22
+    },
+    {
+      "kind": "switch",
+      "i": 2,
+      "heap": 8121800,
+      "nodes": 1687,
+      "listeners": 111,
+      "wasm": 11665408,
+      "geometries": 16,
+      "textures": 3,
+      "programs": 14,
+      "materials": 22
+    },
+    {
+      "kind": "switch",
+      "i": 3,
+      "heap": 8167212,
+      "nodes": 1686,
+      "listeners": 111,
+      "wasm": 11665408,
+      "geometries": 16,
+      "textures": 3,
+      "programs": 14,
+      "materials": 22
+    },
+    {
+      "kind": "switch",
+      "i": 4,
+      "heap": 8213612,
+      "nodes": 1686,
+      "listeners": 111,
+      "wasm": 11665408,
+      "geometries": 16,
+      "textures": 3,
+      "programs": 14,
+      "materials": 22
+    },
+    {
+      "kind": "switch",
+      "i": 5,
+      "heap": 8364164,
+      "nodes": 1687,
+      "listeners": 111,
+      "wasm": 11665408,
+      "geometries": 16,
+      "textures": 3,
+      "programs": 14,
+      "materials": 22
+    },
+    {
+      "kind": "switch",
+      "i": 6,
+      "heap": 8315928,
+      "nodes": 1686,
+      "listeners": 111,
+      "wasm": 11665408,
+      "geometries": 16,
+      "textures": 3,
+      "programs": 14,
+      "materials": 22
+    },
+    {
+      "kind": "reset",
+      "i": 0,
+      "heap": 8028852,
+      "nodes": 1017,
+      "listeners": 109,
+      "wasm": 11665408,
+      "geometries": 40,
+      "textures": 6,
+      "programs": 18,
+      "materials": 25
+    },
+    {
+      "kind": "reset",
+      "i": 1,
+      "heap": 8019224,
+      "nodes": 1625,
+      "listeners": 109,
+      "wasm": 11665408,
+      "geometries": 47,
+      "textures": 6,
+      "programs": 18,
+      "materials": 25
+    },
+    {
+      "kind": "reset",
+      "i": 2,
+      "heap": 8134028,
+      "nodes": 1624,
+      "listeners": 109,
+      "wasm": 11665408,
+      "geometries": 54,
+      "textures": 6,
+      "programs": 18,
+      "materials": 25
+    },
+    {
+      "kind": "reset",
+      "i": 3,
+      "heap": 8182392,
+      "nodes": 1625,
+      "listeners": 109,
+      "wasm": 11665408,
+      "geometries": 61,
+      "textures": 6,
+      "programs": 18,
+      "materials": 25
+    },
+    {
+      "kind": "reset",
+      "i": 4,
+      "heap": 8216740,
+      "nodes": 1624,
+      "listeners": 109,
+      "wasm": 11665408,
+      "geometries": 68,
+      "textures": 6,
+      "programs": 18,
+      "materials": 25
+    },
+    {
+      "kind": "reset",
+      "i": 5,
+      "heap": 8244420,
+      "nodes": 1624,
+      "listeners": 109,
+      "wasm": 11665408,
+      "geometries": 75,
+      "textures": 6,
+      "programs": 18,
+      "materials": 25
+    },
+    {
+      "kind": "reset",
+      "i": 6,
+      "heap": 8313604,
+      "nodes": 1624,
+      "listeners": 109,
+      "wasm": 11665408,
+      "geometries": 82,
+      "textures": 6,
+      "programs": 18,
+      "materials": 25
+    }
+  ]
+}

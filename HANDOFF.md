@@ -2,7 +2,11 @@
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 102 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 103 · Kern 0.21.0
+
+## Phase 103
+
+Bei laufendem Playground auf Port 5173 im Projektverzeichnis `node tools/memory103-browser.mjs 50 .engine/memory103.json` ausführen. [Messwerte und Grenzen](docs/benchmarks.md) dokumentieren den behobenen Anstieg der Geometriezahl beim Reset. Phase 104 soll Sichtbarkeit und Detailstufen großer Instanzgruppen untersuchen.
 
 ## Phase 102
 

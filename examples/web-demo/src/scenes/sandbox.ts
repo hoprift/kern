@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeObject } from '@kern/renderer-three';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
@@ -264,7 +265,10 @@ class SandboxScene implements DemoScene {
       v.controls.update();
     }
     this.ctx.viewport.debug.add(staticCollidersDebug(this.engine, this.ctx.runtime.memory));
-    this.walls?.removeFromParent();
+    if (this.walls) {
+      this.walls.removeFromParent();
+      disposeObject(this.walls);
+    }
     this.walls = this.wallMeshes();
     this.ctx.viewport.root.add(this.walls);
     this.broken=0;
@@ -303,8 +307,7 @@ class SandboxScene implements DemoScene {
     for (const m of [this.spheres, this.boxes]) {
       if (!m) continue;
       m.removeFromParent();
-      m.geometry.dispose();
-      (m.material as THREE.Material).dispose();
+      disposeObject(m);
     }
     const nS = this.sandbox.entities.filter((e) => e.shape === 'sphere').length;
     const nB = this.sandbox.entities.filter((e) => e.shape === 'box' && !e.material).length;
@@ -385,9 +388,13 @@ class SandboxScene implements DemoScene {
     this.clearImpulse();
     this.log.replaceChildren();
     this.engine.raw.reset();
-    for (const c of this.cars) c.root.removeFromParent();
+    for (const c of this.cars) {
+      c.root.removeFromParent();
+      disposeObject(c.root);
+    }
     this.cars.length = 0;
     this.slots.clear();
+    disposeObject(this.ctx.viewport.debug);
     this.ctx.viewport.debug.clear();
     this.eventCount = 0;
     this.lastEventTick=-1;

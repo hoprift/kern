@@ -4,6 +4,11 @@
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 103 · 19.12.2026
+
+- Die Sandbox gibt beim Reset Geometrien und Materialien von Fahrzeugen, Wänden und Debug-Objekten sowie ersetzte Instanzpuffer frei.
+- Browserprüfung für WASM, JS-Heap, Renderer-Ressourcen, DOM und Listener bei wiederholten Szenenwechseln und Resets ergänzt.
+
 ## Phase 102 · 19.12.2026
 
 - Automatischer Vergleich zweier WASM-Pakete mit sechs Replayprüfungen und wiederholten Lastmessungen für Bewegung, Ruhe und dichtes Kontaktraster.

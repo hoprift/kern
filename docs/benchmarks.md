@@ -1,5 +1,22 @@
 # Benchmarks
 
+## Phase 103 · Speicher über Szenenwechsel und Resets am 19.12.2026
+
+Windows 10.0.26300, Ryzen 7 5700X, RTX 4060 Ti über ANGLE D3D11, Edge 159.0.4402.55, Zeichenpuffer 660 × 531. Kern Playground mit Release-WASM über `npm run dev` in `examples/web-demo` auf Port 5173. Im Projektverzeichnis mit dem vorhandenen Playwright aus dem benachbarten Shooter-Projekt ausführen. Für einen anderen Chromium-Pfad dient `KERN_BROWSER`.
+
+```powershell
+node tools/memory103-browser.mjs 50 .engine/memory103.json
+```
+
+Jeder Zyklus lädt Gelände, Gelenke, Abfragen und den Lasttest mit 5.000 Körpern. Danach folgt eine getrennte Reihe von Resets der Kistenwand. Je Reihe zwei Aufwärmrunden und ein Ausgangspunkt vor den 50 Wiederholungen. Die Simulation ist pausiert, jede Szene wird gerendert. Edge räumt vor jeder Stichprobe über das DevTools-Protokoll den Heap auf. Verglichen werden die Mediane der ersten und letzten drei Stichproben. Der Test meldet Wachstum ab einem zusätzlichen Rendererobjekt, Listener oder einer zusätzlichen WASM-Seite. Für den JS-Heap gilt eine Toleranz von 1 MiB, für DOM-Knoten 32. Das sind gewählte Warnschwellen. Code 2 meldet eine Überschreitung, Code 1 einen Testfehler.
+
+| Prüfpunkt | JS-Heap in Bytes | WASM in Bytes | Geometrien | Texturen | Programme | Materialien |
+|---|---:|---:|---:|---:|---:|---:|
+| Nach 200 Szenenwechseln | 8.214.416 → 8.981.148 | 11.665.408 → 11.665.408 | 16 → 16 | 3 → 3 | 14 → 14 | 22 → 22 |
+| Nach 50 Resets | 8.466.568 → 8.685.472 | 11.665.408 → 11.665.408 | 19 → 19 | 6 → 6 | 18 → 18 | 25 → 25 |
+
+Im [Vorversuch mit Phase 102](memory103-before.json) stieg der Geometriezähler zwischen Ausgangspunkt und sechstem Reset von 40 auf 82. Nach expliziter Freigabe der entfernten Objekte blieb er im [Langzeittest](memory103.json) durchgehend bei 19. Die Heap-Differenz beim Szenenwechsel lag bei 766.732 Bytes. Das Verfahren kann langsameres Wachstum unterhalb der Schwelle übersehen. Es misst die Länge des linearen WASM-Speichers, die V8-Heap-Belegung, Three.js-Zähler und eindeutige Materialien im Szenengraphen. GPU-Speicher in Bytes und die tatsächliche Belegung innerhalb des WASM-Puffers bleiben offen.
+
 ## Phase 102 · Automatischer Physikvergleich am 19.12.2026
 
 Im Projektverzeichnis nach dem Release-Build ausführen. Die Referenz muss ein separates, vertrauenswürdiges und ABI-kompatibles WASM-Paket mit `engine_wasm.js` und `engine_wasm_bg.wasm` sein. Vor einer Änderung lässt sich der Inhalt von `crates/engine-wasm/pkg` dafür in ein neues Verzeichnis unter `.engine` kopieren. Das Werkzeug lädt beide JS-Module lokal und verwendet für beide denselben aktuellen Szenenaufbau.
