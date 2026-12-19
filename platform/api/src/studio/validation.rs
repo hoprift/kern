@@ -52,6 +52,7 @@ pub(super) async fn project(
     owner: &str,
     id: &str,
     p: &mut Value,
+    generated: bool,
 ) -> Result<(), Error> {
     if p["id"] != id
         || !p["title"].is_string()
@@ -72,7 +73,7 @@ pub(super) async fn project(
     {
         return Err(INVALID);
     }
-    if let Some(value) = p.get("definition") {
+    if !generated && let Some(value) = p.get("definition") {
         definition(value)?;
     }
     let mut files = Vec::new();

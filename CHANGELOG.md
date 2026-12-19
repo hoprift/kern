@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Studio-Karten · 19.12.2026
+
+- Validierte Kartenentwürfe und reproduzierbare Kern-Pakete für Studio-Prompts.
+
+## Studio · 19.12.2026
+
+- Projektgebundene Marea-Archive und Kern-Pakete in PostgreSQL mit Kopie, Versionsverlauf, Zugriffsschutz und Wiederherstellungstest.
+
 ## Dokumentation · 19.12.2026
 
 Englische README mit SDK-Einstieg und neuen Bildern aus Valley, Physik-Sandbox und Character-Controller.

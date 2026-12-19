@@ -2,6 +2,22 @@
 
 Die Rust-API führt beim Start Migration `0007_studio.sql` aus. Sie setzt die bisherigen Plattformmigrationen sowie die Better-Auth-Tabellen voraus. Die Sitzung bestimmt das Konto über den vorhandenen Player-Extractor. Für alle öffentlichen Aufrufe gelten `Authorization: Bearer <Spieler-JWT>` und bei Schreibzugriffen mit Body `Content-Type: application/json`. Die Studio-Routen akzeptieren bis zu 8 MiB je Anfrage einschließlich verkleinerter Chatbilder. Die übrigen Routen behalten ihr bisheriges Limit.
 
+## Welten per Prompt
+
+Studio sendet für **create** und **update** die Eingabe in `project.forma.prompt`. Die Konto-API setzt die gespeicherte Basis und den Eigentümer ein. Forma verarbeitet derzeit feste Befehle, erzeugt den Entwurf und prüft Terrain, Straßen, freigegebene Modellrevisionen und 1 bis 12 Tore. Der Client erhält die spielbare Definition mit Welt-ID `studio`. Die bisherigen Definitionen bleiben ladbar. Ungültige Befehle ergeben HTTP 400. Kopie, Sicherung und Paketabruf nutzen dieselben Abläufe wie Marea.
+
+## Marea im Studio-Konto
+
+Migration `0008_studio_islands.sql` speichert pro Weltrevision das editierbare Forma-Archiv mit Prüfsumme und die Dateien des Kern-Exports. Die API benötigt Node mit `node:sqlite`, ein installiertes Forma-Projekt und `FORMA_ROOT` als absoluten Pfad zu dessen Verzeichnis. Sie startet `node --import tsx tools/studio-account.ts` bei einer Neuanlage oder Änderung der Beleuchtung. Der Worker erhält nur die vom Server ausgewählten Daten über stdin. Ohne Worker-Konfiguration liefern solche Schreibvorgänge 503.
+
+- Bei **create** setzt der Client `project.forma = "marea"` und lässt `definition` weg. Die API erzeugt die Definition mit den geprüften Revisionen.
+- Bei **update** bleibt die geladene Definition erhalten. Lediglich 60 oder 90 Sekunden sind frei wählbar. Optional setzt `project.forma = true` die vier Hafenlaternen und `false` entfernt sie. Das Kommando wird vor dem Speichern entfernt. Es gelten weiterhin requestId und baseVersion.
+- **island** nimmt `{id,hash}` entgegen. `GET /api/studio/projects/{id}/islands/{manifestHash}` liefert `{files}` mit Base64-Daten für das eigene Projekt. Die API liefert weder das Arbeitsarchiv noch Serverpfade. Kern prüft das Paket gegen die gespeicherte Definition.
+- **restore** referenziert den ursprünglichen Export. Eine folgende Bearbeitung erhält eine neue Weltrevision. **duplicate** kopiert den gewählten Stand in einen unabhängigen Projektbereich. **delete** entfernt auch alle zugehörigen Inselarchive und Exporte.
+- Die Datenbanktransaktion umfasst Projektversion, Auftragsbeleg und Weltpaket. Aktuell gelten 256 MiB je Konto für die serialisierten Inseldaten und 32 MiB je Worker-Ergebnis. Pro API-Prozess können zwei Worker gleichzeitig arbeiten, jeweils bis zu 30 Sekunden.
+
+Der Test `npm run test:island:account` in Studio erstellt eine temporäre PostgreSQL-Instanz, prüft zwei Konten, startet Auth und API neu und spielt nach pg_dump und pg_restore mit einer neuen Datenbank weiter. Die Sicherung im Test wird verworfen. Für den Betrieb getrennte regelmäßige Sicherungen, Aufbewahrung und Wiederherstellung einrichten. Die Archive enthalten die bisherige Welthistorie. Bei größeren Welten sollte der Speicherbedarf pro Revision reduziert werden.
+
 ## REST und Bridge
 
 Die Basis ist `/api/studio/projects`. IDs als einzelnes URL-Segment kodieren. Alle erfolgreichen Antworten haben Status 200.
@@ -36,7 +52,7 @@ Beispiel für ein älteres Projekt beim Anlegen
 
 - Project entspricht dem serialisierten Studio-Modell. Zulässig sind collect/dodge, Easy/Normal/Hard und Sunset/Ocean/Forest. Optional sind chat mit Einträgen `{prompt,reply,images?}`, threads mit `{id,turns}`, definition und manifest. Bilder sind data:image-Strings. PUT ersetzt das Projekt vollständig. Die ID muss mit dem Pfad übereinstimmen. IDs sind nicht leer, höchstens 512 UTF-8-Bytes lang und enthalten keine Pfadtrenner oder Steuerzeichen. Einzelne Punktsegmente sind ausgeschlossen.
 - Die API setzt version ab 1 und entfernt das lokale Feld versions. Die Historie liefert absteigend `{version,saved,project}` mit Serverzeit in Unix-Millisekunden. Eine alte lokale Historie wird beim Import nicht rekonstruiert.
-- Ohne definition gilt die geprüfte klassische Spielkonfiguration. Mit definition akzeptiert die API exakt das freigegebene Objekt aus `Studio/player/definition.ts` für markerRound, Schema 1, Switchback Revision 0, die beiden festgelegten Hashes, leere Assetliste, start, gate1 bis gate3 und 60 oder 90 Sekunden. Neue Welten und Assetrevisionen erfordern eine gemeinsame Erweiterung der Freigabeliste. Die API lädt keine Client-URLs.
+- Ohne definition gilt die geprüfte klassische Spielkonfiguration. Für Switchback akzeptiert die API exakt das freigegebene Objekt aus `Studio/player/definition.ts` für markerRound, Schema 1, Switchback Revision 0, die beiden festgelegten Hashes, leere Assetliste, start, gate1 bis gate3 und 60 oder 90 Sekunden. Neue Welten und Assetrevisionen erfordern eine gemeinsame Erweiterung der Freigabeliste. Die API lädt keine Client-URLs.
 - Die API setzt `manifest.player` auf die Vertragsversion `markerRound-v1` oder `legacy-v1`, `manifest.kern` auf `0.21.0` und `manifest.sdk` auf `1.2.0`. Diese Player-Kennungen bezeichnen die beiden Konfigurationsformate. Studio hat bislang keine separate Player-Paketversion. Bei einem Versionswechsel müssen die Pins zusammen mit der Freigabeliste aktualisiert werden.
 - `manifest.artifacts` enthält eine Liste verschiedener privater Datei-IDs, standardmäßig leer. Ein vertrauenswürdiger Produzent muss unveränderliche Dateien vorab in studio_files unter der jeweiligen Konto-ID ablegen. Es gibt keinen öffentlichen Upload. Ein Download prüft Projekt, Version, Referenz und Dateibesitzer. Duplikate können dieselben Dateien nutzen. Das Löschen entfernt alle Projektsnapshots, lässt die ID gesperrt und erhält unabhängige Dateien und Quittungen. Eine Bereinigung unreferenzierter Dateien obliegt dem Produzenten.
 - baseVersion muss unter Kontosperre der aktuellen Version entsprechen. Restore übernimmt die gespeicherte Konfiguration samt Pins in eine neue Version und behält chat, threads, runs, best, save, saves und progress des aktuellen Projekts. Duplikate beginnen mit Version 1 und leerem Verlauf ohne Spielstände. Die Tabelle game_data bleibt unberührt.

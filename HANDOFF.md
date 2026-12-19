@@ -1,5 +1,9 @@
 # HANDOFF – Arbeitsstand von Kern
 
+Studio erstellt und ändert Welten per Prompt. Die Konto-API übergibt den gespeicherten Stand an Forma. Die Tests umfassen Marea, Frostpine Pass und Copper Bend.
+
+Die separate Plattform-API speichert Marea im Studio-Konto. Einrichtung und Test stehen in [Studio-API](platform/studio-api.md). Für neue Inselstände benötigt sie FORMA_ROOT und Node.
+
 Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detailanleitungen bleiben deutsch.
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.

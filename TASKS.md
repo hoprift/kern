@@ -1,5 +1,9 @@
 # TASKS
 
+- [x] Freie Forma-Karten im Studio-Konto anlegen, bearbeiten, wiederherstellen und kopieren.
+
+- [x] Studio-Konten mit Forma-Insel, Projektkopie und PostgreSQL-Wiederherstellung testen.
+
 - [x] Englische README und aktuelle Playground-Aufnahmen für Valley, Physik-Sandbox und Character-Controller.
 
 - [x] Kern 0.22.0 · Verfolgerkamera im installierten SDK exportieren, Spielerpose und Reset dokumentieren und im isolierten Verbraucher unter Node und im Browser testen.

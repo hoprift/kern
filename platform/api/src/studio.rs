@@ -3,6 +3,7 @@ use axum::extract::Query;
 use sha2::{Digest, Sha256};
 use sqlx::{Postgres, Transaction};
 
+mod island;
 mod validation;
 const MISSING: Error = StatusCode::NOT_FOUND;
 const INVALID: Error = StatusCode::BAD_REQUEST;
@@ -11,6 +12,10 @@ type Tx = Transaction<'static, Postgres>;
 
 pub fn routes() -> Router<App> {
     Router::new()
+        .route(
+            "/api/studio/projects/{id}/islands/{hash}",
+            get(island::package),
+        )
         .route("/api/studio/projects", get(list).post(create))
         .route(
             "/api/studio/projects/{id}",
@@ -274,6 +279,11 @@ async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> 
             .execute(&mut *tx)
             .await
             .map_err(db)?;
+        sqlx::query("DELETE FROM studio_islands WHERE project=$1")
+            .bind(&id)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
         (None, json!({"ok":true}))
     } else {
         let saved = sqlx::query_scalar::<_, i64>(
@@ -311,9 +321,6 @@ async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> 
             }
             Delete => unreachable!(),
         };
-        if matches!(op, Create | Update) {
-            validation::project(&mut tx, &owner, &target, &mut project).await?;
-        }
         let n: i64 = if matches!(op, Create | Duplicate) {
             sqlx::query("INSERT INTO studio_projects(id,player,head) VALUES($1,$2,1)")
                 .bind(&target)
@@ -332,6 +339,25 @@ async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> 
             .await
             .map_err(db)?
         };
+        if matches!(op, Create | Update) {
+            let generated = island::prepare(&mut tx, &owner, &target, head, &mut project).await?;
+            validation::project(&mut tx, &owner, &target, &mut project, generated).await?;
+        }
+        if op == Duplicate
+            && matches!(
+                project["definition"]["pin"]["world"]["id"].as_str(),
+                Some("marea" | "studio")
+            )
+        {
+            let copied=sqlx::query("INSERT INTO studio_islands(project,hash,revision,namespace,archive,checksum,files)
+                    SELECT $1,hash,revision,namespace,archive,checksum,files FROM studio_islands WHERE project=$2 AND hash=$3")
+                    .bind(&target).bind(&id).bind(project["definition"]["pin"]["manifestHash"].as_str().ok_or(INVALID)?)
+                    .execute(&mut *tx).await.map_err(db)?;
+            if copied.rows_affected() != 1 {
+                return Err(MISSING);
+            }
+            island::quota(&mut tx, &owner).await?;
+        }
         project["version"] = json!(n);
         sqlx::query(
             "INSERT INTO studio_versions(project,version,saved,snapshot) VALUES($1,$2,$3,$4)",
