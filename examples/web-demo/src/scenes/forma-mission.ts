@@ -1,3 +1,4 @@
+import {palettes} from '../../../../packages/engine-runtime/src/presentation.ts'
 import {planMission} from '../../../../packages/engine-runtime/src/mission-plan.ts'
 import {Cache,Matrix4,InstancedMesh,type Mesh,Object3D,Vector3} from 'three'
 import {missionSource,type MissionBundle} from '../../../../packages/engine-runtime/src/forma-bundle.ts'
@@ -43,6 +44,7 @@ export function missionBrief(g:GameDefinition){
   if(!plan)return
   const label=el('small'),title=el('h2'),copy=el('p'),controls=el('footer')
   const box=el('aside',{className:'mission-brief'},label,title,copy,controls)
+  if(g.presentation)box.style.setProperty('--tone',palettes[g.presentation.look].accent)
   const difficulty={easy:'Leicht',normal:'Normal',hard:'Schwer'}[plan.difficulty]
   label.textContent=plan.place+'   /   '+difficulty+'   /   '+g.seconds+' s'
   document.getElementById('viewport')!.append(box)
@@ -52,9 +54,11 @@ export function missionBrief(g:GameDefinition){
     box.dataset.result=String(result)
     if(result){
       title.textContent=['','Mission geschafft',g.kit?.mode==='stealth'?'Entdeckt':g.kit?.mode==='defense'?'Basis verloren':'Besiegt','Zeit abgelaufen'][result]
+      label.textContent=plan.place+'   /   '+plan.genre+'   /   '+difficulty
       copy.textContent=points+' Punkte   ·   '+elapsed.toFixed(1)+' s   ·   '+hp+' Leben'
       controls.textContent='R   ·   Noch einmal spielen'
     }else{
+      label.textContent=plan.place+'   /   '+difficulty+'   /   '+g.seconds+' s'
       title.textContent=plan.genre
       copy.textContent=g.objective+(plan.pickups===plan.goals?' Am letzten Fundort erneut E drücken.':'')
       controls.textContent='P Start   ·   WASD Bewegen'+(plan.gates||plan.hold?'':'   ·   E Aktion')+
@@ -79,7 +83,8 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
     if(preview.hidden)return
     try{
       const p=planMission(prompt.value)
-      preview.textContent=p.genre+' · '+p.place+' · '+p.seconds+' s · '+p.goals+' Zielmarker · '+p.guards+' Wachen'+
+      const light={night:'Nacht',coast:'Mittag',alpine:'Morgen',dusk:'Dämmerung',storm:'Regen',sunset:'Abend'}[p.presentation.look]
+      preview.textContent=light+' · '+p.genre+' · '+p.place+' · '+p.seconds+' s · '+p.goals+' Zielmarker · '+p.guards+' Wachen'+
         (p.pickups?' · '+p.pickups+' '+p.resource:'')+(p.pickups===p.goals?' · Letzter Fundort ist Ausgang':'')
     }catch(error){preview.textContent=(error as Error).message}
   }

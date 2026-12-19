@@ -36,7 +36,8 @@ export function footPlacement(model: AnimatedModel, ctx: SceneContext, raw: Wasm
     if (!grounded) return 0;
     for (const leg of legs) leg.foot.getWorldPosition(leg.ankle);
     const [left,right] = legs;
-    const base = model.root.position.y;
+    // The avatar may be parented to a moving roll pivot. Sample support in world space.
+    const base = model.root.getWorldPosition(pole).y;
     const ptr = raw.sync_feet(left.ankle.x,left.ankle.z,right.ankle.x,right.ankle.z,base);
     if (!view?.byteLength) view = new Float32Array(ctx.runtime.memory.buffer, ptr, 8);
     let count = 0, drop = 0;
@@ -52,7 +53,7 @@ export function footPlacement(model: AnimatedModel, ctx: SceneContext, raw: Wasm
       count++;
     }
     hips.position.y -= Math.min(.25,drop);
-    facing.set(0,0,1).applyQuaternion(model.root.quaternion);
+    facing.set(0,0,1).applyQuaternion(model.root.getWorldQuaternion(rotation));
     for (const leg of legs) {
       if (!leg.marker.visible) continue;
       leg.upper.getWorldPosition(pole).add(facing);

@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 141 · Kern 0.29.0
+**Stand:** 19.12.2026 · Phase 148 · Kern 0.30.0
+
+## Block 8 · Phasen 142 bis 148
+
+[Darstellung](docs/darstellung.md) wird über presentation in der Spieldefinition gewählt. Reaktionen im Playground liegen in game-feel.ts, die Profilauswahl im SDK in presentation.ts. Der Ton bleibt pro Sitzung optional. `node tools/mission148-browser.mjs --shots` prüft die Spielszene im laufenden Playground auf 127.0.0.1:5173. Aufnahmen liegen lokal in .engine/phase148.
 
 ## Block 7 · Phasen 136 bis 141
 

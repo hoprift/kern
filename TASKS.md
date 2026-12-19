@@ -692,6 +692,16 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Phase 121 · Bot-Läufe und Replays bei 30, 60 und 120 Hz auswerten.
 - [x] Phase 122 · [Begrenzte Korrekturen](docs/game-generation.md), erneute Prüfung, Bericht und revisionsgeschütztes Speichern.
 
+## Block 8 · Spielgefühl
+
+- [x] Phase 142 · Skelettreaktionen und Weltkoordinaten für die Fußstützen.
+- [x] Phase 143 · Schulterkamera, Sichtfeld und Erschütterung.
+- [x] Phase 144 · Rückstoß, Trefferpause, Funken und Schadensanzeige.
+- [x] Phase 145 · Materialabhängige Schritte, räumliche Signale und Umgebungsgeräusche.
+- [x] Phase 146 · Missionsanzeige mit Lebensbalken und Ausrüstung.
+- [x] Phase 147 · Himmel, Licht, Nebel, Wetter und Farbstimmung.
+- [x] Phase 148 · [Darstellungsprofile für Prompt, SDK und Replay](docs/darstellung.md).
+
 ## Block 7 · Fähigkeiten und Spielmodi
 
 - [x] Phase 136 · Bewegung mit Ausdauer und Ausweichrolle sowie optionalem Doppelsprung.

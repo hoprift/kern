@@ -1,6 +1,20 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 141 · Kern 0.29.0**
+**Stand 19.12.2026 · Phase 148 · Kern 0.30.0**
+
+## Block 8 · Darstellung und Spielgefühl
+
+[Darstellungsprofile](docs/darstellung.md) verbinden die geprüften Spielregeln mit Kamera, Licht, Klang und Anzeigen im Playground. Die Simulation läuft unabhängig von der Darstellung.
+
+| Phase | Aufgabe |
+|---|---|
+| 142 | Bewegungsübergänge und Reaktionen über die vorhandene Skelettanimation legen |
+| 143 | Schulterkamera, bewegungsabhängiges Sichtfeld und Erschütterungen an die Mission binden |
+| 144 | Treffer durch Funken, Rückstoß, Schadenszahlen und kurze Posenpausen anzeigen |
+| 145 | Schritte an Oberflächen koppeln und räumliche Aktionen mit Umgebungsgeräuschen verbinden |
+| 146 | Vitalität, Auftrag, Ausrüstung und Ergebnis lesbar gruppieren |
+| 147 | Tageslicht, Wetter und Farbgebung auf Forma-Welten anwenden |
+| 148 | Darstellungsprofil aus dem Prompt ableiten und in der Spieldefinition speichern |
 
 ## Block 7 · Fähigkeiten und Spielmodi
 

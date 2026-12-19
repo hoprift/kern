@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.30.0 · Block 8 · 19.12.2026
+
+- [Darstellungsprofile](docs/darstellung.md) für Forma-Missionen mit Tageszeit, Wetter, Schulterkamera und abgestimmten Anzeigen.
+- Der Playground zeigt Reaktionen auf Treffer und Landungen, blendet Schaden ein und spielt räumliche Signale ab. Die Fußstützen verwenden die Weltposition auch unter einem beweglichen Drehpunkt.
+- Das SDK exportiert presentationFor, palettes und den Typ Presentation. Das Feld presentation ist optional.
+
 ## Kern 0.29.0 · Block 7 · 19.12.2026
 
 - Optionale Fähigkeiten in Einzelspieler-Missionen mit Ausdauer, Rolle und Doppelsprung. Belegungen lassen sich im Playground ändern.

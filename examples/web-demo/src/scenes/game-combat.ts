@@ -76,12 +76,15 @@ export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera
       root.visible=a.health>0||a.flash>0
       body.rotation.y=Math.atan2(chest.x-a.x,chest.z-a.z)
       body.scale.setScalar(a.health?1:a.flash/(hz*.13))
+      bar.visible=a.health>0
+      body.rotation.x=-.27*Math.min(1,a.flash/(hz*.12))
       bar.quaternion.copy(camera.quaternion)
       hp.scale.x=a.health/(e.health+Math.min(wave-1,12)*5)
       hp.position.x=(hp.scale.x-1)*.6
       ring.visible=a.mode==='windup'
       eye.color.setHex(a.flash?0xffffff:ring.visible?0xffab0a:0xff3559)
-      armor.emissive.setHex(a.flash?0xf9ffff:ring.visible?0xb22a05:0x180707)
+      armor.emissive.setHex(a.flash?0xff8224:ring.visible?0xb22a05:0x180707)
+      armor.emissiveIntensity=a.flash?Math.min(1,a.flash/(hz*.1)):1
       const target=base??chest
       shot(origin,target,e.range>=2&&a.mode==='recover'&&a.ticks>Math.ceil(e.cooldownMs*hz/1000)-.12*hz&&origin.distanceTo(target)<=e.range+.1)
       if(hit)pulse(chest,origin,!melee&&!!a.flash)

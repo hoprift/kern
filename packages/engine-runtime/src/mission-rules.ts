@@ -4,6 +4,7 @@ import type {FormaMarker} from './forma/package.ts'
 
 export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPlan,damage:number){
   if(goals.length<Math.max(p.pickups,p.guards,p.gates))throw Error('Zu wenige Forma-Ziele für diesen Spielplan')
+  g.presentation=p.presentation
   if(p.kit)g.kit=p.kit
   if(p.gates){
     if(p.kit?.mode==='trial')g.objective='Durchlaufe '+p.gates+' Tore vor Ablauf der Zeit. Shift sprintet, Leertaste springt zweimal.'

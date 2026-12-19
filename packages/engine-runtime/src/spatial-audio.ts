@@ -14,6 +14,7 @@ interface Point {
 export class SpatialAudio {
   private ctx = new AudioContext();
   private master = this.ctx.createGain();
+  private wind?:{source:AudioBufferSourceNode;filter:BiquadFilterNode;level:GainNode}
   private voices = 0;
   private eventGain = 1;
   private motorGain = 1;
@@ -69,6 +70,32 @@ export class SpatialAudio {
     source.stop(t + decay);
   }
 
+  // One filtered noise loop per session, silent outside an active outdoor mission.
+  ambience(hz:number,rain:boolean){
+    if(this.disposed||(!hz&&!this.wind))return
+    const c=this.ctx
+    if(!this.wind){
+      const source=c.createBufferSource(),filter=c.createBiquadFilter(),level=c.createGain()
+      const buffer=c.createBuffer(1,c.sampleRate*3,c.sampleRate)
+      const samples=buffer.getChannelData(0)
+      let seed=127
+      for(let i=0;i<samples.length;i++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0
+        samples[i]=seed/2147483648-1
+      }
+      source.buffer=buffer
+      source.loop=true
+      filter.type='lowpass'
+      level.gain.value=0
+      source.connect(filter).connect(level).connect(this.master)
+      source.start()
+      this.wind={source,filter,level}
+    }
+    const {filter,level}=this.wind
+    filter.frequency.setTargetAtTime(rain?2500:hz||300,c.currentTime,.25)
+    level.gain.setTargetAtTime(hz?this.eventGain*(rain?.085:.055):0,c.currentTime,.18)
+  }
+
   private resetRoad() { this.road?.reset(); }
 
   resetVehicle() {
@@ -95,6 +122,10 @@ export class SpatialAudio {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.wind?.source.stop()
+    this.wind?.source.disconnect()
+    this.wind?.filter.disconnect()
+    this.wind?.level.disconnect()
     this.road?.dispose();
     this.motor?.dispose();
     this.limiter.disconnect();

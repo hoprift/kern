@@ -1,3 +1,4 @@
+import {validPresentation,type Presentation} from './presentation.ts'
 import type {TrackLayout} from './track.ts'
 
 type Vec=[number,number,number]
@@ -49,6 +50,7 @@ export interface Kit {
   doubleJump:boolean
 }
 export interface GameDefinition {
+  presentation?:Presentation
   kit?:Kit
   combat?:Combat
   version:1
@@ -80,7 +82,7 @@ function vector(v:unknown,path:string,half=false) {
 }
 
 export function parseGame(value:unknown):GameDefinition {
-  fields(value,'version title objective world seconds resource player objects combat kit','game')
+  fields(value,'version title objective world seconds resource player objects combat kit presentation','game')
   const g=value as GameDefinition
   expect(g.version===1,'version','Nur Version 1 wird unterstützt')
   label(g.title,'title');label(g.objective,'objective',200);label(g.resource,'resource',24)
@@ -91,6 +93,7 @@ export function parseGame(value:unknown):GameDefinition {
   expect(p.camera==='top'||p.camera===(p.controller==='vehicle'?'vehicle.chase':'third-person'),'player.camera','Kamera passt nicht zur Steuerung')
   number(p.health,'player.health',1)
   if(p.spawn!==undefined) vector(p.spawn,'player.spawn')
+  if(g.presentation!==undefined)expect(validPresentation(g.presentation),'presentation','Ungültiges Darstellungsprofil')
   if(g.kit!==undefined){
     const k=g.kit
     fields(k,'mode waves ammo meds boosts doubleJump','kit')

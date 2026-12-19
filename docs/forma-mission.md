@@ -1,4 +1,6 @@
-# Level aus Forma · Kern 0.29.0
+# Level aus Forma · Kern 0.30.0
+
+Wünsche zu Kamera, Tageszeit und Wetter fließen in ein [Darstellungsprofil](darstellung.md) ein.
 
 Zusätzlich können Prompts [Spielprofile mit Fähigkeiten und Wellen](spielprofile.md) aktivieren.
 

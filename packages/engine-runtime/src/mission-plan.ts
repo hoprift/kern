@@ -1,3 +1,4 @@
+import {presentationFor} from './presentation.ts'
 import type {Kit} from './game-definition.ts'
 import {planGame} from './game-plan.ts'
 
@@ -54,7 +55,7 @@ export function planMission(idea:string){
   const limited=/begrenzt|knapp|limited/.test(text)
   const kit:Kit|undefined=active?{mode,waves,ammo:stealth||trial?0:limited?Math.max(6,p.enemies*waves*3):Math.max(24,p.enemies*waves*6),
     meds:stealth||trial?0:2,boosts:stealth||trial?0:1,doubleJump:trial||/doppelsprung|double jump/.test(text)}:undefined
-  return {kit,hold,title,genre,worldPrompt,place,goals,ordered,clear,either,resource,pickups:p.pickups,guards:p.enemies,
+  return {presentation:presentationFor(text,mode,!!p.enemies),kit,hold,title,genre,worldPrompt,place,goals,ordered,clear,either,resource,pickups:p.pickups,guards:p.enemies,
     gates:p.gates,seconds:p.seconds,difficulty:p.difficulty}
 }
 export type MissionPlan=ReturnType<typeof planMission>

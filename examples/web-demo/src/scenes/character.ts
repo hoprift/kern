@@ -244,7 +244,7 @@ export interface Avatar {
   readonly description?: string;
   dispose?(): void;
   readonly root: THREE.Object3D;
-  update(st: CharacterState, dt: number): void;
+  update(st: CharacterState, dt: number, rolling?:boolean): void;
 }
 
 /** The engine mannequin with the locomotion graph (sim state → animation). */
@@ -266,7 +266,7 @@ export class MannequinAvatar implements Avatar {
     this.feet = footPlacement(model, ctx, engine.raw);
   }
 
-  update(st: CharacterState, dt: number): void {
+  update(st: CharacterState, dt: number, rolling=false): void {
     this.feet.restore();
     if (dt > 0) {
       const params = characterParams(st);
@@ -275,7 +275,7 @@ export class MannequinAvatar implements Avatar {
     }
     this.grounded = st.grounded;
     this.player.apply(st.speed);
-    this.supported = this.feet.apply(st.grounded);
+    this.supported = this.feet.apply(st.grounded&&!rolling);
   }
 
   dispose() {

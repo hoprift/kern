@@ -1,3 +1,4 @@
+import {palettes,type Presentation} from '../../../packages/engine-runtime/src/presentation.ts'
 import * as T from 'three';
 import type { materialFor } from '../../../packages/engine-runtime/src/materials.ts';
 
@@ -110,6 +111,7 @@ export class Atmosphere {
   private grounded = true;
   private lastTick = 0;
   private scene = '';
+  presentation?:Presentation
   private hour = 14;
   private firstFrame = true;
   private flash = 0;
@@ -123,6 +125,8 @@ export class Atmosphere {
 
   reset(scene: string) {
     this.scene = scene;
+    this.presentation=undefined
+    this.sound?.ambience(0,false)
     this.lastTick = this.speed = this.stepDistance = this.flash = 0;
     this.hour = this.cfg.daylight;
     this.firstFrame = true;
@@ -165,9 +169,23 @@ export class Atmosphere {
     const elapsed = Math.max(0, Math.min(0.2, time - this.lastTick));
     this.lastTick = time;
     const alpha = this.firstFrame ? 1 : 1 - Math.exp(-4 * dt);
-    this.hour += (cfg.daylight - this.hour) * alpha;
-    const sky = lighting(this.hour, cfg.weather);
-    const outdoors = ['explore', 'forma', 'character', 'racing'].includes(this.scene);
+    const profile=this.presentation
+    const weather=profile?.weather??cfg.weather
+    this.hour += ((profile?.hour??cfg.daylight) - this.hour) * alpha;
+    const sky = lighting(this.hour, weather);
+    if(profile){
+      const colors=palettes[profile.look]
+      if(weather==='clear')sky.sky=colors.sky
+      if(profile.look==='sunset')sky.sunColor=0xffc48a
+      if(profile.look==='night'||profile.look==='dusk'){
+        sky.fill+=.42
+        sky.ambient=0xb6cfff
+        sky.distance=Math.min(105,sky.distance)
+        sky.fogStart=.1
+      }
+      this.sound?.ambience(running?colors.wind:0,weather==='rain')
+    }
+    const outdoors = !!profile|| ['explore', 'forma', 'character', 'racing'].includes(this.scene);
     this.scratch.setHex(outdoors ? sky.sky : 0x15181e).multiplyScalar(0.09 + 0.91 * sky.day);
     this.sky.lerp(this.scratch, alpha);
     v.scene.background = this.sky;
@@ -177,7 +195,7 @@ export class Atmosphere {
     v.scene.fog = this.fog;
     const focus = target ?? this.origin;
     v.daylight.update(v.camera, v.controls.target, v.sun, v.fill, sky, alpha, outdoors ? this.sky : undefined);
-    v.surfaces.update(cfg.weather === 'rain', dt, this.firstFrame,
+    v.surfaces.update(weather === 'rain', dt, this.firstFrame,
       cfg.reflections ? v.profile.reflection : 0, this.sky, v.fill);
     this.firstFrame = false;
     this.sound?.update(
@@ -188,7 +206,7 @@ export class Atmosphere {
       this.driving && running,
       this.wheels, time, this.forward,
     );
-    const wet = cfg.weather === 'rain' || this.surface?.wet;
+    const wet = weather === 'rain' || this.surface?.wet;
     if (!this.driving && this.grounded) {
       this.stepDistance += elapsed * this.speed;
       if (this.stepDistance >= 1.55) {
