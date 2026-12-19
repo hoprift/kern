@@ -226,12 +226,29 @@ struct ContactPoint {
     spin: [(f32, f32); 2],
 }
 
+/// Completed stages in execution order. Time is sampled only by the caller.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(usize)]
+pub enum Phase {
+    Integration,
+    Broad,
+    Narrow,
+    Support,
+    Prepare,
+    Impulses,
+    Correction,
+    Events,
+}
+
 /// Reusable buffers and the touching pairs of the previous tick.
 #[derive(Debug, Default, Clone)]
 pub struct PhysicsState {
     pub(crate) joints: joints::Joints,
     pub(crate) samples: Option<Vec<ContactSample>>,
     proxies: Vec<Proxy>,
+    pairs: Vec<(u32, u32)>,
+    z_blocks: Vec<(f32, f32)>,
+    positions: Vec<Vec3>,
     contacts: Vec<ContactPoint>,
     gathered: Vec<(Contact, Option<[f32; 2]>, Vec3)>,
     scratch: Vec<u32>,
@@ -332,11 +349,14 @@ impl PhysicsState {
         cfg: &PhysicsConfig,
         dt: f32,
         sleep: bool,
+        mark: &mut dyn FnMut(Phase),
     ) -> u32 {
+        mark(Phase::Integration);
         self.events.clear();
         self.collect(entities, dt);
-        self.narrow(entities, cfg, dt);
+        self.find_contacts(entities, cfg, dt, mark);
         self.static_contacts(entities, statics, cfg);
+        mark(Phase::Support);
         let count = self
             .contacts
             .iter()
@@ -347,7 +367,11 @@ impl PhysicsState {
                 .prepare(entities, &mut self.contacts, cfg.gravity);
         }
         self.joints.prepare(entities, dt, cfg.gravity);
+        mark(Phase::Prepare);
         self.solve(entities, cfg, sleep);
+        mark(Phase::Impulses);
+        self.correct_positions(entities, cfg, sleep);
+        mark(Phase::Correction);
         if let Some(samples) = &mut self.samples {
             for c in &self.contacts {
                 samples.push(ContactSample {
@@ -362,6 +386,7 @@ impl PhysicsState {
         }
         self.joints.finish(entities);
         self.finish_events(entities);
+        mark(Phase::Events);
         count
     }
 
@@ -392,18 +417,49 @@ impl PhysicsState {
         });
     }
 
-    fn narrow(&mut self, entities: &[Entity], cfg: &PhysicsConfig, dt: f32) {
+    fn find_contacts(
+        &mut self,
+        entities: &[Entity],
+        cfg: &PhysicsConfig,
+        dt: f32,
+        mark: &mut dyn FnMut(Phase),
+    ) {
+        // Bound temporary memory even for many overlapping, filtered bodies.
+        const BATCH: usize = 8192;
         self.contacts.clear();
         self.touching_next.clear();
         self.candidates = 0;
+        self.pairs.clear();
+        const BLOCK: usize = 8;
         let n = self.proxies.len();
+        // Adjacent proxies in columns often share a narrow Z interval.
+        // Reject disjoint blocks without changing the order of surviving pairs.
+        self.z_blocks.clear();
+        for block in self.proxies.as_chunks::<BLOCK>().0 {
+            let mut min = f32::INFINITY;
+            let mut max = f32::NEG_INFINITY;
+            for p in block {
+                min = min.min(p.bounds.min.z);
+                max = max.max(p.bounds.max.z);
+            }
+            self.z_blocks.push((min, max));
+        }
         for i in 0..n {
             let pi = self.proxies[i];
-            for j in i + 1..n {
+            let mut j = i + 1;
+            while j < n {
                 let pj = self.proxies[j];
                 if pj.bounds.min.x > pi.bounds.max.x {
                     break;
                 }
+                if j.is_multiple_of(BLOCK) && j + BLOCK <= n {
+                    let (lo, hi) = self.z_blocks[j / BLOCK];
+                    if lo > pi.bounds.max.z || hi < pi.bounds.min.z {
+                        j += BLOCK;
+                        continue;
+                    }
+                }
+                j += 1;
                 // Sorted minima and the break above already guarantee X overlap.
                 if pj.bounds.min.z > pi.bounds.max.z
                     || pj.bounds.max.z < pi.bounds.min.z
@@ -418,106 +474,121 @@ impl PhysicsState {
                 } else {
                     (pj.index, pi.index)
                 };
-                let (ea, eb) = (&entities[ia as usize], &entities[ib as usize]);
-                let (Some(ba), Some(bb)) = (ea.body, eb.body) else {
-                    continue;
-                };
-                if !ba.collides_with(&bb) {
-                    continue;
+                self.pairs.push((ia, ib));
+                if self.pairs.len() == BATCH {
+                    mark(Phase::Broad);
+                    self.narrow(entities, cfg, dt);
+                    mark(Phase::Narrow);
+                    self.pairs.clear();
                 }
-                let (inv_a, inv_b) = (ba.inv_mass(), bb.inv_mass());
-                let trigger = ba.trigger || bb.trigger;
-                if inv_a == 0.0 && inv_b == 0.0 && !trigger {
-                    continue; // two immovable bodies
-                }
-                self.candidates += 1;
-                let (ca, cb) = (
-                    ea.collider.expect("proxy has collider"),
-                    eb.collider.expect("proxy has collider"),
-                );
-                let (pa, pb) = (ea.transform.position, eb.transform.position);
-                for (ca, da) in ea.parts(ca) {
-                    for (cb, db) in eb.parts(cb) {
-                        let Some((mut normal, depth)) =
-                            pair_contact(ca.shape, pa + da, cb.shape, pb + db)
-                        else {
+            }
+        }
+        mark(Phase::Broad);
+        self.narrow(entities, cfg, dt);
+        mark(Phase::Narrow);
+    }
+
+    fn narrow(&mut self, entities: &[Entity], cfg: &PhysicsConfig, dt: f32) {
+        for &(ia, ib) in &self.pairs {
+            let (ea, eb) = (&entities[ia as usize], &entities[ib as usize]);
+            let (Some(ba), Some(bb)) = (ea.body, eb.body) else {
+                continue;
+            };
+            if !ba.collides_with(&bb) {
+                continue;
+            }
+            let (inv_a, inv_b) = (ba.inv_mass(), bb.inv_mass());
+            let trigger = ba.trigger || bb.trigger;
+            if inv_a == 0.0 && inv_b == 0.0 && !trigger {
+                continue; // two immovable bodies
+            }
+            self.candidates += 1;
+            let (ca, cb) = (
+                ea.collider.expect("proxy has collider"),
+                eb.collider.expect("proxy has collider"),
+            );
+            let (pa, pb) = (ea.transform.position, eb.transform.position);
+            for (ca, da) in ea.parts(ca) {
+                for (cb, db) in eb.parts(cb) {
+                    let Some((mut normal, depth)) =
+                        pair_contact(ca.shape, pa + da, cb.shape, pb + db)
+                    else {
+                        continue;
+                    };
+                    if ca.planar || cb.planar {
+                        normal.y = 0.0;
+                        let Some(n) = normal.try_normalize() else {
                             continue;
                         };
-                        if ca.planar || cb.planar {
-                            normal.y = 0.0;
-                            let Some(n) = normal.try_normalize() else {
-                                continue;
-                            };
-                            normal = n;
-                        }
-                        let id_pair = (ea.id().to_bits(), eb.id().to_bits(), trigger);
-                        if trigger {
-                            if depth > 0.0 {
-                                self.touching_next.push(id_pair);
-                            }
-                            continue;
-                        }
-                        let rel = ea.velocity.linear - eb.velocity.linear;
-                        let yaw = if ea.vehicle.is_some() && eb.compound.is_none() {
-                            let (arm, gain) = crate::interaction::yaw_contact(eb, ea, -normal);
-                            (gain != 0.).then_some((ib, arm, gain))
-                        } else if eb.vehicle.is_some() && ea.compound.is_none() {
-                            let (arm, gain) = crate::interaction::yaw_contact(ea, eb, normal);
-                            (gain != 0.).then_some((ia, arm, gain))
-                        } else {
-                            None
-                        };
-                        let point = if matches!(cb.shape, Shape::Sphere { .. }) {
-                            pb + db + support(cb.shape, normal)
-                        } else {
-                            pa + da + support(ca.shape, -normal)
-                        };
-                        let mut vn = rel.dot(normal)
-                            + yaw.map_or(0., |(i, arm, _)| {
-                                entities[i as usize].velocity.angular.y * arm
-                            });
-                        for (e, n, inv) in [(ea, normal, inv_a), (eb, -normal, inv_b)] {
-                            if e.compound.is_some() {
-                                vn += lever(e, point, n, inv).0.dot(e.velocity.angular);
-                            }
-                        }
-                        if depth <= 0.0 && vn * dt > depth {
-                            continue; // separated and not closing the gap this tick
-                        }
-                        let e = cfg.combine[1].apply(ba.restitution, bb.restitution, || {
-                            ba.restitution.max(bb.restitution)
-                        });
-                        // Bouncing pairs get their full restitution even when the
-                        // contact is still speculative (they meet within this tick),
-                        // otherwise the gap closes exactly.
-                        let target = if vn < -cfg.restitution_threshold {
-                            -e * vn
-                        } else if depth < 0.0 {
-                            depth / dt
-                        } else {
-                            0.0
-                        };
-                        self.touching_next.push(id_pair);
-                        self.contacts.push(ContactPoint {
-                            point,
-                            yaw,
-                            a: ia,
-                            b: ib,
-                            normal,
-                            depth,
-                            pa,
-                            pb,
-                            inv_a,
-                            inv_b,
-                            friction: cfg.combine[0].apply(ba.friction, bb.friction, || {
-                                (ba.friction * bb.friction).sqrt()
-                            }),
-                            target,
-                            normal_impulse: 0.0,
-                            tangent_impulse: Vec3::ZERO,
-                            spin: [(0., 0.); 2],
-                        });
+                        normal = n;
                     }
+                    let id_pair = (ea.id().to_bits(), eb.id().to_bits(), trigger);
+                    if trigger {
+                        if depth > 0.0 {
+                            self.touching_next.push(id_pair);
+                        }
+                        continue;
+                    }
+                    let rel = ea.velocity.linear - eb.velocity.linear;
+                    let yaw = if ea.vehicle.is_some() && eb.compound.is_none() {
+                        let (arm, gain) = crate::interaction::yaw_contact(eb, ea, -normal);
+                        (gain != 0.).then_some((ib, arm, gain))
+                    } else if eb.vehicle.is_some() && ea.compound.is_none() {
+                        let (arm, gain) = crate::interaction::yaw_contact(ea, eb, normal);
+                        (gain != 0.).then_some((ia, arm, gain))
+                    } else {
+                        None
+                    };
+                    let point = if matches!(cb.shape, Shape::Sphere { .. }) {
+                        pb + db + support(cb.shape, normal)
+                    } else {
+                        pa + da + support(ca.shape, -normal)
+                    };
+                    let mut vn = rel.dot(normal)
+                        + yaw.map_or(0., |(i, arm, _)| {
+                            entities[i as usize].velocity.angular.y * arm
+                        });
+                    for (e, n, inv) in [(ea, normal, inv_a), (eb, -normal, inv_b)] {
+                        if e.compound.is_some() {
+                            vn += lever(e, point, n, inv).0.dot(e.velocity.angular);
+                        }
+                    }
+                    if depth <= 0.0 && vn * dt > depth {
+                        continue; // separated and not closing the gap this tick
+                    }
+                    let e = cfg.combine[1].apply(ba.restitution, bb.restitution, || {
+                        ba.restitution.max(bb.restitution)
+                    });
+                    // Bouncing pairs get their full restitution even when the
+                    // contact is still speculative (they meet within this tick),
+                    // otherwise the gap closes exactly.
+                    let target = if vn < -cfg.restitution_threshold {
+                        -e * vn
+                    } else if depth < 0.0 {
+                        depth / dt
+                    } else {
+                        0.0
+                    };
+                    self.touching_next.push(id_pair);
+                    self.contacts.push(ContactPoint {
+                        point,
+                        yaw,
+                        a: ia,
+                        b: ib,
+                        normal,
+                        depth,
+                        pa,
+                        pb,
+                        inv_a,
+                        inv_b,
+                        friction: cfg.combine[0].apply(ba.friction, bb.friction, || {
+                            (ba.friction * bb.friction).sqrt()
+                        }),
+                        target,
+                        normal_impulse: 0.0,
+                        tangent_impulse: Vec3::ZERO,
+                        spin: [(0., 0.); 2],
+                    });
                 }
             }
         }
@@ -676,6 +747,7 @@ impl PhysicsState {
         }
         for _ in 0..cfg.iterations {
             self.joints.solve(entities);
+            let mut unchanged = self.joints.states().len() == 0;
             for c in &mut self.contacts {
                 let k = c.inv_a + c.inv_b;
                 let rel = vel(entities, c.a) - vel(entities, c.b);
@@ -697,6 +769,7 @@ impl PhysicsState {
                 let old = c.normal_impulse;
                 c.normal_impulse = (old + dj).max(0.0);
                 dj = c.normal_impulse - old;
+                unchanged &= dj == 0.;
                 let mut impulse = c.normal * dj;
                 // Friction against the tangential velocity, bounded by the cone.
                 let rel = rel + impulse * k;
@@ -712,10 +785,15 @@ impl PhysicsState {
                     let max = c.friction * c.normal_impulse;
                     let want = c.tangent_impulse - vt / kt;
                     let clamped = want.clamp_length_max(max);
+                    unchanged &= clamped == c.tangent_impulse;
                     impulse += clamped - c.tangent_impulse;
                     c.tangent_impulse = clamped;
                 }
                 kick(entities, c, impulse);
+            }
+            // Exact fixed point only. No tolerance and no early exit with joints.
+            if unchanged {
+                break;
             }
         }
         self.warm.clear();
@@ -730,25 +808,33 @@ impl PhysicsState {
         }
         // Keys are unique (occurrence counter), so the order is total.
         self.warm.sort_unstable_by_key(|w| w.0);
+    }
+
+    fn correct_positions(&mut self, entities: &mut [Entity], cfg: &PhysicsConfig, sleep: bool) {
         // Position correction, iterated with the current positions so a
         // push on one contact is seen by the next (stacks, statics below).
-        let pos = |entities: &[Entity], i: u32| {
-            if i == STATIC {
-                Vec3::ZERO
-            } else {
-                entities[i as usize].transform.position
-            }
-        };
+        if self.contacts.is_empty() {
+            return;
+        }
+        // Keep iterative writes local instead of walking full entity records.
+        let positions = &mut self.positions;
+        positions.clear();
+        positions.extend(entities.iter().map(|e| e.transform.position));
         let passes = if sleep {
             POSITION_ITERATIONS * 3
         } else {
             POSITION_ITERATIONS
         };
         let slop = if sleep { cfg.slop.min(0.001) } else { cfg.slop };
-        for _ in 0..passes {
+        for pass in 0..passes {
             let mut corrected = false;
             for c in &self.contacts {
-                let moved = (pos(entities, c.a) - c.pa) - (pos(entities, c.b) - c.pb);
+                let b = if c.b == STATIC {
+                    Vec3::ZERO
+                } else {
+                    positions[c.b as usize]
+                };
+                let moved = (positions[c.a as usize] - c.pa) - (b - c.pb);
                 let depth = c.depth - moved.dot(c.normal);
                 let excess = depth - slop;
                 if excess <= 0.0 {
@@ -756,14 +842,20 @@ impl PhysicsState {
                 }
                 let push = c.normal * (excess * cfg.correction / (c.inv_a + c.inv_b));
                 corrected = true;
-                entities[c.a as usize].transform.position += push * c.inv_a;
+                positions[c.a as usize] += push * c.inv_a;
                 if c.b != STATIC {
-                    entities[c.b as usize].transform.position -= push * c.inv_b;
+                    positions[c.b as usize] -= push * c.inv_b;
                 }
             }
             if !corrected {
+                if pass == 0 {
+                    return;
+                }
                 break;
             }
+        }
+        for (e, p) in entities.iter_mut().zip(positions) {
+            e.transform.position = *p;
         }
     }
 
@@ -835,6 +927,11 @@ fn pair_contact(a: Shape, pa: Vec3, b: Shape, pb: Vec3) -> Option<(Vec3, f32)> {
             let normal = if dist > 1e-6 { d / dist } else { Vec3::X };
             Some((normal, ra + rb - dist))
         }
+        (Shape::Aabb { half: a }, Shape::Aabb { half: b }) => crate::collision::aabb_vs_aabb(
+            Aabb::from_center_half(pa, a),
+            Aabb::from_center_half(pb, b),
+        )
+        .map(|c| (c.normal, c.depth)),
         (_, Shape::Sphere { radius }) => {
             contact(a, pa, &StaticShape::Sphere { center: pb, radius }).map(|c| (c.normal, c.depth))
         }
@@ -879,6 +976,26 @@ mod tests {
         Collider, Engine, EngineConfig, InputState, StaticShape, Transform, VehicleParams,
     };
     use glam::Vec2;
+
+    #[test]
+    fn overlapping_triggers_survive_batch_boundaries() {
+        let mut e = engine();
+        for _ in 0..130 {
+            let mut body = Body::dynamic(1.0);
+            body.trigger = true;
+            ball(&mut e, Vec3::ZERO, Vec3::ZERO, 0.5, body);
+        }
+        let mut batches = 0;
+        e.step_profiled(&mut |phase| {
+            if matches!(phase, Phase::Narrow) {
+                batches += 1;
+            }
+        });
+        assert_eq!(batches, 2);
+        assert_eq!(e.collision_events().len(), 130 * 129 / 2);
+        e.step();
+        assert!(e.collision_events().is_empty());
+    }
 
     fn engine() -> Engine {
         let mut e = Engine::new(EngineConfig::default());

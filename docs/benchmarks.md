@@ -1,5 +1,21 @@
 # Benchmarks
 
+## Phase 101 · Kontaktphysik am 19.12.2026
+
+Windows 10.0.26300 x64, Ryzen 7 5700X, Node 25.8.1, rustc 1.100.1, wasm-pack 0.15.1, WASM Release bei 60 Hz. Drei Läufe mit `node tools/compare100.ts .engine/ref101` gegen das WASM-Paket von `f4c7af8`. Die Reihenfolge beider Versionen wechselt pro Stichprobe. Die Tabelle zeigt für jede Spalte den Median der drei Laufwerte in ms für einen normalen Tick ohne Profiler, Matrixtransfer oder Rendering.
+
+| 5.000 Körper | Median vorher | Median danach | p95 vorher | p95 danach |
+|---|---:|---:|---:|---:|
+| Erster Tick im dichten Raster | 21,796 | 14,192 | 24,261 | 15,259 |
+| Bewegung | 5,896 | 5,801 | 7,238 | 7,073 |
+| Ruhe | 0,040 | 0,039 | 0,045 | 0,045 |
+
+Pro Lauf 8 Aufwärm- und 32 Messticks mit jeweils neuem Raster. Bei Bewegung und Ruhe jeweils 240 fortlaufende Messticks nach 30 bzw. 90 Aufwärmticks. Der Raster-Median sank in allen drei Läufen um 31 bis 35 Prozent. Das Raster-p95 schwankte danach zwischen 14,13 und 27,04 ms. Das Zeitbudget von 16,67 ms ist damit weiterhin nicht zuverlässig eingehalten. Bei Bewegung lag p95 in allen Paaren etwas niedriger. Die geringe Differenz ist angesichts der Streuung vorsichtig zu bewerten.
+
+[Einzelläufe samt Matrixtransfer und Phasenprofilen](physics101.json). Die separaten Diagnoseläufe mit `node tools/profile101.ts` enthalten Messaufwand. Die erste Diagnose entstand bereits mit aufgeteilter Kontaktsuche vor den Optimierungen. Im Raster war die Impulslösung mit 5,70 ms Median der teuerste Schritt. Im abschließenden Profil lag sie bei 2,28 ms und die Positionskorrektur bei 3,51 ms. Die Diagnoseläufe waren ungepaart.
+
+`node tools/parity101.ts .engine/ref101` prüfte 424 Ticks mit Raster, Bewegung, Kistenwand, Gelenken und Stapeln. Zustands-Hashes sowie die Bytefolgen von 254.667 Kontaktproben und 31.261 Ereignissen stimmten überein. Alle fünf Aufzeichnungen der Referenz liefen mit einem Prüfpunkt pro Tick ohne Abweichung durch.
+
 ## Phase 100 · Vergleich mit Phase 99 am 19.12.2026
 
 **Umgebung** Windows 10.0.26300 x64, Ryzen 7 5700X, Node 25.8.1, rustc 1.100.1, wasm-pack 0.15.1, Release. Referenz `5faef9e`, gleicher Szenenaufbau und 60 Hz. [Messprotokolle](audit100.json) enthalten die aggregierten Einzelläufe. Alle Zeitangaben in ms. p95 ist die Grenze für die schnellsten 95 Prozent der Stichproben.

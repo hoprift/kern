@@ -622,9 +622,14 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] GPU-Zeit, Szenenwechsel, Langzeitstabilität, Wiedergabe und Modulgrenzen prüfen.
 - [x] Produktionsreife einschätzen und Phasen 101 bis 110 priorisieren.
 
-## Phase 101 · Vorschlag
+## Phase 101
 
-- [ ] Aufwand für Kandidaten, Kontakte, Solver und Positionskorrektur getrennt messen. Zeitspitzen im dichten Raster reduzieren und p95 bei Bewegung absichern.
+- [x] Kandidaten, Kontakte, Solver und Positionskorrektur messen. Rasterspitzen reduzieren und p95 bei Bewegung in drei Vergleichsläufen prüfen.
+- [x] Kontaktfolgen, Ereignisse und Replays gegen Phase 100 prüfen.
+
+## Phase 102 · Vorschlag
+
+- [ ] Wiederholte Lastvergleiche mit Hash-Prüfpunkten, Streuung und konfigurierbaren Warnschwellen automatisieren.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

@@ -13,6 +13,8 @@ export interface SceneContext {
   tickRate: number;
   /** Ask the app to rebuild the scene (e.g. after a setting changed). */
   rebuild(): void;
+  /** Pause and advance the active scene by one instrumented tick. */
+  profileStep(): Float64Array | undefined;
   /**
    * Aborted when another scene load starts. Async scenes must check it
    * after every await and not touch the viewport once it is aborted.

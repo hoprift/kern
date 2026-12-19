@@ -3,6 +3,7 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
 import { observerView } from './observer.ts';
+import {physicsProfile} from './physics-profile.ts';
 import {terrainLab} from './terrain-lab.ts';
 import {cameraLab} from './camera-lab.ts';
 import {queryLab} from './query-lab.ts';
@@ -81,6 +82,7 @@ class SandboxScene implements DemoScene {
   private markings?:ReturnType<typeof yardMarkings>;
   private debris?:ReturnType<typeof debrisBatches>;
   private observer?:ReturnType<typeof observerView>;
+  private profile?:ReturnType<typeof physicsProfile>;
   private terrainLab?:ReturnType<typeof terrainLab>;
   private cameraLab?:ReturnType<typeof cameraLab>;
   private queries?:ReturnType<typeof queryLab>;
@@ -159,6 +161,10 @@ class SandboxScene implements DemoScene {
       mode.id='load-mode';
       ctx.settings.append(section('Lasttest',row('Testkörper',count),row('Aufbau',mode),
         el('p',{},'Beim Kugelregen kommt ein Fahrzeug hinzu. Das dichte Raster erzeugt viele Kontakte im ersten Tick. Mit Klick ruhende Körper anstoßen.')));
+    }
+    if(state.scenario==='load' || state.scenario==='wall'){
+      this.profile=physicsProfile(ctx,()=>this.engine.raw.tick);
+      ctx.settings.append(this.profile.panel);
     }
     if (state.scenario==='wall') {
       this.markings=yardMarkings(ctx.viewport.root,'wall');
@@ -374,6 +380,7 @@ class SandboxScene implements DemoScene {
   }
 
   reset(): void {
+    this.profile?.reset();
     this.patrol?.reset();
     this.clearImpulse();
     this.log.replaceChildren();
