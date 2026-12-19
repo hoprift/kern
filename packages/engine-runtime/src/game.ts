@@ -2,6 +2,8 @@ import {EngineBridge,type EngineRuntime} from './engine-bridge.ts'
 import {gameObjects,parseGame,type GameDefinition} from './game-definition.ts'
 import {MATERIAL_SETUP,setupRacing,setupTrack,type TrackLayout} from './track.ts'
 
+import {solids,patrolMask,GroundQueries} from './forma/ground.ts'
+
 export const ATTACK=1<<15
 export const USE=1<<14
 export function buildGame(rt:EngineRuntime,value:unknown,hz:number,track?:TrackLayout) {
@@ -54,6 +56,31 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
   }))
   if(!actor||!raw.configure_game(actor,Math.round(raw.tick_rate*g.seconds),g.player.health,bounds,words))
     throw Error('Spielaufbau abgelehnt')
+  if(g.world!=='arena'&&track?.profile&&g.player.controller==='character'){
+    const profile=track.profile
+    const list=solids(profile)
+    const slots=Int32Array.from(rules.map(o=>{
+      const t=o.trigger!,prop=t.hideProp??t.showProp
+      if(!prop)return 0
+      const matches=list.filter(c=>c.src===prop)
+      if(matches.length!==1||matches[0].shape!=='box'||matches[0].q||matches[0].tilt)
+        throw Error('Ein einzelner Forma-Boxcollider wird benötigt · '+prop)
+      return (list.indexOf(matches[0])+1)*(t.hideProp?1:-1)
+    }))
+    if((slots.some(Boolean)||g.combat)&&!raw.bind_mission(slots,g.combat?patrolMask(profile):new Uint8Array()))
+      throw Error('Forma-Bindung abgelehnt')
+    const ground=new GroundQueries(profile,()=>raw)
+    for(const enemy of g.combat?.enemies??[]){
+      for(const key of ['spawn','patrol'] as const){
+        const p=enemy[key]
+        if(!p)continue
+        const marker=track.markers?.find(m=>m.id===(key==='spawn'?enemy.spawnMarker:enemy.patrolMarker))
+        if(!marker||marker.kind==='spawn'||marker.position[0]!==p[0]||marker.position[2]!==p[1]||
+          !ground.at(marker.position,{mode:'walk',radius:.4,height:1.6}).ok)
+          throw Error('Ungültiger Forma-Gegnerpunkt · '+enemy.id)
+      }
+    }
+  }
   if(g.combat) {
     const {weapon,clear,enemies}=g.combat
     const ticks=(ms:number)=>Math.max(1,Math.ceil(raw.tick_rate*ms/1000))
@@ -71,6 +98,6 @@ export function combatStatus(packet:Float32Array,definition:GameDefinition) {
   if(!combat)return null
   return {reload:packet[0],target:combat.enemies[packet[1]-1]?.id??null,enemies:combat.enemies.map((e,i)=>{
     const at=2+i*6
-    return {id:e.id,x:packet[at],z:packet[at+1],health:packet[at+2],mode:enemyModes[packet[at+3]],ticks:packet[at+4],flash:packet[at+5]}
+    return {id:e.id,x:packet[at],y:packet[2+combat.enemies.length*6+i]??0,z:packet[at+1],health:packet[at+2],mode:enemyModes[packet[at+3]],ticks:packet[at+4],flash:packet[at+5]}
   })}
 }

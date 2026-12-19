@@ -336,6 +336,10 @@ impl WasmEngine {
             .configure_game(EntityId::from_bits(actor), limit, health, rules)
     }
 
+    pub fn bind_mission(&mut self, slots: &[i32], walkable: &[u8]) -> bool {
+        self.engine.bind_mission(slots, walkable)
+    }
+
     pub fn configure_combat(
         &mut self,
         range: f32,

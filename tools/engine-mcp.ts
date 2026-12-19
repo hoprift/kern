@@ -69,9 +69,11 @@ const planFields={
   difficulty:{type:'string',enum:['easy','normal','hard']}
 } satisfies Record<string,Schema>
 export const TOOLS: ToolDef[] = [
-  {name:'forma_mission',title:'Forma-Welt mit geprüftem Ziellauf',readOnly:false,
+  {name:'forma_mission',title:'Forma-Welt mit Ziellauf oder Infiltration',readOnly:false,
     description:'Forma erzeugt Welt, Props, Wege und Zielmarker. Kern prüft Boden, Wegvarianten, Sieg und Replay. Optional als lokales Playground-Paket speichern.',
-    inputSchema:obj({prompt:str('Forma-Weltidee',{maxLength:1000}),seconds:int('Zeitlimit',1,3600),save:bool('Lokal in .engine speichern')},['prompt']),
+    inputSchema:obj({prompt:str('Forma-Weltidee',{maxLength:1000}),mode:str('Missionsmodus',{enum:['run','infiltration']}),
+      barrier:str('ID des Forma-Props als Schranke'),guards:{type:'array',maxItems:12,items:obj({spawn:str('Zielmarker'),patrol:str('Patrouillenziel')},['spawn'])},
+      seconds:int('Zeitlimit',1,3600),save:bool('Lokal in .engine speichern')},['prompt']),
     run:op('forma_mission')},
   {name:'game_generate',title:'Spiel planen, bauen und testen',readOnly:false,
     description:'Spielidee als prompt oder expliziten plan angeben. Rennen mit Toren oder zu Fuß sammeln, kämpfen, ausweichen und Türen öffnen. Bot und Replay prüfen den Sieg. Nur mit id und expectedRevision speichern.',

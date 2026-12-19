@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 126 · Kern 0.26.0
+**Stand:** 19.12.2026 · Phase 130 · Kern 0.27.0
+
+## Block 5 · Phasen 127 bis 130
+
+[Infiltration](docs/forma-mission.md) im Playground unter Spiele · Definitionen wählen. Frostpine Pass eignet sich mit dem optionalen Zaunsegment object28 für die Prop-Prüfung. Wachen verwenden vorhandene Zielmarker. Die beiden Siege lassen sich über separate Replays prüfen. Das Paket enthält die Optionen für die erneute Vorbereitung. Für den Browsertest mit laufendem IPv4-Entwicklungsserver `node tools/mission130-browser.mjs --shots` ausführen. Die Bilder bleiben lokal unter .engine/phase130.
 
 ## Block 4 · Phasen 123 bis 126
 

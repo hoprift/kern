@@ -1,4 +1,4 @@
-# Level aus Forma · Kern 0.26.0
+# Level aus Forma · Kern 0.27.0
 
 ## Aufgabenverteilung
 
@@ -14,6 +14,28 @@ Kern verwendet den geprüften Export. Es bindet Punkte, Reihenfolge, Zeitlimit u
 4. Über **Paket speichern** die Welt und Regeloptionen als JSON sichern. **Lauf speichern** liefert das verifizierte 60-Hz-Replay. Bei erfolgreichem Alternativlauf ist auch **Umweg speichern** verfügbar. Vor einer späteren Wiedergabe das zugehörige Paket erneut laden.
 
 Die Erstellung im Browser funktioniert auf dem lokalen HTTP-Entwicklungsserver. Ein statischer Build kann Pakete importieren. Aus dem Export werden nur Dateien und Pin mit Regeloptionen weitergegeben. Der Browser verwendet das mit Kern ausgelieferte Forma-Lademodul. Die Welt wird im Arbeitsspeicher gehalten. Das zuletzt geladene Paket wird beim Wechsel zu einer neuen Forma-Mission ersetzt. Bestehende Studio-Konten und die registrierten Kopien unter worlds bleiben unverändert.
+
+## Infiltration
+
+Im Playground den Modus **Infiltration** wählen. P startet, E interagiert, F greift an. Die ersten Ziele liefern je einen Schlüssel und zehn Punkte. Das letzte Ziel ist der Ausgang. Bei fester Reihenfolge schaltet jeder Schlüssel den nächsten frei. Wer alle Schlüssel am Ausgang einsetzt, erhält 150 Punkte. Alternativ geben besiegte Wachen je 200 Punkte. Nach dem letzten Sieg kann man den Ausgang auch ohne Schlüssel für 50 weitere Punkte benutzen. Sind beide Wege offen, werden zuerst die Schlüssel eingesetzt.
+
+```powershell
+node tools/engine-cli.ts forma_mission --prompt "Frostpine Pass" --mode infiltration --barrier object28 --save
+```
+
+Der optionale Parameter barrier bindet ein vorhandenes Zaunsegment in dieser Welt. Der erste Schlüssel blendet es aus und gibt den Weg durch das Segment frei. Beim Betreten des Ausgangs wird es wiederhergestellt, sofern die Figur die Fläche freigibt. Die Form und Lage des Zauns stammen aus Forma. Der Zaun ist in diesem Beispiel für den Sieg entbehrlich.
+
+Im SDK und über MCP sind eigene Wachpunkte möglich. Der Modus verwendet alle 2 bis 12 Ziele. Die Zielanzahl target betrifft den Ziellauf. Ohne guards patrouillieren bis zu drei Wachen vom jeweiligen Schlüssel zum nächsten Marker. Die Auswahl der Marker ist eine Spielregel. Die exportierten Positionen bleiben unverändert.
+
+```ts
+const mission = kern.prepareMission(world, {
+  mode: 'infiltration', guards: [{spawn: 'gate1', patrol: 'gate2'}]
+})
+```
+
+Eine eigene Spieldefinition kann etwa eine Kiste über `prop` anstelle von `marker` als Interaktionszentrum wählen. Eine Regel mit `on: 'use'`, `grant: 1` und `hideProp` mit derselben ID nimmt sie einmalig ins Inventar auf. Für ein abschließbares Tor kann eine Regel mit `cost: 1` dessen ID als hideProp verwenden. Eine spätere Regel mit showProp muss die öffnende Aktion in requires nennen. Pro ID ist jeweils eine Öffnung und Schließung möglich. Schaltbare Props benötigen eine eigene Boxkollision ohne Neigung und ein separat adressierbares Modell. Die Wachen benötigen ein Geländeprofil mit begehbaren Flächen.
+
+Der Bericht enthält tests für den Schlüssellauf und combatTests für den Kampflauf. Der Bot verwendet beim Kampf keine Schlüssel. Beide Varianten müssen bei 30, 60 und 120 Hz die erwartete Abschlussregel auslösen. Über **Kampf speichern** lässt sich das zweite 60-Hz-Replay sichern. `node tools/mission130-browser.mjs --shots` prüft die Interaktion, den Paketimport und das Kampfreplay im Playground.
 
 ## Werkzeuge und SDK
 

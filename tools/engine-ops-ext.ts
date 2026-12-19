@@ -827,10 +827,11 @@ export function game_generate(opts:WriteOpts & {prompt?:string;plan?:GamePlan;id
   })
 }
 
-export function forma_mission(opts:{prompt:string;seconds?:number;save?:boolean}){
+export function forma_mission(opts:{prompt:string;seconds?:number;mode?:'run'|'infiltration';barrier?:string;guards?:{spawn:string;patrol?:string}[];save?:boolean}){
   return timed('forma_mission',async()=>{
     try{
       const data=await exportMission(ROOT,opts.prompt,opts.seconds)
+      data.options={...data.options,mode:opts.mode,barrier:opts.barrier,guards:opts.guards}
       const world=await missionWorld(data)
       const {definition,report}=prepareMission(await engineRuntime(),world,data.options)
       const file=opts.save===true?storeMission(ROOT,data):undefined

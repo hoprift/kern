@@ -1,4 +1,6 @@
-# Gegner und Kampf · Kern 0.24.0
+# Gegner und Kampf · Kern 0.27.0
+
+Auf [Forma-Gelände](forma-mission.md) verweisen spawnMarker und patrolMarker auf vorhandene Marker. Die zugehörigen XZ-Werte müssen genau übereinstimmen. Der Core prüft bei Bewegung die Begehbarkeit, Höhenunterschiede und Hindernisse. Die Sichtprüfung verwendet einen Strahl zwischen beiden Figuren. Die SDK-Ausgabe enthält auch die Höhe y. Das bisherige Arena-Beispiel funktioniert weiter.
 
 Im [Spieldefinitionsformat](game-definition.md) aktiviert das optionale Feld `combat` Gegner für eine Figur in der flachen Arena. Die Beispiele ohne dieses Feld behalten ihre Simulation und ihre Replay-Hashes. Im Playground unter **Spiele · Definitionen** die **Wächterhalle** wählen. P startet, F oder Gamepad-Taste 3 greift an, R startet neu. Halten wiederholt den Angriff, sobald die Waffe bereit ist.
 

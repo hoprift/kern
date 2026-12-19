@@ -1,6 +1,17 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 126 · Kern 0.26.0**
+**Stand 19.12.2026 · Phase 130 · Kern 0.27.0**
+
+## Block 5 · Missionen in Forma-Welten
+
+Forma liefert weiterhin alle statischen Inhalte und Positionen. Kern bindet daran einmalige Aktionen und Gegner. [Infiltration](docs/forma-mission.md) nutzt dieselbe Welt für zwei Lösungswege.
+
+| Phase | Aufgabe |
+|---|---|
+| 127 | Interaktionen und Inventar an Prop-IDs binden, Sichtbarkeit und Kollision gemeinsam schalten |
+| 128 | Wachen an Marker binden und Gelände, Wasser und Sichtlinien berücksichtigen |
+| 129 | Schlüssel, Voraussetzungen, Punkte und alternative Siege kombinieren |
+| 130 | Beide Siege mit Eingaben und Replays bei drei Tickraten nachweisen |
 
 ## Block 4 · Level aus Forma
 

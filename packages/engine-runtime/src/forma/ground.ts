@@ -72,6 +72,18 @@ function contains(points: [number, number][], x: number, z: number) {
     }
     return inside
 }
+/** Bake the authored terrain mask and water exclusions once per setup. */
+export function patrolMask(p:Profile){
+    const t=p.terrain
+    if(!t)throw Error('Forma-Gegner benötigen einen Terrainexport')
+    const mask=t.walkable.slice()
+    for(let i=0;i<mask.length;i++){
+        const x=t.origin[0]+i%t.nx*t.cell,z=t.origin[1]+Math.floor(i/t.nx)*t.cell
+        const wet=p.water&&((p.water.sea!==null&&t.heights[i]<p.water.sea)||p.water.bodies.some(b=>t.heights[i]<=b.level&&contains(b.points,x,z)))
+        if(wet||terrainMaterial(p,x,z)?.id==='water')mask[i]=0
+    }
+    return mask
+}
 function inRect(r: { min: number[]; size: number[] }, x: number, z: number) {
     return x >= r.min[0] && z >= r.min[1] && x <= r.min[0] + r.size[0] && z <= r.min[1] + r.size[1]
 }

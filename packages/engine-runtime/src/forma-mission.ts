@@ -1,7 +1,7 @@
 import type {WorldSource} from './session.ts'
 import type {EngineRuntime} from './engine-bridge.ts'
 import {parseGame,type GameDefinition,type GameObject} from './game-definition.ts'
-import {buildGame} from './game.ts'
+import {ATTACK,USE,buildGame} from './game.ts'
 import {CHARACTER_ACTION} from './character.ts'
 import {encodeMeta,runReplay} from './replay.ts'
 import {GroundQueries,type Agent} from './forma/ground.ts'
@@ -12,6 +12,9 @@ export interface MissionOptions {
   seconds?:number
   ordered?:boolean
   target?:number
+  mode?:'run'|'infiltration'
+  guards?:{spawn:string;patrol?:string}[]
+  barrier?:string
 }
 const walker:Agent={mode:'walk',radius:.36,height:1.8}
 function distance(a:Vec3,b:Vec3){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])}
@@ -46,6 +49,37 @@ export function markerMission(world:WorldSource,options:MissionOptions={}){
   return {definition,start,goals,ordered,target}
 }
 
+function infiltration(base:ReturnType<typeof markerMission>,options:MissionOptions){
+  const {goals,definition:g}=base
+  if(goals.length<2)throw Error('Für die Mission fehlen Sammelpunkt und Ausgang')
+  const keys=goals.slice(0,-1),exit=goals.at(-1)!
+  const guards=options.guards??keys.slice(0,3).map((m,i)=>({spawn:m.id,patrol:goals[i+1].id}))
+  if(!Array.isArray(guards)||guards.length===0||guards.length>12)throw Error('1 bis 12 Wachposten erwartet')
+  if(guards.some(a=>!a||typeof a.spawn!=='string'||(a.patrol!==undefined&&(!a.patrol||typeof a.patrol!=='string')))||new Set(guards.map(a=>a.spawn)).size!==guards.length)throw Error('Eindeutige Wachpunkte erwartet')
+  const position=(id:string):[number,number]=>{
+    const point=goals.find(m=>m.id===id)
+    if(!point)throw Error('Wachpunkt fehlt in Forma · '+id)
+    return [point.position[0],point.position[2]]
+  }
+  g.combat={weapon:{range:8,damage:25,cooldownMs:360},clear:false,enemies:guards.map((guard,i)=>({
+    id:'guard-'+(i+1),spawnMarker:guard.spawn,spawn:position(guard.spawn),
+    patrolMarker:guard.patrol,patrol:guard.patrol?position(guard.patrol):undefined,
+    health:75,windupMs:950,range:3,damage:12,cooldownMs:1100,reward:200,speed:2.2,sight:13
+  }))}
+  const objects:GameObject[]=keys.map((m,i)=>({
+    id:'key-'+(i+1),kind:'pickup',marker:m.id,half:g.objects[i].half,
+    trigger:{on:'use',grant:1,points:10,requires:base.ordered&&i?['key-'+i]:[],hideProp:i===0?options.barrier:undefined}
+  }))
+  const finish={kind:'finish' as const,marker:exit.id,half:g.objects[goals.length-1].half}
+  if(options.barrier)objects.push({...finish,id:'restore',kind:'switch',trigger:{on:'enter',requires:['key-1'],showProp:options.barrier}})
+  objects.push({...finish,id:'escape',trigger:{on:'use',cost:keys.length,points:150,end:'win'}},
+    {...finish,id:'assault',trigger:{on:'use',minScore:guards.length*200,points:50,end:'win'}})
+  g.objects=objects
+  g.resource='Schlüssel'
+  g.objective='Mit E '+keys.length+' Schlüssel sammeln oder alle Wachen besiegen. Am Ausgang E drücken.'
+  return {...base,definition:parseGame(g),target:goals.length}
+}
+
 function findRoute(ground:GroundQueries,from:FormaMarker,to:FormaMarker){
   const a=from.position,b=to.position
   const path=ground.path(a,b,walker)
@@ -64,7 +98,7 @@ function findRoute(ground:GroundQueries,from:FormaMarker,to:FormaMarker){
   return {from:from.id,to:to.id,path,bypass,turns,narrow,meters:length(path),extraMeters:bypass.length?length(bypass)-length(path):null,climb}
 }
 
-function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],hz:number){
+function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],hz:number,assault=false){
   const {engine,characterId}=buildGame(rt,g,hz,world.layout)
   const raw=engine.raw,state=new Uint32Array(9)
   try {
@@ -75,11 +109,13 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
       while(i<path.length-1&&Math.hypot(p[0]-path[i][0],p[2]-path[i][2])<.24){i++;last=tick}
       if(tick-last>hz*3)throw Error('Bot blockiert bei Wegpunkt '+i+' · '+hz+' Hz')
       const dx=path[i][0]-p[0],dz=path[i][2]-p[2],d=Math.max(.2,Math.hypot(dx,dz))
-      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional)
+      const use=state[7]&&tick%2===0&&(!assault||state[7]&(1<<(g.objects.length-1)))?USE:0
+      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|use|(assault?ATTACK:0))
       raw.step()
       raw.game_state(state)
     }
-    if(state[0]!==1)throw Error('Kein Sieg im Zeitlimit · '+hz+' Hz')
+    if(state[0]!==1)throw Error((state[0]===2?'Bot besiegt':'Kein Sieg im Zeitlimit')+' · '+hz+' Hz')
+    if(g.combat&&g.objects[state[8]-1]?.id!==(assault?'assault':'escape'))throw Error('Falscher Missionsabschluss')
     const bytes=raw.stop_recording()
     const replay=runReplay(rt,bytes,world.layout)
     if(!replay.ok)throw Error('Forma-Replay abgewichen · '+hz+' Hz')
@@ -88,7 +124,10 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
 }
 
 export function prepareMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions={}){
-  const {definition,start,goals,ordered,target}=markerMission(world,options)
+  if(options.mode!=='infiltration'&&(options.guards!==undefined||options.barrier!==undefined))throw Error('Wachen und Schranken benötigen Infiltration')
+  if(options.mode!==undefined&&!['run','infiltration'].includes(options.mode))throw Error('Unbekannter Missionsmodus')
+  const base=markerMission(world,options)
+  const {definition,start,goals,ordered,target}=options.mode==='infiltration'?infiltration(base,options):base
   const {engine}=buildGame(rt,definition,60,world.layout)
   const legs:ReturnType<typeof findRoute>[]=[]
   try {
@@ -97,7 +136,13 @@ export function prepareMission(rt:EngineRuntime,world:WorldSource,options:Missio
       const hit=ground.at(m.position,walker)
       if(!hit.ok||Math.abs(hit.y-m.position[1])>.45)throw Error('Forma-Marker '+m.id+' · '+(hit.ok?'Bodenhöhe':hit.reason))
     }
+    for(const enemy of definition.combat?.enemies??[]){
+      if(!enemy.patrolMarker)continue
+      const a=goals.find(m=>m.id===enemy.spawnMarker)!,b=goals.find(m=>m.id===enemy.patrolMarker)!
+      if(!ground.path(a.position,b.position,{...walker,radius:.4}).length)throw Error('Patrouille blockiert · '+enemy.id)
+    }
     const pending=goals.slice()
+    const exit=definition.combat?pending.pop():undefined
     let last=start
     while(pending.length){
       if(!ordered)pending.sort((a,b)=>distance(last.position,a.position)-distance(last.position,b.position))
@@ -105,19 +150,21 @@ export function prepareMission(rt:EngineRuntime,world:WorldSource,options:Missio
       legs.push(findRoute(ground,last,next))
       last=next
     }
+    if(exit)legs.push(findRoute(ground,last,exit))
   }finally{engine.dispose()}
   const required=legs.slice(0,target)
   const path=required.flatMap(l=>l.path)
   const runs=[60,30,120].map(hz=>verify(rt,world,definition,path,hz))
+  const combatRuns=definition.combat?[60,30,120].map(hz=>verify(rt,world,definition,path,hz,true)):[]
   const alternative=required.flatMap(l=>l.bypass.length?l.bypass:l.path)
   let alternateReplay:Uint8Array|undefined
   if(required.some(l=>l.bypass.length)){
     try{alternateReplay=verify(rt,world,definition,alternative,60).bytes}
-    catch(error){if(!/Bot blockiert|Kein Sieg/.test((error as Error).message))throw error}
+    catch(error){if(!/Bot blockiert|Kein Sieg|Bot besiegt/.test((error as Error).message))throw error}
   }
-  const report={target,ordered,meters:length(path),bypass:!!alternateReplay,
-    spareSeconds:definition.seconds-Math.max(...runs.map(r=>r.ticks/r.hz)),
+  const report={target,ordered,combatTests:combatRuns.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash})),meters:length(path),bypass:!!alternateReplay,
+    spareSeconds:definition.seconds-Math.max(...[...runs,...combatRuns].map(r=>r.ticks/r.hz)),
     legs:legs.map(l=>({from:l.from,to:l.to,meters:l.meters,climb:l.climb,turns:l.turns,narrowSamples:l.narrow,extraMeters:l.extraMeters})),
     tests:runs.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash}))}
-  return {definition,report,replay:runs[0].bytes,alternateReplay}
+  return {definition,report,replay:runs[0].bytes,combatReplay:combatRuns[0]?.bytes,alternateReplay}
 }

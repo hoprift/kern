@@ -256,7 +256,7 @@ export class GameSession {
     combatStatus() {
         const g=this.meta.game
         if(!g?.combat)return null
-        const packet=this.combatPacket??=new Float32Array(2+g.combat.enemies.length*6)
+        const packet=this.combatPacket??=new Float32Array(2+g.combat.enemies.length*7)
         return this.raw.combat_state(packet)?combatStatus(packet,g):null
     }
     gameStatus() {

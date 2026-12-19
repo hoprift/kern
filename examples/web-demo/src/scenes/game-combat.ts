@@ -22,13 +22,13 @@ function beam(parent:T.Group,color:number){
     mesh.quaternion.setFromUnitVectors(up,dir.normalize())
   }
 }
-export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera,hz:number){
+export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera,hz:number,arena:boolean){
   const dark=new T.MeshStandardMaterial({color:0x172037,metalness:.45})
   const cyan=new T.MeshBasicMaterial({color:0x4afaff})
   const pulse=beam(stage,0x68ffff)
   const chest=new T.Vector3()
   // Arena markings and overhead frames are visual guides only.
-  for(const z of [-3,-11,-19,-27]) {
+  if(arena)for(const z of [-3,-11,-19,-27]) {
     for(const side of [-1,1]){
       part(stage,dark,.55,6,.65,side*6.6,3,z)
       part(stage,cyan,.07,5,.25,side*6.3,3,z)
@@ -63,7 +63,7 @@ export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera
     const shot=beam(stage,0xff4920)
     const origin=new T.Vector3()
     return (a:NonNullable<ReturnType<typeof combatStatus>>['enemies'][number],time:number,hit:boolean)=>{
-      root.position.set(a.x,0,a.z)
+      root.position.set(a.x,a.y,a.z)
       body.position.y=1.15+.09*Math.sin(time*3+i)
       origin.copy(root.position).add(body.position)
       root.visible=a.health>0||a.flash>0

@@ -10,6 +10,8 @@ export interface Trigger {
   health?:number
   points?:number
   grant?:number
+  hideProp?:string
+  showProp?:string
   open?:string
   respawn?:boolean
   end?:'win'|'lose'
@@ -19,12 +21,15 @@ export interface GameObject {
   kind:'gate'|'pickup'|'switch'|'hazard'|'finish'|'wall'|'door'
   center?:Vec
   marker?:string
+  prop?:string
   half:Vec
   trigger?:Trigger
 }
 export interface Weapon {range:number; damage:number; cooldownMs:number}
 export interface Enemy extends Weapon {
   id:string
+  spawnMarker?:string
+  patrolMarker?:string
   spawn:[number,number]
   patrol?:[number,number]
   speed:number
@@ -87,12 +92,15 @@ export function parseGame(value:unknown):GameDefinition {
   let win=false,points=0,grants=0
   for(const [i,o] of g.objects.entries()) {
     const path='objects['+i+']'
-    fields(o,'id kind center marker half trigger',path)
+    fields(o,'id kind center marker prop half trigger',path)
     expect(typeof o.id==='string' && /^[a-z][a-z0-9-]{0,39}$/.test(o.id)&&!ids.has(o.id),path+'.id','Eindeutige Kleinbuchstaben-ID erwartet')
     ids.set(o.id,o)
     expect(['gate','pickup','switch','hazard','finish','wall','door'].includes(o.kind),path+'.kind','Unbekannter Objekttyp')
     vector(o.half,path+'.half',true)
-    if(o.marker!==undefined) {
+    if(o.prop!==undefined){
+      label(o.prop,path+'.prop')
+      expect(o.center===undefined&&o.marker===undefined&&g.world!=='arena'&&p.controller==='character',path+'.prop','Nur eine Forma-Objektbindung erlaubt')
+    }else if(o.marker!==undefined) {
       label(o.marker,path+'.marker')
       expect(o.center===undefined && g.world!=='arena',path+'.marker','Marker nur in Forma und ohne center')
     } else {
@@ -108,13 +116,20 @@ export function parseGame(value:unknown):GameDefinition {
       continue
     }
     const at=path+'.trigger'
-    fields(t,'on once requires minScore cost health points grant open respawn end',at)
+    fields(t,'on once requires minScore cost health points grant open hideProp showProp respawn end',at)
     expect(t && ['enter','use','exit'].includes(t.on),at+'.on','enter, use oder exit erwartet')
     for(const k of ['once','respawn'] as const) if(t[k]!==undefined) expect(typeof t[k]==='boolean',at+'.'+k,'Boolean erwartet')
     for(const k of ['cost','points','grant','minScore','health'] as const)
       if(t[k]!==undefined) number(t[k],at+'.'+k,k==='health'?-1000000:0)
     if(t.end!==undefined) expect(['win','lose'].includes(t.end)&&!t.respawn,at+'.end','win oder lose ohne Respawn erwartet')
     if(t.requires!==undefined) expect(Array.isArray(t.requires)&&t.requires.length<=32&&t.requires.every(id=>ready.has(id)),at+'.requires','Nur vorherige Trigger referenzieren')
+    if(t.hideProp!==undefined||t.showProp!==undefined){
+      const key=t.hideProp!==undefined?'hideProp':'showProp'
+      label(t[key],at+'.'+key)
+      expect(!g.objects.slice(0,i).some(a=>a.trigger?.[key]===t[key])&&(t.hideProp===undefined||t.showProp===undefined),at,'Doppelte Forma-Schaltung')
+      expect(g.world!=='arena'&&p.controller==='character'&&t.once!==false&&!(t.hideProp&&t.showProp),at,'Ungültige Forma-Schaltung')
+      if(t.showProp)expect(g.objects.slice(0,i).some(a=>a.trigger?.hideProp===t.showProp&&t.requires?.includes(a.id)),at,'Öffnung als Voraussetzung fehlt')
+    }
     if(t.open!==undefined) {
       expect(typeof t.open==='string'&&!doors.has(t.open)&&t.once!==false,at+'.open','Tür einmalig öffnen')
       doors.add(t.open)
@@ -133,7 +148,7 @@ export function parseGame(value:unknown):GameDefinition {
     }
   }
   if(g.combat!==undefined) {
-    expect(g.world==='arena'&&p.controller==='character','combat','Figur in der Arena erforderlich')
+    expect(p.controller==='character','combat','Figur erforderlich')
     const c=g.combat
     fields(c,'weapon clear enemies','combat')
     expect(typeof c.clear==='boolean','combat.clear','Boolean erwartet')
@@ -146,12 +161,16 @@ export function parseGame(value:unknown):GameDefinition {
     weapon(c.weapon,'combat.weapon')
     expect(Array.isArray(c.enemies)&&c.enemies.length>0&&c.enemies.length<=12,'combat.enemies','1 bis 12 Gegner erwartet')
     const names=new Set(ids.keys())
-    const starts=[[p.spawn?.[0]??0,p.spawn?.[2]??0]]
+    const starts:number[][]=g.world!=='arena'?[]:[[p.spawn?.[0]??0,p.spawn?.[2]??0]]
     for(const [i,e] of c.enemies.entries()){
       const path='combat.enemies['+i+']'
-      fields(e,'id spawn patrol speed sight health range damage cooldownMs windupMs reward',path)
+      fields(e,'id spawn patrol spawnMarker patrolMarker speed sight health range damage cooldownMs windupMs reward',path)
       expect(typeof e.id==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(e.id)&&!names.has(e.id),path+'.id','Eindeutige ID erwartet')
       names.add(e.id)
+      if(g.world!=='arena'){
+        label(e.spawnMarker,path+'.spawnMarker')
+        if(e.patrol)label(e.patrolMarker,path+'.patrolMarker')
+      }else expect(!e.spawnMarker&&!e.patrolMarker,path,'Marker nur in Forma')
       weapon(e,path)
       number(e.health,path+'.health',1)
       number(e.reward,path+'.reward')
@@ -190,7 +209,9 @@ export function parseGame(value:unknown):GameDefinition {
 
 export function gameObjects(g:GameDefinition,track?:TrackLayout) {
   return g.objects.map(o=>{
-    const center=o.center??track?.markers?.find(m=>m.id===o.marker)?.position
+    const prop=o.prop?track?.profile?.colliders.filter(c=>!c.trigger&&c.src===o.prop):undefined
+    if(o.prop)expect(prop?.length===1&&prop[0].c,o.id,'Keine eindeutige Prop-Kollision · '+o.prop)
+    const center=prop?.[0].c??o.center??track?.markers?.find(m=>m.id===o.marker)?.position
     expect(center,o.id,'Marker fehlt in dieser Welt · '+o.marker)
     return {...o,center}
   })

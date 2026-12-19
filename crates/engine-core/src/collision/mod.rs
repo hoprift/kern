@@ -640,6 +640,19 @@ impl StaticColliders {
         true
     }
 
+    // Keep the solid slot stable for ground material and navigation bindings.
+    pub(crate) fn set_prop(&mut self, slot: usize, original: &StaticShape, hidden: bool) {
+        let Some(item) = self.items.get_mut(slot) else {
+            return;
+        };
+        item.shape = original.clone();
+        if hidden && let StaticShape::Box { center, .. } = &mut item.shape {
+            center.y = -20000.;
+        }
+        item.bounds = item.shape.bounds();
+        self.dirty = true;
+    }
+
     pub fn remove(&mut self, id: ColliderId) -> bool {
         let before = self.items.len();
         self.items.retain(|c| c.id != id);
@@ -1797,6 +1810,22 @@ mod tests {
     use std::f32::consts::FRAC_PI_4;
 
     const EPS: f32 = 1e-4;
+
+    #[test]
+    fn switching_a_prop_preserves_other_collider_slots() {
+        let mut s = StaticColliders::default();
+        let gate = boxed(Vec3::X * 3., Vec3::ONE, 0.);
+        s.add(gate.clone()).unwrap();
+        s.add(boxed(Vec3::X * 7., Vec3::ONE, 0.)).unwrap();
+        for (hidden, distance) in [(true, 6.), (false, 2.)] {
+            s.set_prop(0, &gate, hidden);
+            assert_eq!(s.iter().len(), 2);
+            assert_eq!(
+                s.raycast(Vec3::ZERO, Vec3::X, 10.).unwrap().distance,
+                distance
+            );
+        }
+    }
 
     fn boxed(center: Vec3, half: Vec3, yaw: f32) -> StaticShape {
         StaticShape::Box { center, half, yaw }

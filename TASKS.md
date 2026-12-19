@@ -692,6 +692,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Phase 121 · Bot-Läufe und Replays bei 30, 60 und 120 Hz auswerten.
 - [x] Phase 122 · [Begrenzte Korrekturen](docs/game-generation.md), erneute Prüfung, Bericht und revisionsgeschütztes Speichern.
 
+## Block 5 · Missionen in Forma-Welten
+
+- [x] Phase 127 · Props über die exportierte ID bedienen, ausblenden und wiederherstellen.
+- [x] Phase 128 · Wachen auf Forma-Gelände patrouillieren und kämpfen lassen.
+- [x] Phase 129 · Schlüssel, Punkte und zwei Siegbedingungen für die Infiltration.
+- [x] Phase 130 · [Beide Abschlüsse und Replays](docs/forma-mission.md) prüfen.
+
 ## Block 4 · Level aus Forma
 
 - [x] Phase 123 · Lokal den bestehenden Forma-Worker für Welt und Props verwenden.

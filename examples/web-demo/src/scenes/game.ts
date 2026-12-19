@@ -14,7 +14,7 @@ import type {SceneDefinition,SceneContext} from './types.ts'
 import {arenaFloor,gameObject} from './game-objects.ts'
 import {encounter} from './game-combat.ts'
 import {promptPanel} from './game-prompt.ts'
-import {missionPanel,missionGuide,loadMission,hasMission} from './forma-mission.ts'
+import {missionPanel,missionProps,missionGuide,loadMission,hasMission} from './forma-mission.ts'
 import './game.css'
 
 let selected=examples.vault
@@ -90,6 +90,7 @@ export const gameScene:SceneDefinition={
     else {v.setGround(80,{grid:false,color:0x142434});arenaFloor(stage,vehicle)}
     const objects=gameObjects(g,layout)
     const rules=objects.filter(o=>o.trigger)
+    const updateProps=source?missionProps(source.world,g):undefined
     const guide=layout?missionGuide(ctx,g,hero,rules.map(o=>o.center)):undefined
     const shapes=(layout?[]:objects).map(o=>{
       const shape=gameObject(o,g.resource)
@@ -98,8 +99,8 @@ export const gameScene:SceneDefinition={
       const door=rules.findIndex(a=>a.trigger?.open===o.id)
       return {...shape,bit,door}
     })
-    const combat=g.combat?encounter(stage,g.combat,hero,v.camera,raw.tick_rate):undefined
-    const packet=new Float32Array(2+(g.combat?.enemies.length??0)*6)
+    const combat=g.combat?encounter(stage,g.combat,hero,v.camera,raw.tick_rate,!layout):undefined
+    const packet=new Float32Array(2+(g.combat?.enemies.length??0)*7)
     const hint=el('strong'),score=el('span'),time=el('span'),health=el('span')
     const hud=el('div',{className:'game-panel'},el('b',{},g.title),health,score,time,hint)
     document.getElementById('viewport')!.append(hud)
@@ -160,7 +161,8 @@ export const gameScene:SceneDefinition={
         source?.world.update?.(v.camera)
         const fight=combat&&raw.combat_state(packet)?combatStatus(packet,g):null
         if(fight)combat!(fight,elapsed)
-        guide?.draw(fired,!!result)
+        updateProps?.(fired)
+        guide?.draw(fired,!!result,amount,points)
         if(displayed===tick) return
         displayed=tick
         hud.dataset.phase=String(result)
@@ -171,7 +173,8 @@ export const gameScene:SceneDefinition={
           score.textContent+=' · '+left+' Gegner · '+(fight.reload?(fight.reload/raw.tick_rate).toFixed(1)+' s':ctx.atmosphere.cfg.keys.attack.replace('Key','')+' bereit')
         }
         time.textContent=Math.max(0,g.seconds-elapsed).toFixed(1)+' s'
-        hint.textContent=result?['','Gewonnen','Verloren','Zeit abgelaufen'][result]+' · R Neustart':
+        const ending=rules[state[8]-1]?.id
+        hint.textContent=result===1&&layout&&fight?(ending==='escape'?'Mit Schlüsseln entkommen':'Alle Wachen besiegt')+' · R Neustart':result?['','Gewonnen','Verloren','Zeit abgelaufen'][result]+' · R Neustart':
           usable?'E · Benutzen':fight?.enemies.some(e=>e.mode==='windup')?'Angriff! Ausweichen oder Deckung suchen':
           fight&&g.combat?.clear&&fight.enemies.every(e=>!e.health)?'Ziel freigeschaltet · '+g.objective:g.objective
       },

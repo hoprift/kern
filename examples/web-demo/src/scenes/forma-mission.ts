@@ -1,15 +1,16 @@
-import {Cache,Object3D,Vector3} from 'three'
+import {Cache,Matrix4,InstancedMesh,type Mesh,Object3D,Vector3} from 'three'
 import {missionSource,type MissionBundle} from '../../../../packages/engine-runtime/src/forma-bundle.ts'
 import {loadForma} from '../../../../packages/engine-runtime/src/sdk.ts'
 import {prepareMission} from '../../../../packages/engine-runtime/src/forma-mission.ts'
 import {AssetCache,loadFormaWorld,type LoadWorldFn} from '../../../../packages/engine-runtime/src/forma/loader.ts'
 import type {GameDefinition} from '../../../../packages/engine-runtime/src/game-definition.ts'
-import {button,el,section} from '../ui.ts'
+import {button,el,section,selectInput} from '../ui.ts'
 import type {SceneContext} from './types.ts'
 
 // Use the trusted, bundled Forma runtime. Never import scripts from a supplied package.
 const runtimes=import.meta.glob<{loadWorld:LoadWorldFn}>('../../worlds/*/forma-world.js')
 let current:{bundle:MissionBundle;key:string;result:ReturnType<typeof prepareMission>}|undefined
+let mode:'run'|'infiltration'='run',barrierId=''
 let draft='Frostpine Pass'
 export function hasMission(key:string){return current?.key===key}
 export async function loadMission(ctx:SceneContext){
@@ -43,6 +44,13 @@ function download(name:string,data:Blob){
 export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefinition)=>void){
   const prompt=el('textarea',{id:'forma-prompt',value:draft,rows:3,maxLength:1000})
   prompt.setAttribute('aria-label','Weltidee für Forma')
+  const barrier=el('input',{id:'mission-barrier',placeholder:'Forma-Prop als Schranke (optional)',value:barrierId,hidden:mode==='run'})
+  barrier.oninput=()=>{barrierId=barrier.value.trim()}
+  const select=selectInput([['run','Ziellauf'],['infiltration','Infiltration · Schlüssel oder Kampf']],mode,value=>{
+    mode=value==='run'?'run':'infiltration'
+    barrier.hidden=mode==='run'
+  })
+  select.id='mission-mode'
   const note=el('output',{id:'forma-report'})
   note.setAttribute('aria-live','polite')
   const file=el('input',{id:'forma-bundle',accept:'.json',type:'file',hidden:true})
@@ -67,6 +75,7 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
         const data=await res.json()
         if(!res.ok)throw Error(data.error??'Export fehlgeschlagen')
         bundle=data
+        bundle.options={...bundle.options,mode,barrier:mode==='infiltration'&&barrierId||undefined}
       }
       const source=missionSource(bundle)
       const world=await loadForma(source.base,bundle.pin,{fetch:source.fetch,signal:ctx.signal})
@@ -77,7 +86,7 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
     }catch(error){note.textContent=(error as Error).message}
     finally{if(!file.disabled)create.disabled=open.disabled=false}
   }
-  const panel=section('Level aus Forma',prompt,create,open,file,note)
+  const panel=section('Level aus Forma',prompt,select,barrier,create,open,file,note)
   if(current?.key===g.world){
     const {bundle,result}=current
     const r=result.report
@@ -86,10 +95,41 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
       '\nSieg und Replay bei 30, 60 und 120 Hz'+(r.bypass?'\nUmweg bei 60 Hz bestätigt':'')
     panel.append(button('Paket speichern',()=>download('forma-level.json',new Blob([JSON.stringify(bundle)],{type:'application/json'}))),
       button('Lauf speichern',()=>download('forma-lauf.rply',new Blob([new Uint8Array(result.replay)],{type:'application/octet-stream'}))))
+    const combat=result.combatReplay
+    if(combat){
+      note.textContent+='\nBeide Siege geprüft · F für Angriff, E für Interaktion'
+      panel.append(button('Kampf speichern',()=>download('forma-kampf.rply',new Blob([new Uint8Array(combat)],{type:'application/octet-stream'}))))
+    }
     const alternate=result.alternateReplay
     if(alternate)panel.append(button('Umweg speichern',()=>download('forma-umweg.rply',new Blob([new Uint8Array(alternate)],{type:'application/octet-stream'}))))
   }else panel.append(el('p',{},'Beispiele · Marea, Copper Bend oder Welt mit Straße, Hügel und Bank.'))
   return panel
+}
+
+// Recompute from the fired mask so a restart or replay seek also restores props.
+export function missionProps(world:object,g:GameDefinition){
+  const rules=g.objects.filter(o=>o.trigger)
+  const lookup=world as {prop?:(id:string)=>{mesh:Mesh;index:number;matrix:Matrix4}|null}
+  const hidden=new Matrix4().makeScale(0,0,0)
+  const bindings=rules.flatMap((o,i)=>{
+    const id=o.trigger?.hideProp
+    if(!id)return []
+    const hit=lookup.prop?.(id)
+    if(!hit)throw Error('Forma-Prop fehlt im Modell · '+id)
+    const {mesh,index,matrix}=hit
+    const close=rules.findIndex(a=>a.trigger?.showProp===id)
+    let visible=true
+    return [(mask:number)=>{
+      const show=!(mask&(1<<i))||(close>=0&&!!(mask&(1<<close)))
+      if(show===visible)return
+      visible=show
+      if(mesh instanceof InstancedMesh){
+        mesh.setMatrixAt(index,show?matrix:hidden)
+        mesh.instanceMatrix.needsUpdate=true
+      }else mesh.visible=show
+    }]
+  })
+  return (mask:number)=>{for(const update of bindings)update(mask)}
 }
 
 // Screen-space guidance only. The package owns all geometry, lighting, and props.
@@ -98,10 +138,13 @@ export function missionGuide(ctx:SceneContext,g:GameDefinition,hero:Object3D,cen
   document.getElementById('viewport')!.append(tag)
   const p=new Vector3()
   const rules=g.objects.filter(o=>o.trigger)
-  return {dispose:()=>tag.remove(),draw(mask:number,done:boolean){
+  return {dispose:()=>tag.remove(),draw(mask:number,done:boolean,amount:number,points:number){
     let best=Infinity,index=-1
     for(const [i,o] of rules.entries()){
-      if((o.kind!=='gate'&&!(o.kind==='finish'&&g.player.controller==='vehicle'))||(mask&(1<<i))||o.trigger?.requires?.some(id=>!(mask&(1<<rules.findIndex(a=>a.id===id)))))continue
+      const t=o.trigger!
+      if(g.combat&&o.kind==='pickup'&&rules.some(r=>r.trigger?.minScore!==undefined&&points>=r.trigger.minScore))continue
+      if((t.cost??0)>amount||(t.minScore??0)>points)continue
+      if((t.on!=='use'&&o.kind!=='gate'&&!(o.kind==='finish'&&g.player.controller==='vehicle'))||(mask&(1<<i))||o.trigger?.requires?.some(id=>!(mask&(1<<rules.findIndex(a=>a.id===id)))))continue
       const d=p.fromArray(centers[i]).distanceTo(hero.position)
       if(d<best){best=d;index=i}
     }
@@ -113,6 +156,6 @@ export function missionGuide(ctx:SceneContext,g:GameDefinition,hero:Object3D,cen
     const x=behind?(p.x>0?5:95):Math.max(6,Math.min(94,50+p.x*50))
     tag.style.left=x+'%'
     tag.style.top=(behind?45:Math.max(12,Math.min(73,50-p.y*50)))+'%'
-    tag.textContent=(behind?'↶ ': '◇ ')+(index+1)+' · '+Math.ceil(best)+' m'
+    tag.textContent=(behind?'↶ ': '◇ ')+(g.combat?(rules[index].kind==='pickup'?'Schlüssel '+(index+1):'Ausgang'):index+1)+' · '+Math.ceil(best)+' m'
   }}
 }

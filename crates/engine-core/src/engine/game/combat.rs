@@ -1,4 +1,4 @@
-//! Ground agents in the flat game arena. Steering, attacks and timers run at fixed ticks.
+//! Ground agents in the game arena and on Forma terrain. Steering, attacks and timers run at fixed ticks.
 use super::{Engine, Fnv1a, InputState, Vec3};
 use crate::{collision::StaticColliders, navigation::Navigation};
 use glam::{Vec2, Vec3Swizzles};
@@ -29,7 +29,11 @@ mod tests {
                 yaw: 0.,
             })
             .unwrap();
-        let nav = grid(&walls);
+        let field = Field {
+            walls: &walls,
+            mask: &[],
+        };
+        let nav = field.grid();
         let start = Vec2::new(0., 3.);
         let goal = -start;
         let weapon = Weapon {
@@ -63,7 +67,7 @@ mod tests {
         assert!(!clear(start, goal, 0., &walls));
         for _ in 0..300 {
             let from = agent.pos;
-            agent.steer(goal, 1. / 60., 60, &nav, &walls);
+            agent.steer(goal, 1. / 60., 60, &nav, field);
             assert!(clear(from, agent.pos, 0.4, &walls));
         }
         assert!(agent.pos.distance(goal) < 0.05);
@@ -118,6 +122,7 @@ pub(super) struct Encounter {
     hz: u32,
     reload: u32,
     target: u32,
+    mask: Vec<u8>,
 }
 
 // Segment versus expanded boxes. Movement needs clearance, sight uses the center line.
@@ -146,39 +151,107 @@ fn clear(a: Vec2, b: Vec2, r: f32, walls: &StaticColliders) -> bool {
         lo > hi
     })
 }
-fn grid(walls: &StaticColliders) -> Navigation {
-    Navigation::sample(Vec3::ZERO, 79, 1., |p| {
-        clear(p.xz(), p.xz(), 0.4, walls).then_some(p)
-    })
+#[derive(Clone, Copy)]
+struct Field<'a> {
+    walls: &'a StaticColliders,
+    mask: &'a [u8],
+}
+impl Field<'_> {
+    fn height(self, p: Vec2) -> Option<f32> {
+        if self.mask.is_empty() {
+            return Some(0.);
+        }
+        let t = self.walls.terrain()?;
+        if !t.inside(p.x, p.y) || t.is_hole(p.x, p.y) {
+            return None;
+        }
+        let (nx, _, cell, origin) = t.dims();
+        let uv = ((p - origin) / cell).round();
+        let i = uv.y as usize * nx as usize + uv.x as usize;
+        if *self.mask.get(i)? == 0 {
+            return None;
+        }
+        Some(t.height_at(p.x, p.y))
+    }
+    fn point(self, p: Vec2) -> Vec3 {
+        ground(p) + Vec3::Y * self.height(p).unwrap_or_default()
+    }
+    fn visible(self, a: Vec2, b: Vec3) -> bool {
+        if self.mask.is_empty() {
+            return clear(a, b.xz(), 0., self.walls);
+        }
+        let eye = self.point(a) + Vec3::Y * 1.1;
+        let delta = b + Vec3::Y * 1.1 - eye;
+        delta.length() < 0.01
+            || self
+                .walls
+                .raycast(eye, delta.normalize(), delta.length())
+                .is_none()
+    }
+    fn free(self, a: Vec2, b: Vec2) -> bool {
+        if self.mask.is_empty() {
+            return clear(a, b, 0.4, self.walls);
+        }
+        let steps = (a.distance(b) / 0.25).ceil().max(1.) as usize;
+        let mut last = None;
+        for i in 0..=steps {
+            let p = a.lerp(b, i as f32 / steps as f32);
+            let Some(y) = self.height(p) else {
+                return false;
+            };
+            if last.is_some_and(|h: f32| (y - h).abs() > 0.3) {
+                return false;
+            }
+            last = Some(y);
+            if self.walls.iter().any(|w| {
+                let bb = w.bounds;
+                bb.max.y > y + 0.05
+                    && bb.min.y < y + 1.6
+                    && p.cmpge(bb.min.xz() - Vec2::splat(0.4)).all()
+                    && p.cmple(bb.max.xz() + Vec2::splat(0.4)).all()
+            }) {
+                return false;
+            }
+        }
+        true
+    }
+    fn grid(self) -> Navigation {
+        Navigation::sample(Vec3::ZERO, 79, 1., |p| {
+            self.free(p.xz(), p.xz()).then(|| self.point(p.xz()))
+        })
+    }
 }
 fn ground(p: Vec2) -> Vec3 {
     Vec3::new(p.x, 0., p.y)
 }
 impl Agent {
-    fn steer(&mut self, goal: Vec2, dt: f32, hz: u32, nav: &Navigation, walls: &StaticColliders) {
-        if clear(self.pos, goal, 0.4, walls) {
+    fn steer(&mut self, goal: Vec2, dt: f32, hz: u32, nav: &Navigation, field: Field<'_>) {
+        if field.free(self.pos, goal) {
             self.waypoint = goal;
             self.replan = 0;
         } else if self.replan == 0 {
-            let path = nav.path(ground(self.pos), Some(ground(goal)), &[]);
+            let path = nav.path(field.point(self.pos), Some(field.point(goal)), &[]);
             self.waypoint = path
                 .iter()
                 .rev()
                 .map(|p| p.xz())
-                .find(|&p| clear(self.pos, p, 0.4, walls))
+                .find(|&p| field.free(self.pos, p))
                 .unwrap_or(self.pos);
             self.replan = hz / 4;
         } else {
             self.replan -= 1
         }
         let next = self.pos + (self.waypoint - self.pos).clamp_length_max(self.spec.speed * dt);
-        if clear(self.pos, next, 0.4, walls) {
+        if field.free(self.pos, next) {
             self.pos = next.clamp(Vec2::splat(-79.5), Vec2::splat(79.5))
         }
     }
 }
 
 impl Encounter {
+    pub(super) fn invalidate(&mut self) {
+        self.walls = usize::MAX
+    }
     pub(super) fn locked(&self) -> bool {
         self.clear && self.agents.iter().any(|a| a.health > 0)
     }
@@ -227,15 +300,19 @@ impl Encounter {
         walls: &StaticColliders,
         s: &mut [u32; 9],
     ) {
+        let field = Field {
+            walls,
+            mask: &self.mask,
+        };
         if self.walls != walls.iter().len() {
-            self.nav = grid(walls);
+            self.nav = field.grid();
             self.walls = walls.iter().len();
             for a in &mut self.agents {
                 a.replan = 0
             }
         }
         let p = player.xz();
-        let distance = |a: &Agent| ground(a.pos).distance(player);
+        let distance = |a: &Agent| field.point(a.pos).distance(player);
         self.reload = self.reload.saturating_sub(1);
         for a in &mut self.agents {
             a.flash = a.flash.saturating_sub(1)
@@ -247,7 +324,7 @@ impl Encounter {
                 .iter_mut()
                 .enumerate()
                 .filter(|(_, a)| {
-                    a.health > 0 && distance(a) <= self.weapon.range && clear(a.pos, p, 0., walls)
+                    a.health > 0 && distance(a) <= self.weapon.range && field.visible(a.pos, player)
                 })
                 .min_by(|(_, a), (_, b)| distance(a).total_cmp(&distance(b)))
         {
@@ -268,7 +345,7 @@ impl Encounter {
             }
             let e = a.spec;
             let dist = distance(a);
-            let visible = dist <= e.sight && clear(a.pos, p, 0., walls);
+            let visible = dist <= e.sight && field.visible(a.pos, player);
             if visible {
                 a.last = p;
                 a.memory = self.hz * 2
@@ -312,7 +389,7 @@ impl Encounter {
                 continue;
             };
             let before = a.pos;
-            a.steer(goal, 1. / self.hz as f32, self.hz, &self.nav, walls);
+            a.steer(goal, 1. / self.hz as f32, self.hz, &self.nav, field);
             let next = a.pos;
             if self.agents.iter().enumerate().any(|(j, b)| {
                 j != i
@@ -340,6 +417,7 @@ impl Engine {
             || self.recording.is_some()
             || self.playback.is_some()
             || g.combat.is_some()
+            || (self.ground.is_some() && g.walkable.is_empty())
             || !weapon.valid()
             || specs.is_empty()
             || specs.len() > 12
@@ -350,6 +428,10 @@ impl Engine {
         {
             return false;
         }
+        let field = Field {
+            walls: &self.statics,
+            mask: &g.walkable,
+        };
         let mut agents = Vec::new();
         for &e in specs {
             if !(0.1..=12.).contains(&e.speed)
@@ -357,11 +439,9 @@ impl Engine {
                 || !e.weapon.valid()
                 || e.health == 0
                 || e.windup == 0
-                || [e.home, e.patrol].iter().any(|&p| {
-                    !p.is_finite()
-                        || p.abs().max_element() > 79.
-                        || !clear(p, p, 0.4, &self.statics)
-                })
+                || [e.home, e.patrol]
+                    .iter()
+                    .any(|&p| !p.is_finite() || p.abs().max_element() > 79. || !field.free(p, p))
             {
                 return false;
             }
@@ -383,7 +463,8 @@ impl Engine {
             weapon,
             clear: clear_goal,
             agents,
-            nav: grid(&self.statics),
+            nav: field.grid(),
+            mask: g.walkable.clone(),
             walls: self.statics.iter().len(),
             hz: (1. / self.config.fixed_dt).round().clamp(1., 1000.) as u32,
             reload: 0,
@@ -395,7 +476,16 @@ impl Engine {
         let Some(c) = self.game.as_ref().and_then(|g| g.combat.as_ref()) else {
             return false;
         };
-        if out.len() != 2 + 6 * c.agents.len() {
+        let n = c.agents.len();
+        if out.len() == 2 + 7 * n {
+            let field = Field {
+                walls: &self.statics,
+                mask: &c.mask,
+            };
+            for (v, a) in out[2 + 6 * n..].iter_mut().zip(&c.agents) {
+                *v = field.point(a.pos).y;
+            }
+        } else if out.len() != 2 + 6 * n {
             return false;
         }
         out[0] = c.reload as f32;

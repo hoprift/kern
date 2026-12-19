@@ -29,6 +29,8 @@ pub(super) struct Game {
     identity: u64,
     pressed: bool,
     combat: Option<combat::Encounter>,
+    props: Vec<Option<(usize, bool, crate::collision::StaticShape)>>,
+    walkable: Vec<u8>,
     // outcome, elapsed, health, points, resource, fired, inside, usable, last fired
     state: [u32; 9],
 }
@@ -103,6 +105,24 @@ impl Game {
             };
             if !fire {
                 continue;
+            }
+            if let Some(Some((slot, hidden, shape))) = self.props.get(i) {
+                if !hidden {
+                    let bounds = shape.bounds();
+                    if (pos + Vec3::Y * 0.9)
+                        .cmpge(bounds.min - Vec3::new(0.35, 0.9, 0.35))
+                        .all()
+                        && (pos + Vec3::Y * 0.9)
+                            .cmple(bounds.max + Vec3::new(0.35, 0.9, 0.35))
+                            .all()
+                    {
+                        continue;
+                    }
+                }
+                statics.set_prop(*slot, shape, *hidden);
+                if let Some(c) = &mut self.combat {
+                    c.invalidate()
+                }
             }
             s[5] |= bit;
             s[8] = i as u32 + 1;
@@ -201,10 +221,63 @@ impl Engine {
             identity: h.finish(),
             pressed: false,
             combat: None,
+            props: Vec::new(),
+            walkable: Vec::new(),
             state: [0, 0, health, 0, 0, 0, 0, 0, 0],
         });
         true
     }
+    /// One signed 1-based solid index per rule. Positive hides, negative restores.
+    pub fn bind_mission(&mut self, slots: &[i32], walkable: &[u8]) -> bool {
+        let Some(g) = self.game.as_mut() else {
+            return false;
+        };
+        if self.tick != 0
+            || self.recording.is_some()
+            || self.playback.is_some()
+            || self.ground.is_none()
+            || slots.len() != g.rules.len()
+            || !g.props.is_empty()
+            || g.combat.is_some()
+        {
+            return false;
+        }
+        if !walkable.is_empty() {
+            let Some(t) = self.statics.terrain() else {
+                return false;
+            };
+            let (nx, nz, _, _) = t.dims();
+            if walkable.len() != nx as usize * nz as usize {
+                return false;
+            }
+        }
+        let mut props = Vec::new();
+        let mut hash = Fnv1a::new();
+        hash.write_u64(g.identity);
+        for (&slot, r) in slots.iter().zip(&g.rules) {
+            hash.write_u64(slot as u64);
+            if slot == 0 {
+                props.push(None);
+                continue;
+            }
+            let i = slot.unsigned_abs() as usize - 1;
+            let Some(s) = self.statics.iter().nth(i) else {
+                return false;
+            };
+            if !r.once || !matches!(s.shape, crate::collision::StaticShape::Box { .. }) {
+                return false;
+            }
+            props.push(Some((i, slot > 0, s.shape.clone())));
+        }
+        for b in walkable {
+            hash.write_u64((*b).into())
+        }
+        g.props = props;
+        g.walkable = walkable.to_vec();
+        g.identity = hash.finish();
+        true
+    }
+
     pub fn game_state(&self) -> Option<[u32; 9]> {
         Some(self.game.as_ref()?.state)
     }

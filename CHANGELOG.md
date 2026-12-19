@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.27.0 · Block 5 · 19.12.2026
+
+- Infiltration als zusätzlicher Missionsmodus im Playground, SDK, CLI und MCP. Der Ziellauf bleibt voreingestellt.
+- Aktionen an Forma-Props, Wachen mit Geländehöhe und Sichtprüfung, Schlüssel und alternativer Kampfsieg.
+- Getrennte Prüfberichte und 60-Hz-Replays für beide Siege. Das bisherige Kampfpufferformat bleibt lesbar.
+
 ## Kern 0.26.0 · Block 4 · 19.12.2026
 
 - [Level aus Forma](docs/forma-mission.md) nutzt den vorhandenen Forma-Worker zur Erstellung. Kern wertet dessen Zielmarker und Bodenprofil für Runden zu Fuß aus.

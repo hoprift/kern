@@ -6,6 +6,7 @@ import {loadNodeRuntime,ROOT} from '../../../tools/node-runtime.ts'
 import {exportMission,missionWorld} from '../../../tools/forma-mission.ts'
 import {prepareMission,markerMission} from '../src/forma-mission.ts'
 import {formaTrackFor,formaWorlds} from '../../../tools/engine-ops.ts'
+import {gameObjects,parseGame} from '../src/game-definition.ts'
 import {GameSession} from '../src/session.ts'
 
 test('Missing Forma goals are rejected, without fallback placements',async()=>{
@@ -37,6 +38,24 @@ test('Forma worker, mission, alternate route, packet integrity and SDK replay',{
     assert.equal(session.divergence,'')
     assert.equal(session.hash,report.tests[0].hash)
   }finally{session.dispose()}
+  const raid=prepareMission(rt,world,{mode:'infiltration',barrier:'object28'})
+  assert.deepEqual(raid.report.tests.map(t=>t.score),[170,170,170])
+  assert.deepEqual(raid.report.combatTests.map(t=>[t.hz,t.score]),[[60,450],[30,450],[120,450]])
+  const battle=GameSession.replay(rt,raid.combatReplay!,world)
+  try {
+    battle.start()
+    for(let i=0;i<2000&&!battle.finished;i++)battle.frame(1/60)
+    assert.equal(battle.gameStatus()?.phase,'won')
+    assert.equal(battle.divergence,'')
+    assert.equal(battle.hash,raid.report.combatTests[0].hash)
+  }finally{battle.dispose()}
+  const loot=structuredClone(raid.definition)
+  delete loot.objects[0].marker
+  loot.objects[0].prop='object28'
+  assert.deepEqual(gameObjects(parseGame(loot),world.layout)[0].center,world.layout.profile!.colliders.find(c=>c.src==='object28')!.c)
+  assert.throws(()=>prepareMission(rt,world,{mode:'infiltration',guards:[{spawn:'missing'}]}),/Wachpunkt/)
+  assert.throws(()=>prepareMission(rt,world,{mode:'infiltration',barrier:'missing'}),/Boxcollider/)
+  assert.throws(()=>prepareMission(rt,world,{mode:'infiltration',seconds:1}),/Zeitlimit/)
   const unordered=prepareMission(rt,world,{target:2,ordered:false})
   assert.equal(unordered.report.tests[0].score,2)
   assert.throws(()=>prepareMission(rt,world,{seconds:1}),/Zeitlimit/)
