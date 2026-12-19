@@ -100,6 +100,15 @@ export interface RacingRaw extends CollisionRaw, TerrainRaw, GroundPacket {
   set_collider_sphere(id: number, radius: number, restitution: number, planar: boolean): boolean;
 }
 
+/** Shared Forma collision and ground setup for drivers and pedestrians. */
+export function setupTrack(raw:RacingRaw,track:TrackLayout,setup:number) {
+  const {added,rejected}=addStatics(raw,track.obstacles)
+  if(rejected.length)throw Error(rejected[0].code+' '+rejected[0].source)
+  if(track.terrain)setTerrain(raw,track.terrain)
+  if(track.profile&&setup>=PROFILE_SETUP)installGround(raw,track.profile,setup>=MATERIAL_SETUP)
+  return added
+}
+
 /**
  * Builds the racing world in an engine: the track obstacles as static
  * colliders and one vehicle at the spawn pose,
@@ -115,10 +124,7 @@ export function setupRacing(
   carBox=false,
 ): number {
   if (setup >= 3) engine.raw.set_route?.(Float32Array.from((track.botLine ?? track.centerLine).flat()));
-  const {added,rejected}=addStatics(engine.raw, track.obstacles);
-  if(rejected.length)throw Error(rejected[0].code+' '+rejected[0].source);
-  if (track.terrain) setTerrain(engine.raw, track.terrain);
-  if(track.profile&&setup>=PROFILE_SETUP)installGround(engine.raw,track.profile,setup>=MATERIAL_SETUP)
+  const added=setupTrack(engine.raw,track,setup)
   const split = track.wheelCourse === 'split';
   if (material || split) {
     if (track.profile || track.terrain) throw Error('Materialwahl nur auf der Teststrecke');

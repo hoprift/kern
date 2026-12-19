@@ -52,7 +52,7 @@ export const init = source => createKern(wasm, source)
         'index.d.ts',
         `/// <reference lib="esnext.disposable" />
 export type {FormaPin,Material,Profile,Agent,GroundQueries,Kern,GameSession,SceneOptions,Input,Snapshot,WorldSource,Zone,GameEvent,Role,RoundRules,Standing,RoundState,TrackLayout} from './sdk.js'
-export type {SimulationOptions,TickHandler,ShadowOptions} from './sdk.js'
+export type {SimulationOptions,TickHandler,ShadowOptions,MissionOptions} from './sdk.js'
 export type {GameDefinition,GameObject,Trigger,Enemy,Weapon,Combat,GamePlan,GameReport,GameAttempt,Playtest} from './sdk.js'
 export {parseGame,USE,ATTACK,planGame,generateGame} from './sdk.js'
 export {rigFromPreset} from './sdk.js'

@@ -22,6 +22,7 @@ const OPS = { shared_bench:sharedBench, ...BASE_OPS, ...EXT_OPS };
 type OpName = keyof typeof OPS;
 
 const HELP: Record<OpName, string> = {
+  forma_mission:'--prompt "Frostpine Pass" [--seconds 90] [--save]',
   game_generate:'--prompt "Sammle drei Kristalle und öffne die Tür" [--id name --expectedRevision 0 --dryRun]',
   game_definition:'[--example sprint|vault|parkour|sentinels | --file spiel.json] [--id name --expectedRevision 0 --dryRun]',
   shared_bench:'Valley-Sichtabfragen messen',

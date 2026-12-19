@@ -79,7 +79,8 @@ export function parseGame(value:unknown):GameDefinition {
   label(g.world,'world',180)
   if(g.world!=='arena') {
     expect(/^[\w.-]+@\d+(#[a-f0-9]{64})?$/.test(g.world),'world','Forma-Welt mit Revision erwartet')
-    expect(p.controller==='vehicle'&&!p.spawn,'player','Forma verwendet den Fahrzeugstart der Karte')
+    expect(!p.spawn,'player','Forma verwendet den Start der Karte')
+    if(p.controller==='character')expect(g.world.includes('#'),'world','Für Figuren ist ein geprüftes Forma-Paket erforderlich')
   }
   expect(Array.isArray(g.objects)&&g.objects.length>0&&g.objects.length<=32,'objects','1 bis 32 Objekte erwartet')
   const ids=new Map<string,GameObject>(),ready=new Set<string>(),doors=new Set<string>()
@@ -94,7 +95,10 @@ export function parseGame(value:unknown):GameDefinition {
     if(o.marker!==undefined) {
       label(o.marker,path+'.marker')
       expect(o.center===undefined && g.world!=='arena',path+'.marker','Marker nur in Forma und ohne center')
-    } else vector(o.center,path+'.center')
+    } else {
+      expect(g.world==='arena'||p.controller==='vehicle',path+'.marker','Figurenziele benötigen Forma-Marker')
+      vector(o.center,path+'.center')
+    }
     if(g.world==='arena') {
       expect([0,2].every(k=>Math.abs(o.center![k])+o.half[k]<=80),path+'.center','Außerhalb der Arena')
     }

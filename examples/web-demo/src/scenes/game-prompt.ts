@@ -51,7 +51,7 @@ export function promptPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefin
   }
   input.oninput=update
   update()
-  const panel=section('Spiel aus Text',input,preview,generate,output)
+  const panel=section('Testarena aus Text',input,preview,generate,output)
   if(latest?.definition===g){
     output.textContent=summary(latest)
     panel.append(button('Bot-Replay speichern',()=>{

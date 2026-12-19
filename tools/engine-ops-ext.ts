@@ -24,6 +24,8 @@ import { setupRacing } from '../packages/engine-runtime/src/track.ts';
 import { bounded, engineRuntime, formaTrackFor, formaWorlds, moduleFiles, timed, type CommonOptions, type OpResult } from './engine-ops.ts';
 import { floats, readGlb } from './glb.ts';
 import { ROOT } from './node-runtime.ts';
+import {exportMission,missionWorld,storeMission} from './forma-mission.ts'
+import {prepareMission} from '../packages/engine-runtime/src/forma-mission.ts'
 import { Raster } from './png.ts';
 
 const fail = (code: string, error: string, extra: Record<string, unknown> = {}) => ({ ok: false as const, code, error, ...extra });
@@ -825,7 +827,20 @@ export function game_generate(opts:WriteOpts & {prompt?:string;plan?:GamePlan;id
   })
 }
 
+export function forma_mission(opts:{prompt:string;seconds?:number;save?:boolean}){
+  return timed('forma_mission',async()=>{
+    try{
+      const data=await exportMission(ROOT,opts.prompt,opts.seconds)
+      const world=await missionWorld(data)
+      const {definition,report}=prepareMission(await engineRuntime(),world,data.options)
+      const file=opts.save===true?storeMission(ROOT,data):undefined
+      return {ok:true,definition,report,file}
+    }catch(error){return fail('FORMA_MISSION_FAILED',(error as Error).message)}
+  })
+}
+
 export const EXT_OPS = {
+  forma_mission,
   game_generate,
   game_definition,
   engine_modules,

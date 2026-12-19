@@ -24,7 +24,9 @@ import {prepareGame,playtest} from './game-playtest.ts'
 import type {GamePlan} from './game-plan.ts'
 export {planGame,generateGame,type GamePlan} from './game-plan.ts'
 export type {GameReport,GameAttempt,Playtest} from './game-playtest.ts'
-export const KERN_VERSION = '0.25.0'
+import {prepareMission,type MissionOptions} from './forma-mission.ts'
+export type {MissionOptions} from './forma-mission.ts'
+export const KERN_VERSION = '0.26.0'
 export {parseGame,type GameDefinition,type GameObject,type Trigger} from './game-definition.ts'
 export {USE,ATTACK} from './game.ts'
 export type {Combat,Enemy,Weapon} from './game-definition.ts'
@@ -93,6 +95,7 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
     }
     return Object.freeze({ version: KERN_VERSION, open, game, replay, verify, loadForma, physics, shadow,
         prepareGame:(idea:string|GamePlan)=>prepareGame(runtime,idea),
+        prepareMission:(world:WorldSource,options?:MissionOptions)=>prepareMission(runtime,world,options),
         playtest:(definition:unknown,hz=60)=>playtest(runtime,definition,hz),
         shooter_motion: (packet: Float64Array, boxes: Float64Array) => runtime.wasm.shooter_motion(packet, boxes),
         shooter_weapon: (op: number, packet: Float64Array) => runtime.wasm.shooter_weapon(op, packet),

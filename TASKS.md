@@ -692,6 +692,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Phase 121 · Bot-Läufe und Replays bei 30, 60 und 120 Hz auswerten.
 - [x] Phase 122 · [Begrenzte Korrekturen](docs/game-generation.md), erneute Prüfung, Bericht und revisionsgeschütztes Speichern.
 
+## Block 4 · Level aus Forma
+
+- [x] Phase 123 · Lokal den bestehenden Forma-Worker für Welt und Props verwenden.
+- [x] Phase 124 · Spielregeln an Zielgrößen, Start und Reihenfolge aus Forma binden.
+- [x] Phase 125 · Geprüfte Pakete und Spielrunden in Playground, SDK, CLI und MCP integrieren.
+- [x] Phase 126 · [Boden, Wege, Alternativen und Zeitreserve](docs/forma-mission.md) prüfen und Läufe als Replay sichern.
+
 ## Spätere Speicheranalyse
 
 - [ ] Heap-Aufnahmen nach dem Aufwärmen und nach längeren Szenenwechselreihen vergleichen. Langsame Bilder mit Ressourcenaufbau und Speicherbereinigung abgleichen. Nachgewiesene Ursachen beheben und mit identischen Prüfständen nachmessen.

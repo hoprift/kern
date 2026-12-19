@@ -1,6 +1,6 @@
 import {EngineBridge,type EngineRuntime} from './engine-bridge.ts'
 import {gameObjects,parseGame,type GameDefinition} from './game-definition.ts'
-import {MATERIAL_SETUP,setupRacing,type TrackLayout} from './track.ts'
+import {MATERIAL_SETUP,setupRacing,setupTrack,type TrackLayout} from './track.ts'
 
 export const ATTACK=1<<15
 export const USE=1<<14
@@ -30,8 +30,15 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
   }
   let actor:number
   if(g.player.controller==='character') {
-    if(!raw.add_static_box(0,-.5,0,80,.5,80,0)) throw Error('Boden fehlt')
-    actor=raw.spawn_character(x,y,z,Math.PI,[])
+    if(g.world==='arena'){
+      if(!raw.add_static_box(0,-.5,0,80,.5,80,0)) throw Error('Boden fehlt')
+      actor=raw.spawn_character(x,y,z,Math.PI,[])
+    }else{
+      const start=track?.markers?.find(m=>m.kind==='spawn')
+      if(!track?.profile||!start)throw Error('Forma-Profil oder Start fehlt')
+      setupTrack(raw,track,MATERIAL_SETUP)
+      actor=raw.spawn_character(...start.position,start.yaw??0,[])
+    }
   } else {
     const layout=g.world==='arena'?{halfExtent:80,spawn:{x,y:y+.5,z,yaw:0},obstacles:[],centerLine:[]}:track!
     actor=setupRacing(engine,layout,undefined,MATERIAL_SETUP,undefined,true)

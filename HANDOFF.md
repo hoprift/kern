@@ -8,13 +8,17 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 122 · Kern 0.25.0
+**Stand:** 19.12.2026 · Phase 126 · Kern 0.26.0
+
+## Block 4 · Phasen 123 bis 126
+
+[Level aus Forma](docs/forma-mission.md) unter Spiele · Definitionen oder über forma_mission. Für die Erstellung lokal das benachbarte Forma-Projekt oder FORMA_ROOT verwenden. Die Spielrunde nutzt den exportierten Start, die Zielmarker und das Bodenprofil. Die Spielwelt und sämtliche Props kommen ausschließlich aus Forma. Der Playground hält das aktuelle Paket im Speicher. Für die spätere Wiedergabe das Paket gemeinsam mit dem Replay sichern. Vier Exportbeispiele sind im Browserprüfskript tools/forma126-browser.mjs enthalten.
 
 ## Block 3 · Phasen 119 bis 122
 
 [Spiel aus Text](docs/game-generation.md) im Playground unter Spiele · Definitionen. Die regelbasierte Texteingabe und der strukturierte MCP-Plan erzeugen lineare Arena-Spiele. game_generate prüft Bot-Siege und Replays bei 60, 30 und 120 Hz vor der Übernahme. Im SDK stellt kern.prepareGame denselben Ablauf bereit. Der Bot-Lauf kann als Replay gespeichert werden. Die Studio-Plattform und Forma-Pakete bleiben unabhängig.
 
-Als nächster Schritt bieten sich abwechslungsreichere Level mit Routen, Wahlwegen und besserer Orientierung an.
+Die frühere Arena bleibt als separater Testaufbau verfügbar.
 
 ## Block 2 · Phasen 115 bis 118
 

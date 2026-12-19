@@ -1,4 +1,5 @@
 import { Server } from 'node:http';
+import {exportMission} from '../../tools/forma-mission.ts';
 // Keep the room implementation in Vite's config graph so edits restart the server.
 import { attachRooms } from './rooms.ts';
 import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
@@ -62,7 +63,28 @@ export default defineConfig({
     configResolved(config) {
       config.server.fs.deny.push('**/*.sqlite', '**/*.sqlite-*')
     },
-    configureServer(s) { return setupRooms(s.httpServer) },
+    configureServer(s) {
+      let busy=false
+      s.middlewares.use('/kern-forma',async(req,res)=>{
+        const local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress??'')
+        if(!local||req.method!=='POST'||!/^((127\.0\.0\.1|localhost)(:\d+)?)$/.test(req.headers.host??'')||
+            req.headers.origin!=='http://'+req.headers.host||req.headers['content-type']!=='application/json'){
+          res.writeHead(403).end();return
+        }
+        if(busy){res.writeHead(429).end();return}
+        busy=true
+        res.setHeader('Content-Type','application/json')
+        try{
+          let body=''
+          req.setEncoding('utf8')
+          for await(const part of req){body+=part;if(body.length>4096)throw Error('Eingabe zu lang')}
+          const {prompt,seconds}=JSON.parse(body)
+          res.end(JSON.stringify(await exportMission(repoRoot,prompt,seconds)))
+        }catch(e){res.writeHead(400).end(JSON.stringify({error:(e as Error).message}))}
+        finally{busy=false}
+      })
+      return setupRooms(s.httpServer)
+    },
     configurePreviewServer(s) { return setupRooms(s.httpServer) },
   }],
   resolve: {

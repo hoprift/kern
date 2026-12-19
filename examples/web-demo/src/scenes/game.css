@@ -14,3 +14,7 @@
 #game-generate {width:100%;background:#116756;color:#ecfff9;margin:6px 0}
 #game-report {display:block;white-space:pre-line;font-size:12px;line-height:1.55;color:#9be4d1;margin:6px 0}
 #game-report[data-error="true"] {color:#ffb384}
+#forma-prompt {box-sizing:border-box;width:100%;resize:vertical;color:inherit;background:#101d2b;border:1px solid #53677c;border-radius:6px;padding:8px;font:inherit}
+#forma-create {background:#19665b;color:white;margin:6px 6px 6px 0}
+#forma-report {display:block;white-space:pre-line;font-size:12px;line-height:1.55;color:#a6e4ff;margin:6px 0}
+.forma-guide {position:absolute;pointer-events:none;transform:translate(-50%,-50%);background:#102339e8;color:#ffdd79;border:1px solid #fcd176;padding:6px 12px;border-radius:18px;font:600 14px system-ui;box-shadow:0 3px 14px #0005}

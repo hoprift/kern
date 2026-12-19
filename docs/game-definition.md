@@ -1,5 +1,7 @@
 # Spiele aus Daten · Version 1
 
+Ab 0.26.0 ermöglichen [Forma-Missionen](forma-mission.md) auch Runden zu Fuß mit festgeschriebener Weltrevision und vollständigem Manifest-Hash. Der Start und alle Ziele kommen dabei aus Forma.
+
 Ab 0.24.0 ergänzt [combat](combat.md) optionale Gegner und Waffen. Die Vorlage sentinels zeigt die vollständige Konfiguration.
 
 Im Kern Playground unter **Spiele · Definitionen** (`?scene=game`) ein Beispiel wählen, mit P starten und mit R zurücksetzen. WASD bewegt die Figur oder steuert das Fahrzeug. E benutzt den ersten verfügbaren Schalter. Leertaste springt oder bremst. JSON speichern exportiert die aktuelle Definition. JSON laden akzeptiert eine Definition oder ein gespeichertes Spieldokument bis 128 KiB.

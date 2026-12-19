@@ -1,5 +1,7 @@
 # Kern für Browser und Node
 
+Ab 0.26.0 prüft kern.prepareMission die begehbaren Verbindungen und Spielrunden in [Forma-Welten](forma-mission.md).
+
 Ab 0.25.0 stehen [Spielplanung und Bot-Tests](game-generation.md) über planGame, generateGame, kern.prepareGame und kern.playtest bereit.
 
 ## Verfolgerkamera ab 0.22.0

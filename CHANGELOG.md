@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Kern 0.26.0 · Block 4 · 19.12.2026
+
+- [Level aus Forma](docs/forma-mission.md) nutzt den vorhandenen Forma-Worker zur Erstellung. Kern wertet dessen Zielmarker und Bodenprofil für Runden zu Fuß aus.
+- Der Playground kann Pakete importieren und geprüfte Läufe speichern. SDK, CLI und MCP ergänzen die Weg- und Replay-Prüfung.
+
 ## Kern 0.25.0 · Block 3 · 19.12.2026
 
 - [Spiele aus Text und Plänen](docs/game-generation.md) im Playground, in CLI und MCP über game_generate und im SDK über kern.prepareGame.

@@ -1,6 +1,17 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 122 · Kern 0.25.0**
+**Stand 19.12.2026 · Phase 126 · Kern 0.26.0**
+
+## Block 4 · Level aus Forma
+
+[Erstellung und Prüfung](docs/forma-mission.md) für Einzelspieler zu Fuß. Forma verantwortet sämtliche räumlichen Entscheidungen. Kern verwendet die exportierten Daten unverändert für Spielablauf und Tests.
+
+| Phase | Aufgabe |
+|---|---|
+| 123 | Weltidee an den vorhandenen Forma-Worker übergeben |
+| 124 | Von Forma vorgegebene Startpositionen, Zielgrößen und Reihenfolgen an Regeln binden |
+| 125 | Paket mit Versionsbindung in SDK, CLI, MCP und Playground verwenden |
+| 126 | Begehbarkeit, Engstellen, Anstiege, Umwege, Zeitreserve und Replays prüfen |
 
 ## Block 3 · Vom Prompt zum spielbaren Game
 

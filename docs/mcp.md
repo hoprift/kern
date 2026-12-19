@@ -2,6 +2,8 @@
 
 ## Spielgenerierung
 
+[forma_mission](forma-mission.md) übergibt die Weltidee an Forma und prüft das gelieferte Paket in Kern.
+
 [game_generate](game-generation.md) akzeptiert eine Spielidee oder einen strukturierten Plan. Die Ausgabe enthält die geprüfte Definition und alle Testversuche. Optional mit id und expectedRevision speichern.
 
 ## Forma ab Phase 24

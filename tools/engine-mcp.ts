@@ -69,6 +69,10 @@ const planFields={
   difficulty:{type:'string',enum:['easy','normal','hard']}
 } satisfies Record<string,Schema>
 export const TOOLS: ToolDef[] = [
+  {name:'forma_mission',title:'Forma-Welt mit geprüftem Ziellauf',readOnly:false,
+    description:'Forma erzeugt Welt, Props, Wege und Zielmarker. Kern prüft Boden, Wegvarianten, Sieg und Replay. Optional als lokales Playground-Paket speichern.',
+    inputSchema:obj({prompt:str('Forma-Weltidee',{maxLength:1000}),seconds:int('Zeitlimit',1,3600),save:bool('Lokal in .engine speichern')},['prompt']),
+    run:op('forma_mission')},
   {name:'game_generate',title:'Spiel planen, bauen und testen',readOnly:false,
     description:'Spielidee als prompt oder expliziten plan angeben. Rennen mit Toren oder zu Fuß sammeln, kämpfen, ausweichen und Türen öffnen. Bot und Replay prüfen den Sieg. Nur mit id und expectedRevision speichern.',
     inputSchema:obj({prompt:str('Spielidee',{maxLength:1000}),plan:obj(planFields,Object.keys(planFields)),id,...writeArgs}),

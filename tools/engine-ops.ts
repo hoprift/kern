@@ -22,6 +22,7 @@ import { DRIVE_SCRIPTS, runAllDriveTests } from '../packages/engine-runtime/src/
 import type { EngineRuntime } from '../packages/engine-runtime/src/engine-bridge.ts';
 import { EngineBridge } from '../packages/engine-runtime/src/engine-bridge.ts';
 import { pins,worldKey } from '../packages/engine-runtime/src/forma/profile.ts';
+import {cachedMission} from './forma-mission.ts';
 import { AssetCache, inspectFormaPackage, loadTerrainHeights } from '../packages/engine-runtime/src/forma/loader.ts';
 import { formaTrackLayout } from '../packages/engine-runtime/src/forma/track.ts';
 import { decodeMeta, encodeMeta, recordDriveScript, runReplay, type ReplayMeta } from '../packages/engine-runtime/src/replay.ts';
@@ -307,7 +308,7 @@ export async function formaTrackFor(world: string | undefined): Promise<TrackLay
   const [key, spawnId, extra] = (world ?? '').split(':spawn=');
   if (extra !== undefined) return undefined;
   const map = readConfig().maps.find((m) => worldKey(m) === key);
-  if (!map) return undefined;
+  if (!map) return spawnId===undefined?cachedMission(ROOT,key):undefined;
   const cache = new AssetCache(fsFetch(WEB));
   const base = `${map.pack}/`;
   const r = await inspectFormaPackage(base, cache,pins(map));

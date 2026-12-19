@@ -14,6 +14,7 @@ import type {SceneDefinition,SceneContext} from './types.ts'
 import {arenaFloor,gameObject} from './game-objects.ts'
 import {encounter} from './game-combat.ts'
 import {promptPanel} from './game-prompt.ts'
+import {missionPanel,missionGuide,loadMission,hasMission} from './forma-mission.ts'
 import './game.css'
 
 let selected=examples.vault
@@ -21,8 +22,8 @@ let selected=examples.vault
 async function loadWorld(ctx:SceneContext,g:GameDefinition) {
   if(g.world==='arena') return
   const map=config.maps.find(m=>worldKey(m)===g.world)
-  if(!map) throw Error('Weltrevision nicht vorhanden')
-  const {loaded}=await loadMap(ctx,map.id)
+  if(!map&&!hasMission(g.world))throw Error('Zuerst das zugehörige Forma-Paket laden')
+  const loaded=map?(await loadMap(ctx,map.id)).loaded:await loadMission(ctx)
   try {
     const layout=formaTrackLayout(loaded.conversion,loaded.world.markers,'spawn',loaded.profile?.terrain??loaded.world.terrain,undefined,loaded.profile)
     return {layout,revision:g.world,world:loaded.world}
@@ -44,7 +45,7 @@ function picker(ctx:SceneContext,g:GameDefinition) {
       if(f.size>131072) throw Error('Maximal 128 KiB')
       const data=JSON.parse(await f.text())
       const next=parseGame(data?.kind==='games'?data.data:data?.definition??data)
-      if(next.world!=='arena'&&!config.maps.some(m=>worldKey(m)===next.world)) throw Error('Weltrevision nicht vorhanden')
+      if(next.world!=='arena'&&!hasMission(next.world)&&!config.maps.some(m=>worldKey(m)===next.world)) throw Error('Weltrevision nicht vorhanden')
       if(ctx.signal.aborted||file.disabled) return
       selected=next
       ctx.rebuild()
@@ -56,6 +57,7 @@ function picker(ctx:SceneContext,g:GameDefinition) {
     el('a',{href:url,download:'kern-game.json'}).click()
     URL.revokeObjectURL(url)
   })
+  ctx.settings.append(missionPanel(ctx,g,next=>{selected=next;ctx.rebuild()}))
   ctx.settings.append(promptPanel(ctx,g,next=>{selected=next;ctx.rebuild()}))
   ctx.settings.append(section('Spieldefinition',menu,el('p',{},g.objective),
     el('p',{},'Play oder P zum Starten · WASD bewegen · Leertaste springen oder bremsen · E benutzen · R Neustart'+
@@ -88,7 +90,8 @@ export const gameScene:SceneDefinition={
     else {v.setGround(80,{grid:false,color:0x142434});arenaFloor(stage,vehicle)}
     const objects=gameObjects(g,layout)
     const rules=objects.filter(o=>o.trigger)
-    const shapes=objects.map(o=>{
+    const guide=layout?missionGuide(ctx,g,hero,rules.map(o=>o.center)):undefined
+    const shapes=(layout?[]:objects).map(o=>{
       const shape=gameObject(o,g.resource)
       stage.add(shape.root)
       const bit=rules.indexOf(o)
@@ -111,7 +114,8 @@ export const gameScene:SceneDefinition={
     function alignCamera() {
       if(vehicle) {v.rig.resetChase();return}
       v.setCameraMode('orbit')
-      v.camera.position.copy(hero.position).add(new Vector3(0,2.8,5))
+      const yaw=layout?.spawn.yaw??Math.PI
+      v.camera.position.copy(hero.position).add(new Vector3(-Math.sin(yaw)*5,2.8,-Math.cos(yaw)*5))
       v.controls.target.copy(hero.position).y+=1.3
       v.camera.lookAt(v.controls.target)
       v.setCameraMode(g.player.camera,target)
@@ -156,6 +160,7 @@ export const gameScene:SceneDefinition={
         source?.world.update?.(v.camera)
         const fight=combat&&raw.combat_state(packet)?combatStatus(packet,g):null
         if(fight)combat!(fight,elapsed)
+        guide?.draw(fired,!!result)
         if(displayed===tick) return
         displayed=tick
         hud.dataset.phase=String(result)
@@ -170,7 +175,7 @@ export const gameScene:SceneDefinition={
           usable?'E · Benutzen':fight?.enemies.some(e=>e.mode==='windup')?'Angriff! Ausweichen oder Deckung suchen':
           fight&&g.combat?.clear&&fight.enemies.every(e=>!e.health)?'Ziel freigeschaltet · '+g.objective:g.objective
       },
-      dispose(){hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
+      dispose(){guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
     }
   },
 }
