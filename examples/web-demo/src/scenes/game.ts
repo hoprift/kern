@@ -1,7 +1,8 @@
+import {ABILITY,storyStatus} from '../../../../packages/engine-runtime/src/story.ts'
 import {gameFeel} from './game-feel.ts'
 import {GroundQueries} from '../../../../packages/engine-runtime/src/forma/ground.ts'
 import {palettes,presentationFor} from '../../../../packages/engine-runtime/src/presentation.ts'
-import {Group,Vector3} from 'three'
+import {Group,Vector3,Mesh,SphereGeometry,MeshBasicMaterial,DoubleSide,RingGeometry} from 'three'
 import {buildGame,installGame,USE,ATTACK,combatStatus,KIT_ACTION,kitStatus} from '../../../../packages/engine-runtime/src/game.ts'
 import {gameObjects,parseGame,type GameDefinition} from '../../../../packages/engine-runtime/src/game-definition.ts'
 import {examples} from '../../../../packages/engine-runtime/src/game-examples.ts'
@@ -117,13 +118,32 @@ export const gameScene:SceneDefinition={
       const door=rules.findIndex(a=>a.trigger?.open===o.id)
       return {...shape,bit,door}
     })
-    const base=g.kit?.mode==='defense'?new Vector3().fromArray(layout?.markers?.find(m=>m.kind==='spawn')?.position??g.player.spawn??[0,0,0]).add(new Vector3(0,.6,0)):undefined
+    const rescue=g.story?.stages.some(s=>s.profile==='protect')?rules.find(o=>o.id==='deliver'):undefined
+    const captive=rescue?new Figure():undefined
+    const shield=new Group()
+    if(captive&&rescue){
+      const dome=new Mesh(new SphereGeometry(2.2,32,16,0,Math.PI*2,0,Math.PI/2),
+        new MeshBasicMaterial({color:0x42ebff,transparent:true,opacity:.16,side:DoubleSide,depthWrite:false}))
+      const edge=new Mesh(new RingGeometry(2.14,2.2,64),new MeshBasicMaterial({color:0x5fffea,side:DoubleSide}))
+      edge.rotation.x=-Math.PI/2
+      edge.position.y=.045
+      shield.add(dome,edge)
+      shield.position.fromArray(rescue.center)
+      shield.visible=false
+      stage.add(shield)
+      captive.root.position.fromArray(rescue.center)
+      stage.add(captive.root)
+    }
+    const base=captive?captive.root.position.clone().add(new Vector3(0,1,0)):g.kit?.mode==='defense'?new Vector3().fromArray(layout?.markers?.find(m=>m.kind==='spawn')?.position??g.player.spawn??[0,0,0]).add(new Vector3(0,.6,0)):undefined
     const combat=g.combat?encounter(stage,g.combat,hero,v.camera,raw.tick_rate,!layout,base):undefined
     const packet=new Float32Array(2+(g.combat?.enemies.length??0)*7)
     const hint=el('strong'),score=el('span'),time=el('span'),health=el('span')
     const vitality=el('meter',{min:0,max:g.player.health,value:g.player.health})
     const hud=el('div',{className:'game-panel'},el('b',{},g.title),health,vitality,score,time,hint)
     document.getElementById('viewport')!.append(hud)
+    const flowPacket=new Uint32Array(23)
+    const progress=el('div',{className:'story-progress'})
+    if(g.story)hud.prepend(progress)
     const kitPacket=new Uint32Array(16)
     const headline=el('b'),meter=el('meter',{min:0,max:100}),items=el('span'),weapon=el('strong')
     const panel=el('aside',{className:'kit-panel',hidden:true},headline,meter,weapon,items)
@@ -163,7 +183,7 @@ export const gameScene:SceneDefinition={
         v.camera.getWorldDirection(dir)
         const [x,y]=cameraRelativeInput(s.x,s.y,Math.atan2(dir.x,dir.z))
         const extra=g.kit&&s.keys?((s.keys.roll?KIT_ACTION.roll:0)|(s.keys.swap?KIT_ACTION.swap:0)|
-          (s.keys.reload?KIT_ACTION.reload:0)|(s.keys.heal?KIT_ACTION.heal:0)|(s.keys.boost?KIT_ACTION.boost:0)|
+          (s.keys.reload?KIT_ACTION.reload:0)|(s.keys.heal?KIT_ACTION.heal:0)|(s.keys.boost?(g.story?ABILITY:KIT_ACTION.boost):0)|
           (s.keys.crouch?CHARACTER_ACTION.crouch:0)):0
         return {x,y,actions:extra|use|(s.keys?.attack?ATTACK:0)|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
           (s.keys?.space?CHARACTER_ACTION.jump:0)|(s.keys?.shift?CHARACTER_ACTION.run:0)}
@@ -201,7 +221,13 @@ export const gameScene:SceneDefinition={
           car.follow(t[1],t[2],t[5],elapsed)
         }
         source?.world.update?.(v.camera)
-        if(fight)combat!(fight,elapsed,kit?.wave,kit?.melee)
+        const flow=g.story&&raw.story_state(flowPacket)?storyStatus(flowPacket,g.story):null
+        if(captive){
+          shield.visible=!!flow?.shield&&!result
+          captive.root.rotation.y=Math.atan2(hero.position.x-captive.root.position.x,hero.position.z-captive.root.position.z)
+          captive.update({grounded:true,speed:0,height:flow?.profile==='protect'?1.8:1.3},dt)
+        }
+        if(fight)combat!(fight,elapsed,kit?.wave,kit?.melee,flow?.profile==='passive')
         updateProps?.(fired)
         guide?.draw(fired,!!result,amount,points,fight?.enemies)
         if(displayed===tick) return
@@ -225,7 +251,7 @@ export const gameScene:SceneDefinition={
         hud.dataset.low=String(hp<=g.player.health*.3)
         health.textContent='♥ '+hp+' / '+g.player.health
         score.textContent=points+' Punkte'+(rules.some(o=>o.trigger?.grant)?'   ·   '+amount+' '+g.resource:'')
-        if(fight&&g.kit?.mode!=='stealth') {
+        if(fight&&flow?.profile!=='passive'&&g.kit?.mode!=='stealth') {
           const left=fight.enemies.filter(e=>e.health).length
           score.textContent+=' · '+left+' Gegner · '+(fight.reload?(fight.reload/raw.tick_rate).toFixed(1)+' s':ctx.atmosphere.cfg.keys.attack.replace('Key','')+' bereit')
         }
@@ -235,6 +261,20 @@ export const gameScene:SceneDefinition={
         hint.textContent=brief&&active?(active.kind==='pickup'?'E · '+g.resource+' einsammeln':'E · Mission abschließen'):result===1&&layout&&fight?(ending==='escape'?'Mit Schlüsseln entkommen':'Alle Wachen besiegt')+' · R Neustart':result?['','Gewonnen','Verloren','Zeit abgelaufen'][result]+' · R Neustart':
           usable?'E · Benutzen':fight?.enemies.some(e=>e.mode==='windup')?'Angriff! Ausweichen oder Deckung suchen':
           fight&&g.combat?.clear&&fight.enemies.every(e=>!e.health)?'Ziel freigeschaltet · '+g.objective:g.objective
+        if(g.story&&flow){
+          progress.textContent='Auftrag '+(flow.stage+1)+' / '+g.story.stages.length+'    ·    '+flow.title
+          if(rescue&&kit){
+            const sec=(ticks:number)=>Math.ceil(ticks/raw.tick_rate)
+            const duration=g.story.stages[flow.stage].rules.find(r=>r.end==='win')?.after??0
+            const protect=flow.profile==='protect'
+            headline.textContent=protect?'Schutzperson  ·  '+kit.base+' %':'Schlüssel  ·  '+flow.values.keys+' / '+g.story.slots[0].max
+            meter.value=protect?kit.base:flow.values.keys/g.story.slots[0].max*100
+            items.textContent=protect?(flow.shield?'Schild aktiv  ·  '+sec(flow.shield)+' s':flow.cooldown?'Schild lädt  ·  '+sec(flow.cooldown)+' s':'B  Schild  ×'+flow.values.charges):'Shift  Sprint   ·   Q  Rolle'
+            if(!protect)weapon.textContent='E  ·  Interagieren'
+            else if(flow.power)weapon.textContent+='  ·  ×2'
+            if(!result)hint.textContent=protect?'Noch '+(duration-Math.floor(flow.elapsed/raw.tick_rate))+' s schützen   ·   F  Angriff':active?(active.kind==='pickup'?'E  ·  Schlüssel nehmen':'E  ·  Gefangenen befreien'):flow.title
+          }
+        }
       },
       prepareView(){feel?.project()},
       dispose(){feel?.dispose();panel.remove();brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},

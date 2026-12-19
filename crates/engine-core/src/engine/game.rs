@@ -2,6 +2,7 @@
 use super::{ColliderId, Engine, EntityId, Fnv1a, InputState, Vec3};
 mod combat;
 mod kit;
+mod story;
 pub use combat::{EnemySpec, Weapon};
 
 #[derive(Clone, Debug)]
@@ -35,6 +36,7 @@ pub(super) struct Game {
     pressed: bool,
     combat: Option<combat::Encounter>,
     kit: Option<kit::Kit>,
+    story: Option<story::Story>,
     props: Vec<Option<(usize, bool, crate::collision::StaticShape)>>,
     walkable: Vec<u8>,
     // outcome, elapsed, health, points, resource, fired, inside, usable, last fired
@@ -52,6 +54,9 @@ impl Game {
         }
         if let Some(k) = &self.kit {
             k.hash(h)
+        }
+        if let Some(flow) = &self.story {
+            flow.hash(h)
         }
         h.write_u64(self.pressed.into());
         for v in self.state {
@@ -74,7 +79,14 @@ impl Game {
         let mut respawn = false;
         let locked_before = self.combat.as_ref().is_some_and(|c| c.locked());
         if let Some(c) = &mut self.combat {
-            c.step(pos, input, statics, s, self.kit.as_mut());
+            c.step(
+                pos,
+                input,
+                statics,
+                s,
+                self.kit.as_mut(),
+                self.story.as_ref(),
+            );
             if s[2] == 0 {
                 s[0] = 2;
                 return false;
@@ -82,6 +94,10 @@ impl Game {
         }
         if let Some(k) = &self.kit {
             if k.mode == kit::STEALTH && k.detected() {
+                s[0] = 2;
+                return false;
+            }
+            if self.story.as_ref().is_some_and(|f| f.profile() == 3) && k.base == 0 {
                 s[0] = 2;
                 return false;
             }
@@ -101,6 +117,10 @@ impl Game {
         let locked = self.combat.as_ref().is_some_and(|c| c.locked());
         for (i, r) in self.rules.iter().enumerate() {
             let bit = 1u32 << i;
+            if self.story.as_ref().is_some_and(|flow| !flow.enabled(bit)) {
+                s[6] &= !bit;
+                continue;
+            }
             let was = s[6] & bit != 0;
             let inside = (pos - r.center).abs().cmple(r.half).all();
             if inside {
@@ -176,6 +196,28 @@ impl Game {
                 break;
             }
         }
+        if s[0] == 0
+            && let Some(flow) = &mut self.story
+        {
+            let stage = flow.packet()[0];
+            flow.advance(
+                self.activated,
+                input,
+                self.kit.as_ref().map_or(0, |k| k.kills),
+                s,
+                self.max_health,
+            );
+            if stage != flow.packet()[0]
+                && flow.profile() == 3
+                && let Some(k) = &mut self.kit
+            {
+                k.anchor = if self.activated != 0 {
+                    self.rules[s[8] as usize - 1].center
+                } else {
+                    pos
+                };
+            }
+        }
         if s[0] == 0 && s[1] >= self.limit {
             s[0] = 3
         }
@@ -191,6 +233,21 @@ impl Engine {
         health: u32,
         rules: Vec<GameRule>,
     ) -> bool {
+        self.configure_program(actor, limit, health, rules, &[])
+    }
+
+    pub fn story_state(&self) -> Option<&[u32]> {
+        Some(self.game.as_ref()?.story.as_ref()?.packet())
+    }
+
+    pub fn configure_program(
+        &mut self,
+        actor: EntityId,
+        limit: u32,
+        health: u32,
+        rules: Vec<GameRule>,
+        program: &[u32],
+    ) -> bool {
         if self.tick != 0
             || self.game.is_some()
             || self.round.is_some()
@@ -201,7 +258,7 @@ impl Engine {
             || health == 0
             || rules.is_empty()
             || rules.len() > 32
-            || !rules.iter().any(|r| r.outcome == 1)
+            || (program.is_empty() && !rules.iter().any(|r| r.outcome == 1))
             || !self
                 .world
                 .get(actor)
@@ -247,7 +304,20 @@ impl Engine {
                 h.write_u64(n.into())
             }
         }
+        let story = if program.is_empty() {
+            None
+        } else {
+            let Some(flow) = story::Story::parse(program, valid) else {
+                return false;
+            };
+            h.write_u64(0x53544f52);
+            for &word in program {
+                h.write_u64(word.into())
+            }
+            Some(flow)
+        };
         self.game = Some(Game {
+            story,
             actor,
             limit,
             max_health: health,

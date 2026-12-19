@@ -1,6 +1,21 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 162 · Kern 0.32.0**
+**Stand 19.12.2026 · Phase 170 · Kern 0.33.0**
+
+## Block 11 · Mehrstufige Missionen
+
+[Regeln und Inventar](docs/story.md) ergänzen die Gameplay-Schnittstelle. Rust wertet den Ablauf im festen Zeitschritt aus. Die Welt und ihre räumlichen Bindungen stammen aus Forma.
+
+| Phase | Aufgabe |
+|---|---|
+| 163 | Missionsweite und phasenlokale Werte verwalten |
+| 164 | Bedingungen und Aktionen kombinieren |
+| 165 | Aufeinanderfolgende Aufgaben mit eigenen Zielen umsetzen |
+| 166 | Mehrere Gegenstandsarten mit Bestandsgrenzen verbuchen |
+| 167 | Fähigkeiten mit Abklingzeit und zeitlich begrenzten Effekten unterstützen |
+| 168 | Gegnerverhalten pro Phase umschalten |
+| 169 | Auslöser, Regeln und Folgeereignisse verbinden |
+| 170 | Regeln prüfen und die Rettungsmission mit Replays testen |
 
 ## Block 10 · Gemeinsame Gameplay-Schnittstelle
 

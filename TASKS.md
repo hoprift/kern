@@ -1,5 +1,11 @@
 # TASKS
 
+## Block 11 · Missionsregeln
+
+- [x] 163–165 · Variablen, Bedingungen und mehrstufige Aufgaben.
+- [x] 166–168 · Gegenstandstypen, Fähigkeiten, Effekte und Gegnerprofile.
+- [x] 169–170 · Ereignisketten, statische Prüfung, Spielstände, Bot-Läufe und Browserprüfung.
+
 ## Block 10 · Gameplay für die Sandbox
 
 - [x] 155–156 · Spieldefinition und Studio-Markerrunde über ein gemeinsames Sitzungsmodell öffnen.

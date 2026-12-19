@@ -304,7 +304,14 @@ impl Encounter {
         walls: &StaticColliders,
         s: &mut [u32; 9],
         mut kit: Option<&mut Kit>,
+        story: Option<&super::story::Story>,
     ) {
+        let profile = story.map_or(0, |f| f.profile());
+        if profile == 1 {
+            return;
+        }
+        let shield = story.is_some_and(|f| f.packet()[2] > 0);
+        let power = story.is_some_and(|f| f.packet()[3] > 0);
         let field = Field {
             walls,
             mask: &self.mask,
@@ -324,7 +331,7 @@ impl Encounter {
         let mut weapon = self.weapon;
         let mut can_attack = true;
         let mut target = player;
-        let mut rally = false;
+        let mut rally = profile >= 2;
         let mut stealth = false;
         let mut dodge = false;
         if let Some(k) = kit.as_deref_mut() {
@@ -333,8 +340,8 @@ impl Encounter {
             let seen = self.agents.iter().any(|a| {
                 a.health > 0 && distance(a) <= a.spec.sight && field.visible(a.pos, player)
             });
-            rally = k.endless() || seen && !stealth;
-            if k.mode == DEFENSE {
+            rally = profile >= 2 || k.endless() || seen && !stealth;
+            if k.mode == DEFENSE || profile == 3 {
                 target = k.anchor
             }
             if stealth {
@@ -367,6 +374,9 @@ impl Encounter {
             if k.boost > 0 {
                 weapon.damage = weapon.damage.saturating_mul(2)
             }
+        }
+        if power {
+            weapon.damage = weapon.damage.saturating_mul(2)
         }
         if can_attack
             && self.reload == 0
@@ -416,8 +426,11 @@ impl Encounter {
             if a.timer > 0 {
                 a.timer -= 1;
                 if a.timer == 0 && a.mode == Mode::Windup {
-                    if close {
-                        if let Some(k) = kit.as_deref_mut().filter(|k| k.mode == DEFENSE) {
+                    if close && !shield {
+                        if let Some(k) = kit
+                            .as_deref_mut()
+                            .filter(|k| k.mode == DEFENSE || profile == 3)
+                        {
                             k.base = k.base.saturating_sub(e.weapon.damage)
                         } else if !dodge {
                             s[2] = s[2].saturating_sub(e.weapon.damage)
@@ -465,9 +478,9 @@ impl Encounter {
             }
         }
         if let Some(k) = kit
-            && k.endless()
+            && (k.endless() || profile == 3)
             && self.defeated()
-            && (k.mode == SURVIVAL || k.wave < k.waves)
+            && (profile == 3 || k.mode == SURVIVAL || k.wave < k.waves)
         {
             k.wave += 1;
             for a in &mut self.agents {

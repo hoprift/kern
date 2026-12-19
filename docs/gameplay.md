@@ -1,4 +1,6 @@
-# Gameplay-Schnittstelle 1 · Kern 0.32.0
+# Gameplay-Schnittstelle 1 · Kern 0.33.0
+
+Das optionale Feld `story` ergänzt [mehrstufige Missionen und Inventar](story.md).
 
 Kern stellt die Spiellogik für Einzelspieler bereit. Die Sandbox lädt das SDK, steuert die Uhr, ordnet Tasten und Touch den Eingaben zu, zeichnet die Szene und speichert bei Bedarf den Spielstand. Die Auslieferung bleibt bei der Sandbox. Statische Weltinhalte und Positionen stammen aus Forma.
 

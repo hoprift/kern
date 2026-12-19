@@ -34,7 +34,11 @@ function edit(p:MissionPlan,command:string){
     return v
   }
   if(title){change('Titel',p.title,title[1]);p.title=title[1]}
-  p.seconds=quantity('sekunden?|s|seconds?','Zeit in Sekunden',p.seconds,1,p.kit?.mode==='survival'?180:3600)
+  if(p.protect&&/schutzzeit|verteidig|beschütz/.test(text)){
+    const duration=quantity('sekunden?|s|seconds?','Schutzzeit',p.protect,1,120)
+    p.seconds+=duration-p.protect
+    p.protect=duration
+  }else p.seconds=quantity('sekunden?|s|seconds?','Zeit in Sekunden',p.seconds,1,p.kit?.mode==='survival'?180:3600)
   const diff=/schwer|schwieriger|härter/.test(text)?'hard':/leicht|einfach/.test(text)?'easy':/normal/.test(text)?'normal':p.difficulty
   change('Schwierigkeit',levels[p.difficulty],levels[diff]);p.difficulty=diff
   const aggression=/weniger aggressiv|nicht aggressiv/.test(text)?-1:/aggressiv|schnellere? (?:wachen|gegner)|gegner schneller|wachen schneller/.test(text)?1:/passiv|ruhiger|langsamer/.test(text)?-1:p.aggression
@@ -56,7 +60,7 @@ function edit(p:MissionPlan,command:string){
     if(p.guards&&p.kit.mode!=='stealth'){
       p.kit.ammo=quantity('schuss|munition','Munition',p.kit.ammo,0,999)
       p.kit.meds=quantity('medikits?|heilungen|heiltränke','Heilung',p.kit.meds,0,9)
-      p.kit.boosts=quantity('boosts?','Boosts',p.kit.boosts,0,9)
+      if(!p.protect)p.kit.boosts=quantity('boosts?','Boosts',p.kit.boosts,0,9)
     }
     if(/doppelsprung/.test(text)){
       const jump=!/ohne doppelsprung|entfern.*doppelsprung|deaktivier/.test(text)

@@ -1,4 +1,5 @@
 import {validPresentation,type Presentation} from './presentation.ts'
+import {compileStory,type Story} from './story.ts'
 import type {TrackLayout} from './track.ts'
 
 type Vec=[number,number,number]
@@ -52,6 +53,7 @@ export interface Kit {
   doubleJump:boolean
 }
 export interface GameDefinition {
+  story?:Story
   presentation?:Presentation
   kit?:Kit
   combat?:Combat
@@ -84,7 +86,7 @@ function vector(v:unknown,path:string,half=false) {
 }
 
 export function parseGame(value:unknown):GameDefinition {
-  fields(value,'version title objective world seconds resource player objects combat kit presentation','game')
+  fields(value,'version title objective world seconds resource player objects combat kit presentation story','game')
   const g=value as GameDefinition
   expect(g.version===1,'version','Nur Version 1 wird unterstützt')
   label(g.title,'title');label(g.objective,'objective',200);label(g.resource,'resource',24)
@@ -232,7 +234,8 @@ export function parseGame(value:unknown):GameDefinition {
     }
   }
   for(const id of ready) expect(possible.has(id),id,'Punkte, Ressourcen oder Voraussetzungen nicht erreichbar')
-  expect(win,'objects','Mindestens ein Sieg-Auslöser fehlt')
+  if(g.story!==undefined){expect(g.story,'story','Mission erwartet');compileStory(g,60)}
+  else expect(win,'objects','Mindestens ein Sieg-Auslöser fehlt')
   return g
 }
 

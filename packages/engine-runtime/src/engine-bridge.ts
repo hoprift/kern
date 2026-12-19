@@ -21,6 +21,8 @@ export async function loadRuntime(wasm: WasmModule, source?: BufferSource): Prom
   const out = await wasm.default(source ? { module_or_path: source } : undefined);
   if (wasm.kern_abi?.() !== KERN_ABI || wasm.transform_stride?.() !== TRANSFORM_STRIDE ||
       typeof wasm.duel_tick !== 'function' || typeof wasm.traffic !== 'function' ||
+      typeof wasm.WasmEngine?.prototype?.configure_program !== 'function' ||
+      typeof wasm.WasmEngine?.prototype?.story_state !== 'function' ||
       typeof wasm.WasmEngine?.prototype?.configure_conditions !== 'function' ||
       typeof wasm.WasmEngine?.prototype?.move_platform !== 'function' ||
       typeof wasm.shot_batch !== 'function' || typeof wasm.road_tick !== 'function' || typeof wasm.road_events !== 'function' || typeof wasm.road_pairs !== 'function' || typeof wasm.WasmEngine?.prototype?.set_motion_options !== 'function' ||

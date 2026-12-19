@@ -1,4 +1,5 @@
 import {EngineBridge,type EngineRuntime} from './engine-bridge.ts'
+import {compileStory} from './story.ts'
 import {kitModes,gameObjects,parseGame,type GameDefinition} from './game-definition.ts'
 import {MATERIAL_SETUP,setupRacing,setupTrack,type TrackLayout} from './track.ts'
 
@@ -59,7 +60,7 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
       t.health??0,t.points??0,t.grant??0,t.open?doors.get(t.open)!:0,Number(!!t.respawn),
       t.end==='win'?1:t.end==='lose'?2:0]
   }))
-  if(!actor||!raw.configure_game(actor,Math.round(raw.tick_rate*g.seconds),g.player.health,bounds,words))
+  if(!actor||!raw.configure_program(actor,Math.round(raw.tick_rate*g.seconds),g.player.health,bounds,words,compileStory(g,raw.tick_rate)))
     throw Error('Spielaufbau abgelehnt')
   if(rules.some(o=>o.trigger!.anyOf||o.trigger!.minHealth)){
     const packet=Uint32Array.from(rules.flatMap(({trigger:t})=>[

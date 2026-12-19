@@ -1,3 +1,4 @@
+import {ABILITY} from './story.ts'
 import {reviseMission} from './mission-edits.ts'
 import type {MissionPlan} from './mission-plan.ts'
 import {composeMission} from './mission-rules.ts'
@@ -109,14 +110,16 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
   try {
     raw.start_recording(encodeMeta({format:'engine-replay',version:1,scene:'game',game:g,world:g.world,tickRate:hz}),30)
     const equipment=new Uint32Array(16)
+    const story=new Uint32Array(23)
     let i=0,last=0
     for(let tick=0;tick<Math.min(180,g.seconds)*hz&&!state[0];tick++){
-      if(plan?.hold){
+      if(plan?.hold||plan?.protect&&raw.story_state(story)&&story[0]===2){
         raw.kit_state(equipment)
         let actions=ATTACK
         if(!equipment[2]&&!equipment[3]&&!equipment[4])actions|=KIT_ACTION.swap
         if(state[2]&&state[2]<55&&tick%2===0)actions|=KIT_ACTION.heal
         if(tick===0)actions|=KIT_ACTION.boost
+        if(plan.protect&&story[1]%(10*hz)===0)actions|=ABILITY
         raw.set_input(0,0,actions)
         raw.step()
         raw.game_state(state)
@@ -139,7 +142,7 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
     const replay=runReplay(rt,bytes,world.layout)
     if(!replay.ok)throw Error('Forma-Replay abgewichen · '+hz+' Hz')
     if(g.kit)raw.kit_state(equipment)
-    return {hz,health:g.kit?.mode==='defense'?Math.min(state[2],equipment[10]):state[2],ticks:state[1],score:state[3],hash:replay.finalHash,bytes}
+    return {hz,health:plan?.protect||g.kit?.mode==='defense'?Math.min(state[2],equipment[10]):state[2],ticks:state[1],score:state[3],hash:replay.finalHash,bytes}
   }finally{engine.dispose()}
 }
 

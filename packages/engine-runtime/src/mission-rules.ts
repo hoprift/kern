@@ -27,6 +27,44 @@ export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPla
         health:75,windupMs:(p.difficulty==='hard'?700:950)-p.aggression*175,range:p.kit?(i%2?6.5:1.9):3,damage,cooldownMs:1100,reward:300,speed:(p.hold?(i%2?4.8:6):p.difficulty==='easy'?1.7:2.2)*(1+p.aggression*.2),sight:13+p.aggression*3}
     })}
   }
+  if(p.protect&&g.combat){
+    const count=p.pickups
+    g.combat.weapon={range:14,damage:100,cooldownMs:220}
+    for(const e of g.combat.enemies){
+      delete e.patrol;delete e.patrolMarker
+      e.sight=30
+      e.speed=4+p.aggression
+    }
+    const rescue=objects.at(-1)!
+    rescue.trigger={on:'use',cost:count,points:150}
+    g.objective='Sammle '+count+' Schlüssel mit E. Befreie den Gefangenen und schütze ihn '+p.protect+' s.'
+    g.story={
+      slots:[
+        {id:'keys',kind:'item',initial:0,max:count},
+        {id:'charges',kind:'item',initial:0,max:3},
+        {id:'rescued',kind:'global',initial:0,max:1},
+        {id:'used',kind:'local',initial:0,max:3}
+      ],
+      stages:[
+        {title:'Schlüssel sammeln',profile:'passive',rules:[
+          ...objects.slice(0,count).map(o=>({id:'take-'+o.id,on:[o.id],actions:[{op:'add' as const,slot:'keys',value:1}]})),
+          {id:'unlock',when:[{slot:'keys',min:count}],end:'next'}
+        ]},
+        {title:'Gefangenen befreien',profile:'passive',rules:[
+          {id:'free',on:[rescue.id],when:[{slot:'keys',min:count}],actions:[
+            {op:'add',slot:'keys',value:-count},{op:'add',slot:'rescued',value:1},
+            {op:'add',slot:'charges',value:3},{op:'power',value:5}
+          ],end:'next'}
+        ]},
+        {title:'Rettungspunkt schützen',profile:'protect',rules:[
+          {id:'shield',abilityCooldown:10,when:[{slot:'charges',min:1}],actions:[
+            {op:'add',slot:'charges',value:-1},{op:'add',slot:'used',value:1},{op:'shield',value:4}]},
+          {id:'safe',after:p.protect,when:[{slot:'rescued',min:1}],actions:[{op:'score',value:500}],end:'win'}
+        ]}
+      ]
+    }
+    return
+  }
   if(p.hold&&g.combat&&p.kit){
     g.combat.weapon={range:11,damage:50,cooldownMs:300}
     g.combat.clear=true

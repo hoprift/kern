@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 162 · Kern 0.32.0
+**Stand:** 19.12.2026 · Phase 170 · Kern 0.33.0
+
+## Block 11 · Phasen 163 bis 170
+
+[Mehrstufige Missionen](docs/story.md) nutzen das optionale Feld `story`. story.ts prüft und übersetzt die Regeln, game/story.rs wertet sie aus. Bei laufendem Playground auf 127.0.0.1:5173 spielt `node tools/mission170-browser.mjs --shots` den geprüften Rettungslauf in Marea ab. Die Bilder liegen unter .engine/phase170. Die Rettung schützt einen festen Punkt. Die Sandbox erhält Zustände und Ereignisse aus dem SDK.
 
 ## Block 10 · Phasen 155 bis 162
 

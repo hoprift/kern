@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.33.0 · Block 11 · 19.12.2026
+
+- [Missionen mit mehreren Phasen](docs/story.md) unterstützen eigene Werte, Inventar, Zeitziel, Fähigkeiten und Gegnerprofile.
+- Das SDK liefert Phasenwechsel, Regelaktivierungen und Bestandsänderungen. Die Spielstände erfassen auch laufende Effekte und Abklingzeiten.
+- Der lokale Planer versteht Rettungsaufträge mit Schlüsseln, Befreiung und zeitlich begrenztem Schutz. Die Positionen liefert Forma.
+
 ## Kern 0.32.0 · Block 10 · 19.12.2026
 
 - [Gameplay-Schnittstelle](docs/gameplay.md) für GameDefinition 1 und Studio-Markerrunden mit Kern-Kennung 0.21.0. Zustände, Ereignisse und Transformationen pro Tick abrufen.

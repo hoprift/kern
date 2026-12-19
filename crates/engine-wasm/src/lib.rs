@@ -307,6 +307,29 @@ impl WasmEngine {
         bounds: &[f32],
         words: &[u32],
     ) -> bool {
+        self.configure_program(actor, limit, health, bounds, words, &[])
+    }
+
+    pub fn story_state(&self, out: &mut [u32]) -> bool {
+        let Some(data) = self.engine.story_state() else {
+            return false;
+        };
+        if out.len() != data.len() {
+            return false;
+        }
+        out.copy_from_slice(data);
+        true
+    }
+
+    pub fn configure_program(
+        &mut self,
+        actor: u32,
+        limit: u32,
+        health: u32,
+        bounds: &[f32],
+        words: &[u32],
+        program: &[u32],
+    ) -> bool {
         if bounds.len() > 192
             || !bounds.len().is_multiple_of(6)
             || words.len() != bounds.len() / 6 * 11
@@ -340,7 +363,7 @@ impl WasmEngine {
             });
         }
         self.engine
-            .configure_game(EntityId::from_bits(actor), limit, health, rules)
+            .configure_program(EntityId::from_bits(actor), limit, health, rules, program)
     }
 
     pub fn bind_mission(&mut self, slots: &[i32], walkable: &[u8]) -> bool {

@@ -64,19 +64,22 @@ function read(session:GameSession){
   const game=session.gameStatus(),round=session.round
   return {tick:session.tick,phase:game?.phase??round!.phase,score:game?.score??round!.score,
     elapsed:game?.elapsed??round!.elapsed,game,round,combat:session.combatStatus(),kit:session.kitStatus(),
-    vehicle:session.vehicleStatus(),character:session.characterState(),actor:session.actor}
+    story:session.storyStatus(),vehicle:session.vehicleStatus(),character:session.characterState(),actor:session.actor}
 }
 export type GameplayState=ReturnType<typeof read>
 export type GameplayEvent=
   | {type:'signal';tick:number;signal:GameEvent}
   | {type:'trigger'|'goal'|'enemyDown';tick:number;id:string}
   | {type:'score'|'health'|'resource'|'wave'|'base';tick:number;before:number;after:number}
+  | {type:'rule';tick:number;id:string}
+  | {type:'stage';tick:number;stage:number;title:string}
+  | {type:'value';tick:number;id:string;before:number;after:number}
   | {type:'finished';tick:number;phase:string}
 export interface GameplayFrame {state:GameplayState;events:GameplayEvent[];transforms:Snapshot}
 
 // Keep only scalar values so consumers can retain or mutate their own frames.
 function previous(s:GameplayState){
-  return {phase:s.phase,score:s.score,health:s.game?.health,resource:s.game?.resource,
+  return {stage:s.story?.stage,values:{...s.story?.values},phase:s.phase,score:s.score,health:s.game?.health,resource:s.game?.resource,
     wave:s.kit?.wave,base:s.kit?.base,low:s.round?.maskLow??0,high:s.round?.maskHigh??0,
     alive:s.combat?.enemies.reduce((bits,e,i)=>e.health?bits|(1<<i):bits,0)??0}
 }
@@ -162,6 +165,17 @@ export function gameplay(rt:EngineRuntime,version:string,value:GameplayDefinitio
       const last=runs.at(-1)
       if(last&&last[1]===input.x&&last[2]===input.y&&last[3]===input.actions)last[0]++
       else runs.push([1,input.x,input.y,input.actions])
+      if(b.story&&prior.stage!==undefined&&'story' in d){
+        const {stage,title,activated,values}=b.story
+        d.story!.stages[prior.stage].rules.forEach((r,i)=>{
+          if(activated&(1<<i))batch.push({type:'rule',tick:b.tick,id:r.id})
+        })
+        for(const [id,after] of Object.entries(values)){
+          const before=prior.values[id]
+          if(before!==after)batch.push({type:'value',tick:b.tick,id,before,after})
+        }
+        if(stage!==prior.stage)batch.push({type:'stage',tick:b.tick,stage,title})
+      }
       events(batch,prior,b,session.activations,ids)
       prior=previous(b)
       if(ended(b))session.pause()

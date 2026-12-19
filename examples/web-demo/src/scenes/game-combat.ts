@@ -69,11 +69,11 @@ export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera
     bar.position.y=2.05
     const shot=beam(stage,0xff4920)
     const origin=new T.Vector3()
-    return (a:NonNullable<ReturnType<typeof combatStatus>>['enemies'][number],time:number,hit:boolean,wave:number,melee:boolean)=>{
+    return (a:NonNullable<ReturnType<typeof combatStatus>>['enemies'][number],time:number,hit:boolean,wave:number,melee:boolean,hidden:boolean)=>{
       root.position.set(a.x,a.y,a.z)
       body.position.y=1.15+.09*Math.sin(time*3+i)
       origin.copy(root.position).add(body.position)
-      root.visible=a.health>0||a.flash>0
+      root.visible=!hidden&&(a.health>0||a.flash>0)
       body.rotation.y=Math.atan2(chest.x-a.x,chest.z-a.z)
       body.scale.setScalar(a.health?1:a.flash/(hz*.13))
       bar.visible=a.health>0
@@ -90,10 +90,10 @@ export function encounter(stage:T.Group,c:Combat,hero:T.Object3D,camera:T.Camera
       if(hit)pulse(chest,origin,!melee&&!!a.flash)
     }
   })
-  return (s:NonNullable<ReturnType<typeof combatStatus>>,time:number,wave=1,melee=false)=>{
+  return (s:NonNullable<ReturnType<typeof combatStatus>>,time:number,wave=1,melee=false,hidden=false)=>{
     chest.copy(hero.position)
     chest.y+=1.1
     pulse(chest,chest,false)
-    drones.forEach((draw,i)=>draw(s.enemies[i],time,s.target===s.enemies[i].id,wave,melee))
+    drones.forEach((draw,i)=>draw(s.enemies[i],time,s.target===s.enemies[i].id,wave,melee,hidden))
   }
 }

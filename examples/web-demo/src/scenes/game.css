@@ -80,3 +80,4 @@
 #mission-apply:enabled {background:#9be4d1;color:#102633}
 #mission-diff {display:block;white-space:pre-line;font-size:13px;line-height:1.55;color:#bde6fc;overflow-wrap:anywhere}
 #mission-diff:not(:empty) {margin:8px 0}
+.game-panel .story-progress {grid-column:1/-1;grid-row:4;padding:7px 10px;border-left:3px solid var(--tone);background:#ffffff0d;font-size:14px;font-weight:650;color:var(--tone);letter-spacing:.25px}
