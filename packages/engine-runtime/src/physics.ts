@@ -86,6 +86,7 @@ export interface Sandbox {
 }
 
 export const SANDBOX_SCENARIOS = {
+  queries: 'Physik · Räumliche Abfragen',
   joints: 'Physik · Gelenke und Seile',
   lab: 'Physik · Kontaktprüfstand',
   navigation: 'Dynamische Wege · Drei Durchgänge',
@@ -146,6 +147,14 @@ function floorAndWalls(raw: PhysicsRaw, half: number): void {
   ]);
 }
 
+export const QUERY_LANES=[-3.6,0,3.6] as const;
+export const QUERY_TARGETS=QUERY_LANES.flatMap(z=>[
+  {x:-3.6,z,shape:'box',layer:2,trigger:false},
+  {x:-.65,z:z+.87,shape:'sphere',layer:4,trigger:false},
+  {x:2.55,z:z-.26,shape:'box',layer:2,trigger:true},
+  {x:5.7,z:z-.32,shape:'sphere',layer:4,trigger:false},
+] as const);
+
 /** Builds a scenario into an empty engine (deterministic: same ids, same hash). */
 export const LOAD_COUNTS=[100,500,1000,5000] as const;
 export interface LoadSettings { count:typeof LOAD_COUNTS[number]; mode:'moving'|'rest'|'contacts' }
@@ -157,6 +166,14 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
   raw.set_gravity(0, -9.81, 0);
   let car = 0;
   let half = 30;
+  if(scenario==='queries'){
+    half=11;
+    for(const t of QUERY_TARGETS){
+      const id=add(spawnBody(raw,t.shape,[t.x,.75,t.z],1.5,[0,0,0],{kind:BODY_KIND.static}),t.shape,1.5);
+      raw.set_body_filter(id,t.layer,0xffffffff,t.trigger);
+    }
+    return {entities,car,halfExtent:half,note:SANDBOX_SCENARIOS.queries};
+  }
   if(scenario==='joints'){
     half=11;
     addStatics(raw,[{kind:'box',center:[0,-.5,0],half:[half,.5,half]}]);

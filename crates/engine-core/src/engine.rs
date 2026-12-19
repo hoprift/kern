@@ -1,3 +1,4 @@
+mod queries;
 use glam::{Quat, Vec2, Vec3};
 
 use crate::collision::{

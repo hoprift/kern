@@ -1,12 +1,18 @@
 # HANDOFF – Arbeitsstand von Kern
 
-**Stand:** 19.12.2026 · Phase 96 · Kern 0.21.0
+**Stand:** 19.12.2026 · Phase 97 · Kern 0.21.0
+
+## Phase 97
+
+In der Sandbox „Physik · Räumliche Abfragen“ öffnen. Bei aktiven Triggern erfasst der Strahl drei Ziele, Kugel und Box je vier. „Überlappung“ prüft nur den gewählten Startpunkt. Dort erfasst der Strahl als Punktprobe die seitlich versetzte Kugel bei der Voreinstellung nicht.
+
+Nach dem Build mit `node --test packages/engine-runtime/test/queries97.test.ts` und bei laufendem Playground mit `node tools/queries97-browser.mjs` prüfen. Die unterstützten Formen stehen im ENGINE-PLAN. Für Phase 98 ist eine kollisionsbewusste Verfolgerkamera vorgeschlagen.
 
 ## Phase 96
 
 Im Playground die Sandbox öffnen, „Physik · Gelenke und Seile“ wählen und starten. „Anstoßen“ belastet alle vier Aufhängungen. „Seil überlasten“ löst die rote Last. Mit Reset wird der Aufbau wiederhergestellt.
 
-Nach dem Build mit `node --test packages/engine-runtime/test/joints96.test.ts` und bei laufendem Playground mit `node tools/joints96-browser.mjs` prüfen. Die Tests vergleichen wiederholte Läufe bei jeweils gleicher Tickrate. Phase 97 ist für räumliche Abfragen und erweiterte Raycasts vorgesehen.
+Nach dem Build mit `node --test packages/engine-runtime/test/joints96.test.ts` und bei laufendem Playground mit `node tools/joints96-browser.mjs` prüfen. Die Tests vergleichen wiederholte Läufe bei jeweils gleicher Tickrate.
 
 ## Phase 95
 

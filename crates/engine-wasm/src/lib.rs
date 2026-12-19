@@ -233,6 +233,8 @@ pub struct WasmEngine {
     wheels: [f32; 18],
     feet: [f32; 8],
     statics: Vec<f32>,
+    query_hits: Vec<engine_core::collision::queries::Hit>,
+    query_data: Vec<u32>,
     joint_data: Vec<f32>,
     contacts: Vec<f32>,
     events: Vec<f32>,
@@ -466,6 +468,8 @@ impl WasmEngine {
             wheels: [0.; 18],
             feet: [0.; 8],
             statics: Vec::new(),
+            query_hits: Vec::new(),
+            query_data: Vec::new(),
             joint_data: Vec::new(),
             contacts: Vec::new(),
             events: Vec::new(),
@@ -1544,6 +1548,54 @@ impl WasmEngine {
         }
         self.engine.joints().len() as u32
     }
+    /// Fourteen words per request. Keep IDs and masks as integers even above 2^24.
+    pub fn query_batch(&mut self, input: &[u32]) -> u32 {
+        use engine_core::collision::queries::{Probe, Query};
+        let out = &mut self.query_data;
+        out.clear();
+        let (requests, tail) = input.as_chunks::<14>();
+        if !tail.is_empty() {
+            return 0;
+        }
+        for (index, w) in requests.iter().enumerate() {
+            let f = |i: usize| f32::from_bits(w[i]);
+            let v = |i| Vec3::new(f(i), f(i + 1), f(i + 2));
+            let probe = match w[0] {
+                0 => Probe::Ray,
+                1 => Probe::Sphere(f(8)),
+                2 => Probe::Box(v(8)),
+                _ => continue,
+            };
+            self.engine.query(
+                Query {
+                    probe,
+                    origin: v(1),
+                    direction: v(4),
+                    range: f(7),
+                    layers: w[11],
+                    triggers: w[12] != 0,
+                    exclude_entity: w[13],
+                },
+                &mut self.query_hits,
+            );
+            for h in &self.query_hits {
+                out.extend([
+                    index as u32,
+                    h.id,
+                    h.entity as u32 | ((h.trigger as u32) << 1),
+                    h.part as u32,
+                    h.distance.to_bits(),
+                ]);
+                out.extend(h.point.to_array().map(f32::to_bits));
+                out.extend(h.normal.to_array().map(f32::to_bits));
+            }
+        }
+        (out.len() / 11) as u32
+    }
+    pub fn query_ptr(&self) -> *const u32 {
+        self.query_data.as_ptr()
+    }
+
     pub fn joints_ptr(&self) -> *const f32 {
         self.joint_data.as_ptr()
     }

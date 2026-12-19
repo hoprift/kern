@@ -596,7 +596,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 ## Phase 97
 
-- [ ] Räumliche Abfragen um gefilterte Mehrfachtreffer und Formabfragen erweitern. Treffer im Playground sichtbar machen.
+- [x] Mehrfachtreffer, Kugel- und Boxabfragen sowie Überlappungen mit Filtern im Rust-Core umsetzen.
+- [x] Abfragen gebündelt ausführen und Treffer samt Normalen im Playground anzeigen.
+- [x] Verbundkörper, Kanten, Ebenen, Trigger, unveränderten Simulationszustand und Szenenwechsel testen.
+
+## Phase 98 · Vorschlag
+
+- [ ] Verfolgerkamera mit räumlichen Abfragen vor Hindernissen abfangen und nach freier Sicht weich zurückführen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

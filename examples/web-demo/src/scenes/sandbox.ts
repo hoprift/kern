@@ -3,6 +3,7 @@ import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
 import { observerView } from './observer.ts';
+import {queryLab} from './query-lab.ts';
 import {jointLab} from './joint-lab.ts';
 import {contactLab} from './contact-lab.ts';
 import { patrolView } from './patrol.ts';
@@ -78,6 +79,7 @@ class SandboxScene implements DemoScene {
   private markings?:ReturnType<typeof yardMarkings>;
   private debris?:ReturnType<typeof debrisBatches>;
   private observer?:ReturnType<typeof observerView>;
+  private queries?:ReturnType<typeof queryLab>;
   private rig?:ReturnType<typeof jointLab>;
   private lab?:ReturnType<typeof contactLab>;
   private patrol?:ReturnType<typeof patrolView>;
@@ -109,6 +111,10 @@ class SandboxScene implements DemoScene {
         this.log,
       ),
     );
+    if(state.scenario==='queries'){
+      this.queries=queryLab(ctx.viewport.root,this.engine.raw,ctx.runtime.memory);
+      ctx.settings.prepend(this.queries.panel);
+    }
     if(state.scenario==='joints'){
       this.rig=jointLab(ctx.viewport.root,this.engine.raw,ctx.runtime.memory);
       ctx.settings.prepend(this.rig.panel);
@@ -212,6 +218,13 @@ class SandboxScene implements DemoScene {
     this.ctx.viewport.setGround(half, { color: 0x2a2e36,grid:!this.markings });
     const overview=!!this.lab || state.scenario==='load' || state.scenario==='wall' || !!this.patrol;
     this.ctx.viewport.frame(overview?half:state.scenario==='interaction' || state.scenario==='stacks' || this.avatar ? 11 : state.scenario.startsWith('pit-') ? Math.min(half, 40) : 18);
+    if(this.queries){
+      const v=this.ctx.viewport;
+      v.camera.position.set(1,13,Math.max(10,21/v.camera.aspect));
+      v.controls.target.set(0,0,0);
+      v.controls.update();
+      this.queries.draw(this.sandbox.entities);
+    }
     if(this.rig){
       const v=this.ctx.viewport;
       v.camera.position.set(1.6,6.3,Math.max(14,22/v.camera.aspect));
@@ -224,7 +237,7 @@ class SandboxScene implements DemoScene {
     this.ctx.viewport.root.add(this.walls);
     this.broken=0;
     this.indexDebris();
-    this.rebuildMeshes();
+    if(!this.queries)this.rebuildMeshes();
   }
 
   /** Visible walls from the engine's static export (the floor is the ground plane). */
@@ -502,6 +515,7 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.queries?.dispose();
     this.rig?.dispose();
     this.lab?.dispose();
     this.patrol?.dispose();

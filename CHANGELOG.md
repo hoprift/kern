@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Phase 97 · 19.12.2026
+
+- Räumliche Abfragen liefern sortierte Treffer für Strahlen, Kugeln und achsenparallele Boxen. Filter berücksichtigen Ebenen, Trigger und eine auszuschließende Entity.
+- Die Runtime bündelt mehrere Abfragen in einem WASM-Aufruf. Der Playground zeigt die Treffer und Normalen auf drei Vergleichsbahnen.
+
 ## Phase 96 · 19.12.2026
 
 - Der Physiksolver unterstützt starre Verbindungen, begrenzte Scharniere, gedämpfte Federn, feste Abstände und Seile mit optionaler Bruchlast.

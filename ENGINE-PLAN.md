@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 96 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 97 · Kern 0.21.0**
 
-## Entwicklungsplan für Phase 86 bis 96
+## Entwicklungsplan für Phase 86 bis 97
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -19,6 +19,21 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 94 | Weltabschnitte nachladen und Detailstufen wählen |
 | 95 | Physik, zusammengesetzte Körper und Kontaktdiagnose |
 | 96 | Gelenke, Federn und Seile |
+| 97 | Räumliche Abfragen und erweiterte Raycasts |
+
+## Phase 97 · Räumliche Abfragen
+
+`Engine::query` liest den aktuellen Zustand. Die Entfernung in Metern bezieht sich auf den Weg des Abfragezentrums. Reichweite null prüft Überlappungen am Start. Pro Objekt zählt die nächste Teilform. Sortiert wird nach Entfernung, dann nach statischer Geometrie vor Entities und aufsteigender ID. Die Teilform zählt ab null. Treffer enthalten Punkt, Normale und Triggerstatus.
+
+| Abfrage | Unterstützte Ziele |
+|---|---|
+| Strahl | Statische Formen einschließlich Höhenfeld sowie Entity-Collider |
+| Kugel | Kugeln, Boxen, Zylinder, Kapseln und konvexe Hüllen |
+| Achsenparallele Box | Kugeln sowie achsenparallele und gedrehte Boxen |
+
+Andere Zieltypen werden übersprungen. Kugeln nähern sich der Kontaktstelle mit bis zu 40 Schritten und einer Toleranz von 0,00001 m. Für Boxen prüft der Core die trennenden Achsen über die gesamte Strecke. Verbundkörper werden über ihre Teilformen geprüft.
+
+`SpatialQueries.run` in `packages/engine-runtime/src/queries.ts` bündelt Anfragen. Die 32-Bit-Maske prüft die Ebene des Ziels. Statische Weltgeometrie und Entities ohne Body verwenden Bit 0. Trigger sind standardmäßig ausgeblendet. `excludeEntity` überspringt genau eine Entity. Die Ergebnisse bleiben nach dem nächsten Aufruf lesbar.
 
 ## Phase 96 · Gelenke und lösbare Verbindungen
 

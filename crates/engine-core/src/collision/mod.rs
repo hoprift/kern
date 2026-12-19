@@ -16,6 +16,7 @@
 
 mod convex;
 mod heightfield;
+pub mod queries;
 mod sweep;
 
 use std::collections::HashMap;
