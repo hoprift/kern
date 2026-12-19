@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Kern 0.22.0 · 19.12.2026
+
+Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unveränderter ABI. Das [SDK-Beispiel](docs/sdk.md) zeigt eine Verfolgerkamera mit Spielerpose und Neustart. Der Archivtest prüft das Verhalten in Node und im Browser.
+
 ## Hoprift-Plattform · 19.12.2026
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.

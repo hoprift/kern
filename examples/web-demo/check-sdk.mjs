@@ -32,6 +32,42 @@ const write = (name, body) => writeFileSync(join(dir, name), body)
 const run = (args) => execFileSync(process.execPath, args, { cwd: dir, encoding: 'utf8', windowsHide: true })
 const probe = `
 import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
+import {rigFromPreset, type CameraRig, type CameraSubject, type CameraPose} from '@kern/runtime'
+
+function exerciseCamera(kern: Kern) {
+    const camera: CameraRig = rigFromPreset('vehicle.chase')
+    const dt = 1/60
+    function run(steps: number) {
+        const game = kern.open({scene:'character',tickRate:60})
+        try {
+            game.start()
+            function sample(frame: Snapshot, seconds: number) {
+                const i = frame.ids.indexOf(game.actor)
+                if (i < 0) throw Error('Missing camera subject')
+                const o = i * frame.stride
+                const [x,y,z,qx,qy,qz,qw] = frame.data.subarray(o,o+7)
+                const subject: CameraSubject = {
+                    position:[x,y,z], yaw:Math.atan2(2*(qx*qz+qw*qy),1-2*(qx*qx+qy*qy))
+                }
+                const pose: CameraPose = camera.update(seconds,subject)
+                if (![...pose.position,...pose.look,pose.fov,pose.roll].every(Number.isFinite))
+                    throw Error('Invalid camera pose')
+                return {subject,pose}
+            }
+            const start = structuredClone(sample(game.frame(0),0))
+            let end = start
+            for (let i=0;i<steps;i++) end = sample(game.frame(dt,{x:0,y:1,actions:0}),dt)
+            return {start,end}
+        } finally { game.dispose() }
+    }
+    const {start,end} = run(60)
+    if (!(end.subject.position[2] < start.subject.position[2] &&
+          end.pose.position[2] < start.pose.position[2] && end.pose.look[2] < start.pose.look[2]))
+        throw Error('Camera did not follow character')
+    camera.resetChase()
+    if (JSON.stringify(run(0).start) !== JSON.stringify(start)) throw Error('Camera reset mismatch')
+    return {start,end}
+}
 export function exercise(kern: Kern){
     const results=[]
     const road=new Float64Array(36)
@@ -115,12 +151,14 @@ export function exercise(kern: Kern){
             results.push({scene,tickRate,...result})
         }finally{playback.dispose()}
     }
+    exerciseCamera(kern)
     return results
 }`
 
 async function checkBrowser(files) {
     const token = randomUUID()
-    const html = `<!doctype html><script type="module">
+    const html = `<!doctype html><script type="importmap">{"imports":{"@kern/runtime":"/index.js"}}</script>
+    <script type="module">
     let result
     try{
         const {init}=await import('/index.js')

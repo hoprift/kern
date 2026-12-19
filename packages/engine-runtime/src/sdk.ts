@@ -17,7 +17,10 @@ export { fixedInput, type TickHandler } from './fixed-input.ts'
 export { CHARACTER_ACTION } from './character.ts'
 import { observeSimulation, type ShadowOptions } from './shadow.ts'
 export type { ShadowOptions } from './shadow.ts'
-export const KERN_VERSION = '0.21.0'
+export { rigFromPreset } from './camera/presets.ts'
+export type { CameraRig, RigOptions } from './camera/rig.ts'
+export type { CameraSubject, CameraInput, Pose as CameraPose } from './camera/types.ts'
+export const KERN_VERSION = '0.22.0'
 
 export interface FormaPin {
     world: { id: string; revision: number }
