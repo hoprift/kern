@@ -12,6 +12,8 @@ Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql
 
 [Erweiterungen](docs/extensions.md) mit Teamregeln in team.rs, Objektinteraktion in engine/grip.rs und Profilen in experience.ts. Browserprüfung über tools/mission204-browser.mjs bei laufendem Playground. Das installierte SDK und die Integrationstests verwenden die neue WASM-Schnittstelle.
 
+Apex Rush und Riptide verwenden das geprüfte Archiv 0.37.0. Beide führen `npm run kern:check` aus. Die native Teilmenge für Racing stammt aus road.rs, race.rs, traffic.rs und offline. Vor den Serverprüfungen den Browserbuild abschließen, da die Tests die ausgelieferte WASM-Datei mit dem SDK vergleichen.
+
 ## Block 14 · Phasen 187 bis 194
 
 [Fortschritt](docs/progression.md) ist über progression im Spielplan aktivierbar. game/progression.rs verarbeitet Eingaben und Beute. story.ts übersetzt das Paket. Der Playground zeigt die Aktionen im Inventar. Mit laufendem Playground auf 127.0.0.1:5173 prüft `node tools/mission194-browser.mjs --shots` den Lauf. Bilder liegen in .engine/phase194.

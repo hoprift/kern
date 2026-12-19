@@ -90,3 +90,37 @@ test('prompt defaults complete compatible objectives and reject competing finale
   assert.equal(plan.experience?.map,true)
   assert.throws(()=>blueprintFromPrompt('Verteidige und besiege zwei Gegner'))
 })
+test('two thrown bodies unlock a shared puzzle via host sensors at all supported rates',()=>{
+  for(const hz of [30,60,120]){
+    const raw=new rt.wasm.WasmEngine(30,hz)
+    try{
+      raw.add_static_box(0,-.5,0,20,.5,20,0)
+      const player=raw.spawn_character(0,0,0,0,[])
+      const props=[-.4,.4].map(x=>raw.spawn(x,.5,1.4,1))
+      raw.enable_signals()
+      props.forEach((id,i)=>{
+        assert.ok(raw.set_collider_sphere(id,.2,0,false))
+        assert.ok(raw.set_body(id,0,1,.5,0,1,0))
+        assert.ok(raw.watch_zone(id,1<<i,new Float32Array([0,1,4,1,2,.25])))
+      })
+      assert.ok(raw.configure_grip(player,Uint32Array.from(props)))
+      const match=teamMatch(rt,{mode:'coop',teamA:3,teamB:0,limit:hz*4,target:1})
+      function advance(actions:number){
+        raw.set_input(0,0,actions)
+        raw.step()
+        let interact=0
+        const packet=raw.drain_signals()
+        for(let i=0;i<packet.length;i+=4)if(packet[i+1]===1)interact|=packet[i+3]
+        return match.step({interact})
+      }
+      for(let i=0;i<2;i++){
+        advance(GRIP_ACTION.grab)
+        assert.ok(raw.carried())
+        for(let n=0;n<hz/3;n++)advance(0)
+        advance(GRIP_ACTION.throw)
+        for(let n=0;n<hz/2&&match.status().outcome==='running';n++)advance(0)
+        assert.equal(match.status().outcome,i?'a':'running')
+      }
+    }finally{raw.free()}
+  }
+})

@@ -35,6 +35,8 @@ Die erste passende Zone gewinnt. Der Radius bezieht sich auf das Zentrum des geb
 - Story-Regeln mit repeat und after feuern in jedem vollständigen Intervall ab Phasenstart. Mit on allein reagiert die Regel bei jedem passenden Ereignis. Auch der Auslöser muss erneute Aktivierungen zulassen. Wiederholungen sind mit Phasenabschlüssen und Fähigkeitstasten unvereinbar.
 - Vor Tick eins im Physik-SDK raw.configure_grip(actor, ids) mit einer Figur und bis zu 64 dynamischen Körpern bis 40 kg aufrufen. GRIP_ACTION.grab greift oder lässt los, pull zieht den Körper näher an den Boden, throw wirft ihn. raw.carried() liefert die ID oder null als Zahl 0. Für Druckplatten den Körper mit watch_zone an eine Zone binden. Das Spiel liefert den Kontakt an seine Regeln. Geometrie und Platzierung bleiben bei Forma.
 
+Ein ausführbares Beispiel steht im Test `packages/engine-runtime/test/extension.test.ts`. Die beiden Sensorbeiträge eines Wurfrätsels sind jeweils einem Bit zugeordnet. Die Physik registriert den Eintritt der geworfenen Objekte, der Host übergibt die Maske an die gemeinsame Regel. Erst beide Beiträge zusammen ergeben einen Sieg.
+
 ## Host-Schnittstelle
 
 ```ts

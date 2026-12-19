@@ -5,7 +5,7 @@
 - [x] 15–17 · Bewegungsprofile, Objektgriff, wiederholbare Ereignisse.
 - [x] 18–21 · Kamerazonen, Spielmodi, Zielkarte, Themes und Musik.
 - [x] 22–24 · Host-Spielstände, Textplanung, Testbericht und Auflösungsbudget.
-- [ ] Weitere Spielprojekte können die Kontaktmasken mit ihren eigenen Sensoren verbinden. Siehe [Grenzen und Beispiele](docs/extensions.md).
+- [x] Sensoren und Teamziele gemeinsam als Wurfrätsel bei 30, 60 und 120 Hz geprüft. Siehe [Grenzen und Beispiele](docs/extensions.md).
 
 ## Block 14 · Fortschritt
 
