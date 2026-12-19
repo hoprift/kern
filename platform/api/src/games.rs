@@ -14,7 +14,7 @@ pub async fn read(
     Player(id, _): Player,
 ) -> Response {
     game_key(&game)?;
-    let data=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('state',coalesce(d.state,'{}'),'revision',coalesce(d.revision,0),
+    let data=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('settings',p.game_settings,'state',coalesce(d.state,'{}'),'revision',coalesce(d.revision,0),
  'stats',(SELECT jsonb_build_object('played',count(*),'wins',count(*) FILTER(WHERE won),'best',max(score)) FROM results WHERE player=$1 AND game=$2),
  'inventory',ARRAY(SELECT item FROM rewards WHERE player=$1 AND game=$2 AND kind='inventory'),
  'achievements',ARRAY(SELECT item FROM rewards WHERE player=$1 AND game=$2 AND kind='achievement'))
@@ -26,6 +26,7 @@ pub async fn read(
 pub struct Save {
     revision: i64,
     owner: Option<String>,
+    settings: Option<Value>,
     state: Value,
 }
 pub async fn save(
@@ -45,6 +46,30 @@ pub async fn save(
         .execute(&mut *tx)
         .await
         .map_err(db)?;
+    // Merge only edited preferences. Concurrent games own independent save revisions.
+    if let Some(settings) = input.settings {
+        let patch = settings.as_object().ok_or(StatusCode::BAD_REQUEST)?;
+        for (key, value) in patch {
+            let valid = match key.as_str() {
+                "graphics" => matches!(value.as_str(), Some("low" | "medium" | "high" | "ultra")),
+                "cap" | "targetFps" => matches!(value.as_u64(), Some(0 | 30 | 45 | 60 | 90 | 120 | 144 | 165 | 240)),
+                "showFps" | "muted" => value.is_boolean(),
+                "hud" => matches!(value.as_u64(), Some(65..=150)),
+                "music" | "master" | "effects" | "world" => matches!(value.as_f64(), Some(v) if (0.0..=100.0).contains(&v)),
+                "language" => matches!(value.as_str(), Some("de" | "en")),
+                _ => false,
+            };
+            if !valid {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+        }
+        sqlx::query("UPDATE profiles SET game_settings=game_settings || $2 WHERE id=$1")
+            .bind(&id)
+            .bind(settings)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+    }
     let revision=sqlx::query_scalar::<_,i64>("UPDATE game_data SET revision=revision+1,state=$4 WHERE player=$1 AND game=$2 AND revision=$3 RETURNING revision")
  .bind(id).bind(game).bind(input.revision).bind(input.state).fetch_optional(&mut *tx).await.map_err(db)?.ok_or(StatusCode::CONFLICT)?;
     tx.commit().await.map_err(db)?;
