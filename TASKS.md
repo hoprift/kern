@@ -685,6 +685,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Phase 117 · Sichtkontakt, Verfolgung, Suche und Rückkehr im Rust-Core.
 - [x] Phase 118 · [Kampf und Zielfreigabe](docs/combat.md) mit Replay und Browsertest.
 
+## Block 3 · Vom Prompt zum spielbaren Game
+
+- [x] Phase 119 · Plan für Spieler, Ziele, Schwierigkeit und Zeitlimit aus Text oder strukturierten Angaben erstellen.
+- [x] Phase 120 · Spieldefinitionen aus einem gemeinsamen Plan generieren.
+- [x] Phase 121 · Bot-Läufe und Replays bei 30, 60 und 120 Hz auswerten.
+- [x] Phase 122 · [Begrenzte Korrekturen](docs/game-generation.md), erneute Prüfung, Bericht und revisionsgeschütztes Speichern.
+
 ## Spätere Speicheranalyse
 
 - [ ] Heap-Aufnahmen nach dem Aufwärmen und nach längeren Szenenwechselreihen vergleichen. Langsame Bilder mit Ressourcenaufbau und Speicherbereinigung abgleichen. Nachgewiesene Ursachen beheben und mit identischen Prüfständen nachmessen.

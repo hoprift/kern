@@ -61,7 +61,18 @@ interface ToolDef {
 type AnyOp = (a: object) => Promise<{ ok: boolean }>;
 const op = (name: keyof typeof BASE_OPS | keyof typeof EXT_OPS): AnyOp => ((BASE_OPS as Record<string, AnyOp>)[name] ?? (EXT_OPS as Record<string, AnyOp>)[name]);
 
+const planFields={
+  title:str('Spielname',{maxLength:80}),mode:{type:'string',enum:['race','onFoot']},
+  seconds:int('Zeitlimit',1,3600),resource:str('Name der Sammelobjekte',{maxLength:24}),
+  pickups:int('Sammelobjekte',0,10),enemies:int('Gegner',0,12),defeatAll:bool('Alle Gegner besiegen'),
+  hazards:int('Glutfelder',0,6),gates:int('Tore inklusive Ziel, nur Rennen',0,8),door:bool('Schalter und Tür'),
+  difficulty:{type:'string',enum:['easy','normal','hard']}
+} satisfies Record<string,Schema>
 export const TOOLS: ToolDef[] = [
+  {name:'game_generate',title:'Spiel planen, bauen und testen',readOnly:false,
+    description:'Spielidee als prompt oder expliziten plan angeben. Rennen mit Toren oder zu Fuß sammeln, kämpfen, ausweichen und Türen öffnen. Bot und Replay prüfen den Sieg. Nur mit id und expectedRevision speichern.',
+    inputSchema:obj({prompt:str('Spielidee',{maxLength:1000}),plan:obj(planFields,Object.keys(planFields)),id,...writeArgs}),
+    run:op('game_generate')},
   {name:'game_definition',title:'Spieldefinition prüfen oder speichern',readOnly:false,
     description:'Ohne Argumente Spiele auflisten, mit id lesen. example oder definition allein prüft den Aufbau. Mit zusätzlicher id erstellen oder revisionsgeprüft ändern.',
     inputSchema:obj({id,example:{type:'string',enum:['sprint','vault','parkour','sentinels']},definition:{type:'object',additionalProperties:true},...writeArgs}),

@@ -12,6 +12,8 @@ import { addCourse, buildCourse, CHARACTER_ACTION, CHARACTER_PARAMS, DEFAULT_CHA
 import { STATIC_KIND, STATIC_STRIDE } from '../packages/engine-runtime/src/collision.ts';
 import { EngineBridge } from '../packages/engine-runtime/src/engine-bridge.ts';
 import {buildGame} from '../packages/engine-runtime/src/game.ts';
+import {prepareGame} from '../packages/engine-runtime/src/game-playtest.ts';
+import type {GamePlan} from '../packages/engine-runtime/src/game-plan.ts';
 import {parseGame,type GameDefinition} from '../packages/engine-runtime/src/game-definition.ts';
 import {examples} from '../packages/engine-runtime/src/game-examples.ts';
 import { DRIVE_SCRIPTS } from '../packages/engine-runtime/src/drive-tests.ts';
@@ -808,7 +810,23 @@ export function game_definition(opts:GameArgs={}) {
   });
 }
 
+export function game_generate(opts:WriteOpts & {prompt?:string;plan?:GamePlan;id?:string}={}){
+  return timed('game_generate',async()=>{
+    if((opts.prompt===undefined)===(opts.plan===undefined)||opts.prompt!==undefined&&typeof opts.prompt!=='string')
+      return fail('INPUT_INVALID','Genau eine Spielidee oder einen Plan angeben')
+    if(opts.id!==undefined&&(typeof opts.id!=='string'||!ID_RE.test(opts.id)||!Number.isInteger(opts.expectedRevision)))
+      return fail('INPUT_INVALID','Zum Speichern ID und erwartete Revision angeben')
+    try{
+      const report=prepareGame(await engineRuntime(),opts.prompt??opts.plan!)
+      if(!report.ok)return {...report,code:'PLAYTEST_FAILED',written:false,error:'Kein bestätigter Sieg bei allen Tickraten'}
+      if(!opts.id)return {...report,written:false}
+      return {...report,...writeDoc('games',opts.id,report.definition,opts)}
+    }catch(error){return fail('GENERATION_INVALID',(error as Error).message)}
+  })
+}
+
 export const EXT_OPS = {
+  game_generate,
   game_definition,
   engine_modules,
   engine_dependencies,

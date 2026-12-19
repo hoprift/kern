@@ -1,6 +1,17 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 118 · Kern 0.24.0**
+**Stand 19.12.2026 · Phase 122 · Kern 0.25.0**
+
+## Block 3 · Vom Prompt zum spielbaren Game
+
+[Generierung und Spieltests](docs/game-generation.md) in der gemeinsamen Runtime, erreichbar über Playground, CLI, MCP und SDK.
+
+| Phase | Aufgabe |
+|---|---|
+| 119 | Spielplan aus Texteingabe oder expliziten Agentenvorgaben |
+| 120 | Regeln, Spieler, Objekte und Gegner zu einer Definition zusammenstellen |
+| 121 | Sieg über Eingaben erreichen und Replays bei drei Tickraten prüfen |
+| 122 | Fehler gezielt korrigieren, erneut prüfen und Änderungen ausweisen |
 
 ## Block 2 · Gegner und Kampf
 

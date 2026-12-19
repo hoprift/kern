@@ -13,6 +13,7 @@ import {Figure,loadMannequin,MannequinAvatar,type Avatar} from './character.ts'
 import type {SceneDefinition,SceneContext} from './types.ts'
 import {arenaFloor,gameObject} from './game-objects.ts'
 import {encounter} from './game-combat.ts'
+import {promptPanel} from './game-prompt.ts'
 import './game.css'
 
 let selected=examples.vault
@@ -55,6 +56,7 @@ function picker(ctx:SceneContext,g:GameDefinition) {
     el('a',{href:url,download:'kern-game.json'}).click()
     URL.revokeObjectURL(url)
   })
+  ctx.settings.append(promptPanel(ctx,g,next=>{selected=next;ctx.rebuild()}))
   ctx.settings.append(section('Spieldefinition',menu,el('p',{},g.objective),
     el('p',{},'Play oder P zum Starten · WASD bewegen · Leertaste springen oder bremsen · E benutzen · R Neustart'+
       (g.combat?' · '+ctx.atmosphere.cfg.keys.attack.replace('Key','')+' zum Angreifen halten':'')),
@@ -87,7 +89,7 @@ export const gameScene:SceneDefinition={
     const objects=gameObjects(g,layout)
     const rules=objects.filter(o=>o.trigger)
     const shapes=objects.map(o=>{
-      const shape=gameObject(o)
+      const shape=gameObject(o,g.resource)
       stage.add(shape.root)
       const bit=rules.indexOf(o)
       const door=rules.findIndex(a=>a.trigger?.open===o.id)

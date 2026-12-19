@@ -69,6 +69,8 @@ function exerciseCamera(kern: Kern) {
     return {start,end}
 }
 export function exercise(kern: Kern){
+    const generated=kern.prepareGame('Sammle drei Kristalle und öffne die Tür')
+    if(!generated.ok||kern.playtest(generated.definition).outcome!=='won')throw Error('Generated game failed')
     const results=[]
     const trial=kern.game({version:1,title:'Tor',objective:'Tor erreichen',seconds:10,world:'arena',resource:'Gold',
         player:{controller:'character',camera:'third-person',health:5},

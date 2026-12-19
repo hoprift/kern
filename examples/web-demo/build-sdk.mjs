@@ -39,7 +39,7 @@ try {
         'index.js',
         `import * as wasm from './engine_wasm.js'
 import {createKern} from './sdk.js'
-export {parseGame,USE,ATTACK} from './sdk.js'
+export {parseGame,USE,ATTACK,planGame,generateGame} from './sdk.js'
 export {rigFromPreset} from './sdk.js'
 export {graphicsProfile,detailCount,frameBudget,presentationClock,framePacer,detailScale,shadowClock,effectPool,roomResponse,soundPath,surfaceEffect} from './sdk.js'
 export {encodeControls,networkLink,playbackClock,retryDelay,correctionWeight} from './sdk.js'
@@ -53,8 +53,8 @@ export const init = source => createKern(wasm, source)
         `/// <reference lib="esnext.disposable" />
 export type {FormaPin,Material,Profile,Agent,GroundQueries,Kern,GameSession,SceneOptions,Input,Snapshot,WorldSource,Zone,GameEvent,Role,RoundRules,Standing,RoundState,TrackLayout} from './sdk.js'
 export type {SimulationOptions,TickHandler,ShadowOptions} from './sdk.js'
-export type {GameDefinition,GameObject,Trigger,Enemy,Weapon,Combat} from './sdk.js'
-export {parseGame,USE,ATTACK} from './sdk.js'
+export type {GameDefinition,GameObject,Trigger,Enemy,Weapon,Combat,GamePlan,GameReport,GameAttempt,Playtest} from './sdk.js'
+export {parseGame,USE,ATTACK,planGame,generateGame} from './sdk.js'
 export {rigFromPreset} from './sdk.js'
 export type {CameraRig,RigOptions,CameraSubject,CameraInput,CameraPose} from './sdk.js'
 export {graphicsProfile,detailCount,frameBudget,presentationClock,framePacer,detailScale,shadowClock,effectPool,roomResponse,soundPath,surfaceEffect} from './sdk.js'

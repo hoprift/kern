@@ -8,13 +8,18 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 118 · Kern 0.24.0
+**Stand:** 19.12.2026 · Phase 122 · Kern 0.25.0
+
+## Block 3 · Phasen 119 bis 122
+
+[Spiel aus Text](docs/game-generation.md) im Playground unter Spiele · Definitionen. Die regelbasierte Texteingabe und der strukturierte MCP-Plan erzeugen lineare Arena-Spiele. game_generate prüft Bot-Siege und Replays bei 60, 30 und 120 Hz vor der Übernahme. Im SDK stellt kern.prepareGame denselben Ablauf bereit. Der Bot-Lauf kann als Replay gespeichert werden. Die Studio-Plattform und Forma-Pakete bleiben unabhängig.
+
+Als nächster Schritt bieten sich abwechslungsreichere Level mit Routen, Wahlwegen und besserer Orientierung an.
 
 ## Block 2 · Phasen 115 bis 118
 
 [Wächterhalle](docs/combat.md) im Playground unter Spiele · Definitionen oder als sentinels in CLI und MCP. F halten, bei rotem Ring ausweichen. Das SDK liefert combatStatus() und ATTACK. Maximal zwölf kinematische Gegner für die Figur in der Arena. Spieler und Gegner können einander durchqueren. Die Wegsuche ist auf den horizontalen Arenaboden beschränkt. Keine Gegner auf Forma-Karten oder für Fahrzeugspiele.
 
-Nächster Vorschlag für Block 3 ist die Übersetzung von Spielideen in geprüfte Definitionen mit automatischen Spieltests und gezielter Korrektur.
 
 ## Block 1 · Phasen 111 bis 114
 

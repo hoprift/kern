@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Kern 0.25.0 · Block 3 · 19.12.2026
+
+- [Spiele aus Text und Plänen](docs/game-generation.md) im Playground, in CLI und MCP über game_generate und im SDK über kern.prepareGame.
+- Ein Bot prüft Sieg und Replay bei drei Tickraten. Die Korrekturschleife dokumentiert geänderte Parameter. Fehlgeschlagene Läufe ersetzen kein gespeichertes Spiel.
+
 ## Kern 0.24.0 · Block 2 · 19.12.2026
 
 - [Gegner und Kampf](docs/combat.md) für Spieldefinitionen in der Arena. Gegner patrouillieren, verfolgen und kündigen Angriffe an. Deckung und Ausweichen schützen vor Treffern.

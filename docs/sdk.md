@@ -1,5 +1,7 @@
 # Kern für Browser und Node
 
+Ab 0.25.0 stehen [Spielplanung und Bot-Tests](game-generation.md) über planGame, generateGame, kern.prepareGame und kern.playtest bereit.
+
 ## Verfolgerkamera ab 0.22.0
 
 Nach der Installation des privaten Archivs liefert `rigFromPreset('vehicle.chase')` eine rendererfreie Verfolgerkamera. Das vorhandene Preset folgt auch einer Figur ohne Fahrzeugdaten. Die Typen `CameraRig`, `RigOptions`, `CameraSubject`, `CameraInput` und `CameraPose` kommen direkt aus `@kern/runtime`.

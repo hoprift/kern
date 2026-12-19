@@ -11,16 +11,30 @@ function box(group:T.Group,color:number,w:number,h:number,d:number,x:number,y:nu
   return mesh
 }
 
-export function gameObject(o:GameObject & {center:number[]}) {
+export function gameObject(o:GameObject & {center:number[]},resource:string) {
   const root=new T.Group()
   root.position.fromArray(o.center)
   const [x,y,z]=o.half
   const dark=0x172842, mint=0x48ffce,amber=0xffac29
   let crystal:T.Mesh|undefined
   if(o.kind==='pickup') {
-    crystal=new T.Mesh(new T.OctahedronGeometry(.47),new T.MeshStandardMaterial({
-      color:0x42ecff,emissive:0x086faa,roughness:.18,metalness:.3,flatShading:true}))
-    crystal.scale.set(.72,1.35,.72)
+    const coin=resource==='Münzen',energy=resource==='Energiekerne'
+    const geometry=coin?new T.CylinderGeometry(.52,.52,.14,24).rotateX(Math.PI/2):
+      energy?new T.IcosahedronGeometry(.43):new T.OctahedronGeometry(.47)
+    crystal=new T.Mesh(geometry,new T.MeshStandardMaterial({
+      color:coin?0xffd340:0x42ecff,emissive:coin?0xbb6008:0x086faa,roughness:.18,metalness:.3,flatShading:true}))
+    if(!coin&&!energy)crystal.scale.set(.72,1.35,.72)
+    if(coin||energy){
+      const orbit=new T.Mesh(new T.TorusGeometry(coin ? .42 : .58,.03,8,36),new T.MeshBasicMaterial({color:coin?0xffef86:mint}))
+      if(coin)orbit.position.z=.08
+      else orbit.rotation.x=.65
+      crystal.add(orbit)
+      if(coin){
+        const back=orbit.clone()
+        back.position.z=-.08
+        crystal.add(back)
+      }
+    }
     root.add(crystal)
     const ring=new T.Mesh(new T.TorusGeometry(.56,.038,8,32),new T.MeshBasicMaterial({color:mint}))
     ring.rotation.x=Math.PI/2
