@@ -14,6 +14,13 @@ use uuid::Uuid;
 mod auth;
 mod billing;
 mod games;
+mod ops_export;
+mod ops_games;
+mod ops_generations;
+mod ops_policy;
+mod ops_profiles;
+mod ops_reports;
+mod ops_requests;
 mod party;
 mod reservations;
 mod social;
@@ -49,7 +56,7 @@ fn checked(s: &str, max: usize) -> Result<(), Error> {
     }
 }
 async fn profile(State(app): State<App>, Player(id, _): Player) -> Response {
-    let value=sqlx::query_scalar::<_,Value>(r#"SELECT jsonb_build_object(
+    let mut value=sqlx::query_scalar::<_,Value>(r#"SELECT jsonb_build_object(
  'name',name,'code',code,'avatar',avatar,
  'games',(SELECT jsonb_agg(jsonb_build_object('id',g.id,'title',title,
  'playerMode',CASE WHEN $2::jsonb ? g.id THEN 'multiplayer' ELSE 'singleplayer' END,
@@ -58,7 +65,13 @@ async fn profile(State(app): State<App>, Player(id, _): Player) -> Response {
  FROM games g LEFT JOIN game_data d ON d.game=g.id AND d.player=p.id),
  'credits',available_credits(p.id),'studioApi',1,
  'plan',coalesce((SELECT plan FROM subscriptions WHERE player=p.id AND expires>now()),'Free')
- ) FROM profiles p WHERE id=$1"#).bind(id).bind(games::room_limits()).fetch_one(&app.db).await.map_err(db)?;
+ ) FROM profiles p WHERE id=$1"#).bind(&id).bind(games::room_limits()).fetch_one(&app.db).await.map_err(db)?;
+    if let Some(games) = value["games"].as_array_mut() {
+        ops_policy::filter_catalog(&id, games).await?;
+    }
+    if let Some(at) = ops_policy::check(&id, None).await?.warning_at {
+        value["moderationWarningAt"] = json!(at);
+    }
     Ok(Json(value))
 }
 #[derive(Deserialize)]
@@ -104,6 +117,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         keys: Mutex::default(),
         waiting: Mutex::default(),
     });
+    ops_export::start(&app)?;
+    ops_requests::start(app.clone());
     let routes = Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/api/me", get(profile).put(change))
@@ -111,6 +126,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/games/{game}/favorite", post(games::favorite))
         .route("/api/games/{game}/leaderboard", get(games::leaders))
         .route("/api/games/{game}/launch", post(games::launch))
+        .route("/api/reports", post(ops_reports::submit))
         .route("/api/party", get(party::state).post(party::update))
         .route("/api/friends/search", get(party::search))
         .route("/api/friends", get(social::list).post(social::friend))
@@ -125,6 +141,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/internal/billing/reservations", post(reservations::change))
         .layer(DefaultBodyLimit::max(128 * 1024))
         .merge(studio::routes())
+        .layer(axum::middleware::from_fn(ops_requests::observe))
         .with_state(app);
     let listener = tokio::net::TcpListener::bind((host, port)).await?;
     println!("Hoprift API ready on {host}:{port}");

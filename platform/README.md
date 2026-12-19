@@ -127,6 +127,24 @@ Nur der jeweilige Spielserver liefert Ergebnisse. Der Zugang identifiziert das K
 | PostgreSQL startet nicht | `.engine/hoprift/postgres.log` prüfen. Zum bestehenden Cluster gehört das Passwort aus der zugehörigen `local.json`. |
 | Keine neuen Punkte | Partie vollständig online beenden, dann den Reiter **Spiele** erneut öffnen. Die separaten Entwicklungsserver und öffentlichen Altversionen übertragen keine Punkte. |
 
+## Hoprift Ops lokal anbinden
+
+Starte den privaten Ops-Dienst separat im Staging-Modus. Setze vor `npm run hoprift` die folgenden Variablen in der Prozessumgebung. Verwende für beide Dienste dieselben Werte pro Token, aber zwei verschiedene Token mit jeweils mindestens 32 Zeichen. Außerhalb von Loopback ist HTTPS Pflicht. Token gehören weder ins Spiel noch in `VITE_*`.
+
+| Variablen | Lokales Ziel und Wirkung |
+| --- | --- |
+| `OPS_INGEST_URL`, `OPS_INGEST_TOKEN` | `http://127.0.0.1:5196/api/ops/ingest` für API und Spiel-Bridge |
+| `OPS_POLICY_URL`, `OPS_POLICY_TOKEN` | `http://127.0.0.1:5196/api/ops/policy` für Berechtigungsprüfungen der API |
+| `OPS_INSTANCE`, `OPS_REGION` | Eindeutige Instanzkennung und Region der Bridge, standardmäßig `local` und `Unspecified` |
+
+Jedes URL-Token-Paar lässt sich unabhängig weglassen. Eine fehlerhafte Ingest-Konfiguration verhindert den API-Start. Bei konfigurierter Richtlinienprüfung führen eine unvollständige Konfiguration oder ein Dienstausfall zu HTTP 503 für betroffene API-Anfragen. Die API prüft Kontosperren, filtert den Katalog und prüft Spielzugriffe erneut. Die Einschränkung `creation` umfasst neue Projekte, Kopien und Updates mit `forma`. Bestehende Verbindungen werden erst bei erneuter Prüfung erfasst. Direkte Zugänge an der Bridge vorbei bleiben außerhalb dieser Kontrolle.
+
+Die API führt beim Start [Migration 0010](api/migrations/0010_result_duration.sql) aus. Alte Ergebnisse behalten `NULL` für `duration_ms`. Apex liefert die individuelle Zielzeit, Riptide die Dauer des Duells. Mit aktivem Ingest sendet die API Spiele und Profile beim Start und alle 60 Sekunden. Die Bridge kombiniert alle zehn Sekunden frische Serverwerte mit Sitzungsdaten und optionalen FPS-Stichproben des SDK. Prüfe nach einem Online-Spiel die Instanz und das nächste Profilupdate in Ops. Fehlende Messungen bedeuten keinen Nullwert.
+
+Angemeldete Nutzer können über `POST /api/reports` ein Spiel oder Profil melden. Sende `targetType` (`game` oder `player`), `targetId`, `reason` und `detail`. Die API ergänzt die Melder-ID und bestätigt erst nach Annahme durch Ops. Ohne erreichbares Ingest-Ziel antwortet sie mit HTTP 503. Pro Konto und API-Prozess sind fünf Versuche pro Minute möglich.
+
+Studio-Speichervorgänge können gefilterte Prompts und Antworten enthalten. Die gemeldete lokale Bearbeitungszeit ergänzt die serverseitige Speicherdauer ohne Netzwerkzeit. Alle fünf Sekunden übermittelt die API Anfrageprotokolle und bei erfolgreicher Datenbankprobe auch Last, Latenz, Fehlerquote und Dauer von `SELECT 1`. Ein gültiger `traceparent` verknüpft die Anfrage mit dem aufrufenden Dienst. Bei Überlast oder Ausfall können Telemetriedaten verloren gehen. Für Werkzeugaufrufe gibt es eine [separate MCP-Konfiguration](../tools/mcp-telemetry.md).
+
 ## Vor einer öffentlichen Freigabe
 
 Auf Render starten Auth und API als getrennte Web Services. Beide verwenden bei `RENDER=true` automatisch `0.0.0.0` und den von Render gesetzten `PORT` (Standard 10000). Als Health Check Path jeweils `/healthz` eintragen. Der Pfad bestätigt den HTTP-Start, überprüft aber keine abhängigen Dienste.

@@ -10,6 +10,7 @@ import {blueprintSchema} from '../packages/engine-runtime/src/blueprint.ts'
 // engine project; writes go only to the content directory (`content/`,
 // revision-checked, with dryRun) or the tool cache `.engine/`. stdout
 // carries protocol messages only; all logging goes to stderr.
+import { beginCall, flushTelemetry } from './mcp-telemetry.ts';
 import { kernStatus, kernUpdate } from './kern-mcp.ts';
 import {sharedBench} from './shared-bench.ts';
 import { exploreCheck } from './explore-check.ts';
@@ -216,14 +217,24 @@ export async function handle(msg: Request): Promise<object | null> {
       });
     case 'tools/call': {
       const tool = TOOLS.find((t) => t.name === p.name);
-      if (!tool) return error(msg.id, -32602, `Unknown tool: ${String(p.name)}`, { code: 'TOOL_UNKNOWN' });
+      const finish = beginCall(tool?.name ?? 'unknown', p._meta);
+      if (!tool) {
+        finish?.();
+        return error(msg.id, -32602, `Unknown tool: ${String(p.name)}`, { code: 'TOOL_UNKNOWN' });
+      }
       const args = (p.arguments ?? {}) as Record<string, unknown>;
       const problems = validate(args, tool.inputSchema);
-      if (problems.length) return error(msg.id, -32602, 'Invalid arguments', { code: 'INPUT_INVALID', errors: problems.slice(0, 10) });
+      if (problems.length) {
+        finish?.();
+        return error(msg.id, -32602, 'Invalid arguments', { code: 'INPUT_INVALID', errors: problems.slice(0, 10) });
+      }
+      let failure: unknown;
+
       let result: Record<string, unknown>;
       try {
         result = (await tool.run(args)) as Record<string, unknown>;
       } catch (e) {
+        failure = e;
         result = { ok: false, code: 'INTERNAL', error: (e as Error).message };
       }
       if (!result.ok && !result.code) result.code = 'OP_FAILED';
@@ -234,6 +245,7 @@ export async function handle(msg: Request): Promise<object | null> {
         result = { ok: false, code: 'RESULT_TOO_LARGE', error: `Ergebnis ${text.length} Zeichen; max/detail verkleinern`, serverVersion: SERVER_INFO.version };
         text = JSON.stringify(result);
       }
+      finish?.(args, result, failure);
       return reply(msg.id, { content: [{ type: 'text', text }], structuredContent: result, isError: !result.ok });
     }
     default:
@@ -245,6 +257,7 @@ export async function handle(msg: Request): Promise<object | null> {
 export function serve(input = process.stdin, output = process.stdout): void {
   const rl = createInterface({ input, crlfDelay: Infinity });
   let queue = Promise.resolve();
+  rl.once('close', () => void queue.then(flushTelemetry));
   rl.on('line', (line) => {
     if (!line.trim()) return;
     queue = queue.then(async () => {

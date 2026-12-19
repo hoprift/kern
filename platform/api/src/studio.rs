@@ -162,6 +162,23 @@ enum Operation {
     Restore,
 }
 
+fn authorize_write(
+    op: Operation,
+    project: Option<&Value>,
+    restrictions: &[String],
+) -> Result<(), Error> {
+    let creates = match op {
+        Operation::Create | Operation::Duplicate => true,
+        // Even `forma: false` regenerates an island when removing an extra.
+        Operation::Update => project.is_some_and(|p| p.get("forma").is_some()),
+        Operation::Delete | Operation::Restore => false,
+    };
+    if creates && restrictions.iter().any(|r| r == "creation") {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(())
+}
+
 async fn create(
     State(app): State<App>,
     Player(owner, _): Player,
@@ -225,11 +242,29 @@ async fn snapshot(tx: &mut Tx, owner: &str, id: &str, n: i64) -> Result<Value, E
 }
 
 async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> Response {
+    let mut capture = crate::ops_generations::Capture::default();
+    let result = write_inner(app, owner, id, w, op, &mut capture).await;
+    if let Err(status) = &result {
+        capture.failed(*status == INVALID);
+    }
+    result
+}
+
+async fn write_inner(
+    app: App,
+    owner: String,
+    id: String,
+    w: Write,
+    op: Operation,
+    capture: &mut crate::ops_generations::Capture,
+) -> Response {
     use Operation::*;
     validation::identifier(&id)?;
     let request = Uuid::parse_str(&w.request_id)
         .map_err(|_| INVALID)?
         .to_string();
+    let policy = crate::ops_policy::check(&owner, Some(&id)).await?;
+    authorize_write(op, w.project.as_ref(), &policy.restrictions)?;
     let fingerprint =
         Sha256::digest(serde_json::to_vec(&(op, &id, &w)).map_err(|_| INVALID)?).to_vec();
     // Serialize all receipts and head changes for the same owner, including creates.
@@ -304,12 +339,13 @@ async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> 
         let mut project = match op {
             Create | Update => {
                 let mut p = w.project.ok_or(INVALID)?;
-                let saved_mode = if op == Update {
-                    Some(snapshot(&mut tx, &owner, &id, head).await?["playerMode"].clone())
+                let previous = if op == Update {
+                    snapshot(&mut tx, &owner, &id, head).await?
                 } else {
-                    None
+                    Value::Null
                 };
-                validation::player_mode(&mut p, saved_mode.as_ref())?;
+                capture.start(&previous, &p, saved, &owner, &target, &request);
+                validation::player_mode(&mut p, previous.get("playerMode"))?;
                 p
             }
             Duplicate => {
@@ -358,7 +394,9 @@ async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> 
             .map_err(db)?
         };
         if matches!(op, Create | Update) {
+            capture.preparing();
             let generated = island::prepare(&mut tx, &owner, &target, head, &mut project).await?;
+            capture.prepared();
             validation::project(&mut tx, &owner, &target, &mut project, generated).await?;
         }
         if op == Duplicate
@@ -390,7 +428,36 @@ async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> 
         (Some(n), json!({"project":project}))
     };
     sqlx::query("INSERT INTO studio_requests(player,request_id,fingerprint,project,version) VALUES($1,$2,$3,$4,$5)")
-        .bind(owner).bind(request).bind(fingerprint).bind(target).bind(version).execute(&mut *tx).await.map_err(db)?;
+        .bind(&owner).bind(request).bind(fingerprint).bind(&target).bind(version).execute(&mut *tx).await.map_err(db)?;
     tx.commit().await.map_err(db)?;
+    if let Some(n) = version {
+        capture.committed(n, &response["project"]);
+    }
     Ok(Json(response))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Operation::*, *};
+
+    #[test]
+    fn creation_restriction_covers_copies_and_generation_but_allows_ordinary_saves() {
+        let restricted = ["creation".to_owned()];
+        let denied = Err(StatusCode::FORBIDDEN);
+        for op in [Create, Duplicate] {
+            assert_eq!(authorize_write(op, None, &restricted), denied);
+            assert_eq!(authorize_write(op, None, &["publishing".into()]), Ok(()));
+        }
+        for command in [json!({"prompt": "add trees"}), json!(false)] {
+            let project = json!({"forma": command});
+            assert_eq!(authorize_write(Update, Some(&project), &restricted), denied);
+            assert_eq!(authorize_write(Update, Some(&project), &[]), Ok(()));
+        }
+        for op in [Update, Restore, Delete] {
+            assert_eq!(
+                authorize_write(op, Some(&json!({"title":"Draft"})), &restricted),
+                Ok(())
+            );
+        }
+    }
 }

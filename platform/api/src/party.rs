@@ -96,6 +96,9 @@ pub async fn update(
     };
     if let Some(game) = target {
         let limit = games::room_limit(game)?;
+        if action != "join_failed" {
+            ops_policy::check(&id, Some(game)).await?;
+        }
         let members =
             sqlx::query_scalar::<_, i64>("SELECT count(*) FROM party_members WHERE party=$1")
                 .bind(&party)

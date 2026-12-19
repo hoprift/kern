@@ -68,6 +68,7 @@ pub async fn authenticate(app: &App, token: &str) -> Result<Player, Error> {
         .claims;
     let name=sqlx::query_scalar::<_,String>(r#"SELECT u.name FROM "session" s JOIN "user" u ON s."userId"=u.id WHERE s.id=$1 AND u.id=$2 AND s."expiresAt">now()"#)
  .bind(&sid).bind(&sub).fetch_optional(&app.db).await.map_err(db)?.ok_or(DENY)?;
+    ops_policy::check(&sub, None).await?;
     sqlx::query("INSERT INTO profiles(id,name) VALUES($1,left($2,36)) ON CONFLICT(id) DO NOTHING")
         .bind(&sub)
         .bind(name)

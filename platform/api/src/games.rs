@@ -27,6 +27,11 @@ pub async fn read(
     Player(id, _): Player,
 ) -> Response {
     game_key(&game)?;
+    ops_policy::check(&id, Some(&game)).await?;
+    read_progress(app, game, id).await
+}
+
+async fn read_progress(app: App, game: String, id: String) -> Response {
     let data=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('settings',p.game_settings,'state',coalesce(d.state,'{}'),'revision',coalesce(d.revision,0),
  'stats',(SELECT jsonb_build_object('played',count(*),'wins',count(*) FILTER(WHERE won),'best',max(score)) FROM results WHERE player=$1 AND game=$2),
  'inventory',ARRAY(SELECT item FROM rewards WHERE player=$1 AND game=$2 AND kind='inventory'),
@@ -49,6 +54,11 @@ pub async fn save(
     Json(input): Json<Save>,
 ) -> Response {
     game_key(&game)?;
+    ops_policy::check(&id, Some(&game)).await?;
+    save_progress(app, game, id, input).await
+}
+
+async fn save_progress(app: App, game: String, id: String, input: Save) -> Response {
     if !input.state.is_object() {
         return Err(StatusCode::BAD_REQUEST);
     }
@@ -65,10 +75,15 @@ pub async fn save(
         for (key, value) in patch {
             let valid = match key.as_str() {
                 "graphics" => matches!(value.as_str(), Some("low" | "medium" | "high" | "ultra")),
-                "cap" | "targetFps" => matches!(value.as_u64(), Some(0 | 30 | 45 | 60 | 90 | 120 | 144 | 165 | 240)),
+                "cap" | "targetFps" => matches!(
+                    value.as_u64(),
+                    Some(0 | 30 | 45 | 60 | 90 | 120 | 144 | 165 | 240)
+                ),
                 "showFps" | "muted" => value.is_boolean(),
                 "hud" => matches!(value.as_u64(), Some(65..=150)),
-                "music" | "master" | "effects" | "world" => matches!(value.as_f64(), Some(v) if (0.0..=100.0).contains(&v)),
+                "music" | "master" | "effects" | "world" => {
+                    matches!(value.as_f64(), Some(v) if (0.0..=100.0).contains(&v))
+                }
                 "language" => matches!(value.as_str(), Some("de" | "en")),
                 _ => false,
             };
@@ -95,11 +110,17 @@ pub async fn favorite(
     Json(on): Json<bool>,
 ) -> Response {
     game_key(&game)?;
+    ops_policy::check(&id, Some(&game)).await?;
     sqlx::query("INSERT INTO game_data(player,game,favorite) VALUES($1,$2,$3) ON CONFLICT(player,game) DO UPDATE SET favorite=$3").bind(id).bind(game).bind(on).execute(&app.db).await.map_err(db)?;
     Ok(Json(json!(on)))
 }
-pub async fn leaders(State(app): State<App>, Path(game): Path<String>, _: Player) -> Response {
+pub async fn leaders(
+    State(app): State<App>,
+    Path(game): Path<String>,
+    Player(id, _): Player,
+) -> Response {
     game_key(&game)?;
+    ops_policy::check(&id, Some(&game)).await?;
     let list=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'score',max(score)) FROM results JOIN profiles ON id=player WHERE game=$1 GROUP BY player,name ORDER BY max(score) DESC,player LIMIT 50").bind(game).fetch_all(&app.db).await.map_err(db)?;
     Ok(Json(json!(list)))
 }
@@ -109,6 +130,7 @@ pub async fn launch(
     Player(id, sid): Player,
 ) -> Response {
     game_key(&game)?;
+    ops_policy::check(&id, Some(&game)).await?;
     let ticket = Uuid::new_v4().simple().to_string();
     sqlx::query("DELETE FROM tickets WHERE expires<=now()")
         .execute(&app.db)
@@ -149,6 +171,7 @@ pub async fn redeem(
     .await
     .map_err(db)?
     .ok_or(StatusCode::UNAUTHORIZED)?;
+    ops_policy::check(&player, Some(&game)).await?;
     let session = Uuid::new_v4().simple().to_string();
     sqlx::query("DELETE FROM game_sessions WHERE expires<=now()")
         .execute(&mut *tx)
@@ -178,6 +201,7 @@ async fn scoped(app: &App, game: &str, headers: &HeaderMap) -> Result<Player, Er
     .await
     .map_err(db)?
     .ok_or(StatusCode::UNAUTHORIZED)?;
+    ops_policy::check(&id, Some(game)).await?;
     sqlx::query("UPDATE profiles SET playing=$2,played_at=now(),seen_at=now() WHERE id=$1 AND (playing IS DISTINCT FROM $2 OR played_at<now()-interval '15 seconds')")
         .bind(&id).bind(game).execute(&app.db).await.map_err(db)?;
     Ok(Player(id, sid))
@@ -197,7 +221,7 @@ pub async fn server_read(
 ) -> Response {
     let player = scoped(&app, &game, &headers).await?;
     let owner = save_owner(&game, &player);
-    let Json(mut data) = read(State(app), Path(game), player).await?;
+    let Json(mut data) = read_progress(app, game, player.0).await?;
     data["owner"] = json!(owner);
     Ok(Json(data))
 }
@@ -214,7 +238,7 @@ pub async fn server_save(
     {
         return Err(StatusCode::FORBIDDEN);
     }
-    save(State(app), Path(game), player, input).await
+    save_progress(app, game, player.0, input.0).await
 }
 #[derive(Deserialize)]
 pub struct ResultEvent {
@@ -222,6 +246,7 @@ pub struct ResultEvent {
     match_id: String,
     score: i32,
     won: bool,
+    duration_ms: Option<i64>,
     #[serde(default)]
     inventory: Vec<String>,
     #[serde(default)]
@@ -235,19 +260,26 @@ pub async fn result(
 ) -> Response {
     auth::service(&headers, game_key(&game)?)?;
     checked(&e.match_id, 120)?;
-    if e.score < 0 || e.inventory.len() + e.achievements.len() > 50 {
+    if e.score < 0
+        || e.duration_ms.is_some_and(|duration| duration < 0)
+        || e.inventory.len() + e.achievements.len() > 50
+    {
         return Err(StatusCode::BAD_REQUEST);
     }
+    ops_policy::check(&e.player, Some(&game)).await?;
     let mut tx = app.db.begin().await.map_err(db)?;
-    sqlx::query("INSERT INTO results(game,match_id,player,score,won) VALUES($1,$2,$3,$4,$5)")
-        .bind(&game)
-        .bind(e.match_id)
-        .bind(&e.player)
-        .bind(e.score)
-        .bind(e.won)
-        .execute(&mut *tx)
-        .await
-        .map_err(db)?;
+    sqlx::query(
+        "INSERT INTO results(game,match_id,player,score,won,duration_ms) VALUES($1,$2,$3,$4,$5,$6)",
+    )
+    .bind(&game)
+    .bind(e.match_id)
+    .bind(&e.player)
+    .bind(e.score)
+    .bind(e.won)
+    .bind(e.duration_ms)
+    .execute(&mut *tx)
+    .await
+    .map_err(db)?;
     for (kind, items) in [("inventory", e.inventory), ("achievement", e.achievements)] {
         for item in items {
             checked(&item, 96)?;
@@ -260,6 +292,19 @@ pub async fn result(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn optional_result_duration() {
+        let mut event = json!({"player":"p", "match_id":"m", "score":1, "won":true});
+        let parse = |value| {
+            serde_json::from_value::<ResultEvent>(value)
+                .unwrap()
+                .duration_ms
+        };
+        assert_eq!(parse(event.clone()), None);
+        event["duration_ms"] = json!(90_000);
+        assert_eq!(parse(event), Some(90_000));
+    }
+
     #[test]
     fn separate_game_keys() {
         assert_ne!(game_key("apex").unwrap(), game_key("riptide").unwrap());

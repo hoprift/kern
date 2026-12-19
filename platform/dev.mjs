@@ -128,6 +128,10 @@ if (mode !== 'auth') {
             RIPTIDE_ORIGIN: env.RIPTIDE_ORIGIN,
             APEX_KEY: env.APEX_KEY,
             RIPTIDE_KEY: env.RIPTIDE_KEY,
+            OPS_INSTANCE: env.OPS_INSTANCE,
+            OPS_REGION: env.OPS_REGION,
+            OPS_INGEST_URL: env.OPS_INGEST_URL,
+            OPS_INGEST_TOKEN: env.OPS_INGEST_TOKEN,
         })
     if (!mode)
         start(

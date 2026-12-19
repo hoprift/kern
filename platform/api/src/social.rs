@@ -79,6 +79,9 @@ async fn pair(app: App, game: String, mut socket: WebSocket) {
     let Ok(Player(id, _)) = auth::authenticate(&app, &token).await else {
         return;
     };
+    if ops_policy::check(&id, Some(&game)).await.is_err() {
+        return;
+    }
     let (send, recv) = oneshot::channel();
     let mut waiting = app.waiting.lock().await;
     if waiting.get(&game).is_some_and(|(who, _)| who == &id) {
