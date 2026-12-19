@@ -8,7 +8,9 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 194 · Kern 0.36.0
+**Stand:** Blöcke 15 bis 24 · Kern 0.37.0
+
+[Erweiterungen](docs/extensions.md) mit Teamregeln in team.rs, Objektinteraktion in engine/grip.rs und Profilen in experience.ts. Browserprüfung über tools/mission204-browser.mjs bei laufendem Playground. Das installierte SDK und die Integrationstests verwenden die neue WASM-Schnittstelle.
 
 ## Block 14 · Phasen 187 bis 194
 

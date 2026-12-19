@@ -1,4 +1,4 @@
-import {capabilities,inspectBlueprint,campBlueprint} from '../packages/engine-runtime/src/blueprint.ts'
+import {capabilities,inspectBlueprint,blueprintFromPrompt} from '../packages/engine-runtime/src/blueprint.ts'
 // Phase-2 engine operations (M14): module graph, previews, replay
 // comparison and the content tools for controllers, cameras and
 // animations. Same conventions as engine-ops.ts: compact JSON, stable ids,
@@ -873,7 +873,7 @@ export function game_blueprint(opts:{plan?:unknown;prompt?:string;file?:string;c
         if(!path||!path.endsWith('.json'))throw Error('JSON-Datei im Projekt erwartet')
         value=JSON.parse(readFileSync(path,'utf8'))
       }
-      const spec=inspectBlueprint(opts.prompt===undefined?value:campBlueprint(opts.prompt))
+      const spec=inspectBlueprint(opts.prompt===undefined?value:blueprintFromPrompt(opts.prompt))
       if(opts.check===true)return {ok:true,...spec}
       const data=await exportMission(ROOT,spec.worldPrompt,spec.blueprint.seconds)
       data.options={blueprint:spec.blueprint}

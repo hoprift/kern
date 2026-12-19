@@ -1,6 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 194 · Kern 0.36.0**
+**Stand · Blöcke 15 bis 24 · Kern 0.37.0**
+
+[Bestandsprüfung und Erweiterungen](docs/extensions.md) dokumentieren Spielprofile, Objektinteraktionen, Teamregeln, Darstellung und Qualitätsprüfung.
 
 ## Block 14 · Fortschritt pro Partie
 

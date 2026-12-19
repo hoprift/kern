@@ -1,3 +1,4 @@
+import {movementConfig} from './experience.ts'
 import {npcPacket} from './npcs.ts'
 import {EngineBridge,type EngineRuntime} from './engine-bridge.ts'
 import {compileStory} from './story.ts'
@@ -39,14 +40,15 @@ export function installGame(engine:EngineBridge,g:GameDefinition,track?:TrackLay
   }
   let actor:number
   if(g.player.controller==='character') {
+    const config=g.experience?movementConfig(g.experience):[]
     if(g.world==='arena'){
       if(!raw.add_static_box(0,-.5,0,80,.5,80,0)) throw Error('Boden fehlt')
-      actor=raw.spawn_character(x,y,z,Math.PI,[])
+      actor=raw.spawn_character(x,y,z,Math.PI,config)
     }else{
       const start=track?.markers?.find(m=>m.kind==='spawn')
       if(!track?.profile||!start)throw Error('Forma-Profil oder Start fehlt')
       setupTrack(raw,track,MATERIAL_SETUP)
-      actor=raw.spawn_character(...start.position,start.yaw??0,[])
+      actor=raw.spawn_character(...start.position,start.yaw??0,config)
     }
   } else {
     const layout=g.world==='arena'?{halfExtent:80,spawn:{x,y:y+.5,z,yaw:0},obstacles:[],centerLine:[]}:track!

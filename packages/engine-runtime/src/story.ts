@@ -18,6 +18,7 @@ export interface Story {
 export interface StoryRule {
   id:string
   on?:string[]
+  repeat?:boolean
   after?:number
   kills?:number
   abilityCooldown?:number
@@ -75,7 +76,7 @@ export function compileStory(g:GameDefinition,hz:number){
     const rules=list(stage.rules,1,32)
     let exit=Infinity
     for(const r of rules){
-      fields(r,'id on after kills abilityCooldown when actions end')
+      fields(r,'id on after kills abilityCooldown when actions end repeat')
       unique(r.id)
       const mask=r.on===undefined?0:list(r.on,1,32).reduce((bits,id)=>bits|(1<<integer(ids.indexOf(id))),0)
       const after=integer(r.after??0,0,g.seconds)
@@ -87,7 +88,9 @@ export function compileStory(g:GameDefinition,hz:number){
       if(end===1||end===2)exit=Math.min(exit,after)
       const tests=list(r.when??[]),actions=list(r.actions??[])
       need(actions.length||end,'Regel ohne Wirkung')
-      words.push(mask,after*hz,kills,cooldown*hz,end,tests.length,actions.length)
+      need(r.repeat===undefined||typeof r.repeat==='boolean','Wiederholung ungültig')
+      if(r.repeat)need(!end&&!cooldown&&(mask||after),'Wiederholung braucht Intervall oder Auslöser ohne Abschluss')
+      words.push(mask,after*hz,kills,cooldown*hz,r.repeat?4:end,tests.length,actions.length)
       const seen=new Set<string>()
       for(const t of tests){
         fields(t,'slot min max')
@@ -129,8 +132,8 @@ export function compileStory(g:GameDefinition,hz:number){
         if(r.end==='win'||r.end==='lose')continue
         for(const [i,v] of next.entries()){
           const range=ranges[i]
-          if(v.lo<range.lo)range.lo=r.abilityCooldown?0:v.lo
-          if(v.hi>range.hi)range.hi=r.abilityCooldown?slots[i].max:v.hi
+          if(v.lo<range.lo)range.lo=r.repeat||r.abilityCooldown?0:v.lo
+          if(v.hi>range.hi)range.hi=r.repeat||r.abilityCooldown?slots[i].max:v.hi
         }
       }
       if(before===reachable.size)break

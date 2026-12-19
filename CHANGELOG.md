@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Kern 0.37.0 · Blöcke 15 bis 24
+
+- [Spielprofile und Teamregeln](docs/extensions.md) erweitern den SDK-Einstieg. Die WASM-Datei muss mit dem SDK aktualisiert werden.
+- Kern unterstützt Greifen, Werfen und wiederholbare Regeln. Der Playground ergänzt Bewegungsprofile, Kamerazonen, Minikarte, Musik und adaptive Auflösung.
+
 ## Kern 0.36.0 · Block 14 · 19.12.2026
 
 - [Fortschritt](docs/progression.md) ergänzt Spielpläne um Beute, Herstellung, Handel, Waffen- und Rüstungsränge, Erfahrung und Fähigkeiten.

@@ -384,6 +384,7 @@ function frame(now: number): void {
   }
   const query = scene && !replay.busy() ? profiler.begin() : false;
   const r0 = performance.now();
+  viewport.adapt(now,running&&!document.hidden&&!recorder)
   viewport.render();
   const renderMs = performance.now() - r0;
   if (query !== false && scene) {

@@ -1,4 +1,5 @@
 mod game;
+mod grip;
 mod queries;
 pub use game::{EnemySpec, GameRule, Weapon};
 mod rotation;
@@ -52,6 +53,7 @@ pub struct Engine {
     route: Vec<Vec2>,
     world: World,
     input: InputState,
+    grip: Option<grip::Grip>,
     accumulator: f64,
     tick: u64,
     recording: Option<Replay>,
@@ -127,6 +129,7 @@ impl Engine {
             route: Vec::new(),
             world: World::new(),
             input: InputState::default(),
+            grip: None,
             accumulator: 0.0,
             tick: 0,
             recording: None,
@@ -772,6 +775,7 @@ impl Engine {
             return;
         }
         self.advance_shuttle();
+        self.interact(input);
         self.physics.joints.bind(&mut self.world);
         // Edits to geometry, configuration and world_mut wake the world;
         // local impulses wake at least one member and resume island detection.
@@ -1278,6 +1282,9 @@ impl Engine {
     pub fn state_hash(&self) -> u64 {
         let mut hasher = Fnv1a::new();
         hasher.write_u64(self.tick);
+        if let Some(g) = &self.grip {
+            g.hash(&mut hasher)
+        }
         if self.sleep {
             hasher.write_u64(0x534c454550);
         }
@@ -1362,6 +1369,7 @@ impl Engine {
         self.route.clear();
         self.world.clear();
         self.input = InputState::default();
+        self.grip = None;
         self.accumulator = 0.0;
         self.tick = 0;
         self.recording = None;

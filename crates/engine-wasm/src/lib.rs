@@ -33,6 +33,10 @@ extern "C" {
 pub const TRANSFORM_STRIDE: usize = 10;
 
 #[wasm_bindgen]
+pub fn team_tick(state: &mut [u32], contacts: &[u32]) -> bool {
+    engine_core::team::team_tick(state, contacts)
+}
+#[wasm_bindgen]
 pub fn shooter_motion(packet: &mut [f64], boxes: &[f64]) -> bool {
     engine_core::shooter_motion::shooter_motion(packet, boxes)
 }
@@ -1650,6 +1654,19 @@ impl WasmEngine {
     }
 
     /// Adds an impulse (N·s) to a dynamic body.
+    pub fn configure_grip(&mut self, actor: u32, ids: &[u32]) -> bool {
+        ids.len() <= 64
+            && self.engine.configure_grip(
+                EntityId::from_bits(actor),
+                &ids.iter()
+                    .copied()
+                    .map(EntityId::from_bits)
+                    .collect::<Vec<_>>(),
+            )
+    }
+    pub fn carried(&self) -> u32 {
+        self.engine.carried().map_or(0, EntityId::to_bits)
+    }
     pub fn apply_impulse(&mut self, id: u32, x: f32, y: f32, z: f32) -> bool {
         self.engine
             .apply_impulse(EntityId::from_bits(id), Vec3::new(x, y, z))

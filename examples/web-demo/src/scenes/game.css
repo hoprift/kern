@@ -88,3 +88,7 @@
   .inventory-panel:not([hidden]){top:2%;padding:7px;gap:3px}
   .inventory-panel :is(span,strong,b){font-size:11px;line-height:1.25;padding-top:3px}
 }
+.viewport canvas.game-radar[hidden]{display:none}
+.viewport canvas.game-radar {height:auto;pointer-events:none;position:absolute;bottom:5%;right:3%;width:min(17vw,148px);border:1px solid #bbfaff70;border-radius:50%;background:#08192ad9;pointer-events:none}
+.no-hud .viewport canvas.game-radar{display:none}
+@media(max-width:720px){.viewport canvas.game-radar{bottom:38%}}

@@ -244,3 +244,7 @@ try {
 - `frame` erwartet Sekunden. Die Ansichten auf den WASM-Speicher gelten bis zum nächsten WASM-Aufruf. Für dauerhafte Kopien `slice()` verwenden.
 - `record()` vor dem ersten Tick und `save()` danach ergeben ein binäres Sitzungsreplay. `kern.verify(bytes)` simuliert es separat und liefert Tick und Hash. `kern.replay(bytes)` erlaubt schrittweise Wiedergabe. Die JSON-Aufnahmen des Raumservers haben ein eigenes Format.
 - Sitzungen nach Gebrauch mit `dispose()` freigeben. Dieses Paket enthält weder den Raumserver noch einen Renderer.
+
+## Kern 0.37.0
+
+[Spielprofile und Teamregeln](extensions.md) ergänzen den SDK-Einstieg. `fetchWasm(url, timeout)` lädt die zum Archiv gehörende Binärdatei im Browser mit Zeitlimit und HTTP-Prüfung. `init` akzeptiert weiterhin die geladenen Bytes.

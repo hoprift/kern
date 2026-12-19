@@ -14,6 +14,8 @@ import { Surfaces } from './surfaces.ts';
 import type { Finish } from '../../engine-runtime/src/finishes.ts';
 
 /** `orbit` (OrbitControls over the scene) or a camera preset id. */
+import {frameBudget} from '../../engine-runtime/src/graphics.ts'
+import {fixedView} from '../../engine-runtime/src/experience.ts'
 export type CameraMode = string;
 
 export interface CameraTarget {
@@ -190,6 +192,10 @@ export class Viewport {
       this.camera.updateProjectionMatrix();
       return;
     }
+    if(mode==='isometric'||mode==='side'){
+      this.rig.setMode(fixedView(mode),.45,subject?this.subjectOf(subject):null)
+      return
+    }
     const preset = findPreset(mode) ?? findPreset('third-person')!;
     applyPreset(this.rig, preset, subject ? this.subjectOf(subject) : null);
   }
@@ -267,9 +273,19 @@ export class Viewport {
     else this.renderer.render(this.scene, this.camera);
   }
 
+  private readonly budget=frameBudget()
+  private renderScale=1
+  adapt(now:number,active:boolean){
+    if(!active){this.budget.reset();return}
+    const next=this.budget.sample(now,this.quality==='low'?30:60)
+    if(Math.abs(this.renderScale-next)>.05){
+      this.renderScale=next
+      this.resize()
+    }
+  }
   private resize(): void {
     const parent = this.renderer.domElement.parentElement;
     if (parent) resizeRenderer(this.renderer, this.camera, parent.clientWidth, parent.clientHeight,
-      Math.min(window.devicePixelRatio, 2) * this.profile.scale);
+      Math.min(window.devicePixelRatio, 2) * this.profile.scale * this.renderScale);
   }
 }

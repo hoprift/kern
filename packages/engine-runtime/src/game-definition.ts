@@ -1,3 +1,4 @@
+import {checkExperience,type Experience} from './experience.ts'
 import {npcPacket,type Squad,type Awareness} from './npcs.ts'
 import {validPresentation,type Presentation} from './presentation.ts'
 import {compileStory,type Story} from './story.ts'
@@ -55,6 +56,7 @@ export interface Kit {
   doubleJump:boolean
 }
 export interface GameDefinition {
+  experience?:Experience
   squad?:Squad
   story?:Story
   presentation?:Presentation
@@ -89,7 +91,7 @@ function vector(v:unknown,path:string,half=false) {
 }
 
 export function parseGame(value:unknown):GameDefinition {
-  fields(value,'version title objective world seconds resource player objects combat kit presentation story squad','game')
+  fields(value,'version title objective world seconds resource player objects combat kit presentation story squad experience','game')
   const g=value as GameDefinition
   expect(g.version===1,'version','Nur Version 1 wird unterstützt')
   label(g.title,'title');label(g.objective,'objective',200);label(g.resource,'resource',24)
@@ -237,6 +239,10 @@ export function parseGame(value:unknown):GameDefinition {
     }
   }
   for(const id of ready) expect(possible.has(id),id,'Punkte, Ressourcen oder Voraussetzungen nicht erreichbar')
+  if(g.experience!==undefined){
+    expect(p.controller==='character','experience','Figur erforderlich')
+    checkExperience(g.experience,g.objects.map(o=>o.id))
+  }
   if(g.story!==undefined){expect(g.story,'story','Mission erwartet');compileStory(g,60)}
   else expect(win,'objects','Mindestens ein Sieg-Auslöser fehlt')
   if(g.squad!==undefined)expect(g.squad,'squad','Gruppe erwartet')

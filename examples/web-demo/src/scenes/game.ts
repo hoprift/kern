@@ -1,3 +1,4 @@
+import {bindZones} from '../../../../packages/engine-runtime/src/experience.ts'
 import {companions} from './game-npcs.ts'
 import {npcBuffer,npcStatus} from '../../../../packages/engine-runtime/src/npcs.ts'
 import {ABILITY,PROGRESSION_ACTION,storyStatus} from '../../../../packages/engine-runtime/src/story.ts'
@@ -86,7 +87,8 @@ export const gameScene:SceneDefinition={
     const style=g.presentation??(layout?presentationFor(g.title,g.kit?.mode,!!g.combat):undefined)
     const nightStyle=presentationFor('Nacht','action',true)
     ctx.atmosphere.presentation=style
-    const camera=style?.shoulder&&g.player.camera==='third-person'?'third-person.shoulder':g.player.camera
+    const profile=g.experience
+    const camera=profile?.view??(style?.shoulder&&g.player.camera==='third-person'?'third-person.shoulder':g.player.camera)
     const built=(()=>{try{return buildGame(ctx.runtime,g,ctx.tickRate,layout)}
       catch(e){source?.world.dispose();throw e}})()
     const {engine}=built,raw=engine.raw
@@ -108,6 +110,8 @@ export const gameScene:SceneDefinition={
     if(layout) v.frame(layout.halfExtent)
     else {v.setGround(80,{grid:false,color:0x142434});arenaFloor(stage,vehicle)}
     const objects=gameObjects(g,layout)
+    const zone=bindZones(profile??{},objects)
+    let selectedView:string=camera
     const rules=objects.filter(o=>o.trigger)
     const feel=figure?gameFeel(ctx,stage,hero,model,raw.tick_rate):undefined
     const ground=layout?.profile?new GroundQueries(layout.profile,()=>raw):undefined
@@ -164,6 +168,10 @@ export const gameScene:SceneDefinition={
       document.getElementById('viewport')!.append(bagPanel)
       shop.textContent='5   Kraut kaufen · '+economy.price+' Münzen\n6   Metall verkaufen · 1 Münze'
     }
+    const radar=el('canvas',{className:'game-radar',width:240,height:240})
+    const brush=profile?.map?radar.getContext('2d'):null
+    if(brush)document.getElementById('viewport')!.append(radar)
+    if(profile?.theme)for(const box of [hud,panel,bagPanel])box.style.setProperty('--tone',{ice:'#85ccff',ember:'#ffaf72',classic:'#6cead2'}[profile.theme])
     const dir=new Vector3()
     const state=new Uint32Array(9)
     let last=0,displayed=-1
@@ -198,7 +206,8 @@ export const gameScene:SceneDefinition={
           (s.keys.reload?KIT_ACTION.reload:0)|(s.keys.heal?KIT_ACTION.heal:0)|(s.keys.boost?(g.story?ABILITY:KIT_ACTION.boost):0)|
           (s.keys.crouch?CHARACTER_ACTION.crouch:0)):0
         const inventory=economy?(s.inventory??0)*PROGRESSION_ACTION.craft:0
-        return {x,y,actions:inventory|extra|use|(s.keys?.attack?ATTACK:0)|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
+        const traversal=profile?.movement==='parkour'?256|(s.y>0?512:0):0
+        return {x,y,actions:traversal|inventory|extra|use|(s.keys?.attack?ATTACK:0)|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
           (s.keys?.space?CHARACTER_ACTION.jump:0)|(s.keys?.shift?CHARACTER_ACTION.run:0)}
       },
       transfer:()=>engine.syncTransforms(),
@@ -235,6 +244,28 @@ export const gameScene:SceneDefinition={
         }
         source?.world.update?.(v.camera)
         const flow=g.story&&raw.story_state(flowPacket)?storyStatus(flowPacket,g.story):null
+        if(profile){
+          const p=hero.position,area=zone(p.x,p.y,p.z)
+          const view=area?.view??camera
+          if(view!==selectedView){v.setCameraMode(view,target);selectedView=view}
+          if(figure)hero.visible=v.cameraMode!=='first-person'
+          if(profile.music)ctx.atmosphere.sound?.music(raw.sim_time,!!fight&&flow?.profile!=='passive',result?0:area?.volume??1,!!area?.echo)
+          if(brush){
+            radar.hidden=!tick||!!result
+            brush.clearRect(0,0,240,240)
+            brush.fillStyle='#ceeaff'
+            brush.font='bold 22px system-ui'
+            brush.fillText('N',112,28)
+            for(const [i,o] of rules.entries()){
+              if(state[5]&(1<<i))continue
+              const dx=o.center[0]-p.x,dz=o.center[2]-p.z,k=Math.min(5,89/Math.max(.1,Math.hypot(dx,dz)))
+              brush.fillStyle=o.kind==='finish'?'#ffcd77':'#a4f5ea'
+              brush.fillRect(114+dx*k,114+dz*k,12,12)
+            }
+            brush.fillStyle='#fff'
+            brush.beginPath();brush.arc(120,120,8,0,Math.PI*2);brush.fill()
+          }
+        }
         if(flow?.inventory&&economy){
           const bag=flow.inventory
           bagPanel.hidden=!tick||!!result
@@ -325,7 +356,7 @@ export const gameScene:SceneDefinition={
         }
       },
       prepareView(){feel?.project()},
-      dispose(){group.dispose();feel?.dispose();panel.remove();bagPanel.remove();brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
+      dispose(){radar.remove();if(profile?.music)ctx.atmosphere.sound?.music(0,false,0,false);group.dispose();feel?.dispose();panel.remove();bagPanel.remove();brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
     }
   },
 }

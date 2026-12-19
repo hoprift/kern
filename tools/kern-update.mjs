@@ -66,7 +66,9 @@ export function status() {
 
 function locations(game, from, to) {
     return [...new Set(['package.json', 'package-lock.json', 'kern.js', archive(from), archive(to),
-        ...game === 'racing' ? ['backend/build.json', 'backend/racing.tar.gz'] : [
+        ...game === 'racing' ? ['backend/build.json', 'backend/racing.tar.gz',
+            'backend/vendor/engine-core/Cargo.toml','backend/Cargo.lock',
+            ...['vehicle','race','traffic','offline/action','offline/course','offline/mod','offline/opponents','offline/party','offline/score','offline/tests'].map(n=>'backend/vendor/engine-core/src/'+n+'.rs')] : [
             'backend/vendor/kern.json', 'backend/vendor/engine-core/Cargo.toml', 'backend/Cargo.lock',
             'backend/vendor/engine-core/src/shooter_motion.rs', 'backend/vendor/engine-core/src/shooter_weapon.rs',
         ]])]
@@ -130,13 +132,14 @@ function apply(game, release) {
     }
     patch('kern.js', "KERN_VERSION!=='")
     install(game)
-    if (game === 'shooter') {
+    if (game === 'shooter' || pkg.scripts?.['kern:check']) {
         for (const name of ['backend/vendor/engine-core/Cargo.toml', 'backend/Cargo.lock']) {
             const newline = read(join(cwd, name)).match(/name = "engine-core"(\r?\n)/)[1]
             patch(name, 'name = "engine-core"' + newline + 'version = "')
         }
         execFileSync(process.execPath, ['tools/sync-kern.mjs', '--sync', '--sdk-only'], { cwd, stdio: 'inherit' })
-    } else npm(cwd, 'run', 'render:pack')
+    }
+    if(game==='racing' && pkg.scripts?.['render:pack']) npm(cwd, 'run', 'render:pack')
     unlinkSync(join(cwd, archive(old.version)))
 }
 
@@ -154,7 +157,7 @@ function check(game) {
     npm(cwd, 'run', 'build')
     npm(cwd, 'test')
     if (game === 'racing') {
-        npm(cwd, 'run', 'render:check')
+        if(json(join(cwd,'package.json')).scripts?.['render:check']) npm(cwd, 'run', 'render:check')
         npm(cwd, 'run', 'test:party')
     } else {
         execFileSync('cargo', ['test', '--locked', '--manifest-path', 'backend/Cargo.toml'], { cwd, stdio: 'inherit' })

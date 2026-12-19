@@ -40,7 +40,7 @@ try {
         `import * as wasm from './engine_wasm.js'
 import {createKern} from './sdk.js'
 export {parseGame,USE,ATTACK,planGame,generateGame} from './sdk.js'
-export {PROGRESSION_ACTION,capabilities,blueprintSchema,inspectBlueprint,campBlueprint,rigFromPreset} from './sdk.js'
+export {teamModes,fixedView,bindZones,movementConfig,GRIP_ACTION,PROGRESSION_ACTION,capabilities,blueprintSchema,inspectBlueprint,blueprintFromPrompt,fetchWasm,campBlueprint,rigFromPreset} from './sdk.js'
 export {graphicsProfile,detailCount,frameBudget,presentationClock,framePacer,detailScale,shadowClock,effectPool,roomResponse,soundPath,surfaceEffect} from './sdk.js'
 export {encodeControls,networkLink,playbackClock,retryDelay,correctionWeight} from './sdk.js'
 export {bindSimulation,directionalInput,directionalProfile,fixedInput,CHARACTER_ACTION} from './sdk.js'
@@ -52,10 +52,10 @@ export const init = source => createKern(wasm, source)
         'index.d.ts',
         `/// <reference lib="esnext.disposable" />
 export type {FormaPin,Material,Profile,Agent,GroundQueries,Kern,GameSession,SceneOptions,Input,Snapshot,WorldSource,Zone,GameEvent,Role,RoundRules,Standing,RoundState,TrackLayout} from './sdk.js'
-export type {SimulationOptions,TickHandler,ShadowOptions,MissionOptions,Blueprint,Inventory} from './sdk.js'
+export type {SimulationOptions,TickHandler,ShadowOptions,MissionOptions,Blueprint,Inventory,Experience,MatchRules,Contacts} from './sdk.js'
 export type {GameDefinition,GameObject,Trigger,Enemy,Weapon,Combat,GamePlan,GameReport,GameAttempt,Playtest} from './sdk.js'
 export {parseGame,USE,ATTACK,planGame,generateGame} from './sdk.js'
-export {PROGRESSION_ACTION,capabilities,blueprintSchema,inspectBlueprint,campBlueprint,rigFromPreset} from './sdk.js'
+export {teamModes,fixedView,bindZones,movementConfig,GRIP_ACTION,PROGRESSION_ACTION,capabilities,blueprintSchema,inspectBlueprint,blueprintFromPrompt,fetchWasm,campBlueprint,rigFromPreset} from './sdk.js'
 export type {CameraRig,RigOptions,CameraSubject,CameraInput,CameraPose} from './sdk.js'
 export {graphicsProfile,detailCount,frameBudget,presentationClock,framePacer,detailScale,shadowClock,effectPool,roomResponse,soundPath,surfaceEffect} from './sdk.js'
 export {encodeControls,networkLink,playbackClock,retryDelay,correctionWeight} from './sdk.js'
@@ -88,7 +88,9 @@ export declare function init(source?:BufferSource):Promise<import('./sdk.js').Ke
     copyFileSync('../../docs/sdk.md', join(folder, 'README.md'))
     // Ship the matching native subset in the same integrity-locked archive.
     mkdirSync(join(folder, 'native'))
-    for (const name of ['shooter_motion.rs', 'shooter_weapon.rs']) {
+    mkdirSync(join(folder, 'native/offline'))
+    const offline = readdirSync('../../crates/engine-core/src/offline').filter(name=>name.endsWith('.rs'))
+    for (const name of ['shooter_motion.rs','shooter_weapon.rs','road.rs','race.rs','traffic.rs',...offline.map(name=>'offline/'+name)]) {
         write('native/' + name, readFileSync('../../crates/engine-core/src/' + name, 'utf8').replaceAll('\r\n', '\n'))
     }
     const files = {}

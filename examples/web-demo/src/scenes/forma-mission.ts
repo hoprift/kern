@@ -1,7 +1,7 @@
 import {historyPanel,startProject,saveProject,type Project,type Checked} from './mission-history.ts'
 let project:Project|undefined
 import {palettes} from '../../../../packages/engine-runtime/src/presentation.ts'
-import {campBlueprint} from '../../../../packages/engine-runtime/src/blueprint.ts'
+import {blueprintFromPrompt} from '../../../../packages/engine-runtime/src/blueprint.ts'
 import {planMission,planBlueprint,type MissionPlan} from '../../../../packages/engine-runtime/src/mission-plan.ts'
 import {Cache,Matrix4,InstancedMesh,type Mesh,Object3D,Vector3} from 'three'
 import {missionSource,type MissionBundle} from '../../../../packages/engine-runtime/src/forma-bundle.ts'
@@ -17,7 +17,8 @@ const runtimes=import.meta.glob<{loadWorld:LoadWorldFn}>('../../worlds/*/forma-w
 let current:Checked|undefined
 function previewPlan(value:string):MissionPlan{
   if(value.trimStart().startsWith('{'))return planBlueprint(JSON.parse(value))
-  if(/samm|collect/i.test(value)&&/rett|rescue/i.test(value)&&/verteidig|defend/i.test(value))return planBlueprint(campBlueprint(value))
+  if(/minimap|minikarte|isometr|seitenansicht|side.?scroll|musik|crafting/i.test(value))return planBlueprint(blueprintFromPrompt(value))
+  if(/samm|collect/i.test(value)&&/rett|rescue/i.test(value)&&/verteidig|defend/i.test(value))return planBlueprint(blueprintFromPrompt(value))
   return planMission(value)
 }
 let mode:'run'|'infiltration'|'prompt'='run',barrierId=''

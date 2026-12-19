@@ -221,12 +221,17 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
     try{alternateReplay=verify(rt,world,definition,alternative,60,false,plan).bytes}
     catch(error){if(!/Bot blockiert|Kein Sieg|Bot besiegt/.test((error as Error).message))throw error}
   }
-  const report={target:plan?.composition?.visits.length??target,ordered,
+  const tested=[...runs,...combatRuns,...sprints,...(baseline?[baseline]:[])]
+  const health=Math.min(...tested.map(r=>r.health))
+  const spareSeconds=definition.seconds-Math.max(...tested.map(r=>r.ticks/r.hz))
+  const report={quality:{replays:tested.length,healthReserve:health,secondsReserve:spareSeconds,
+      warnings:[...(health<20?['Wenig Restleben']:[]),...(spareSeconds<3?['Knappes Zeitlimit']:[]),...(required.some(l=>l.narrow)?['Engstellen im Weg']:[])]},
+    target:plan?.composition?.visits.length??target,ordered,
     balance:baseline?{baseline:{health:baseline.health,ticks:baseline.ticks,hash:baseline.hash,inventory:baseline.economy?.inventory},
       builds:[...runs,...sprints].map(({hz,economy,health,ticks})=>({hz,...economy,health,ticks}))}:undefined,
     strategies:plan?.composition?[runs,sprints].flatMap((set,i)=>set.map(({hz,health,ticks,hash,score})=>({strategy:i?'sprint':'walk',hz,health,ticks,hash,score}))):undefined,
-    health:Math.min(...[...runs,...combatRuns,...sprints,...(baseline?[baseline]:[])].map(r=>r.health)),combatTests:combatRuns.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash})),meters:length(path),bypass:!!alternateReplay,
-    spareSeconds:definition.seconds-Math.max(...[...runs,...combatRuns,...sprints,...(baseline?[baseline]:[])].map(r=>r.ticks/r.hz)),
+    health,combatTests:combatRuns.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash})),meters:length(path),bypass:!!alternateReplay,
+    spareSeconds,
     legs:legs.map(l=>({from:l.from,to:l.to,meters:l.meters,climb:l.climb,turns:l.turns,narrowSamples:l.narrow,extraMeters:l.extraMeters})),
     tests:runs.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash}))}
   return {definition,report,replay:runs[0].bytes,combatReplay:combatRuns[0]?.bytes,alternateReplay}

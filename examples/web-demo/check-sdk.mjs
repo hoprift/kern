@@ -32,9 +32,12 @@ const write = (name, body) => writeFileSync(join(dir, name), body)
 const run = (args) => execFileSync(process.execPath, args, { cwd: dir, encoding: 'utf8', windowsHide: true })
 const probe = `
 import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
-import {PROGRESSION_ACTION,capabilities,inspectBlueprint,campBlueprint,rigFromPreset, type CameraRig, type CameraSubject, type CameraPose} from '@kern/runtime'
+import {blueprintFromPrompt,PROGRESSION_ACTION,capabilities,inspectBlueprint,campBlueprint,rigFromPreset, type CameraRig, type CameraSubject, type CameraPose} from '@kern/runtime'
 
 function exerciseCamera(kern: Kern) {
+    const match=kern.match({mode:'coop',teamA:1,teamB:2,limit:10,target:1})
+    if(match.step({interact:3}).outcome!=='a'||!blueprintFromPrompt('Erreiche zwei Tore mit Minikarte').experience?.map)
+        throw Error('Missing host rules or prompt profiles')
     const plan=inspectBlueprint(campBlueprint('Sammle, rette und verteidige das Lager nachts auf einer Insel'))
     if(PROGRESSION_ACTION.craft!==1<<22 || !inspectBlueprint({...plan.blueprint,progression:true}).blueprint.progression)
         throw Error('Missing progression API')

@@ -15,6 +15,9 @@ export class SpatialAudio {
   private ctx = new AudioContext();
   private master = this.ctx.createGain();
   private wind?:{source:AudioBufferSourceNode;filter:BiquadFilterNode;level:GainNode}
+  private beat=-1
+  private musicBus?:GainNode
+  private send?:GainNode
   private voices = 0;
   private eventGain = 1;
   private motorGain = 1;
@@ -71,6 +74,31 @@ export class SpatialAudio {
   }
 
   // One filtered noise loop per session, silent outside an active outdoor mission.
+  // One short note per beat. Paused frames never queue catch-up notes.
+  music(seconds:number,danger:boolean,volume:number,echo:boolean){
+    const c=this.ctx
+    if(!this.musicBus){
+      const bus=this.musicBus=c.createGain(),delay=c.createDelay(),send=this.send=c.createGain()
+      delay.delayTime.value=.21
+      bus.connect(this.master)
+      bus.connect(send).connect(delay).connect(this.master)
+    }
+    const now=c.currentTime,beat=Math.floor(seconds*3)
+    this.musicBus.gain.setTargetAtTime(volume*this.eventGain*.065,now,.08)
+    this.send!.gain.setTargetAtTime(echo?.32:0,now,.05)
+    if(!volume||beat===this.beat)return
+    this.beat=beat
+    const osc=c.createOscillator(),gain=c.createGain()
+    osc.frequency.value=(danger?[110,165,130.81,164.81,98,146.83,123.47,146.83]:[146.83,220,293.66,329.63,196,246.94,293.66,220])[beat%8]
+    osc.type=danger?'triangle':'sine'
+    gain.gain.setValueAtTime(0,now)
+    gain.gain.linearRampToValueAtTime(.8,now+.03)
+    gain.gain.exponentialRampToValueAtTime(.001,now+.55)
+    osc.connect(gain).connect(this.musicBus)
+    osc.start(now)
+    osc.stop(now+.56)
+  }
+
   ambience(hz:number,rain:boolean){
     if(this.disposed||(!hz&&!this.wind))return
     const c=this.ctx

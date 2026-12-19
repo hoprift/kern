@@ -20,6 +20,7 @@ export interface EngineRuntime {
 export async function loadRuntime(wasm: WasmModule, source?: BufferSource): Promise<EngineRuntime> {
   const out = await wasm.default(source ? { module_or_path: source } : undefined);
   if (wasm.kern_abi?.() !== KERN_ABI || wasm.transform_stride?.() !== TRANSFORM_STRIDE ||
+      typeof wasm.team_tick !== 'function' || typeof wasm.WasmEngine?.prototype?.configure_grip !== 'function' ||
       typeof wasm.duel_tick !== 'function' || typeof wasm.traffic !== 'function' ||
       typeof wasm.WasmEngine?.prototype?.configure_npcs !== 'function' ||
       typeof wasm.WasmEngine?.prototype?.npc_state !== 'function' ||

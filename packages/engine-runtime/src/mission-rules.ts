@@ -31,6 +31,10 @@ export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPla
   }
   if(p.composition){
     const {blueprint:b,visits,home,finale}=p.composition
+    if(b.experience){
+      g.experience=b.experience
+      if(g.kit&&b.experience.movement==='parkour')g.kit.doubleJump=true
+    }
     const story:Story={slots:[],stages:[]}
     g.story=story
     g.objects=objects.slice(0,visits.length)

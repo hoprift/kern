@@ -9,6 +9,7 @@ struct Rule {
     kills: u32,
     cooldown: u32,
     end: u32,
+    repeat: bool,
     tests: Vec<[u32; 3]>,
     effects: Vec<[u32; 3]>,
 }
@@ -60,6 +61,11 @@ impl Story {
             let mut rules = Vec::new();
             for _ in 0..len {
                 let [mask, after, kills, cooldown, end, nt, ne] = take(&mut data)?;
+                let repeat = end == 4;
+                if repeat && (cooldown != 0 || (after == 0 && mask == 0)) {
+                    return None;
+                }
+                let end = if repeat { 0 } else { end };
                 if mask & !valid != 0 || nt > 16 || ne > 16 || end > 3 || end == 1 && index + 1 == n
                 {
                     return None;
@@ -86,6 +92,7 @@ impl Story {
                     kills,
                     cooldown,
                     end,
+                    repeat,
                     tests,
                     effects,
                 });
@@ -168,7 +175,8 @@ impl Story {
         self.held = pressed;
         for (i, r) in stage.rules.iter().enumerate() {
             let bit = 1 << i;
-            if (r.cooldown == 0 && data[6] & bit != 0)
+            if (r.repeat && r.after != 0 && !data[1].is_multiple_of(r.after))
+                || (!r.repeat && r.cooldown == 0 && data[6] & bit != 0)
                 || (r.cooldown != 0 && (!edge || data[4] > 0))
                 || (r.mask != 0 && activated & r.mask == 0)
                 || data[1] < r.after
