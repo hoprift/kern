@@ -1,5 +1,35 @@
 # Benchmarks
 
+## Phase 110
+
+19.12.2026 · [Freigabeprüfung](release110.md) · Kern 0.22.0 auf Basis von `1fb2f98` mit den lokalen Prüfwerkzeugen der Phase 110. Windows 10.0.26300 x64, Ryzen 7 5700X, RTX 4060 Ti, ANGLE D3D11, Edge 159.0.4402.55, Node 25.8.1. Release-WASM im lokalen Vite-Playground. Start mit `node tools/release110.mjs`. Die Zahlen gelten für diesen Rechner und diese Lastfälle.
+
+### Bildzeiten
+
+Zeichenpuffer 1300 × 862, automatische Detailstufen, Simulation bei 60 Hz. Pro Versuch Reset und zehn pausierte Bilder, dann Messung des ersten Physikticks per `performance.now()`. Anschließend 30 laufende Bilder zum Aufwärmen und 720 laufende Bilder pro Messung. Die Spalten enthalten alle drei Versuche in Ausführungsreihenfolge. Der Vorversuch mit nur 120 Bildern wurde wegen der zu kurzen simulierten Zeit ausgeschlossen.
+
+| Szene | Erster Tick in ms | p95 Bildabstand in ms | Größter Bildabstand in ms |
+|---|---|---|---|
+| 5.000 bewegte Körper und Auto | 15,545 / 1,870 / 1,990 | 8,335 / 8,350 / 12,480 | 12,540 / 12,535 / 24,730 |
+| Dichtes Raster mit 5.000 Boxen | 16,295 / 11,605 / 11,575 | 4,230 / 4,210 / 4,215 | 12,495 / 20,855 / 16,640 |
+
+Die Mediane erfüllen die lokalen Kriterien. Einzelne Bilder überschreiten 16,67 ms. Der erste Tick im dichten Raster hatte jeweils 24.577 Kontakte. Die Boxen kommen danach zur Ruhe. Die niedrigen p95-Werte der späteren Bilder erlauben daher keine Aussage über dauerhaft hohe Kontaktdichte. Gemessen sind Abstände zwischen Browser-Frames, keine isolierten GPU-Zeiten.
+
+### Langläufe
+
+`node --expose-gc tools/quality.ts` führte Racing, Forma, 100 Physikkörper sowie zwei Figurenprofile je zweimal über 100.000 Ticks aus. Alle fünf Paare hatten gleiche End-Hashes und endliche Stichproben. Kein Wachstum des linearen WASM-Speichers in diesen Läufen oder bei 200 Zyklen mit je fünf Szenen. Der Node-Heap nach GC lag am Ende um 220,5 KiB höher. Die drei Stabilitätsfälle blieben über 20.000 Schritte endlich.
+
+### Browser-Heap
+
+Zwei getrennte Edge-Sitzungen nach dem Verfahren aus Phase 103 mit Zeichenpuffer 660 × 531. Pro Lauf 200 Szenenwechsel und anschließend 50 Resets. Angegeben ist die Differenz zwischen dem Median der letzten und der ersten drei Stichproben nach Speicherbereinigung.
+
+| Lauf | Heap nach Wechseln | Heap nach Resets | Änderung WASM |
+|---|---:|---:|---:|
+| Vorversuch | +1.056.424 Byte | +192.688 Byte | 0 Byte |
+| Vollständiger Lauf | +1.021.600 Byte | +211.968 Byte | 0 Byte |
+
+Die unveränderte Toleranz von 1.048.576 Byte wurde beim ersten Wechseltest um 7.848 Byte überschritten, beim zweiten um 26.976 Byte unterschritten. Renderer-Zähler und Listener blieben in beiden stabil. Die Ergebnisse reichen weder für den Nachweis eines Lecks noch für eine Entwarnung. Für die nächste Untersuchung sind Objektgruppen nach der Aufwärmphase und am Ende einer längeren Sitzung zu vergleichen.
+
 ## Phase 106 · Gebündelte räumliche Abfragen am 19.12.2026
 
 Windows 10.0.26300 x64, Ryzen 7 5700X, Node 25.8.1, rustc 1.100.1, wasm-pack 0.15.1, WASM Release. [Einzelläufe](queries106.json) für drei Aufrufe von `node tools/queries106.ts .engine/ref106`. Die Referenz ist das separat archivierte WASM-Paket aus Phase 105 (`f77e0e5`). Beide Versionen erhalten dieselben vorbereiteten Anfragen, die Messreihenfolge wechselt pro Tick.

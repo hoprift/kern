@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 109 · Kern 0.22.0**
+**Stand 19.12.2026 · Phase 110 · Kern 0.22.0**
 
-## Entwicklungsplan für Phase 86 bis 109
+## Entwicklungsplan für Phase 86 bis 110
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -32,6 +32,11 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 107 | Schnelle und rotierende Boxen an schmalen Hindernissen |
 | 108 | Replay-Diagnose bis auf Entity- und Komponentenebene |
 | 109 | Netzwerkstabilität bei Ausfällen und Wiedereinstieg |
+| 110 | Automatisierte Freigabeprüfung mit getrenntem Gerätestatus |
+
+## Phase 110 · Freigabeprüfung
+
+Der [Freigabebericht](docs/release110.md) führt Build, SDK-Archiv, Langläufe, Browser und Netzwerk zusammen. Messungen bleiben dem getesteten Git- und WASM-Stand zugeordnet. Eine lokale Prüfung deckt nur die tatsächlich getestete Umgebung ab. Die allgemeine Freigabe setzt eine definierte Gerätematrix und Tests im realen Netz voraus.
 
 ## Phase 109 · Netzwerkstabilität
 

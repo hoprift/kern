@@ -4,9 +4,13 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 109 · Kern 0.22.0
+**Stand:** 19.12.2026 · Phase 110 · Kern 0.22.0
 
 Das private SDK stellt die [Verfolgerkamera](docs/sdk.md) über `rigFromPreset('vehicle.chase')` bereit. Der Archivtest prüft Bewegung und Neustart einer Figur in Node und im Browser. Die Einbindung und fachliche Abnahme im Studio-Player bleiben separat.
+
+## Phase 110
+
+Bei laufendem Playground mit node tools/release110.mjs die [Freigabeprüfung](docs/release110.md) starten. [Messwerte](docs/benchmarks.md#phase-110) für den lokalen Rechner liegen vor. Die Speicherläufe lagen beiderseits der Warnschwelle. Zielgeräte und reale Netzbedingungen bleiben offen. Nächster Vorschlag ist die Untersuchung der Speicherbelegung und einzelner langsamer Bilder beim Szenenwechsel.
 
 ## Phase 109
 

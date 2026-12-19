@@ -12,6 +12,11 @@ Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unverände
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 110 · 19.12.2026
+
+- Die [Freigabeprüfung](docs/release110.md) führt Build, SDK-Archiv, Langläufe, Browser und Netzwerk in einem maschinenlesbaren Bericht zusammen. Lokale Ergebnisse und noch ausstehende Geräteprüfungen sind getrennt ausgewiesen.
+- Der Playground misst bewegte Körper und dichtes Raster getrennt. Der erste Physiktick wird unabhängig von den späteren Bildabständen ausgewertet.
+
 ## Phase 109 · 19.12.2026
 
 - Sprint und Parcours fordern fehlende Updates auch bei ausbleibender Erstlieferung, verlorenem Endstand oder verlorener Ersatzlieferung nach.

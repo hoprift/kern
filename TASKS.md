@@ -662,9 +662,14 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 - [x] Getrennte Clients mit Verzögerung, Paketverlust und Wiederverbindung prüfen. Nach dem Aufholen den Zustand mit Server und Replay vergleichen und Abweichungen reproduzierbar melden.
 
-## Phase 110 · Vorschlag
+## Phase 110
 
-- [ ] Freigabekriterien und Zielgeräte festlegen, Messungen mit Versionsstand und Umgebung zusammenführen und offene Risiken einschließlich echter Netzbedingungen bewerten.
+- [x] Freigabekriterien automatisieren, lokale Messungen mit Versionsstand und Umgebung zusammenführen und offene Risiken bewerten.
+- [ ] Zielgerätematrix verbindlich festlegen und Messungen auf den vereinbarten Geräten und über echte Netzverbindungen ergänzen.
+
+## Phase 111 · Vorschlag
+
+- [ ] Heap-Aufnahmen nach dem Aufwärmen und nach längeren Szenenwechselreihen vergleichen. Langsame Bilder mit Ressourcenaufbau und Speicherbereinigung abgleichen. Nachgewiesene Ursachen beheben und mit identischen Prüfständen nachmessen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
