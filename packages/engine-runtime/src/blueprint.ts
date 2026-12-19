@@ -4,6 +4,7 @@ const objectives=['collect','reach','rescue','return','defend','survive','clear'
 const difficulties=['easy','normal','hard'] as const
 export interface Blueprint {
   version:1
+  progression?:boolean
   title:string
   world:typeof worlds[number]
   features:typeof features[number][]
@@ -22,11 +23,12 @@ const properties={
   objectives:{type:'array',minItems:1,maxItems:14,items:{type:'string',enum:objectives}},
   duration:{type:'integer',minimum:0,maximum:120},night:{type:'boolean'}
 }
-export const blueprintSchema={type:'object',properties,required:Object.keys(properties),additionalProperties:false}
+export const blueprintSchema={type:'object',properties:{...properties,progression:{type:'boolean'}},required:Object.keys(properties),additionalProperties:false}
 export const capabilities={
   schema:blueprintSchema,controller:'character',
   goals:{collect:'Ressource nehmen',reach:'Ort bestätigen',rescue:'Person befreien',return:'Zum Start zurückkehren',defend:'Lager schützen',survive:'Überleben',clear:'Alle Gegner besiegen'},
-  rules:['Pro collect, reach und rescue ein eigener Zielmarker, insgesamt 1 bis 12.',
+  progression:{items:['scrap','herbs','coins','tonics'],gear:['weapon','armor'],skills:['shield','power'],actions:['craft','drink','weapon','armor','buy','sell','ability']},
+  rules:['Optionales progression benötigt collect und Kampffinale.','Pro collect, reach und rescue ein eigener Zielmarker, insgesamt 1 bis 12.',
     'Nach rescue und vor defend ist return erforderlich. Danach ist nur ein Finale möglich.',
     'defend, survive und clear benötigen Wachen und stehen nur am Ende. duration in Sekunden nur für defend und survive, sonst 0. night gilt für das Finale.',
     'Marea hat drei feste Ziele und keine Änderungen an der Welt.'],
@@ -47,7 +49,8 @@ function need(ok:unknown,reason:string):asserts ok{
 export function inspectBlueprint(value:unknown){
   need(value&&typeof value==='object'&&!Array.isArray(value),'Objekt erwartet')
   const b=value as Blueprint
-  need(Object.keys(b).every(k=>Object.hasOwn(properties,k))&&blueprintSchema.required.every(k=>Object.hasOwn(b,k)),'Felder laut Schema erforderlich')
+  need(Object.keys(b).every(k=>Object.hasOwn(blueprintSchema.properties,k))&&blueprintSchema.required.every(k=>Object.hasOwn(b,k)),'Felder laut Schema erforderlich')
+  need(b.progression===undefined||typeof b.progression==='boolean','Fortschritt muss ein Wahrheitswert sein')
   need(b.version===1&&typeof b.title==='string'&&b.title.trim()&&b.title.length<=60,'Version oder Titel ungültig')
   need(worlds.includes(b.world)&&difficulties.includes(b.difficulty)&&typeof b.night==='boolean','Welt, Schwierigkeit oder Nacht ungültig')
   need(Array.isArray(b.features)&&b.features.length<=features.length&&new Set(b.features).size===b.features.length&&b.features.every(f=>features.includes(f)),'Unbekannte oder doppelte Forma-Vorgabe')
@@ -62,6 +65,7 @@ export function inspectBlueprint(value:unknown){
   const timed=steps.at(-1)==='defend'||steps.at(-1)==='survive'
   const finale=timed||steps.at(-1)==='clear'
   need(visits.length&&visits.length<=12&&visits.every((s,i)=>s===steps[i])&&steps.length===visits.length+Number(home)+Number(finale),'Erst 1 bis 12 Ortsziele, dann optional Rückkehr und Finale')
+  need(!b.progression||visits.includes('collect')&&finale,'Fortschritt benötigt Sammelziel und Kampffinale')
   need(home||!visits.includes('rescue')&&!steps.includes('defend'),'Rückkehr ins Lager fehlt')
   need(!finale||b.guards,'Finale benötigt Gegner')
   need(timed===(b.duration>0)&&(!b.night||finale),'Dauer oder Nacht passt nicht zum Finale')
@@ -75,7 +79,7 @@ export function inspectBlueprint(value:unknown){
 // Small local vocabulary for the combined camp scenario. Other generators submit JSON.
 export function campBlueprint(prompt:string):Blueprint{
   need(typeof prompt==='string'&&prompt.length<=1000&&/samm|collect/i.test(prompt)&&/rett|rescue/i.test(prompt)&&/verteidig|defend/i.test(prompt),'Lageridee mit Sammeln, Rettung und Verteidigung oder strukturierten Plan angeben')
-  return {version:1,title:'Nachtwache',world:/insel|küste|marea|island/i.test(prompt)?'Marea':'Meadow',features:[],
+  return {version:1,...(/craft|inventar|händler|handel|beute|loot|level|aufrüst|fortschritt/i.test(prompt)?{progression:true}:{}),title:'Nachtwache',world:/insel|küste|marea|island/i.test(prompt)?'Marea':'Meadow',features:[],
     difficulty:/schwer|schwierig|hard/i.test(prompt)?'hard':'normal',guards:2,seconds:90,duration:25,
     objectives:['collect','rescue','return','defend'],night:/nacht|night/i.test(prompt)}
 }

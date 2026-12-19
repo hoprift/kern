@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 186 · Kern 0.35.0**
+**Stand 19.12.2026 · Phase 194 · Kern 0.36.0**
+
+## Block 14 · Fortschritt pro Partie
+
+[Inventar, Handel und Fähigkeiten](docs/progression.md) erweitern den deterministischen Missionszustand und nutzen die vorhandene Story-Übertragung. Forma und Sandbox bleiben unabhängig.
 
 ## Block 13 · Kombinierbare Spielziele
 

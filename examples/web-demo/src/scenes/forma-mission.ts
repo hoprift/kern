@@ -93,7 +93,7 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
       const p=previewPlan(prompt.value)
       if(p.composition){
         const b=p.composition.blueprint
-        preview.textContent=p.place+' · '+b.objectives.length+' Aufträge · '+p.guards+' Wachen'+(b.night?' · Nachtfinale':'')
+        preview.textContent=p.place+' · '+b.objectives.length+' Aufträge · '+p.guards+' Wachen'+(b.night?' · Nachtfinale':'')+(b.progression?' · Inventar und Handel':'')
         return
       }
       const light={night:'Nacht',coast:'Mittag',alpine:'Morgen',dusk:'Dämmerung',storm:'Regen',sunset:'Abend'}[p.presentation.look]
@@ -182,6 +182,7 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
       button('Lauf speichern',()=>download('forma-lauf.rply',new Blob([new Uint8Array(result.replay)],{type:'application/octet-stream'}))))
     if(r.plan?.hold)note.textContent=r.plan.genre+' · Sieg und Replay bei 30, 60 und 120 Hz'
     if(r.strategies)note.textContent='Gehen und Sprint · Sieg und Replay bei 30, 60 und 120 Hz'
+    if(r.balance)note.textContent+='\nWaffe, Rüstung und Vergleich ohne Upgrades bestanden'
     if(r.plan)note.textContent+='\n'+[...r.changes,'Restleben im schwächsten Lauf · '+r.health].join('\n')
     const combat=result.combatReplay
     if(combat){

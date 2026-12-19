@@ -1,4 +1,6 @@
-# Generierte Spielpläne · Kern 0.35.0
+# Generierte Spielpläne · Kern 0.36.0
+
+Optional aktiviert `progression: true` [Inventar, Herstellung und Handel](progression.md).
 
 Eine generierende Anwendung liest über MCP `game_capabilities` das Schema und die Regeln. Das Feld `engine` beschreibt weitere Funktionen der Engine. Für einen Spielplan gelten die engeren Grenzen von `schema` und `rules`. Die Anwendung sendet an `game_blueprint` einen `plan` und optional `check: true` für die reine Regelprüfung. Ohne check beauftragt das Werkzeug den lokalen Forma-Worker und spielt die Mission. Mit `save: true` speichert es nach dem Test ein lokales Paket in `.engine/forma-games`. Die externe Sandbox übernimmt die Auslieferung.
 

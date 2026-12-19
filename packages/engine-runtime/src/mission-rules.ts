@@ -47,6 +47,11 @@ export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPla
         enemy.sight=30
       }
     }
+    if(b.progression){
+      story.progression={sources:visits.flatMap((step,i)=>step==='collect'?[objects[i].id]:[]),
+        price:b.difficulty==='hard'?3:b.difficulty==='easy'?1:2,levelXp:10}
+      if(g.combat)g.combat.weapon.damage=60
+    }
     const supplies=visits.filter(v=>v==='collect').length
     g.objective='Folge den Aufträgen mit E. '+(people.length?'Bring alle zum Lager. ':'')+
       (finale?capabilities.goals[b.objectives.at(-1)!]+(b.duration?' · '+b.duration+' s':'')+'. F zum Angreifen.':'')

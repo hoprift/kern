@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Kern 0.36.0 · Block 14 · 19.12.2026
+
+- [Fortschritt](docs/progression.md) ergänzt Spielpläne um Beute, Herstellung, Handel, Waffen- und Rüstungsränge, Erfahrung und Fähigkeiten.
+- Die Spieltests prüfen zwei Ausrüstungspfade und einen Vergleichslauf ohne Ausgaben. SDK und Playground zeigen den Bestand während der Partie.
+
 ## Kern 0.35.0 · Block 13 · 19.12.2026
 
 - [Spielpläne](docs/blueprint.md) verbinden sieben Zieltypen mit Forma-Marken. SDK, CLI und MCP liefern Schema und Testbericht.

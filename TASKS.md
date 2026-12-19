@@ -1,5 +1,11 @@
 # TASKS
 
+## Block 14 · Fortschritt
+
+- [x] 187–189 · Inventar, Herstellung, Waffen und Rüstung.
+- [x] 190–192 · Erfahrung, Stufen, Fähigkeiten und Händler.
+- [x] 193–194 · Situationsabhängige Beute und Vergleichstests mit zwei Ausrüstungspfaden und ohne Ausgaben.
+
 ## Block 13 · Spielpläne
 
 - [x] 179–180 · Fähigkeiten und versioniertes Schema für generierte Pläne.

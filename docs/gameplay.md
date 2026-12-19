@@ -1,4 +1,6 @@
-# Gameplay-Schnittstelle 1 · Kern 0.35.0
+# Gameplay-Schnittstelle 1 · Kern 0.36.0
+
+[Inventar und Fähigkeiten](progression.md) nutzen die bestehenden Eingaben und Ereignisse.
 
 [Spielpläne für generierende Anwendungen](blueprint.md) erzeugen geprüfte Spieldefinitionen.
 

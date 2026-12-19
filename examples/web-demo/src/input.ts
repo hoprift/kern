@@ -5,6 +5,7 @@ export interface InputSample {
   x: number;
   y: number;
   actions: number;
+  inventory?: number;
   keys?: ReturnType<typeof controls>['keys'];
 }
 
@@ -25,7 +26,7 @@ export class PlayerInput {
       )
         return;
       if (
-        Object.values(cfg.keys).includes(e.code) ||
+        /^Digit[1-6]$/.test(e.code) || Object.values(cfg.keys).includes(e.code) ||
         ['ShiftRight', 'ControlLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'].includes(e.code)
       ) {
         this.pressed.add(e.code);
@@ -60,7 +61,9 @@ export class PlayerInput {
     }
     this.connected = !!pad;
     const s = controls(this.pressed, this.settings, pad);
-    return { ...s, actions: s.keys.space ? ACTION_HANDBRAKE : 0 };
+    let inventory=0
+    for(let i=1;i<=6;i++)if(this.pressed.has('Digit'+i))inventory|=1<<(i-1)
+    return { ...s, inventory, actions: s.keys.space ? ACTION_HANDBRAKE : 0 };
   }
 }
 export function isTyping(e: Event): boolean {

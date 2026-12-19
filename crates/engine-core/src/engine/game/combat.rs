@@ -411,6 +411,10 @@ impl Encounter {
                 weapon.damage = weapon.damage.saturating_mul(2)
             }
         }
+        let (upgrade, armor) = story.map_or((0, 0), |flow| flow.gear());
+        weapon.damage = weapon
+            .damage
+            .saturating_add(weapon.damage.saturating_mul(upgrade) / 4);
         if power {
             weapon.damage = weapon.damage.saturating_mul(2)
         }
@@ -476,7 +480,11 @@ impl Encounter {
                         {
                             k.base = k.base.saturating_sub(e.weapon.damage)
                         } else if !dodge {
-                            s[2] = s[2].saturating_sub(e.weapon.damage)
+                            s[2] = s[2].saturating_sub(
+                                e.weapon
+                                    .damage
+                                    .saturating_sub(e.weapon.damage.saturating_mul(armor) / 6),
+                            )
                         }
                     }
                     a.mode = if close { Mode::Recover } else { Mode::Miss };

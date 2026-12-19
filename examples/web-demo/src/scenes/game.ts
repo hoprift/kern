@@ -1,6 +1,6 @@
 import {companions} from './game-npcs.ts'
 import {npcBuffer,npcStatus} from '../../../../packages/engine-runtime/src/npcs.ts'
-import {ABILITY,storyStatus} from '../../../../packages/engine-runtime/src/story.ts'
+import {ABILITY,PROGRESSION_ACTION,storyStatus} from '../../../../packages/engine-runtime/src/story.ts'
 import {gameFeel} from './game-feel.ts'
 import {GroundQueries} from '../../../../packages/engine-runtime/src/forma/ground.ts'
 import {palettes,presentationFor} from '../../../../packages/engine-runtime/src/presentation.ts'
@@ -157,6 +157,13 @@ export const gameScene:SceneDefinition={
       box.dataset.look=style.look
     }
     if(g.kit)document.getElementById('viewport')!.append(panel)
+    const bagTitle=el('b'),bagItems=el('strong'),gear=el('span'),skills=el('span'),shop=el('span')
+    const bagPanel=el('aside',{className:'kit-panel inventory-panel',hidden:true},bagTitle,bagItems,gear,skills,shop)
+    const economy=g.story?.progression
+    if(economy){
+      document.getElementById('viewport')!.append(bagPanel)
+      shop.textContent='5   Kraut kaufen · '+economy.price+' Münzen\n6   Metall verkaufen · 1 Münze'
+    }
     const dir=new Vector3()
     const state=new Uint32Array(9)
     let last=0,displayed=-1
@@ -190,7 +197,8 @@ export const gameScene:SceneDefinition={
         const extra=g.kit&&s.keys?((s.keys.roll?KIT_ACTION.roll:0)|(s.keys.swap?KIT_ACTION.swap:0)|
           (s.keys.reload?KIT_ACTION.reload:0)|(s.keys.heal?KIT_ACTION.heal:0)|(s.keys.boost?(g.story?ABILITY:KIT_ACTION.boost):0)|
           (s.keys.crouch?CHARACTER_ACTION.crouch:0)):0
-        return {x,y,actions:extra|use|(s.keys?.attack?ATTACK:0)|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
+        const inventory=economy?(s.inventory??0)*PROGRESSION_ACTION.craft:0
+        return {x,y,actions:inventory|extra|use|(s.keys?.attack?ATTACK:0)|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
           (s.keys?.space?CHARACTER_ACTION.jump:0)|(s.keys?.shift?CHARACTER_ACTION.run:0)}
       },
       transfer:()=>engine.syncTransforms(),
@@ -227,6 +235,15 @@ export const gameScene:SceneDefinition={
         }
         source?.world.update?.(v.camera)
         const flow=g.story&&raw.story_state(flowPacket)?storyStatus(flowPacket,g.story):null
+        if(flow?.inventory&&economy){
+          const bag=flow.inventory
+          bagPanel.hidden=!tick||!!result
+          bagTitle.textContent='Stufe '+bag.level+'   ·   '+bag.xp+' EP'+(bag.level<10?' / '+bag.level*economy.levelXp:'')
+          bagItems.textContent=bag.scrap+' Metall   ·   '+bag.herbs+' Kräuter   ·   '+bag.coins+' Münzen'
+          const cost=(n:number)=>n===3?'Max':(n+2)+' Metall · Stufe '+(n+2)
+          gear.textContent='1   Trank brauen · 1 Metall + 1 Kraut\n2   Trank nutzen  ×'+bag.tonics+' · +35 LP\n3   Waffe '+bag.weapon+'   /   '+cost(bag.weapon)+'\n4   Rüstung '+bag.armor+'   /   '+cost(bag.armor)
+          skills.textContent=bag.level<2?'Schild ab Stufe 2':(bag.level<3?'B   Schild · Stärke ab Stufe 3':'B   Schild + Stärke')+(flow.cooldown?' · '+Math.ceil(flow.cooldown/raw.tick_rate)+' s':' · bereit')
+        }
         if(captive){
           shield.visible=!!flow?.shield&&!result
           captive.root.rotation.y=Math.atan2(hero.position.x-captive.root.position.x,hero.position.z-captive.root.position.z)
@@ -308,7 +325,7 @@ export const gameScene:SceneDefinition={
         }
       },
       prepareView(){feel?.project()},
-      dispose(){group.dispose();feel?.dispose();panel.remove();brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
+      dispose(){group.dispose();feel?.dispose();panel.remove();bagPanel.remove();brief?.dispose();guide?.dispose();hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
     }
   },
 }

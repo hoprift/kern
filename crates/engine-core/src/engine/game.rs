@@ -2,6 +2,7 @@
 use super::{ColliderId, Engine, EntityId, Fnv1a, InputState, Vec3};
 mod combat;
 mod kit;
+mod progression;
 mod story;
 pub use combat::{EnemySpec, Weapon};
 

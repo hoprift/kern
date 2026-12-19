@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 186 · Kern 0.35.0
+**Stand:** 19.12.2026 · Phase 194 · Kern 0.36.0
+
+## Block 14 · Phasen 187 bis 194
+
+[Fortschritt](docs/progression.md) ist über progression im Spielplan aktivierbar. game/progression.rs verarbeitet Eingaben und Beute. story.ts übersetzt das Paket. Der Playground zeigt die Aktionen im Inventar. Mit laufendem Playground auf 127.0.0.1:5173 prüft `node tools/mission194-browser.mjs --shots` den Lauf. Bilder liegen in .engine/phase194.
 
 ## Block 13 · Phasen 179 bis 186
 

@@ -1,10 +1,17 @@
 import type {GameDefinition} from './game-definition.ts'
 
 export const ABILITY=1<<21
+export const PROGRESSION_ACTION={ability:ABILITY,craft:1<<22,drink:1<<23,weapon:1<<24,armor:1<<25,buy:1<<26,sell:1<<27} as const
+const inventory=['scrap','herbs','coins','tonics','weapon','armor','xp','level','defeated'] as const
+export type Inventory=Record<typeof inventory[number],number>
+export function inventoryStatus(data:Uint32Array):Inventory{
+  return Object.fromEntries(inventory.map((name,i)=>[name,data[13+i]])) as Inventory
+}
 const profiles=['normal','passive','hunt','protect'] as const
 const kinds=['global','local','item'] as const
 const effects=['add','shield','power','heal','score'] as const
 export interface Story {
+  progression?:{sources:string[];price:number;levelXp:number}
   slots:{id:string;kind:typeof kinds[number];initial:number;max:number}[]
   stages:{title:string;night?:boolean;profile:typeof profiles[number];rules:StoryRule[]}[]
 }
@@ -37,7 +44,7 @@ function list<T>(values:T[],min=0,max=16){
 export function compileStory(g:GameDefinition,hz:number){
   const story=g.story
   if(!story)return new Uint32Array()
-  fields(story,'slots stages')
+  fields(story,'slots stages progression')
   need(!g.kit||g.kit.mode==='action'||g.kit.mode==='trial','Unvereinbares Ausrüstungsprofil')
   const ids=g.objects.filter(o=>o.trigger).map(o=>o.id)
   need(ids.length&&!g.objects.some(o=>o.trigger?.end),'Abschluss in den Phasen definieren')
@@ -133,11 +140,21 @@ export function compileStory(g:GameDefinition,hz:number){
     need(earliest<=g.seconds,'Kein erreichbarer Phasenabschluss im Zeitlimit')
     if(index+1<stages.length)need(stage.rules.some(r=>r.end==='next'),'Folgephase unerreichbar')
   }
+  if(story.progression!==undefined){
+    const p=story.progression
+    fields(p,'sources price levelXp')
+    need(slots.length<=6&&slots.every(s=>!inventory.some(key=>s.id===key)),'Sechs freie Slots neben dem Inventar')
+    need(!stages.some(s=>s.rules.some(r=>r.abilityCooldown!==undefined)),'Fähigkeitstaste bereits vergeben')
+    const mask=list(p.sources,0,32).reduce((bits,id)=>bits|(1<<integer(ids.indexOf(id))),0)
+    need(new Set(p.sources).size===p.sources.length&&(mask||g.combat&&g.kit),'Eindeutige Beutequellen erforderlich')
+    words.push(187,hz,mask,integer(p.price,1,6),integer(p.levelXp,5,30))
+  }
   return Uint32Array.from(words)
 }
 export function storyStatus(data:Uint32Array,story:Story){
   const stage=data[0]
+  const bag=story.progression?inventoryStatus(data):undefined
   return {stage,title:story.stages[stage].title,profile:story.stages[stage].profile,elapsed:data[1],
     shield:data[2],power:data[3],cooldown:data[4],activated:data[5],completed:data[6],
-    values:Object.fromEntries(story.slots.map((s,i)=>[s.id,data[7+i]]))}
+    inventory:bag,values:Object.assign(Object.fromEntries(story.slots.map((s,i)=>[s.id,data[7+i]])),bag??{}) as Record<string,number>}
 }

@@ -1,4 +1,5 @@
 //! Bounded, forward-only stages. The fixed tick never allocates or executes user code.
+use super::progression::Progression;
 use super::{Fnv1a, InputState};
 
 #[derive(Clone, Debug)]
@@ -23,6 +24,7 @@ pub(super) struct Story {
     stages: Vec<Stage>,
     bound: u32,
     held: bool,
+    economy: Option<Progression>,
     // stage, elapsed, shield, power, cooldown, activated, completed, values
     state: [u32; 23],
 }
@@ -99,7 +101,20 @@ impl Story {
                 rules,
             });
         }
-        data.is_empty().then_some(Self {
+        let economy = if data.is_empty() {
+            None
+        } else {
+            if count > 6
+                || stages
+                    .iter()
+                    .any(|s| s.rules.iter().any(|r| r.cooldown != 0))
+            {
+                return None;
+            }
+            Some(Progression::parse(data, valid, &mut state)?)
+        };
+        Some(Self {
+            economy,
             slots,
             stages,
             bound,
@@ -116,7 +131,15 @@ impl Story {
     pub fn profile(&self) -> u32 {
         self.stages[self.state[0] as usize].profile
     }
+    pub fn gear(&self) -> (u32, u32) {
+        self.economy
+            .as_ref()
+            .map_or((0, 0), |_| Progression::gear(&self.state))
+    }
     pub fn hash(&self, h: &mut Fnv1a) {
+        if let Some(p) = &self.economy {
+            p.hash(h)
+        }
         h.write_u64(self.held.into());
         for v in self.state {
             h.write_u64(v.into())
@@ -136,6 +159,9 @@ impl Story {
         data[5] = 0;
         for v in &mut data[2..5] {
             *v = v.saturating_sub(1)
+        }
+        if let Some(p) = &mut self.economy {
+            p.advance(data, activated, input, kills, (&mut s[2], health));
         }
         let pressed = input.has(1 << 21);
         let edge = pressed && !self.held;

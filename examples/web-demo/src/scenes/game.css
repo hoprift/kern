@@ -81,3 +81,10 @@
 #mission-diff {display:block;white-space:pre-line;font-size:13px;line-height:1.55;color:#bde6fc;overflow-wrap:anywhere}
 #mission-diff:not(:empty) {margin:8px 0}
 .game-panel .story-progress {grid-column:1/-1;grid-row:4;padding:7px 10px;border-left:3px solid var(--tone);background:#ffffff0d;font-size:14px;font-weight:650;color:var(--tone);letter-spacing:.25px}
+.inventory-panel:not([hidden]){left:3%;right:auto;top:6%;min-width:0;max-width:44%;gap:10px}
+.inventory-panel span{line-height:1.6}
+.inventory-panel strong{white-space:pre-wrap}
+@media(max-height:650px),(max-width:720px){
+  .inventory-panel:not([hidden]){top:2%;padding:7px;gap:3px}
+  .inventory-panel :is(span,strong,b){font-size:11px;line-height:1.25;padding-top:3px}
+}
