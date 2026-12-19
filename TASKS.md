@@ -1,5 +1,7 @@
 # TASKS
 
+- [x] Englische README und aktuelle Playground-Aufnahmen für Valley, Physik-Sandbox und Character-Controller.
+
 - [x] Kern 0.22.0 · Verfolgerkamera im installierten SDK exportieren, Spielerpose und Reset dokumentieren und im isolierten Verbraucher unter Node und im Browser testen.
 
 - [x] Hoprift SDK 1.1 anbinden und Beitrittsfehler, Reload, Offline-Speicherung und direkten Spielwechsel im Zwei-Spieler-Test prüfen.

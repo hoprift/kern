@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Dokumentation · 19.12.2026
+
+Englische README mit SDK-Einstieg und neuen Bildern aus Valley, Physik-Sandbox und Character-Controller.
+
 ## Kern 0.22.0 · 19.12.2026
 
 Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unveränderter ABI. Das [SDK-Beispiel](docs/sdk.md) zeigt eine Verfolgerkamera mit Spielerpose und Neustart. Der Archivtest prüft das Verhalten in Node und im Browser.
