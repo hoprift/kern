@@ -43,7 +43,7 @@ Vor dem ersten Prompt wählt Studio auf Projektebene `playerMode` mit dem Wert `
 
 Für Solo setzt die API `maxPlayers` auf 1. Bei Multiplayer entfernt sie die vom Client angegebene Kapazität. Für Studio gibt es derzeit nur eine lokale Vorschau. Die Projektwahl registriert weder einen Spielserver noch einen gemeinsamen Raum. Projekt-IDs und Manifestangaben erteilen keine Spielberechtigungen.
 
-`GET /api/me` liefert für Katalogspiele `playerMode` und `maxPlayers`. Gemeinsame Starts, Raumfreigaben, Beitritte und die WebSocket-Warteschlange benötigen eine serverseitig freigegebene Runtime. Apex unterstützt sechs, Riptide vier Personen. Ohne Raumfreigabe gilt Solo. Die API prüft beim Beitritt erneut die aktuelle Party unter Datenbanksperre, auch bei älteren Einladungen und geteilten Links. Freunde, Chat und Gruppen ohne Spiel bleiben verfügbar.
+`GET /api/me` liefert für Katalogspiele `playerMode` und `maxPlayers`. Gemeinsame Starts, Raumfreigaben, Beitritte und die WebSocket-Warteschlange benötigen eine serverseitig freigegebene Runtime. Apex unterstützt sechs, Riptide vier Personen. Der lokale Castaway-Server unterstützt bis zu sechs bei konfiguriertem Schlüssel und lokaler Spieladresse. Ohne Raumfreigabe gilt Solo. Die API prüft beim Beitritt erneut die aktuelle Party unter Datenbanksperre, auch bei älteren Einladungen und geteilten Links. Freunde, Chat und Gruppen ohne Spiel bleiben verfügbar.
 
 Beispiel für ein neues Projekt
 

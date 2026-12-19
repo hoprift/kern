@@ -1,6 +1,6 @@
 import { createServer, request } from 'node:http'
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -11,7 +11,9 @@ const env = process.env,
     bridge = randomBytes(32).toString('hex')
 const storage = readFileSync('platform/storage.js', 'utf8').replace(/^\uFEFF/, '')
 const api = 'http://127.0.0.1:5191/internal/games/'
-const secrets = { apex: env.APEX_KEY, riptide: env.RIPTIDE_KEY }
+const secrets = { apex: env.APEX_KEY, riptide: env.RIPTIDE_KEY, castaway: env.CASTAWAY_KEY }
+// Racing starts a child using process.env. Keep the Castaway key inside this gateway.
+delete env.CASTAWAY_KEY
 async function call(game, path, token, body) {
     const res = await fetch(api + game + '/' + path, {
         method: body === undefined ? 'GET' : path === 'progress' ? 'PUT' : 'POST',
@@ -126,6 +128,10 @@ function serve(game, origin, dir, upstream) {
                         game +
                         '">Über Hoprift anmelden und spielen</a>'
                 )
+        if (path === '/hoprift/session' && req.method === 'GET') {
+            await call(game, 'progress', s.session)
+            return res.writeHead(204).end()
+        }
         if (path === '/hoprift/progress') {
             const save = req.method === 'PUT'
             if (save && (req.headers.origin !== origin || req.headers['x-hoprift-tab'] !== s.nonce))
@@ -226,7 +232,7 @@ function serve(game, origin, dir, upstream) {
 
 const racing = await listen({
     bridge,
-    file: resolve('.engine/hoprift/racing.sqlite'),
+    file: resolve(env.HOPRIFT_STATE_DIR || '.engine/hoprift', 'racing.sqlite'),
     report(room) {
         for (const p of room.players)
             if (p.account && p.place)
@@ -246,6 +252,7 @@ const shooter = spawn(
         env: {
             SystemRoot: env.SystemRoot,
             PORT: '0',
+            TSX_DISABLE_CACHE: '1',
             BIND_HOST: '127.0.0.1',
             HOPRIFT_BRIDGE: bridge,
             RIPTIDE_ORIGIN: env.RIPTIDE_ORIGIN,
@@ -253,6 +260,30 @@ const shooter = spawn(
         stdio: ['ignore', 'pipe', 'inherit'],
     }
 )
+// Bind the public game port only once the private party server is ready.
+if (existsSync('../castaway/dist/index.html') && existsSync('../castaway/server/main.ts')) {
+    const castaway = spawn(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
+        cwd: resolve('../castaway'),
+        env: {
+            PATH: env.PATH ?? env.Path,
+            SystemRoot: env.SystemRoot,
+            PORT: '0',
+            BIND_HOST: '127.0.0.1',
+            HOPRIFT_BRIDGE: bridge,
+            GAME_ORIGIN: env.CASTAWAY_ORIGIN,
+        },
+        stdio: ['ignore', 'pipe', 'inherit'],
+        windowsHide: true,
+    })
+    process.on('exit', () => castaway.kill())
+    castaway.on('exit', () => process.exit(1))
+    createInterface({ input: castaway.stdout }).on('line', (line) => {
+        const port = /^Castaway party on 127\.0\.0\.1:(\d+)$/.exec(line)?.[1]
+        if (port) serve('castaway', env.CASTAWAY_ORIGIN, '../castaway/dist', 'http://127.0.0.1:' + port)
+    })
+} else {
+    console.warn('Castaway fehlt. Spiel in ../castaway mit npm run build vorbereiten.')
+}
 process.on('exit', () => shooter.kill())
 process.on('disconnect', () => process.exit(0))
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0))

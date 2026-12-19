@@ -252,7 +252,7 @@ pub async fn update(
                     }
                 }
                 "room" if leader == id => {
-                    let result=sqlx::query("UPDATE parties SET room=$2 WHERE id=$1 AND launch IS NOT DISTINCT FROM $3 AND (launch IS NULL OR room IS NULL OR room=$2) AND ((game='apex' AND $2 ~ '^[A-F0-9]{6}:[a-f0-9]{48}$') OR (game='riptide' AND $2 ~ '^[A-Z0-9]{6}$'))")
+                    let result=sqlx::query("UPDATE parties SET room=$2 WHERE id=$1 AND launch IS NOT DISTINCT FROM $3 AND (launch IS NULL OR room IS NULL OR room=$2) AND ((game='apex' AND $2 ~ '^[A-F0-9]{6}:[a-f0-9]{48}$') OR (game='riptide' AND $2 ~ '^[A-Z0-9]{6}$') OR (game='castaway' AND $2 ~ '^[A-F0-9]{32}$'))")
                         .bind(&party).bind(value).bind(input.launch).execute(&mut *tx).await.map_err(db)?;
                     if result.rows_affected() == 0 {
                         return Err(StatusCode::BAD_REQUEST);

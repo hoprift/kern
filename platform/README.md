@@ -1,17 +1,18 @@
 # Hoprift einrichten und spielen
 
-Diese Anleitung gilt für den lokalen Betrieb mit den beiden angepassten Spielprojekten. Die öffentlich gehosteten Versionen laufen unabhängig davon weiter.
+Diese Anleitung gilt für den lokalen Betrieb mit den angepassten Spielprojekten. Die öffentlich gehosteten Versionen laufen unabhängig davon weiter.
 
 ## 1. Projektordner prüfen
 
-Die drei Repositories liegen nebeneinander. Verwende die zusammengehörigen Änderungen aus allen vier Projekten. Die Spiele bringen ihre Kern-Version und die bereits exportierten Forma-Inhalte mit.
+Die Repositories liegen nebeneinander. Verwende die zusammengehörigen Änderungen aus allen Projekten. Die Spiele bringen ihre Kern-Version und die bereits exportierten Forma-Inhalte mit.
 
 ```text
 Projects/
 ├── gameengine/     Hoprift, Konten, API, Datenbank und Startskript
 ├── hoprift/        Website und eingebettetes Social-Menü
 ├── racing/         Apex Rush mit Rust-Spielserver und Node-Gateway
-└── shooter/        Riptide mit Rust-Spielserver
+├── shooter/        Riptide mit Rust-Spielserver
+└── castaway/       Castaway mit Node-Partyserver
 ```
 
 Unter Windows x64 brauchst du Node.js mit npm (getestet mit Node 25.8), eine aktuelle stabile Rust-Toolchain mit Cargo und die C++-Buildtools für Rust/MSVC. Prüfe in PowerShell mit `node -v`, `npm -v` und `cargo -V`. Für die erste Installation ist Internet nötig. PostgreSQL wird unter Windows x64 mitinstalliert.
@@ -25,7 +26,9 @@ Set-Location "$HOME\OneDrive\Desktop\Projects\gameengine"
 npm run hoprift:setup
 ```
 
-Der Befehl installiert die festgelegten npm-Abhängigkeiten für die Plattform, die Webseite und beide Spiele. Er baut die Spiele und den Rust-Duellserver. Er ersetzt dabei vorhandene `node_modules` der vier Pakete. Vorher laufende Entwicklungsserver beenden.
+Der Befehl installiert die festgelegten npm-Abhängigkeiten für die Plattform, die Webseite, Apex Rush und Riptide. Er baut die Spiele und den Rust-Duellserver. Er ersetzt dabei vorhandene `node_modules` der vier Pakete. Vorher laufende Entwicklungsserver beenden.
+
+Für Castaway zusätzlich im Ordner `castaway` die Abhängigkeiten installieren und `npm run build` ausführen. Das Gateway benötigt `dist/index.html`, `server/main.ts` und das lokale Paket `tsx`. Fehlen die Spieldateien, starten die übrigen Spiele weiterhin.
 
 ## 3. Gemeinsam starten
 
@@ -33,7 +36,7 @@ Der Befehl installiert die festgelegten npm-Abhängigkeiten für die Plattform, 
 npm run hoprift
 ```
 
-Das Terminal offen lassen. Sobald die API bereit ist und beide Spieladressen im Terminal stehen, [Hoprift öffnen](http://127.0.0.1:5189/). Der erste Start erzeugt Schlüssel, startet PostgreSQL, legt Tabellen an und kompiliert die Plattform-API. Du musst keine Schlüssel zwischen Ordnern kopieren. Für den lokalen Betrieb sind keine zusätzlichen Konten bei Hosting-Anbietern nötig.
+Das Terminal offen lassen. Sobald die API bereit ist und die gewünschten Spieladressen im Terminal stehen, [Hoprift öffnen](http://127.0.0.1:5189/). Der erste Start erzeugt Schlüssel, startet PostgreSQL, legt Tabellen an und kompiliert die Plattform-API. Du musst keine Schlüssel zwischen Ordnern kopieren. Für den lokalen Betrieb sind keine zusätzlichen Konten bei Hosting-Anbietern nötig.
 
 | Adresse | Aufgabe |
 | --- | --- |
@@ -42,9 +45,20 @@ Das Terminal offen lassen. Sobald die API bereit ist und beide Spieladressen im 
 | 127.0.0.1:5191 | Rust-API für Spiel- und Profildaten |
 | 127.0.0.1:5192 | Geschützter Start von Apex Rush |
 | 127.0.0.1:5193 | Geschützter Start von Riptide |
+| 127.0.0.1:5195 | Geschützter Start von Castaway für bis zu sechs Spieler |
 | 127.0.0.1:55439 | Lokales PostgreSQL |
 
-Die beiden Party-Server verwenden intern freie Loopback-Ports. Der gemeinsame Start verbindet sie automatisch mit den Spieladressen. Benutze durchgehend **127.0.0.1**. Ein Wechsel zu `localhost` ändert die Browser-Origin und kann die Anmeldung unterbrechen.
+Die Party-Server verwenden intern freie Loopback-Ports. Der gemeinsame Start verbindet sie automatisch mit den Spieladressen. Benutze durchgehend **127.0.0.1**. Ein Wechsel zu `localhost` ändert die Browser-Origin und kann die Anmeldung unterbrechen.
+
+Für einen isolierten Probelauf in einem eigenen PowerShell-Fenster ohne gesetzte `DATABASE_URL` vor dem Start einen neuen leeren Ordner und einen freien PostgreSQL-Port wählen. Die Webports bleiben gleich.
+
+```powershell
+$env:HOPRIFT_STATE_DIR = ".engine/hoprift-castaway-test"
+$env:HOPRIFT_PG_PORT = "55449"
+node platform/dev.mjs
+```
+
+Die lokale Spieladresse kommt aus `CASTAWAY_ORIGIN`. Bei einer vorhandenen `local.json` ohne `CASTAWAY_KEY` teilen sich API und Gateway automatisch einen temporären Schlüssel für diesen Start.
 
 ## 4. Mit zwei Konten ausprobieren
 

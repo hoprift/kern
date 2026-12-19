@@ -74,6 +74,7 @@ try {
             RENDER: 'true',
             AUTH_INTERNAL_URL: origin,
             HOPRIFT_ORIGIN: origin,
+            CASTAWAY_KEY: '',
             BILLING_KEY: billing,
             DATABASE_URL: url,
         },
@@ -260,6 +261,7 @@ try {
     const party = (await call(a, partyPath)).party.id
     const command = (token, action, value, status = 200, launch) =>
         call(token, partyPath, 'POST', { party, action, value, launch }, status)
+    await command(a, 'switch', 'castaway', 403)
     await command(a, 'invite', bob.code)
     await db.query("UPDATE parties SET game='solo', launch='old',room='old',started_at=now() WHERE id=$1", [party])
     assert.deepEqual((await call(b, partyPath)).invites, [])

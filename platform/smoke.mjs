@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { WebSocket } from 'ws'
-const keys = JSON.parse(readFileSync('.engine/hoprift/local.json'))
+const keys = JSON.parse(readFileSync(resolve(process.env.HOPRIFT_STATE_DIR || '.engine/hoprift', 'local.json')))
 import {account,call,origin,run} from './test-account.mjs'
 const a = await account('alpha'),
     b = await account('beta')
@@ -19,6 +20,10 @@ await call(path, a.token, save, 200, 'PUT')
 await call(path, a.token, save, 409, 'PUT')
 assert.equal((await (await call(path, b.token)).json()).revision, 0)
 assert.equal((await (await call('/api/games/riptide', a.token)).json()).revision, 0)
+assert.equal((await (await call('/api/games/castaway', a.token)).json()).revision, 0)
+const launched = await (await call('/api/games/castaway/launch', a.token, {})).json()
+assert.equal(launched.url, process.env.CASTAWAY_ORIGIN || 'http://127.0.0.1:5195')
+await call(redeem, keys.APEX_KEY, { ticket: launched.ticket }, 401)
 const progress = (game, key) =>
     fetch('http://127.0.0.1:5191/internal/games/' + game + '/progress', {
         headers: { authorization: 'Bearer ' + key, 'x-game-session': session },
@@ -49,6 +54,20 @@ await call('/api/friends', a.token, { code: b.me.code, action: 'invite' })
 await call('/api/friends', a.token, { code: b.me.code, action: 'accept' }, 404)
 await call('/api/friends', b.token, { code: a.me.code, action: 'accept' })
 assert.equal((await (await call('/api/friends', a.token)).json())[0].accepted, true)
+const partyState = async user => (await (await call('/api/party', user.token)).json())
+await call('/api/party', a.token, { action: 'create' })
+const party = (await partyState(a)).party.id
+await call('/api/party', a.token, { party, action: 'game', value: 'castaway' })
+await call('/api/party', a.token, { party, action: 'invite', value: b.me.code })
+assert.ok((await partyState(b)).invites.some(invite => invite.id === party))
+await call('/api/party', b.token, { party, action: 'join' })
+await call('/api/party', a.token, { party, action: 'start', value: 'castaway' })
+const { launch } = (await partyState(a)).party
+const room = { party, launch, action: 'room', value: 'ABCDEF0123456789'.repeat(2) }
+await call('/api/party', a.token, { ...room, value: 'ABCDEF' }, 400)
+await call('/api/party', b.token, room, 403)
+await call('/api/party', a.token, room)
+assert.equal((await partyState(b)).party.room, room.value)
 console.log('HTTP OK')
 function queue(token) {
     return new Promise((resolve, reject) => {

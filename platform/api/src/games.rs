@@ -1,8 +1,24 @@
 use super::*;
 use sha2::{Digest, Sha256};
+fn registration(game: &str) -> Result<(&'static str, &'static str), Error> {
+    match game {
+        "apex" => Ok(("APEX_KEY", "APEX_ORIGIN")),
+        "riptide" => Ok(("RIPTIDE_KEY", "RIPTIDE_ORIGIN")),
+        "castaway" => Ok(("CASTAWAY_KEY", "CASTAWAY_ORIGIN")),
+        _ => Err(StatusCode::NOT_FOUND),
+    }
+}
+
 // Separate from service credentials. Only reviewed room runtimes may match players.
 pub fn room_limits() -> Value {
-    json!({"apex":6,"riptide":4})
+    let mut limits = json!({"apex":6,"riptide":4});
+    // Castaway's room server is currently available only in the local setup.
+    if env::var("CASTAWAY_ORIGIN").as_deref() == Ok("http://127.0.0.1:5195")
+        && env::var("CASTAWAY_KEY").is_ok_and(|key| key.len() >= 32)
+    {
+        limits["castaway"] = json!(6);
+    }
+    limits
 }
 
 pub fn room_limit(game: &str) -> Result<i64, Error> {
@@ -14,11 +30,7 @@ pub fn room_limit(game: &str) -> Result<i64, Error> {
 }
 
 pub fn game_key(game: &str) -> Result<&'static str, Error> {
-    match game {
-        "apex" => Ok("APEX_KEY"),
-        "riptide" => Ok("RIPTIDE_KEY"),
-        _ => Err(StatusCode::NOT_FOUND),
-    }
+    Ok(registration(game)?.0)
 }
 
 pub async fn read(
@@ -65,10 +77,15 @@ pub async fn save(
         for (key, value) in patch {
             let valid = match key.as_str() {
                 "graphics" => matches!(value.as_str(), Some("low" | "medium" | "high" | "ultra")),
-                "cap" | "targetFps" => matches!(value.as_u64(), Some(0 | 30 | 45 | 60 | 90 | 120 | 144 | 165 | 240)),
+                "cap" | "targetFps" => matches!(
+                    value.as_u64(),
+                    Some(0 | 30 | 45 | 60 | 90 | 120 | 144 | 165 | 240)
+                ),
                 "showFps" | "muted" => value.is_boolean(),
                 "hud" => matches!(value.as_u64(), Some(65..=150)),
-                "music" | "master" | "effects" | "world" => matches!(value.as_f64(), Some(v) if (0.0..=100.0).contains(&v)),
+                "music" | "master" | "effects" | "world" => {
+                    matches!(value.as_f64(), Some(v) if (0.0..=100.0).contains(&v))
+                }
                 "language" => matches!(value.as_str(), Some("de" | "en")),
                 _ => false,
             };
@@ -108,18 +125,13 @@ pub async fn launch(
     Path(game): Path<String>,
     Player(id, sid): Player,
 ) -> Response {
-    game_key(&game)?;
+    let (_, origin) = registration(&game)?;
+    let url = env::var(origin).map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let ticket = Uuid::new_v4().simple().to_string();
     sqlx::query("DELETE FROM tickets WHERE expires<=now()")
         .execute(&app.db)
         .await
         .map_err(db)?;
-    let url = env::var(if game == "apex" {
-        "APEX_ORIGIN"
-    } else {
-        "RIPTIDE_ORIGIN"
-    })
-    .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     sqlx::query("INSERT INTO tickets(digest,player,sid,game,expires) VALUES($1,$2,$3,$4,now()+interval '60 seconds')")
  .bind(Sha256::digest(&ticket).to_vec()).bind(id).bind(sid).bind(&game).execute(&app.db).await.map_err(db)?;
     Ok(Json(json!({"url":url,"ticket":ticket})))
@@ -263,9 +275,14 @@ mod tests {
     #[test]
     fn separate_game_keys() {
         assert_ne!(game_key("apex").unwrap(), game_key("riptide").unwrap());
+        assert_eq!(
+            registration("castaway").unwrap(),
+            ("CASTAWAY_KEY", "CASTAWAY_ORIGIN")
+        );
         assert_eq!(room_limit("apex"), Ok(6));
         assert_eq!(room_limit("riptide"), Ok(4));
         assert_eq!(room_limit("studio"), Err(StatusCode::NOT_FOUND));
+        assert!(game_key("castaway-dev").is_err());
         assert!(game_key("billing").is_err());
     }
 }
