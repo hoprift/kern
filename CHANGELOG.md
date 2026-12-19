@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.35.0 · Block 13 · 19.12.2026
+
+- [Spielpläne](docs/blueprint.md) verbinden sieben Zieltypen mit Forma-Marken. SDK, CLI und MCP liefern Schema und Testbericht.
+- Eskorten können eine Zwischenphase abschließen. Vorräte und gerettete Personen unterstützen die Verteidigung im Nachtfinale.
+- Zwei Bot-Strategien testen Zeitlimit und Sieg bei 30, 60 und 120 Hz samt Replay.
+
 ## Kern 0.34.0 · Block 12 · 19.12.2026
 
 - [NPCs und Eskorten](docs/npcs.md) ergänzen neutrale Personen, Verbündete, Flucht, Deckung und Gruppenabstände.

@@ -1,6 +1,7 @@
 import {ABILITY} from './story.ts'
 import {reviseMission} from './mission-edits.ts'
-import type {MissionPlan} from './mission-plan.ts'
+import type {Blueprint} from './blueprint.ts'
+import {planBlueprint,type MissionPlan} from './mission-plan.ts'
 import {composeMission} from './mission-rules.ts'
 import type {WorldSource} from './session.ts'
 import type {EngineRuntime} from './engine-bridge.ts'
@@ -12,6 +13,7 @@ import {GroundQueries,type Agent} from './forma/ground.ts'
 import type {FormaMarker,Vec3} from './forma/package.ts'
 
 export interface MissionOptions {
+  blueprint?:Blueprint
   title?:string
   seconds?:number
   ordered?:boolean
@@ -104,7 +106,7 @@ function findRoute(ground:GroundQueries,from:FormaMarker,to:FormaMarker){
   return {from:from.id,to:to.id,path,bypass,turns,narrow,meters:length(path),extraMeters:bypass.length?length(bypass)-length(path):null,climb}
 }
 
-function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],hz:number,assault=false,plan?:MissionPlan){
+function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],hz:number,assault=false,plan?:MissionPlan,sprint=false){
   const {engine,characterId}=buildGame(rt,g,hz,world.layout)
   const raw=engine.raw,state=new Uint32Array(9)
   try {
@@ -113,13 +115,14 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
     const story=new Uint32Array(23)
     let i=0,last=0
     for(let tick=0;tick<Math.min(180,g.seconds)*hz&&!state[0];tick++){
-      if(plan?.hold||plan?.protect&&raw.story_state(story)&&story[0]===2){
+      const finale=plan?.composition?.finale&&raw.story_state(story)&&story[0]===g.story!.stages.length-1
+      if(finale||plan?.hold||plan?.protect&&raw.story_state(story)&&story[0]===2){
         raw.kit_state(equipment)
         let actions=ATTACK
         if(!equipment[2]&&!equipment[3]&&!equipment[4])actions|=KIT_ACTION.swap
         if(state[2]&&state[2]<55&&tick%2===0)actions|=KIT_ACTION.heal
         if(tick===0)actions|=KIT_ACTION.boost
-        if(plan.protect&&story[1]%(10*hz)===0)actions|=ABILITY
+        if(plan?.protect&&story[1]%(10*hz)===0)actions|=ABILITY
         raw.set_input(0,0,actions)
         raw.step()
         raw.game_state(state)
@@ -127,22 +130,22 @@ function verify(rt:EngineRuntime,world:WorldSource,g:GameDefinition,path:Vec3[],
       }
       const p=raw.entity_info(characterId!)
       while(i<path.length-1&&Math.hypot(p[0]-path[i][0],p[2]-path[i][2])<.24){i++;last=tick}
-      if(tick-last>hz*(plan?.escort&&i===path.length-1?18:3))throw Error('Bot blockiert bei Wegpunkt '+i+' · '+hz+' Hz')
+      if(tick-last>hz*((plan?.escort||plan?.composition?.home)&&i===path.length-1?18:3))throw Error('Bot blockiert bei Wegpunkt '+i+' · '+hz+' Hz')
       const dx=path[i][0]-p[0],dz=path[i][2]-p[2],d=Math.max(.2,Math.hypot(dx,dz))
       const use=state[7]&&tick%2===0&&(!assault||state[7]&(1<<(g.objects.length-1)))?USE:0
-      const movement=plan?.kit?.mode==='stealth'?CHARACTER_ACTION.crouch:plan?.kit?.mode==='trial'?CHARACTER_ACTION.run:0
-      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|movement|use|(assault||plan?.clear||plan?.escort?ATTACK:0))
+      const movement=plan?.kit?.mode==='stealth'?CHARACTER_ACTION.crouch:sprint||plan?.kit?.mode==='trial'?CHARACTER_ACTION.run:0
+      raw.set_input(dx/d,-dz/d,CHARACTER_ACTION.directional|movement|use|(assault||plan?.clear||plan?.escort||plan?.composition&&!plan.composition.finale?ATTACK:0))
       raw.step()
       raw.game_state(state)
     }
     if(state[0]!==1)throw Error((state[0]===2?(plan?.kit?.mode==='stealth'?'Bot entdeckt':'Bot besiegt'):'Kein Sieg im Zeitlimit')+' · '+hz+' Hz')
     const ending=g.objects[state[8]-1]?.id
-    if(!plan?.hold&&g.combat&&ending!==(assault||plan?.clear&&!plan.pickups?'assault':plan?'deliver':'escape'))throw Error('Falscher Missionsabschluss')
+    if(!plan?.composition&&!plan?.hold&&g.combat&&ending!==(assault||plan?.clear&&!plan.pickups?'assault':plan?'deliver':'escape'))throw Error('Falscher Missionsabschluss')
     const bytes=raw.stop_recording()
     const replay=runReplay(rt,bytes,world.layout)
     if(!replay.ok)throw Error('Forma-Replay abgewichen · '+hz+' Hz')
     if(g.kit)raw.kit_state(equipment)
-    return {hz,health:plan?.protect||g.kit?.mode==='defense'?Math.min(state[2],equipment[10]):state[2],ticks:state[1],score:state[3],hash:replay.finalHash,bytes}
+    return {hz,health:plan?.composition?.blueprint.objectives.includes('defend')||plan?.protect||g.kit?.mode==='defense'?Math.min(state[2],equipment[10]):state[2],ticks:state[1],score:state[3],hash:replay.finalHash,bytes}
   }finally{engine.dispose()}
 }
 
@@ -172,8 +175,8 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
       const a=goals.find(m=>m.id===enemy.spawnMarker)!,b=goals.find(m=>m.id===enemy.patrolMarker)!
       if(!ground.path(a.position,b.position,{...walker,radius:.4}).length)throw Error('Patrouille blockiert · '+enemy.id)
     }
-    const pending=plan?.escort?goals.slice(0,plan.pickups):goals.slice()
-    const exit=plan?.escort?start:(definition.combat||plan?.pickups)?pending.pop():undefined
+    const pending=plan?.composition||plan?.escort?goals.slice(0,plan.pickups):goals.slice()
+    const exit=plan?.composition?(plan.composition.home?start:undefined):plan?.escort?start:(definition.combat||plan?.pickups)?pending.pop():undefined
     let last=start
     while(pending.length){
       if(!ordered)pending.sort((a,b)=>distance(last.position,a.position)-distance(last.position,b.position))
@@ -183,9 +186,10 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
     }
     if(exit)legs.push(findRoute(ground,last,exit))
   }finally{engine.dispose()}
-  const required=plan?.hold?[]:plan?.escort?legs:legs.slice(0,target)
+  const required=plan?.hold?[]:plan?.composition||plan?.escort?legs:legs.slice(0,target)
   const path=required.flatMap(l=>l.path)
   const runs=[60,30,120].map(hz=>verify(rt,world,definition,path,hz,false,plan))
+  const sprints=plan?.composition?[60,30,120].map(hz=>verify(rt,world,definition,path,hz,false,plan,true)):[]
   const combatRuns=(plan?plan.either:definition.combat)?[60,30,120].map(hz=>verify(rt,world,definition,path,hz,true,plan)):[]
   const alternative=required.flatMap(l=>l.bypass.length?l.bypass:l.path)
   let alternateReplay:Uint8Array|undefined
@@ -193,8 +197,10 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
     try{alternateReplay=verify(rt,world,definition,alternative,60,false,plan).bytes}
     catch(error){if(!/Bot blockiert|Kein Sieg|Bot besiegt/.test((error as Error).message))throw error}
   }
-  const report={target,ordered,health:Math.min(...[...runs,...combatRuns].map(r=>r.health)),combatTests:combatRuns.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash})),meters:length(path),bypass:!!alternateReplay,
-    spareSeconds:definition.seconds-Math.max(...[...runs,...combatRuns].map(r=>r.ticks/r.hz)),
+  const report={target:plan?.composition?.visits.length??target,ordered,
+    strategies:plan?.composition?[runs,sprints].flatMap((set,i)=>set.map(({hz,health,ticks,hash,score})=>({strategy:i?'sprint':'walk',hz,health,ticks,hash,score}))):undefined,
+    health:Math.min(...[...runs,...combatRuns,...sprints].map(r=>r.health)),combatTests:combatRuns.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash})),meters:length(path),bypass:!!alternateReplay,
+    spareSeconds:definition.seconds-Math.max(...[...runs,...combatRuns,...sprints].map(r=>r.ticks/r.hz)),
     legs:legs.map(l=>({from:l.from,to:l.to,meters:l.meters,climb:l.climb,turns:l.turns,narrowSamples:l.narrow,extraMeters:l.extraMeters})),
     tests:runs.map(r=>({hz:r.hz,ticks:r.ticks,score:r.score,hash:r.hash}))}
   return {definition,report,replay:runs[0].bytes,combatReplay:combatRuns[0]?.bytes,alternateReplay}
@@ -202,17 +208,23 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
 
 export function prepareMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions={}){
   if(options.edits!==undefined&&options.mode!=='prompt')throw Error('Folgeprompts benötigen eine Spielidee')
-  const plan=options.mode==='prompt'?reviseMission(options.idea??'',options.edits).plan:undefined
+  if(options.blueprint!==undefined&&(options.mode!==undefined||options.idea!==undefined))throw Error('Spielplan und Modus schließen sich aus')
+  const plan:MissionPlan|undefined=options.blueprint!==undefined?planBlueprint(options.blueprint):options.mode==='prompt'?reviseMission(options.idea??'',options.edits).plan:undefined
   const changes:string[]=[]
   let stationary=false
   let seconds=plan?.seconds??options.seconds??90
+  const minimum=plan?.composition?.blueprint.duration??0
+  if(seconds<=minimum){
+    changes.push('Zeit für das Finale ergänzt · '+seconds+' → '+(minimum+30)+' s')
+    seconds=minimum+30
+  }
   let damage=plan?.difficulty==='hard'?32:plan?.difficulty==='easy'?6:12
   for(let attempt=0;attempt<8;attempt++){
     try {
       const result=testMission(rt,world,plan?{...options,title:plan.title,ordered:plan.ordered,target:plan.gates||undefined,seconds}:options,plan,damage,stationary)
       if(plan){
         const margin=plan.difficulty==='easy'?8:plan.difficulty==='hard'?2:5
-        const needed=Math.ceil(seconds-result.report.spareSeconds)+margin
+        const needed=Math.min(plan.composition?180:Infinity,Math.ceil(seconds-result.report.spareSeconds)+margin)
         if(needed>seconds&&plan.kit?.mode!=='survival'){
           changes.push('Zeitreserve erhöht · '+seconds+' → '+needed+' s')
           seconds=needed

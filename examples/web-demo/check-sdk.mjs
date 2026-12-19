@@ -32,9 +32,12 @@ const write = (name, body) => writeFileSync(join(dir, name), body)
 const run = (args) => execFileSync(process.execPath, args, { cwd: dir, encoding: 'utf8', windowsHide: true })
 const probe = `
 import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
-import {rigFromPreset, type CameraRig, type CameraSubject, type CameraPose} from '@kern/runtime'
+import {capabilities,inspectBlueprint,campBlueprint,rigFromPreset, type CameraRig, type CameraSubject, type CameraPose} from '@kern/runtime'
 
 function exerciseCamera(kern: Kern) {
+    const plan=inspectBlueprint(campBlueprint('Sammle, rette und verteidige das Lager nachts auf einer Insel'))
+    if(!capabilities.schema || plan.worldPrompt!=='Marea' || typeof kern.prepareBlueprint!=='function')
+        throw Error('Missing blueprint API')
     const camera: CameraRig = rigFromPreset('vehicle.chase')
     const dt = 1/60
     function run(steps: number) {

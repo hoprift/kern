@@ -42,6 +42,7 @@ pub(super) struct Squad {
     people: Vec<Person>,
     sensors: Vec<Sensor>,
     exit: Option<Vec2>,
+    exit_rule: u32,
     leader: Option<Vec2>,
     forward: Vec2,
 }
@@ -302,6 +303,12 @@ impl Encounter {
             }
         }
     }
+    pub(in crate::engine::game) fn blocks_checkpoint(&self, index: usize) -> bool {
+        self.squad
+            .as_ref()
+            .is_some_and(|s| s.exit_rule == index as u32 + 1)
+            && self.blocked_exit()
+    }
     pub(in crate::engine::game) fn blocked_exit(&self) -> bool {
         self.squad
             .as_ref()
@@ -340,10 +347,9 @@ impl Engine {
             let Some(r) = g.rules.get(i) else {
                 return false;
             };
-            if r.outcome != 1
-                || people.is_empty()
-                || g.rules.iter().filter(|v| v.outcome == 1).count() != 1
-            {
+            let checkpoint = g.story.is_some() && r.outcome == 0 && r.event == 1;
+            let finish = r.outcome == 1 && g.rules.iter().filter(|v| v.outcome == 1).count() == 1;
+            if people.is_empty() || !(checkpoint || finish) {
                 return false;
             }
             Some(r.center.xz())
@@ -356,6 +362,7 @@ impl Engine {
             people: Vec::new(),
             sensors: Vec::new(),
             exit: exit_point,
+            exit_rule: exit,
             leader: None,
             forward: Vec2::ZERO,
         };

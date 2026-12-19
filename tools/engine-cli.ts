@@ -22,6 +22,8 @@ const OPS = { shared_bench:sharedBench, ...BASE_OPS, ...EXT_OPS };
 type OpName = keyof typeof OPS;
 
 const HELP: Record<OpName, string> = {
+  game_capabilities:'',
+  game_blueprint:'--file plan.json | --prompt "Sammle, rette und verteidige das Lager" [--check | --save]',
   forma_mission:'--base <Dateiname.json> --prompt "Zwei weitere Wellen" [--save] | --mode prompt --prompt "Sammle zwei Pakete in Marea" [--save] | --prompt "Frostpine Pass" [--mode infiltration --barrier object28] [--seconds 90]',
   game_generate:'--prompt "Sammle drei Kristalle und öffne die Tür" [--id name --expectedRevision 0 --dryRun]',
   game_definition:'[--example sprint|vault|parkour|sentinels | --file spiel.json] [--id name --expectedRevision 0 --dryRun]',

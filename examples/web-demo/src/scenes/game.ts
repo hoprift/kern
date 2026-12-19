@@ -84,6 +84,7 @@ export const gameScene:SceneDefinition={
     const layout=source?.layout
     const {viewport:v}=ctx
     const style=g.presentation??(layout?presentationFor(g.title,g.kit?.mode,!!g.combat):undefined)
+    const nightStyle=presentationFor('Nacht','action',true)
     ctx.atmosphere.presentation=style
     const camera=style?.shoulder&&g.player.camera==='third-person'?'third-person.shoulder':g.player.camera
     const built=(()=>{try{return buildGame(ctx.runtime,g,ctx.tickRate,layout)}
@@ -281,6 +282,18 @@ export const gameScene:SceneDefinition={
         }
         if(g.story&&flow){
           progress.textContent='Auftrag '+(flow.stage+1)+' / '+g.story.stages.length+'    ·    '+flow.title
+          const stageInfo=g.story.stages[flow.stage]
+          ctx.atmosphere.presentation=stageInfo.night?nightStyle:style
+          if(!rescue&&kit){
+            const duration=stageInfo.rules.find(r=>r.end==='win')?.after
+            const left=duration?Math.max(0,duration-Math.floor(flow.elapsed/raw.tick_rate)):0
+            if(flow.profile==='protect'){
+              headline.textContent='Lager  ·  '+kit.base+' %'
+              meter.value=kit.base
+            }
+            items.textContent=[flow.shield?'Vorräte · Schild aktiv':'',flow.power?'Team · Schaden ×2':'','H  Heilung ×'+kit.meds].filter(Boolean).join('   ')
+            if(!result)hint.textContent=duration?flow.title+' · '+left+' s · F Angriff':(active?'E  ·  ':'')+flow.title
+          }
           if(rescue&&kit){
             const sec=(ticks:number)=>Math.ceil(ticks/raw.tick_rate)
             const duration=g.story.stages[flow.stage].rules.find(r=>r.end==='win')?.after??0

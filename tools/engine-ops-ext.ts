@@ -1,3 +1,4 @@
+import {capabilities,inspectBlueprint,campBlueprint} from '../packages/engine-runtime/src/blueprint.ts'
 // Phase-2 engine operations (M14): module graph, previews, replay
 // comparison and the content tools for controllers, cameras and
 // animations. Same conventions as engine-ops.ts: compact JSON, stable ids,
@@ -859,7 +860,32 @@ export function forma_mission(opts:{prompt:string;base?:string;seconds?:number;m
   })
 }
 
+export function game_capabilities(){
+  return timed('game_capabilities',async()=>({ok:true,...capabilities}))
+}
+export function game_blueprint(opts:{plan?:unknown;prompt?:string;file?:string;check?:boolean;save?:boolean}={}){
+  return timed('game_blueprint',async()=>{
+    try{
+      if([opts.plan,opts.prompt,opts.file].filter(v=>v!==undefined).length!==1||opts.check&&opts.save)throw Error('Eine Quelle und eine Betriebsart angeben')
+      let value=opts.plan
+      if(opts.file!==undefined){
+        const path=typeof opts.file==='string'&&insideRoot(opts.file)
+        if(!path||!path.endsWith('.json'))throw Error('JSON-Datei im Projekt erwartet')
+        value=JSON.parse(readFileSync(path,'utf8'))
+      }
+      const spec=inspectBlueprint(opts.prompt===undefined?value:campBlueprint(opts.prompt))
+      if(opts.check===true)return {ok:true,...spec}
+      const data=await exportMission(ROOT,spec.worldPrompt,spec.blueprint.seconds)
+      data.options={blueprint:spec.blueprint}
+      const {definition,report}=prepareMission(await engineRuntime(),await missionWorld(data),data.options)
+      return {ok:true,...spec,definition,report,file:opts.save===true?storeMission(ROOT,data):undefined}
+    }catch(error){return fail('BLUEPRINT_FAILED',(error as Error).message)}
+  })
+}
+
 export const EXT_OPS = {
+  game_capabilities,
+  game_blueprint,
   forma_mission,
   game_generate,
   game_definition,

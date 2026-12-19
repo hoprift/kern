@@ -1,4 +1,6 @@
-# Gameplay-Schnittstelle 1 · Kern 0.34.0
+# Gameplay-Schnittstelle 1 · Kern 0.35.0
+
+[Spielpläne für generierende Anwendungen](blueprint.md) erzeugen geprüfte Spieldefinitionen.
 
 Über `squad` und `awareness` lassen sich [Begleiter und Wachgruppen](npcs.md) konfigurieren.
 

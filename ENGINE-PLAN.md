@@ -1,6 +1,10 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 178 · Kern 0.34.0**
+**Stand 19.12.2026 · Phase 186 · Kern 0.35.0**
+
+## Block 13 · Kombinierbare Spielziele
+
+[Spielpläne](docs/blueprint.md) beschreiben Aufträge, Gegner und Finale. Kern validiert und simuliert den Ablauf, Forma liefert die Welt. Die Sandbox behält die Auslieferung.
 
 ## Block 12 · NPCs und Eskorten
 

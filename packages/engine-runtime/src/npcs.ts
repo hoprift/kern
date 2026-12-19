@@ -27,7 +27,9 @@ export function npcPacket(g:GameDefinition){
   fields(squad,'people exit')
   check(g.player.controller==='character'&&Array.isArray(squad.people)&&squad.people.length<=12&&(!g.squad||squad.people.length),'1 bis 12 Personen und Figur erforderlich')
   if(squad.exit!==undefined){
-    check(rules[index(squad.exit)]?.trigger?.end==='win'&&rules.filter(o=>o.trigger?.end==='win').length===1,'Eindeutiger Ausgang erforderlich')
+    const exit=squad.exit,trigger=rules[index(exit)]?.trigger
+    const checkpoint=g.story&&trigger?.on==='use'&&g.story.stages.some(stage=>stage.rules.some(r=>r.on?.includes(exit)))
+    check(checkpoint||trigger?.end==='win'&&rules.filter(o=>o.trigger?.end==='win').length===1,'Eindeutiger Ausgang erforderlich')
     check(!g.kit||g.kit.mode==='action'||g.kit.mode==='trial','Unvereinbarer Endmodus')
   }
   const people=Uint32Array.from(squad.people.flatMap(n=>{

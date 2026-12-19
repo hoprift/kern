@@ -1,3 +1,4 @@
+import {blueprintSchema} from '../packages/engine-runtime/src/blueprint.ts'
 // Engine MCP server (M14): Model Context Protocol over stdio (JSON-RPC 2.0,
 // one message per line), protocol 2025-06-18 (also accepts 2025-03-26 and
 // 2024-11-05). Dependency-free; exposes the engine operations 1:1.
@@ -29,7 +30,7 @@ type Schema = {
   properties?: Record<string, Schema>;
   required?: string[];
   additionalProperties?: boolean | Schema;
-  enum?: unknown[];
+  enum?: readonly unknown[];
   minimum?: number;
   maximum?: number;
   pattern?: string;
@@ -69,6 +70,11 @@ const planFields={
   difficulty:{type:'string',enum:['easy','normal','hard']}
 } satisfies Record<string,Schema>
 export const TOOLS: ToolDef[] = [
+  {name:'game_capabilities',title:'Kern-Fähigkeiten',readOnly:true,description:'Spielplanschema, Regeln, Werkzeuge und Grenzen',inputSchema:obj({}),run:op('game_capabilities')},
+  {name:'game_blueprint',title:'Spielplan prüfen und spielen',readOnly:false,
+    description:'Genau einen Plan oder eine Lageridee angeben. Ohne check erfolgt ein Forma-Export mit sechs Spieltests und Replays.',
+    inputSchema:obj({plan:blueprintSchema,prompt:str('Lageridee',{maxLength:1000}),check:bool('Nur Regeln prüfen'),save:bool('Getestetes Paket lokal speichern')}),
+    run:op('game_blueprint')},
   {name:'forma_mission',title:'Forma-Welt mit Ziellauf oder Infiltration',readOnly:false,
     description:'Forma erzeugt Welt, Props, Wege und Zielmarker. Kern prüft Boden, Wegvarianten, Sieg und Replay. Optional als lokales Playground-Paket speichern.',
     inputSchema:obj({base:str('Optionaler Dateiname aus .engine/forma-games für einen Folgeprompt'),prompt:str('Weltidee, Spielidee im Modus prompt oder Folgeprompt bei base',{maxLength:1000}),mode:str('Missionsmodus',{enum:['run','infiltration','prompt']}),

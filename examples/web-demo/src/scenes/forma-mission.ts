@@ -1,7 +1,8 @@
 import {historyPanel,startProject,saveProject,type Project,type Checked} from './mission-history.ts'
 let project:Project|undefined
 import {palettes} from '../../../../packages/engine-runtime/src/presentation.ts'
-import {planMission} from '../../../../packages/engine-runtime/src/mission-plan.ts'
+import {campBlueprint} from '../../../../packages/engine-runtime/src/blueprint.ts'
+import {planMission,planBlueprint,type MissionPlan} from '../../../../packages/engine-runtime/src/mission-plan.ts'
 import {Cache,Matrix4,InstancedMesh,type Mesh,Object3D,Vector3} from 'three'
 import {missionSource,type MissionBundle} from '../../../../packages/engine-runtime/src/forma-bundle.ts'
 import {loadForma} from '../../../../packages/engine-runtime/src/sdk.ts'
@@ -14,6 +15,11 @@ import type {SceneContext} from './types.ts'
 // Use the trusted, bundled Forma runtime. Never import scripts from a supplied package.
 const runtimes=import.meta.glob<{loadWorld:LoadWorldFn}>('../../worlds/*/forma-world.js')
 let current:Checked|undefined
+function previewPlan(value:string):MissionPlan{
+  if(value.trimStart().startsWith('{'))return planBlueprint(JSON.parse(value))
+  if(/samm|collect/i.test(value)&&/rett|rescue/i.test(value)&&/verteidig|defend/i.test(value))return planBlueprint(campBlueprint(value))
+  return planMission(value)
+}
 let mode:'run'|'infiltration'|'prompt'='run',barrierId=''
 let idea='Sammle drei Fundstücke in Marea und entkomme zwei Wachen in 60 Sekunden.'
 let draft='Frostpine Pass'
@@ -62,10 +68,10 @@ export function missionBrief(g:GameDefinition){
     }else{
       label.textContent=plan.place+'   /   '+difficulty+'   /   '+g.seconds+' s'
       title.textContent=plan.genre
-      copy.textContent=g.objective+(!plan.escort&&plan.pickups===plan.goals?' Am letzten Fundort erneut E drücken.':'')
+      copy.textContent=g.objective+(!plan.composition&&!plan.escort&&plan.pickups===plan.goals?' Am letzten Fundort erneut E drücken.':'')
       controls.textContent='P Start   ·   WASD Bewegen'+(plan.gates||plan.hold?'':'   ·   E Aktion')+
         (g.kit?.mode==='stealth'?'   ·   C Schleichen':plan.guards?'   ·   F Angriff':'')+
-        (g.kit&&g.kit.mode!=='stealth'?'   ·   Q Rolle'+(plan.guards?'   ·   X Waffe   ·   T Nachladen   ·   H Heilung   ·   B '+(plan.protect?'Schild':'Boost'):''):'')
+        (g.kit&&g.kit.mode!=='stealth'?'   ·   Q Rolle'+(plan.guards?'   ·   X Waffe   ·   T Nachladen   ·   H Heilung'+(plan.composition?'':'   ·   B '+(plan.protect?'Schild':'Boost')):''):'')
     }
   }}
 }
@@ -84,7 +90,12 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
     preview.hidden=mode!=='prompt'
     if(preview.hidden)return
     try{
-      const p=planMission(prompt.value)
+      const p=previewPlan(prompt.value)
+      if(p.composition){
+        const b=p.composition.blueprint
+        preview.textContent=p.place+' · '+b.objectives.length+' Aufträge · '+p.guards+' Wachen'+(b.night?' · Nachtfinale':'')
+        return
+      }
       const light={night:'Nacht',coast:'Mittag',alpine:'Morgen',dusk:'Dämmerung',storm:'Regen',sunset:'Abend'}[p.presentation.look]
       preview.textContent=light+' · '+p.genre+' · '+p.place+' · '+p.seconds+' s · '+p.goals+' Zielmarker · '+p.guards+' Wachen'+
         (p.pickups?' · '+p.pickups+' '+p.resource:'')+(p.escort?' · Evakuierung am Start':p.pickups===p.goals?(p.protect?' · Letzter Fundort ist Rettungspunkt':' · Letzter Fundort ist Ausgang'):'')
@@ -129,8 +140,8 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
     project=saved
     current=game
     const {options}=game.bundle
-    mode=options.mode??'run'
-    if(mode==='prompt')idea=options.idea!
+    mode=options.blueprint?'prompt':options.mode??'run'
+    if(mode==='prompt')idea=options.blueprint?JSON.stringify(options.blueprint):options.idea!
     else draft=options.title??draft
     barrierId=options.barrier??''
     apply(game.result.definition)
@@ -148,9 +159,9 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
         if(local.size>32*1024*1024)throw Error('Paket größer als 32 MiB')
         bundle=JSON.parse(await local.text())
       }else{
-        const plan=mode==='prompt'?planMission(idea):undefined
+        const plan=mode==='prompt'?previewPlan(idea):undefined
         bundle=await exportWorld(plan?.worldPrompt??draft,undefined,plan?.seconds)
-        bundle.options={...bundle.options,mode,idea:plan?idea:undefined,barrier:mode==='infiltration'&&barrierId||undefined}
+        bundle.options=plan?.composition?{blueprint:plan.composition.blueprint}:{...bundle.options,mode,idea:plan?idea:undefined,barrier:mode==='infiltration'&&barrierId||undefined}
       }
       await activate(await check(bundle),bundle.options.mode==='prompt'?startProject(bundle):undefined)
     }catch(error){note.textContent=(error as Error).message}
@@ -170,6 +181,7 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
     panel.append(button('Paket speichern',()=>download('forma-level.json',new Blob([JSON.stringify(bundle)],{type:'application/json'}))),
       button('Lauf speichern',()=>download('forma-lauf.rply',new Blob([new Uint8Array(result.replay)],{type:'application/octet-stream'}))))
     if(r.plan?.hold)note.textContent=r.plan.genre+' · Sieg und Replay bei 30, 60 und 120 Hz'
+    if(r.strategies)note.textContent='Gehen und Sprint · Sieg und Replay bei 30, 60 und 120 Hz'
     if(r.plan)note.textContent+='\n'+[...r.changes,'Restleben im schwächsten Lauf · '+r.health].join('\n')
     const combat=result.combatReplay
     if(combat){
@@ -238,6 +250,6 @@ export function missionGuide(ctx:SceneContext,g:GameDefinition,hero:Object3D,cen
     const x=behind?(p.x>0?5:95):Math.max(6,Math.min(94,50+p.x*50))
     tag.style.left=x+'%'
     tag.style.top=(behind?45:Math.max(12,Math.min(73,50-p.y*50)))+'%'
-    tag.textContent=(behind?'↶ ': '◇ ')+(index<0?'Wache':rules[index].kind==='pickup'?(g.squad?.exit?'Person':g.resource)+' '+(index+1):rules[index].kind==='finish'?(g.squad?.exit?'Evakuierung':g.story?'Gefangener':'Ausgang'):index+1)+' · '+Math.ceil(best)+' m'
+    tag.textContent=(behind?'↶ ': '◇ ')+(index<0?'Wache':rules[index].id==='camp'?'Lager':g.squad?.people.some(n=>n.join===rules[index].id)?'Person':rules[index].kind==='pickup'?g.resource+' '+(index+1):rules[index].kind==='finish'?(g.squad?.exit?'Evakuierung':g.story?'Gefangener':'Ausgang'):index+1)+' · '+Math.ceil(best)+' m'
   }}
 }

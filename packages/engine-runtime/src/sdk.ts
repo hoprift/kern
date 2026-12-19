@@ -1,3 +1,4 @@
+export {capabilities,blueprintSchema,inspectBlueprint,campBlueprint,type Blueprint} from './blueprint.ts'
 export type {NPC,Awareness,Squad,NPCState} from './npcs.ts'
 import {gameplay,type GameplayDefinition,type GameplayOptions,type GameplaySave} from './gameplay.ts'
 export {GAMEPLAY_VERSION,type GameplayDefinition,type GameplayOptions,type GameplaySave,type Gameplay,type GameplayState,type GameplayEvent,type GameplayFrame,type MarkerGame} from './gameplay.ts'
@@ -32,7 +33,7 @@ export type {GameReport,GameAttempt,Playtest} from './game-playtest.ts'
 import {prepareMission,type MissionOptions} from './forma-mission.ts'
 export type {MissionOptions} from './forma-mission.ts'
 export {planMission,type MissionPlan} from './mission-plan.ts'
-export const KERN_VERSION = '0.34.0'
+export const KERN_VERSION = '0.35.0'
 export {ABILITY,type Story,type StoryRule} from './story.ts'
 export {parseGame,type GameDefinition,type GameObject,type Trigger} from './game-definition.ts'
 export type {Kit} from './game-definition.ts'
@@ -105,6 +106,7 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
         gameplay:(definition:GameplayDefinition,options?:GameplayOptions)=>gameplay(runtime,KERN_VERSION,definition,options),
         restoreGameplay:(save:GameplaySave,world?:WorldSource)=>gameplay(runtime,KERN_VERSION,save.definition,{world,tickRate:save.tickRate},save),
         prepareGame:(idea:string|GamePlan)=>prepareGame(runtime,idea),
+        prepareBlueprint:(world:WorldSource,blueprint:import('./blueprint.ts').Blueprint)=>prepareMission(runtime,world,{blueprint}),
         prepareMission:(world:WorldSource,options?:MissionOptions)=>prepareMission(runtime,world,options),
         playtest:(definition:unknown,hz=60)=>playtest(runtime,definition,hz),
         shooter_motion: (packet: Float64Array, boxes: Float64Array) => runtime.wasm.shooter_motion(packet, boxes),

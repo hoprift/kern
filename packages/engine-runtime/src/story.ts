@@ -6,7 +6,7 @@ const kinds=['global','local','item'] as const
 const effects=['add','shield','power','heal','score'] as const
 export interface Story {
   slots:{id:string;kind:typeof kinds[number];initial:number;max:number}[]
-  stages:{title:string;profile:typeof profiles[number];rules:StoryRule[]}[]
+  stages:{title:string;night?:boolean;profile:typeof profiles[number];rules:StoryRule[]}[]
 }
 export interface StoryRule {
   id:string
@@ -59,7 +59,8 @@ export function compileStory(g:GameDefinition,hz:number){
   const ranges=slots.map(s=>({lo:s.initial,hi:s.initial}))
   let earliest=0
   for(const [index,stage] of stages.entries()){
-    fields(stage,'title profile rules')
+    fields(stage,'title profile rules night')
+    need(stage.night===undefined||typeof stage.night==='boolean','Ungültige Tageszeit')
     need(typeof stage.title==='string'&&stage.title.trim()&&stage.title.length<=100,'Phasentitel fehlt')
     const profile=integer(profiles.indexOf(stage.profile))
     if(profile>=2)need(g.combat&&g.kit?.mode==='action','Gegner und Aktionsprofil erforderlich')

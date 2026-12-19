@@ -138,6 +138,8 @@ impl Game {
                 || s[3] < r.min_score
                 || s[4] < r.cost
                 || (r.outcome == 1 && locked)
+                || (self.story.is_some()
+                    && self.combat.as_ref().is_some_and(|c| c.blocks_checkpoint(i)))
             {
                 continue;
             }

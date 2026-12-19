@@ -1,3 +1,5 @@
+import {capabilities} from './blueprint.ts'
+import type {Story} from './story.ts'
 import type {MissionPlan} from './mission-plan.ts'
 import type {GameDefinition,GameObject} from './game-definition.ts'
 import type {FormaMarker} from './forma/package.ts'
@@ -26,6 +28,48 @@ export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPla
       return {id:'guard-'+(i+1),spawnMarker:m.id,spawn:point(m),patrolMarker:next?.id,patrol:next?point(next):undefined,
         health:75,windupMs:(p.difficulty==='hard'?700:950)-p.aggression*175,range:p.kit?(i%2?6.5:1.9):3,damage,cooldownMs:1100,reward:300,speed:(p.hold?(i%2?4.8:6):p.difficulty==='easy'?1.7:2.2)*(1+p.aggression*.2),sight:13+p.aggression*3}
     })}
+  }
+  if(p.composition){
+    const {blueprint:b,visits,home,finale}=p.composition
+    const story:Story={slots:[],stages:[]}
+    g.story=story
+    g.objects=objects.slice(0,visits.length)
+    if(home)g.objects.push({id:'camp',marker:start.id,half:[1.6,2,1.6],kind:'finish',trigger:{on:'use'}})
+    const people=visits.flatMap((step,i)=>step==='rescue'?[{id:'person-'+i,at:objects[i].id,join:objects[i].id,
+      faction:'neutral' as const,health:100,speed:5.5}]:[])
+    if(people.length)g.squad={people,exit:'camp'}
+    if(g.combat){
+      g.combat.weapon={range:14,damage:75,cooldownMs:260}
+      for(const enemy of g.combat.enemies){
+        delete enemy.patrol
+        delete enemy.patrolMarker
+        enemy.speed=4
+        enemy.sight=30
+      }
+    }
+    const supplies=visits.filter(v=>v==='collect').length
+    g.objective='Folge den Aufträgen mit E. '+(people.length?'Bring alle zum Lager. ':'')+
+      (finale?capabilities.goals[b.objectives.at(-1)!]+(b.duration?' · '+b.duration+' s':'')+'. F zum Angreifen.':'')
+    for(const [i,step] of b.objectives.entries()){
+      const title=capabilities.goals[step]
+      const end=i===b.objectives.length-1?'win':'next'
+      if(step==='defend'||step==='survive'||step==='clear'){
+        story.stages.push({title,night:b.night,profile:step==='defend'?'protect':'hunt',rules:[
+          {id:'victory',after:b.duration,kills:step==='clear'?b.guards:0,end,actions:[{op:'score',value:500}]}
+        ]})
+        continue
+      }
+      const o=g.objects[i]
+      o.kind=step==='return'?'finish':step==='collect'?'pickup':'switch'
+      o.trigger={on:'use',points:25,requires:i?[g.objects[i-1].id]:[],grant:step==='collect'?1:0,cost:step==='return'?supplies:0}
+      story.stages.push({title,profile:finale?'passive':'normal',rules:[
+        {id:'step-'+i,on:[o.id],end,actions:step==='return'&&finale?[
+          ...(supplies?[{op:'shield' as const,value:2*supplies}]:[]),
+          ...(people.length?[{op:'power' as const,value:5*people.length}]:[])
+        ]:[]}
+      ]})
+    }
+    return
   }
   if(p.escort&&g.combat){
     const exit=objects.at(-1)!

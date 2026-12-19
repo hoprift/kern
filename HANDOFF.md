@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 178 · Kern 0.34.0
+**Stand:** 19.12.2026 · Phase 186 · Kern 0.35.0
+
+## Block 13 · Phasen 179 bis 186
+
+[Spielpläne](docs/blueprint.md) beginnen bei game_capabilities und game_blueprint. blueprint.ts prüft die Eingabe, mission-rules.ts bindet Phasen an Forma-Marker, forma-mission.ts spielt beide Strategien. Der Rust-Kern sperrt den Rückkehrpunkt bis zur Evakuierung. Mit laufendem Playground auf 127.0.0.1:5173 prüft `node tools/mission186-browser.mjs --shots` den vollständigen Lauf in Edge. Aufnahmen liegen lokal in .engine/phase186.
 
 ## Block 12 · Phasen 171 bis 178
 

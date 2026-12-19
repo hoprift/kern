@@ -1,3 +1,4 @@
+import {inspectBlueprint} from './blueprint.ts'
 import {presentationFor} from './presentation.ts'
 import type {Kit} from './game-definition.ts'
 import {planGame} from './game-plan.ts'
@@ -70,4 +71,14 @@ export function planMission(idea:string){
   return {escort,protect,aggression:0,presentation:presentationFor(text,mode,!!p.enemies),kit,hold,title,genre,worldPrompt,place,goals,ordered,clear,either,resource,pickups:p.pickups,guards:p.enemies,
     gates:p.gates,seconds:rescue?protect+60:p.seconds,difficulty:p.difficulty}
 }
-export type MissionPlan=ReturnType<typeof planMission>
+export type MissionPlan=ReturnType<typeof planMission>&{composition?:ReturnType<typeof inspectBlueprint>}
+
+export function planBlueprint(value:unknown):MissionPlan{
+  const composition=inspectBlueprint(value)
+  const {blueprint:b,worldPrompt,goals,visits}=composition
+  return {composition,worldPrompt,goals,place:b.world,title:b.title,genre:'Missionsfolge',difficulty:b.difficulty,
+    seconds:b.seconds,guards:b.guards,pickups:visits.length,resource:'Vorräte',ordered:true,
+    escort:false,protect:0,aggression:0,hold:false,clear:false,either:false,gates:0,
+    presentation:presentationFor(b.world,'action',!!b.guards),
+    kit:{mode:'action',waves:1,ammo:360,meds:2,boosts:0,doubleJump:false}}
+}

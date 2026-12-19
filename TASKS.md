@@ -1,5 +1,12 @@
 # TASKS
 
+## Block 13 · Spielpläne
+
+- [x] 179–180 · Fähigkeiten und versioniertes Schema für generierte Pläne.
+- [x] 181–183 · Kombinierbare Ziele, Konfliktprüfung und Anforderung an Forma.
+- [x] 184–185 · Gehen und Sprint mit Replays, Korrekturen an Zeitlimit und Schaden.
+- [x] 186 · SDK, CLI, MCP und Browserprüfung der Nachtwache.
+
 ## Block 12 · NPCs und Eskorten
 
 - [x] 171–173 · Rollen, Beitritt, Sichtkegel und Geräusche im Rust-Kern.
