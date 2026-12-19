@@ -627,9 +627,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Kandidaten, Kontakte, Solver und Positionskorrektur messen. Rasterspitzen reduzieren und p95 bei Bewegung in drei Vergleichsläufen prüfen.
 - [x] Kontaktfolgen, Ereignisse und Replays gegen Phase 100 prüfen.
 
-## Phase 102 · Vorschlag
+## Phase 102
 
-- [ ] Wiederholte Lastvergleiche mit Hash-Prüfpunkten, Streuung und konfigurierbaren Warnschwellen automatisieren.
+- [x] Wiederholte Lastvergleiche mit Hash-Prüfpunkten, Streuung und konfigurierbaren Warnschwellen automatisieren.
+
+## Phase 103 · Vorschlag
+
+- [ ] WASM-Speicher, JS-Heap und Renderer-Ressourcen über viele Szenenwechsel erfassen und dauerhaftes Wachstum eingrenzen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

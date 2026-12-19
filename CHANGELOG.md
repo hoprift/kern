@@ -8,6 +8,11 @@ Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unverände
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 102 · 19.12.2026
+
+- Automatischer Vergleich zweier WASM-Pakete mit sechs Replayprüfungen und wiederholten Lastmessungen für Bewegung, Ruhe und dichtes Kontaktraster.
+- Markdown- und JSON-Berichte mit Streuung, konfigurierbaren Grenzwerten und optionalem Fehlerstatus für automatisierte Builds.
+
 ## Phase 101 · 19.12.2026
 
 - Physikprofil für einzelne Ticks in Kistenwand und Lasttest ergänzt.

@@ -1,5 +1,28 @@
 # Benchmarks
 
+## Phase 102 · Automatischer Physikvergleich am 19.12.2026
+
+Im Projektverzeichnis nach dem Release-Build ausführen. Die Referenz muss ein separates, vertrauenswürdiges und ABI-kompatibles WASM-Paket mit `engine_wasm.js` und `engine_wasm_bg.wasm` sein. Vor einer Änderung lässt sich der Inhalt von `crates/engine-wasm/pkg` dafür in ein neues Verzeichnis unter `.engine` kopieren. Das Werkzeug lädt beide JS-Module lokal und verwendet für beide denselben aktuellen Szenenaufbau.
+
+```powershell
+node tools/regression102.ts .engine/ref101 --strict
+```
+
+Die Suite prüft zuerst sechs Szenarien mit einem Zustandsvergleich je Tick, bytegleicher Kontakt- und Ereignisfolge sowie Replay. Die Zeitmessungen laufen separat in frischen Node-Prozessen, mit Aufwärmphase und wechselnder Messreihenfolge wie in Phase 101. Die Endzustände müssen in jedem Paar und über alle Wiederholungen übereinstimmen. Änderungen der Paketdateien zwischen den Läufen brechen den Vergleich ab.
+
+| Option | Standard | Bedeutung |
+|---|---:|---|
+| `--runs` | 3 | 3 bis 31 Wiederholungen |
+| `--median` | 5 | zulässiger Anstieg des Medians in Prozent |
+| `--p95` | 10 | zulässiger Anstieg von p95 in Prozent |
+| `--floor-ms` | 0,01 | absolute Toleranz in ms, Eingabe mit Dezimalpunkt |
+| `--out` | `.engine/regression102` | Ziel für report.md und report.json |
+| `--strict` | aus | bei Warnungen mit Code 2 beenden |
+
+Eine Warnung erfordert, dass sowohl der relative als auch der absolute Grenzwert in mehr als der Hälfte der Paare überschritten werden. Eine Referenzzeit von null wird über die absolute Differenz ausgewertet. Änderungen sind Mediane der paarweisen Differenzen. Die Spalten beider Versionen zeigen jeweils den Median und die Spannweite der Einzelwerte. Ein einzelner starker Ausreißer bleibt sichtbar. Fehler einschließlich Abweichungen der Simulation führen unabhängig von den Grenzwerten zu Code 1. Nur nach einem vollständigen Lauf werden die Berichte im Ziel ersetzt.
+
+**Messung** auf Windows 10.0.26300 x64, Ryzen 7 5700X, Node 25.8.1, rustc 1.100.1, wasm-pack 0.15.1, WASM Release. [Bericht](physics102.md) und [JSON mit Einzelläufen](physics102.json) vergleichen Phase 100 (`f4c7af8`) mit dem unveränderten Physikstand von Phase 101 (`f7d83ab`). Die SHA-256-Werte je Paket stehen in der Reihenfolge JS, WASM. Drei Läufe mit den Standardgrenzen ergaben keine Warnung. Ein separater Funktionstest mit allen Toleranzen auf null löste im strengen Modus Code 2 aus. Die Messung erfasst weder Rendering noch eine garantierte Bildrate.
+
 ## Phase 101 · Kontaktphysik am 19.12.2026
 
 Windows 10.0.26300 x64, Ryzen 7 5700X, Node 25.8.1, rustc 1.100.1, wasm-pack 0.15.1, WASM Release bei 60 Hz. Drei Läufe mit `node tools/compare100.ts .engine/ref101` gegen das WASM-Paket von `f4c7af8`. Die Reihenfolge beider Versionen wechselt pro Stichprobe. Die Tabelle zeigt für jede Spalte den Median der drei Laufwerte in ms für einen normalen Tick ohne Profiler, Matrixtransfer oder Rendering.
