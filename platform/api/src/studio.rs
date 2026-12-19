@@ -1,0 +1,352 @@
+use super::*;
+use axum::extract::Query;
+use sha2::{Digest, Sha256};
+use sqlx::{Postgres, Transaction};
+
+mod validation;
+const MISSING: Error = StatusCode::NOT_FOUND;
+const INVALID: Error = StatusCode::BAD_REQUEST;
+const CONFLICT: Error = StatusCode::CONFLICT;
+type Tx = Transaction<'static, Postgres>;
+
+pub fn routes() -> Router<App> {
+    Router::new()
+        .route("/api/studio/projects", get(list).post(create))
+        .route(
+            "/api/studio/projects/{id}",
+            get(read).put(update).delete(remove),
+        )
+        .route("/api/studio/projects/{id}/duplicate", post(duplicate))
+        .route("/api/studio/projects/{id}/versions", get(versions))
+        .route("/api/studio/projects/{id}/versions/{version}", get(version))
+        .route("/api/studio/projects/{id}/restore", post(restore))
+        .route(
+            "/api/studio/projects/{id}/versions/{version}/files/{file}",
+            get(file),
+        )
+        .layer(DefaultBodyLimit::max(8 * 1024 * 1024))
+}
+
+async fn list(State(app): State<App>, Player(owner, _): Player) -> Response {
+    let projects = sqlx::query_scalar::<_, Value>(
+        "SELECT snapshot FROM studio_projects p
+        JOIN studio_versions v ON v.project=p.id AND v.version=p.head
+        WHERE player=$1 AND NOT deleted ORDER BY saved DESC,p.id",
+    )
+    .bind(owner)
+    .fetch_all(&app.db)
+    .await
+    .map_err(db)?;
+    Ok(Json(json!({"projects":projects})))
+}
+
+async fn read(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Path(id): Path<String>,
+) -> Response {
+    let project = sqlx::query_scalar::<_, Value>(
+        "SELECT snapshot FROM studio_projects p
+        JOIN studio_versions v ON v.project=p.id AND v.version=p.head
+        WHERE player=$1 AND p.id=$2 AND NOT deleted",
+    )
+    .bind(owner)
+    .bind(id)
+    .fetch_optional(&app.db)
+    .await
+    .map_err(db)?
+    .ok_or(MISSING)?;
+    Ok(Json(json!({"project":project})))
+}
+
+async fn history(
+    app: &App,
+    owner: String,
+    id: String,
+    n: Option<i64>,
+) -> Result<Vec<Value>, Error> {
+    let rows = sqlx::query_scalar::<_, Value>(
+        "SELECT jsonb_build_object('version',version,'saved',saved,'project',snapshot)
+        FROM studio_projects p JOIN studio_versions v ON v.project=p.id
+        WHERE player=$1 AND p.id=$2 AND NOT deleted AND ($3::bigint IS NULL OR version=$3)
+        ORDER BY version DESC",
+    )
+    .bind(owner)
+    .bind(id)
+    .bind(n)
+    .fetch_all(&app.db)
+    .await
+    .map_err(db)?;
+    if rows.is_empty() {
+        return Err(MISSING);
+    }
+    Ok(rows)
+}
+
+async fn versions(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Path(id): Path<String>,
+) -> Response {
+    Ok(Json(json!({"versions":history(&app,owner,id,None).await?})))
+}
+
+async fn version(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Path((id, n)): Path<(String, i64)>,
+) -> Response {
+    Ok(Json(
+        json!({"version":history(&app,owner,id,Some(n)).await?[0]}),
+    ))
+}
+
+async fn file(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Path((id, n, file)): Path<(String, i64, String)>,
+) -> Result<([(&'static str, &'static str); 3], Vec<u8>), Error> {
+    let bytes = sqlx::query_scalar(
+        "SELECT content FROM studio_projects p
+        JOIN studio_versions v ON v.project=p.id
+        JOIN studio_files f ON f.player=p.player AND f.id=$4
+        WHERE p.player=$1 AND p.id=$2 AND NOT deleted AND version=$3
+        AND (snapshot->'manifest'->'artifacts') ? f.id",
+    )
+    .bind(owner)
+    .bind(id)
+    .bind(n)
+    .bind(file)
+    .fetch_optional(&app.db)
+    .await
+    .map_err(db)?
+    .ok_or(MISSING)?;
+    Ok((
+        [
+            ("cache-control", "private, no-store"),
+            ("content-disposition", "attachment"),
+            ("x-content-type-options", "nosniff"),
+        ],
+        bytes,
+    ))
+}
+
+#[derive(Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Write {
+    request_id: String,
+    base_version: Option<i64>,
+    project: Option<Value>,
+    new_id: Option<String>,
+    version: Option<i64>,
+}
+
+#[derive(Clone, Copy, serde::Serialize, PartialEq)]
+enum Operation {
+    Create,
+    Update,
+    Delete,
+    Duplicate,
+    Restore,
+}
+
+async fn create(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Json(w): Json<Write>,
+) -> Response {
+    let id = w
+        .project
+        .as_ref()
+        .and_then(|p| p["id"].as_str())
+        .ok_or(INVALID)?
+        .to_owned();
+    write(app, owner, id, w, Operation::Create).await
+}
+async fn update(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Path(id): Path<String>,
+    Json(w): Json<Write>,
+) -> Response {
+    write(app, owner, id, w, Operation::Update).await
+}
+async fn remove(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Path(id): Path<String>,
+    Query(w): Query<Write>,
+) -> Response {
+    write(app, owner, id, w, Operation::Delete).await
+}
+async fn duplicate(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Path(id): Path<String>,
+    Json(w): Json<Write>,
+) -> Response {
+    write(app, owner, id, w, Operation::Duplicate).await
+}
+async fn restore(
+    State(app): State<App>,
+    Player(owner, _): Player,
+    Path(id): Path<String>,
+    Json(w): Json<Write>,
+) -> Response {
+    write(app, owner, id, w, Operation::Restore).await
+}
+
+async fn snapshot(tx: &mut Tx, owner: &str, id: &str, n: i64) -> Result<Value, Error> {
+    sqlx::query_scalar(
+        "SELECT snapshot FROM studio_projects p JOIN studio_versions v ON v.project=p.id
+        WHERE p.player=$1 AND p.id=$2 AND NOT deleted AND version=$3",
+    )
+    .bind(owner)
+    .bind(id)
+    .bind(n)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(db)?
+    .ok_or(MISSING)
+}
+
+async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> Response {
+    use Operation::*;
+    validation::identifier(&id)?;
+    let request = Uuid::parse_str(&w.request_id)
+        .map_err(|_| INVALID)?
+        .to_string();
+    let fingerprint =
+        Sha256::digest(serde_json::to_vec(&(op, &id, &w)).map_err(|_| INVALID)?).to_vec();
+    // Serialize all receipts and head changes for the same owner, including creates.
+    let mut tx = reservations::locked(&app, &owner).await?;
+    if let Some((hash, target, n)) = sqlx::query_as::<_, (Vec<u8>, String, Option<i64>)>(
+        "SELECT fingerprint,project,version FROM studio_requests WHERE player=$1 AND request_id=$2",
+    )
+    .bind(&owner)
+    .bind(&request)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db)?
+    {
+        if hash != fingerprint {
+            return Err(CONFLICT);
+        }
+        return match n {
+            Some(n) => Ok(Json(
+                json!({"project":snapshot(&mut tx,&owner,&target,n).await?}),
+            )),
+            None => Ok(Json(json!({"ok":true}))),
+        };
+    }
+    let head = if op == Create {
+        0
+    } else {
+        let head = sqlx::query_scalar::<_, i64>(
+            "SELECT head FROM studio_projects WHERE player=$1 AND id=$2 AND NOT deleted FOR UPDATE",
+        )
+        .bind(&owner)
+        .bind(&id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(db)?
+        .ok_or(MISSING)?;
+        if head != w.base_version.ok_or(INVALID)? {
+            return Err(CONFLICT);
+        }
+        head
+    };
+    let target = if op == Duplicate {
+        w.new_id.ok_or(INVALID)?
+    } else {
+        id.clone()
+    };
+    validation::identifier(&target)?;
+    let (version, response) = if op == Delete {
+        sqlx::query("UPDATE studio_projects SET deleted=true WHERE id=$1 AND player=$2")
+            .bind(&id)
+            .bind(&owner)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        sqlx::query("DELETE FROM studio_versions WHERE project=$1")
+            .bind(&id)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        (None, json!({"ok":true}))
+    } else {
+        let saved = sqlx::query_scalar::<_, i64>(
+            "SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint",
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(db)?;
+        let mut project = match op {
+            Create | Update => w.project.ok_or(INVALID)?,
+            Duplicate => {
+                let mut p = snapshot(&mut tx, &owner, &id, head).await?;
+                for field in ["chat", "threads", "saves", "save", "progress"] {
+                    p.as_object_mut().unwrap().remove(field);
+                }
+                p["runs"] = json!(0);
+                p["best"] = json!(0);
+                p["id"] = json!(target);
+                p["updated"] = json!(saved);
+                p
+            }
+            Restore => {
+                let mut p = snapshot(&mut tx, &owner, &id, w.version.ok_or(INVALID)?).await?;
+                let current = snapshot(&mut tx, &owner, &id, head).await?;
+                for field in [
+                    "chat", "threads", "runs", "best", "saves", "save", "progress",
+                ] {
+                    p.as_object_mut().unwrap().remove(field);
+                    if let Some(value) = current.get(field) {
+                        p[field] = value.clone();
+                    }
+                }
+                p["updated"] = json!(saved);
+                p
+            }
+            Delete => unreachable!(),
+        };
+        if matches!(op, Create | Update) {
+            validation::project(&mut tx, &owner, &target, &mut project).await?;
+        }
+        let n: i64 = if matches!(op, Create | Duplicate) {
+            sqlx::query("INSERT INTO studio_projects(id,player,head) VALUES($1,$2,1)")
+                .bind(&target)
+                .bind(&owner)
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            1
+        } else {
+            sqlx::query_scalar(
+                "UPDATE studio_projects SET head=head+1 WHERE player=$1 AND id=$2 RETURNING head",
+            )
+            .bind(&owner)
+            .bind(&id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db)?
+        };
+        project["version"] = json!(n);
+        sqlx::query(
+            "INSERT INTO studio_versions(project,version,saved,snapshot) VALUES($1,$2,$3,$4)",
+        )
+        .bind(&target)
+        .bind(n)
+        .bind(saved)
+        .bind(&project)
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
+        (Some(n), json!({"project":project}))
+    };
+    sqlx::query("INSERT INTO studio_requests(player,request_id,fingerprint,project,version) VALUES($1,$2,$3,$4,$5)")
+        .bind(owner).bind(request).bind(fingerprint).bind(target).bind(version).execute(&mut *tx).await.map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(Json(response))
+}
