@@ -15,7 +15,7 @@ export function syncFractures(raw:PhysicsRaw,memory:WebAssembly.Memory,sandbox:S
       ...source,id:piece,mass:source.mass!/8,size:source.size*.48,fragment:true,
     }));
     sandbox.entities.splice(index,1,...parts);
-    changes.push({id,tick,impulse,material:source.material});
+    changes.push({id,tick,impulse,material:source.material,parts});
   }
   return changes;
 }

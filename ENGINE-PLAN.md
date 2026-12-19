@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 104 · Kern 0.22.0**
+**Stand 19.12.2026 · Phase 105 · Kern 0.22.0**
 
-## Entwicklungsplan für Phase 86 bis 104
+## Entwicklungsplan für Phase 86 bis 105
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -27,6 +27,13 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 102 | Automatisierte Physikvergleiche |
 | 103 | Speicher über Szenenwechsel und Resets |
 | 104 | Sichtbarkeit und Detailstufen für Instanzgruppen |
+| 105 | Dynamische Instanzverwaltung |
+
+## Phase 105 · Dynamische Instanzverwaltung
+
+Die Runtime verwaltet mit `InstanceSlots` für jede Entity die Instanzgruppe und den Platz sowie die umgekehrte Zuordnung. Beim Entfernen rückt der letzte Eintrag derselben Gruppe in die Lücke. Platznummern können sich dadurch ändern. Die Entity-ID bleibt der Schlüssel für Auswahl und Zustand.
+
+Der Three.js-Adapter `InstanceManager` übernimmt Matrix- und Farbdaten für normale Instanzgruppen ohne Morph-Texturen. Er verwaltet die belegten Plätze eines Meshes exklusiv. Nach `add`, `remove` und `write` schließt `flush` die Änderungen vor der Sichtprüfung ab. Die Szene bleibt Eigentümerin von Geometrie und Material. Bei Kapazitätsüberschreitung wachsen die betroffenen Puffer um mindestens die Hälfte. Bis zum Reset bleibt die Kapazität für spätere Einfügungen verfügbar.
 
 ## Phase 104 · Sichtbarkeit und Detailstufen
 

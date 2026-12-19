@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { disposeObject, SpatialBatch, type DetailMode } from '@kern/renderer-three';
+import { disposeObject, InstanceManager, reserveInstances, SpatialBatch, type DetailMode } from '@kern/renderer-three';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
+import { SandboxRain } from '../../../../packages/engine-runtime/src/sandbox-rain.ts';
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
 import { observerView } from './observer.ts';
@@ -46,24 +47,20 @@ export const sandboxScene: SceneDefinition = {
   },
 };
 
-interface Slot {
-  mesh: THREE.InstancedMesh | null;
-  index: number;
-  car: CarModel | null;
-  yaw: number;
-}
-
 class SandboxScene implements DemoScene {
   readonly engine: EngineBridge;
   private readonly ctx: SceneContext;
   private sandbox!: Sandbox;
-  private readonly slots = new Map<number, Slot>();
+  private readonly slots = new InstanceManager();
+  private readonly rainBodies=new SandboxRain();
+  private readonly rainInfo=el('output',{id:'rain-count'});
+  private readonly removeRain=button('Kugeln entfernen (−50)',()=>this.changeRain(false));
   private spheres: THREE.InstancedMesh | null = null;
   private boxes: THREE.InstancedMesh | null = null;
   private batches:SpatialBatch[]=[];
   private detail:DetailMode='auto';
   private readonly visibility=el('p',{id:'load-visible'});
-  private readonly cars: CarModel[] = [];
+  private readonly cars=new Map<number,{car:CarModel;yaw:number}>();
   private walls: THREE.Group | null = null;
   private readonly info = el('span');
   private readonly feedback = el('output',{id:'impulse-result'});
@@ -117,7 +114,8 @@ class SandboxScene implements DemoScene {
           }),
         ),
         row('Status', this.info),
-        el('div', { className: 'buttons' }, button('Kugelregen (+50)', () => this.rain())),
+        el('div', { className: 'buttons' }, button('Kugelregen (+50)', () => this.changeRain(true)),this.removeRain),
+        this.rainInfo,
         this.log,
       ),
     );
@@ -279,8 +277,9 @@ class SandboxScene implements DemoScene {
     this.walls = this.wallMeshes();
     this.ctx.viewport.root.add(this.walls);
     this.broken=0;
-    this.indexDebris();
-    if(!this.queries)this.rebuildMeshes();
+    this.removeRain.disabled=true;
+    this.rainInfo.textContent='';
+    this.rebuildMeshes();
   }
 
   /** Visible walls from the engine's static export (the floor is the ground plane). */
@@ -317,15 +316,15 @@ class SandboxScene implements DemoScene {
       m.removeFromParent();
       disposeObject(m);
     }
-    const nS = this.sandbox.entities.filter((e) => e.shape === 'sphere').length;
-    const nB = this.sandbox.entities.filter((e) => e.shape === 'box' && !e.material).length;
+    const nS = this.queries?0:this.sandbox.entities.filter((e) => e.shape === 'sphere').length;
+    const nB = this.queries?0:this.sandbox.entities.filter((e) => e.shape === 'box' && !e.material).length;
     const make = (geo: THREE.BufferGeometry, n: number, color: number) => {
       const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.5 }), Math.max(1, n));
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.castShadow = n <= 1000;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
-      mesh.count = n;
+      mesh.count = 0;
       this.ctx.viewport.root.add(mesh);
       return mesh;
     };
@@ -345,53 +344,43 @@ class SandboxScene implements DemoScene {
     if (state.scenario==='wall') (this.boxes.material as THREE.MeshStandardMaterial).color.set(0x5bcabf);
     if (state.scenario==='interaction' || state.scenario==='stacks' || this.avatar) (this.boxes.material as THREE.MeshStandardMaterial).color.set(state.scenario==='navigation'?0x50caff:0xffffff);
     if(this.rig)for(const m of [this.boxes,this.spheres])(m.material as THREE.MeshStandardMaterial).color.set(0xffffff);
-    let iS = 0;
-    let iB = 0;
-    for (const e of this.sandbox.entities) {
-      if (this.slots.has(e.id)) continue;
-      if (e.shape === 'car') {
-        const car = new CarModel();
+    if(this.queries)return;
+    for(const e of this.sandbox.entities){
+      if(e.shape==='car'){
+        const car=new CarModel();
         this.ctx.viewport.root.add(car.root);
-        this.cars.push(car);
-        this.slots.set(e.id, { mesh: null, index: 0, car, yaw: e.id === this.sandbox.car ? Number.NaN : (e.yaw ?? 0) });
-      } else {
-        this.slots.set(e.id, { mesh: null, index: 0, car: null, yaw: 0 });
+        this.cars.set(e.id,{car,yaw:e.id===this.sandbox.car?Number.NaN:(e.yaw??0)});
+        continue;
       }
+      const mesh=e.material&&this.debris?this.debris.meshes[e.material]:
+        e.shape==='sphere'?this.spheres:this.boxes;
+      const color=this.rig?this.rig.color(e.id):e.shape==='box'&&e.mass&&!e.material?
+        crateColors[this.masses.indexOf(e.mass)]:undefined;
+      this.slots.add(e.id,mesh,color===undefined?undefined:new THREE.Color(color));
     }
-    for (const e of this.sandbox.entities) {
-      const slot = this.slots.get(e.id)!;
-      if (e.shape === 'sphere') Object.assign(slot, { mesh: this.spheres, index: iS++ });
-      if (e.material && this.debris) continue;
-      if (e.shape === 'box') {
-        if (e.mass) this.boxes.setColorAt(iB,new THREE.Color(crateColors[this.masses.indexOf(e.mass)]));
-        Object.assign(slot, { mesh: this.boxes, index: iB++ });
-      }
-      if(this.rig && slot.mesh)slot.mesh.setColorAt(slot.index,new THREE.Color(this.rig.color(e.id)));
-    }
+    if(this.debris)this.report.textContent='0 zerstört · 0 Teile';
   }
 
-  private indexDebris():void {
-    if (!this.debris) return;
-    for(const mesh of this.debris.list) mesh.count=0;
-    for(const e of this.sandbox.entities) if(e.material) {
-      const mesh=this.debris.meshes[e.material];
-      this.slots.set(e.id,{mesh,index:mesh.count++,car:null,yaw:0});
+  private changeRain(add:boolean){
+    const raw=this.engine.raw;
+    this.frozen=undefined;
+    this.restingSince=undefined;
+    const spheres=this.spheres!;
+    if(add){
+      const ids=this.rainBodies.spawn(raw,this.sandbox);
+      reserveInstances(spheres,spheres.count+ids.length);
+      if(state.scenario==='load'&&!this.batches.some(b=>b.source===spheres)){
+        this.batches.push(new SpatialBatch(spheres,.5,new THREE.SphereGeometry(.5,8,6)));
+      }
+      for(const id of ids)this.slots.add(id,spheres);
+    }else{
+      for(const id of this.rainBodies.remove(raw,this.sandbox))this.slots.remove(id);
+      this.clearImpulse();
     }
-    this.report.textContent=this.broken+' zerstört · '+this.broken*8+' Teile';
-  }
-
-  private rain(): void {
-    const raw = this.engine.raw;
-    const h = this.sandbox.halfExtent - 3;
-    let seed = this.sandbox.entities.length * 7919;
-    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
-    for (let i = 0; i < 50; i++) {
-      const id = raw.spawn((rnd() * 2 - 1) * h, 8 + rnd() * 6, (rnd() * 2 - 1) * h, 1);
-      raw.set_collider_sphere(id, 0.5, 0, false);
-      raw.set_body(id, 0, 1, 0.6, 0.3, 1, 0);
-      this.sandbox.entities.push({ id, shape: 'sphere', size: 1 });
-    }
-    this.rebuildMeshes();
+    spheres.castShadow=spheres.count<=1000;
+    this.removeRain.disabled=!this.rainBodies.count;
+    this.rainInfo.textContent=this.rainBodies.count+' zusätzliche Kugeln · '+spheres.count+
+      ' von '+spheres.instanceMatrix.count+' Plätzen belegt';
   }
 
   reset(): void {
@@ -400,11 +389,12 @@ class SandboxScene implements DemoScene {
     this.clearImpulse();
     this.log.replaceChildren();
     this.engine.raw.reset();
-    for (const c of this.cars) {
+    for (const {car:c} of this.cars.values()) {
       c.root.removeFromParent();
       disposeObject(c.root);
     }
-    this.cars.length = 0;
+    this.cars.clear();
+    this.rainBodies.reset();
     this.slots.clear();
     disposeObject(this.ctx.viewport.debug);
     this.ctx.viewport.debug.clear();
@@ -445,9 +435,12 @@ class SandboxScene implements DemoScene {
     if (this.debris) {
       const changes=syncFractures(this.engine.raw,this.ctx.runtime.memory,this.sandbox,this.broken);
       if(changes) {
-        for(const hit of changes) this.slots.delete(hit.id);
+        for(const hit of changes){
+          this.slots.remove(hit.id);
+          for(const part of hit.parts)this.slots.add(part.id,this.debris.meshes[hit.material]);
+        }
         this.broken+=changes.length;
-        this.indexDebris();
+        this.report.textContent=this.broken+' zerstört · '+this.broken*8+' Teile';
         const last=changes.at(-1)!;
         this.report.textContent+=' · '+BREAK_MATERIALS[last.material].label+' bei '+last.impulse.toFixed(1)+' N·s';
       }
@@ -458,7 +451,6 @@ class SandboxScene implements DemoScene {
   apply(s: Snapshot): void {
     if (s===this.frozen) return;
     const d = s.data;
-    let dirty=!this.batches.length;
     for (let i = 0; i < s.count; i++) {
       if (this.avatar && s.ids[i]===this.sandbox.actor) {
         this.tmp.fromArray(d,i*s.stride);
@@ -468,18 +460,10 @@ class SandboxScene implements DemoScene {
       }
       this.rig?.position(s.ids[i],d,i*s.stride);
       if(this.lab?.apply(s,i))continue;
-      const slot = this.slots.get(s.ids[i]);
-      if (!slot) continue;
-      const o = i * s.stride;
-      if (slot.mesh) {
-        // Avoid allocating a typed-array view per instance on every frame.
-        const dst=slot.mesh.instanceMatrix.array;
-        const start=slot.index*16;
-        for(let k=0;k<16;k++){
-          if(!dirty&&dst[start+k]!==d[o+k])dirty=true;
-          dst[start+k]=d[o+k];
-        }
-      } else if (slot.car) {
+      const o=i*s.stride;
+      if(this.slots.write(s.ids[i],d,o))continue;
+      const slot=this.cars.get(s.ids[i]);
+      if(slot){
         this.tmp.fromArray(d, o);
         const root = slot.car.root;
         root.position.setFromMatrixPosition(this.tmp);
@@ -488,12 +472,7 @@ class SandboxScene implements DemoScene {
         if (!Number.isNaN(slot.yaw)) root.quaternion.copy(this.yawQ.setFromAxisAngle(this.up, slot.yaw));
       }
     }
-    if (this.debris) for(const mesh of this.debris.list) {
-      mesh.instanceMatrix.needsUpdate=true;
-      mesh.boundingSphere=null;
-    }
-    if (dirty&&this.spheres) { this.spheres.instanceMatrix.needsUpdate = true; this.spheres.boundingSphere=null; }
-    if (dirty&&this.boxes) { this.boxes.instanceMatrix.needsUpdate = true; this.boxes.boundingSphere=null; }
+    this.slots.flush();
   }
 
   private clearBatches(){
@@ -560,13 +539,14 @@ class SandboxScene implements DemoScene {
 
   cameraTarget() {
     if (this.avatar && !this.driving) return this.avatar.root;
-    return this.slots.get(this.sandbox.car)?.car?.root;
+    return this.cars.get(this.sandbox.car)?.car.root;
   }
 
   pick(x: number, y: number): number {
     const hit = this.ctx.viewport.pick(x, y, [this.spheres, this.boxes,...(this.debris?.list??[])].filter((m): m is THREE.InstancedMesh => !!m));
     if (hit?.instanceId === undefined) return 0;
-    for (const [id, slot] of this.slots) if (slot.mesh === hit.object && slot.index === hit.instanceId) {
+    const id=this.slots.pick(hit);
+    if(id){
       if (!this.observer && (state.scenario==='interaction' || state.scenario==='stacks' || state.scenario==='load' || this.debris) && this.tool!=='inspect') this.push(id,hit.point);
       return id;
     }

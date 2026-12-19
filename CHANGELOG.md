@@ -8,6 +8,12 @@ Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unverände
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 105 · 19.12.2026
+
+- Instanzen lassen sich über ihre Entity-ID hinzufügen, entfernen und auswählen. Die Verwaltung übernimmt Matrizen und Farben beim Platzwechsel.
+- Der Kugelregen verwendet vorhandene Puffer weiter. Ein zweiter Knopf entfernt die ältesten 50 hinzugefügten Kugeln.
+- Beim Bruch ersetzt die Sandbox nur die betroffenen Instanzen durch ihre Teile. Der Browser prüft Auswahl, Pufferwachstum und Reset.
+
 ## Phase 104 · 19.12.2026
 
 - Der Physik-Lasttest bietet drei Darstellungsmodi und zeigt die Anzahl gezeichneter und vereinfachter Instanzen sowie eingesparte Dreiecke an.

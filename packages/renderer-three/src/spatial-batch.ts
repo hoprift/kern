@@ -1,15 +1,16 @@
 import * as T from 'three';
 import {SpatialInstances} from '../../engine-runtime/src/spatial-instances.ts';
+import {reserveInstances} from './instance-manager.ts';
 
 export type DetailMode='full'|'cull'|'auto';
 
 /** Uncoloured, world-space instances. Keep the owned source intact for picking.
  * The caller owns the source material/geometry. This batch owns the optional LOD. */
 export class SpatialBatch {
-  readonly grid:SpatialInstances;
+  grid:SpatialInstances;
   readonly near:T.InstancedMesh;
   readonly far:T.InstancedMesh;
-  private source:T.InstancedMesh;
+  readonly source:T.InstancedMesh;
   private coarse?:T.BufferGeometry;
   private radius:number;
   private version=-1;
@@ -42,7 +43,7 @@ export class SpatialBatch {
   }
 
   update(camera:T.PerspectiveCamera,height:number,mode:DetailMode,shadows:boolean){
-    const src=this.source,grid=this.grid;
+    const src=this.source;
     if(mode==='full'){
       this.lastMode=mode;
       src.visible=true;
@@ -51,6 +52,15 @@ export class SpatialBatch {
       return;
     }
     src.visible=false;
+    this.near.castShadow=src.castShadow;
+    if(src.instanceMatrix.count>this.grid.near.length){
+      const capacity=src.instanceMatrix.count;
+      reserveInstances(this.near,capacity);
+      reserveInstances(this.far,capacity);
+      this.grid=new SpatialInstances(capacity);
+      this.version=-1;
+    }
+    const grid=this.grid;
     const changed=this.version!==src.instanceMatrix.version;
     if(changed){
       grid.rebuild(src.instanceMatrix.array,src.count,this.radius);

@@ -2,9 +2,15 @@
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 104 · Kern 0.22.0
+**Stand:** 19.12.2026 · Phase 105 · Kern 0.22.0
 
 Das private SDK stellt die [Verfolgerkamera](docs/sdk.md) über `rigFromPreset('vehicle.chase')` bereit. Der Archivtest prüft Bewegung und Neustart einer Figur in Node und im Browser. Die Einbindung und fachliche Abnahme im Studio-Player bleiben separat.
+
+## Phase 105
+
+In der Physik-Sandbox zweimal „Kugelregen (+50)“ und danach „Kugeln entfernen (−50)“ wählen. Die Anzeige nennt zusätzliche Kugeln und belegte Plätze im Kugelpuffer. Entfernt wird jeweils die älteste hinzugefügte Gruppe. Ein Reset stellt die Ausgangsszene wieder her.
+
+Bei laufendem Playground auf Port 5173 mit `node tools/instances105-browser.mjs` prüfen. Der Test deckt Pufferwachstum, Wiederverwendung, Auswahl nach einem Platzwechsel, 128 Bruchstücke und Reset ab. `node tools/visibility104-browser.mjs` prüft die Sichtbarkeit. Phase 106 soll viele gleichzeitige räumliche Abfragen gegen dynamische Ziele untersuchen.
 
 ## Phase 104
 

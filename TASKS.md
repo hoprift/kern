@@ -640,9 +640,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 - [x] Große Instanzgruppen räumlich aufteilen, Sichtbarkeit und Detailstufen prüfen sowie GPU-Zeit und Bildqualität vergleichen.
 
-## Phase 105 · Vorschlag
+## Phase 105
 
-- [ ] Die Zuordnung von Entities zu Instanzen aus der Sandbox lösen und bei Spawn, Entfernen, Bruch und Reset einschließlich Objektauswahl prüfen.
+- [x] Die Zuordnung von Entities zu Instanzen aus der Sandbox lösen und bei Spawn, Entfernen, Bruch und Reset einschließlich Objektauswahl prüfen.
+
+## Phase 106 · Vorschlag
+
+- [ ] Räumliche Abfragen mit vielen dynamischen Zielen messen. Trefferreihenfolge und Filter bei gleichzeitigen Abfragen, Bewegung und Entfernen prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.
