@@ -1,4 +1,6 @@
+mod game;
 mod queries;
+pub use game::GameRule;
 mod rotation;
 use glam::{Quat, Vec2, Vec3};
 pub use queries::{QueryGrid, QueryStats};
@@ -59,6 +61,7 @@ pub struct Engine {
     statics: StaticColliders,
     last_contacts: u32,
     round: Option<crate::round::Roster>,
+    game: Option<game::Game>,
     pub signals: crate::signals::Signals,
     /// Reused broad-phase candidate buffer.
     scratch: Vec<u32>,
@@ -133,6 +136,7 @@ impl Engine {
             statics: StaticColliders::default(),
             last_contacts: 0,
             round: None,
+            game: None,
             signals: Default::default(),
             scratch: Vec::new(),
             controller_scratch: Default::default(),
@@ -626,6 +630,7 @@ impl Engine {
     /// Install rules before the first tick. Failed installation leaves the actor unchanged.
     pub fn configure_round(&mut self, actor: EntityId, rules: crate::round::Rules) -> bool {
         if self.tick != 0
+            || self.game.is_some()
             || self.player_count() > 1
             || self.explore.is_some()
             || self.recording.is_some()
@@ -739,6 +744,11 @@ impl Engine {
             inputs[0] = self.input;
         }
         let input = inputs[0];
+        if self.game.as_ref().is_some_and(game::Game::ended) {
+            self.tick += 1;
+            self.after_step(inputs);
+            return;
+        }
         let arena = self.config.arena_half_extent;
         let mut contacts = 0;
         if let Some(s) = &mut self.physics.samples {
@@ -766,6 +776,7 @@ impl Engine {
         // Edits to geometry, configuration and world_mut wake the world;
         // local impulses wake at least one member and resume island detection.
         if self.sleep
+            && self.game.is_none()
             && self.round.is_none()
             && self.explore.is_none()
             && !self.world.is_empty()
@@ -1088,6 +1099,7 @@ impl Engine {
                 self.tick + 1,
             );
         }
+        self.advance_game(input);
         self.last_contacts = contacts;
         self.tick += 1;
         self.signals.observe(&self.world, self.tick);
@@ -1241,7 +1253,11 @@ impl Engine {
     /// Returns `false` (and changes nothing) for invalid rates.
     pub fn set_tick_rate(&mut self, hz: f64) -> bool {
         // Replays depend on the tick length; keep it fixed while they run.
-        if self.round.is_some() || self.recording.is_some() || self.playback.is_some() {
+        if self.game.is_some()
+            || self.round.is_some()
+            || self.recording.is_some()
+            || self.playback.is_some()
+        {
             return false;
         }
         if !hz.is_finite() || !(1.0..=1000.0).contains(&hz) {
@@ -1294,6 +1310,9 @@ impl Engine {
         if let Some(r) = &self.round {
             r.hash(&mut hasher);
         }
+        if let Some(g) = &self.game {
+            g.hash(&mut hasher);
+        }
         hasher.finish()
     }
 
@@ -1334,6 +1353,7 @@ impl Engine {
         self.sleep = false;
         self.statics.slopes = false;
         self.round = None;
+        self.game = None;
         self.signals = Default::default();
         self.explore = None;
         self.route.clear();

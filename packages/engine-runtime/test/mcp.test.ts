@@ -55,7 +55,7 @@ test('handshake, tool list, schemas and annotations', async () => {
   assert.equal(old.result.protocolVersion, '2025-06-18', 'unknown version → latest supported');
   const list = (await send('tools/list')) as { result: { tools: { name: string; inputSchema: { type: string }; annotations: { readOnlyHint: boolean } }[] } };
   const names = list.result.tools.map((t) => t.name).sort();
-  const expected = ['animation_apply', 'animation_outline', 'animations_similar', 'benchmark_run', 'camera_apply', 'camera_outline', 'controller_create', 'controller_outline', 'controller_update', 'engine_dependencies', 'engine_diff', 'engine_modules', 'engine_outline', 'engine_status', 'explore_check', 'game_preview', 'game_validate', 'kern_status', 'kern_update', 'replay_compare', 'replay_run', 'shared_bench', 'shared_check', 'shared_presets'];
+  const expected = ['animation_apply', 'animation_outline', 'animations_similar', 'benchmark_run', 'camera_apply', 'camera_outline', 'controller_create', 'controller_outline', 'controller_update', 'engine_dependencies', 'engine_diff', 'engine_modules', 'engine_outline', 'engine_status', 'explore_check', 'game_definition', 'game_preview', 'game_validate', 'kern_status', 'kern_update', 'replay_compare', 'replay_run', 'shared_bench', 'shared_check', 'shared_presets'];
   assert.deepEqual(names, expected);
   assert.ok(list.result.tools.every((t) => t.inputSchema.type === 'object'));
   assert.equal(list.result.tools.find((t) => t.name === 'controller_update')!.annotations.readOnlyHint, false);
@@ -182,4 +182,16 @@ test('shared tools: profile catalog, bot and reproducible visibility hits',async
     }
     if(name==='shared_presets')assert.deepEqual(result.weather,['clear','rain','mist']);
   }
+});
+
+test('game definitions validate, save with revision protection and round-trip',async()=>{
+  const tool=async(args:object)=>(await call('game_definition',args)).result!.structuredContent;
+  const id='test.vault';
+  const check=await tool({example:'vault'});
+  assert.equal(check.ok,true);
+  assert.equal((await tool({id,definition:check.definition,expectedRevision:0,dryRun:true})).written,false);
+  assert.equal((await tool({id,definition:check.definition,expectedRevision:0})).revision,1);
+  assert.equal((await tool({id,example:'sprint',expectedRevision:0})).code,'REVISION_CONFLICT');
+  assert.equal((await tool({id})).initialHash,check.initialHash);
+  assert.equal((await tool({definition:{version:2}})).code,'GAME_INVALID');
 });

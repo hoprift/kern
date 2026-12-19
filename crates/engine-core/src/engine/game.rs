@@ -1,0 +1,269 @@
+//! Single-player trigger programs. Stable rule indices double as progress bits.
+use super::{ColliderId, Engine, EntityId, Fnv1a, InputState, Vec3};
+
+#[derive(Clone, Debug)]
+pub struct GameRule {
+    pub center: Vec3,
+    pub half: Vec3,
+    pub event: u32, // enter, use, exit
+    pub once: bool,
+    pub requires: u32,
+    pub min_score: u32,
+    pub cost: u32,
+    pub health: i32,
+    pub points: u32,
+    pub grant: u32,
+    pub door: Option<ColliderId>,
+    pub respawn: bool,
+    pub outcome: u32, // continue, win, lose
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct Game {
+    actor: EntityId,
+    limit: u32,
+    max_health: u32,
+    rules: Vec<GameRule>,
+    identity: u64,
+    pressed: bool,
+    // outcome, elapsed, health, points, resource, fired, inside, usable, last fired
+    state: [u32; 9],
+}
+
+impl Game {
+    pub(super) fn ended(&self) -> bool {
+        self.state[0] != 0
+    }
+    pub(super) fn hash(&self, h: &mut Fnv1a) {
+        h.write_u64(self.identity);
+        h.write_u64(self.pressed.into());
+        for v in self.state {
+            h.write_u64(v.into());
+        }
+    }
+    fn advance(
+        &mut self,
+        pos: Vec3,
+        input: InputState,
+        statics: &mut super::StaticColliders,
+    ) -> bool {
+        let pressed = input.has(InputState::ACTION_USE);
+        let mut use_edge = pressed && !self.pressed;
+        self.pressed = pressed;
+        let s = &mut self.state;
+        s[1] += 1;
+        s[7] = 0;
+        let mut respawn = false;
+        for (i, r) in self.rules.iter().enumerate() {
+            let bit = 1u32 << i;
+            let was = s[6] & bit != 0;
+            let inside = (pos - r.center).abs().cmple(r.half).all();
+            if inside {
+                s[6] |= bit;
+            } else {
+                s[6] &= !bit;
+            }
+            if r.once && s[5] & bit != 0
+                || s[5] & r.requires != r.requires
+                || s[3] < r.min_score
+                || s[4] < r.cost
+            {
+                continue;
+            }
+            let fire = match r.event {
+                0 => inside && !was,
+                1 => {
+                    if !inside {
+                        continue;
+                    }
+                    if !use_edge {
+                        s[7] |= bit;
+                        continue;
+                    }
+                    use_edge = false;
+                    true
+                }
+                _ => was && !inside,
+            };
+            if !fire {
+                continue;
+            }
+            s[5] |= bit;
+            s[8] = i as u32 + 1;
+            s[2] = s[2].saturating_add_signed(r.health).min(self.max_health);
+            s[3] = s[3].saturating_add(r.points);
+            s[4] = (s[4] - r.cost).saturating_add(r.grant);
+            if let Some(id) = r.door {
+                statics.remove(id);
+            }
+            s[0] = if s[2] == 0 { 2 } else { r.outcome };
+            if s[0] != 0 {
+                break;
+            }
+            if r.respawn {
+                respawn = true;
+                s[6] = 0;
+                break;
+            }
+        }
+        if s[0] == 0 && s[1] >= self.limit {
+            s[0] = 3
+        }
+        respawn
+    }
+}
+
+impl Engine {
+    pub fn configure_game(
+        &mut self,
+        actor: EntityId,
+        limit: u32,
+        health: u32,
+        rules: Vec<GameRule>,
+    ) -> bool {
+        if self.tick != 0
+            || self.game.is_some()
+            || self.round.is_some()
+            || self.explore.is_some()
+            || self.playback.is_some()
+            || self.recording.is_some()
+            || limit == 0
+            || health == 0
+            || rules.is_empty()
+            || rules.len() > 32
+            || !rules.iter().any(|r| r.outcome == 1)
+            || !self
+                .world
+                .get(actor)
+                .is_some_and(|e| e.character.is_some() || e.vehicle.is_some())
+        {
+            return false;
+        }
+        let mut h = Fnv1a::new();
+        h.write_u64(0x47414d4501);
+        for n in [actor.to_bits(), limit, health] {
+            h.write_u64(n.into())
+        }
+        let valid = u32::MAX >> (32 - rules.len());
+        for (i, r) in rules.iter().enumerate() {
+            if !r.center.is_finite()
+                || !r.half.is_finite()
+                || r.half.min_element() <= 0.0
+                || r.event > 2
+                || r.outcome > 2
+                || r.requires & !valid != 0
+                || r.requires & (1 << i) != 0
+                || r.door.is_some_and(|id| {
+                    !r.once || self.ground.is_some() || !self.statics.iter().any(|s| s.id == id)
+                })
+            {
+                return false;
+            }
+            h.write_f32s(&r.center.to_array());
+            h.write_f32s(&r.half.to_array());
+            for n in [
+                r.event,
+                r.once.into(),
+                r.requires,
+                r.min_score,
+                r.cost,
+                r.health as u32,
+                r.points,
+                r.grant,
+                r.door.map_or(0, ColliderId::to_bits),
+                r.respawn.into(),
+                r.outcome,
+            ] {
+                h.write_u64(n.into())
+            }
+        }
+        self.game = Some(Game {
+            actor,
+            limit,
+            max_health: health,
+            rules,
+            identity: h.finish(),
+            pressed: false,
+            state: [0, 0, health, 0, 0, 0, 0, 0, 0],
+        });
+        true
+    }
+    pub fn game_state(&self) -> Option<[u32; 9]> {
+        Some(self.game.as_ref()?.state)
+    }
+    pub(super) fn advance_game(&mut self, input: InputState) {
+        let Some(g) = &mut self.game else { return };
+        let id = g.actor;
+        let Some(actor) = self.world.get_mut(id) else {
+            g.state[0] = 2;
+            return;
+        };
+        if !g.advance(actor.transform.position, input, &mut self.statics) {
+            return;
+        }
+        if let Some((pos, yaw)) = actor.car_spawn
+            && let Some(car) = actor.vehicle.as_mut()
+        {
+            car.reset(yaw);
+            actor.transform.position = pos;
+            actor.transform.rotation = car.rotation();
+            actor.previous_transform = actor.transform;
+            actor.velocity = Default::default();
+        } else {
+            self.respawn_character(id);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{EngineConfig, VehicleParams};
+    #[test]
+    fn use_requires_a_new_press_and_exit_spends_the_reward() {
+        let mut engine = Engine::new(EngineConfig::default());
+        let actor = engine.spawn_vehicle(Vec3::ZERO, 0., VehicleParams::default());
+        let reward = GameRule {
+            center: Vec3::ZERO,
+            half: Vec3::splat(2.),
+            event: 1,
+            once: false,
+            requires: 0,
+            min_score: 0,
+            cost: 0,
+            health: -1,
+            points: 5,
+            grant: 1,
+            door: None,
+            respawn: false,
+            outcome: 0,
+        };
+        let goal = GameRule {
+            event: 2,
+            requires: 1,
+            min_score: 10,
+            cost: 2,
+            health: 10,
+            points: 0,
+            grant: 0,
+            outcome: 1,
+            ..reward.clone()
+        };
+        assert!(!engine.configure_game(actor, 0, 3, vec![goal.clone()]));
+        assert!(engine.configure_game(actor, 60, 3, vec![reward, goal]));
+        let press = InputState::with_actions(glam::Vec2::ZERO, InputState::ACTION_USE);
+        engine.set_input(press);
+        engine.step();
+        engine.step();
+        assert_eq!(&engine.game_state().unwrap()[2..5], &[2, 5, 1]);
+        engine.set_input(InputState::default());
+        engine.step();
+        engine.set_input(press);
+        engine.step();
+        engine.world.get_mut(actor).unwrap().transform.position.x = 5.;
+        engine.step();
+        assert_eq!(&engine.game_state().unwrap()[..5], &[1, 5, 3, 10, 0]);
+        engine.reset();
+        assert!(engine.game_state().is_none());
+    }
+}

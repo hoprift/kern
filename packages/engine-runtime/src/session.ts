@@ -1,4 +1,5 @@
 import type { EngineBridge, EngineRuntime, Snapshot } from './engine-bridge.ts'
+import {parseGame,type GameDefinition} from './game-definition.ts'
 import { buildReplayScene, decodeMeta, encodeMeta, isValley, type ReplayMeta } from './replay.ts'
 import { GroundQueries } from './forma/ground.ts'
 import { MATERIAL_SETUP, PROFILE_SETUP, RACING_SETUP, WHEEL_SETUP, type TrackLayout } from './track.ts'
@@ -121,6 +122,12 @@ export class GameSession {
         )
     }
 
+    static game(runtime:EngineRuntime,definition:GameDefinition,tickRate=60,world?:WorldSource) {
+        const game=structuredClone(parseGame(definition))
+        return new GameSession(runtime,{format:'engine-replay',version:1,scene:'game',game,tickRate,
+            world:game.world==='arena'?undefined:game.world},world)
+    }
+
     static replay(runtime: EngineRuntime, bytes: Uint8Array, world?: WorldSource) {
         const meta = decodeMeta(runtime, bytes)
         const game = new GameSession(runtime, meta, world)
@@ -137,14 +144,14 @@ export class GameSession {
 
     private constructor(runtime: EngineRuntime, meta: ReplayMeta, world?: WorldSource) {
         if (
-            !['racing', 'character', 'forma', 'explore'].includes(meta.scene) ||
+            !['racing', 'character', 'forma', 'explore','game'].includes(meta.scene) ||
             !Number.isFinite(meta.tickRate) ||
             meta.tickRate < 1 ||
             meta.tickRate > 1000
         )
             throw new Error('Invalid scene or rate')
         if (
-            (meta.scene === 'forma' || meta.scene === 'explore') &&
+            (meta.scene === 'forma' || meta.scene === 'explore'||(meta.scene==='game'&&meta.world)) &&
             (!world ||
                 !meta.world ||
                 meta.world !== world.revision ||
@@ -243,8 +250,16 @@ export class GameSession {
     get riding() {
         return this.raw.riding()
     }
+    private readonly gamePacket=new Uint32Array(9)
+    gameStatus() {
+        const s=this.gamePacket
+        if(!this.meta.game||!this.raw.game_state(s)) return null
+        return {phase:['running','won','lost','timeout'][s[0]],elapsed:s[1],health:s[2],score:s[3],
+            resource:s[4],fired:s[5],inside:s[6],usable:s[7],last:s[8]}
+    }
     get finished() {
-        return this.replayLength !== null && this.tick >= this.replayLength
+        if(this.replayLength!==null) return this.tick>=this.replayLength
+        return !!this.meta.game && this.raw.game_state(this.gamePacket) && this.gamePacket[0]!==0
     }
     get divergence() {
         return this.raw.playback_divergence()

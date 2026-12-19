@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Kern 0.23.0 · Block 1 · 19.12.2026
+
+- Phasen 111 bis 114 ergänzen [Spieldefinitionen](docs/game-definition.md) in CLI, MCP, Playground und SDK. Drei spielbare Beispiele unterstützen JSON-Import und Export.
+- Der Core verwaltet Leben, Punkte, Ressourcen, Auslöser, Türen, Sieg, Niederlage und Zeitlimit. Aufzeichnungen enthalten die Regeln und prüfen den Spielzustand mit.
+
 ## Studio-Karten · 19.12.2026
 
 - Validierte Kartenentwürfe und reproduzierbare Kern-Pakete für Studio-Prompts.

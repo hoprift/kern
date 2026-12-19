@@ -8,7 +8,13 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 110 · Kern 0.22.0
+**Stand:** 19.12.2026 · Phase 114 · Kern 0.23.0
+
+## Block 1 · Phasen 111 bis 114
+
+[Spieldefinitionen](docs/game-definition.md) über game_definition in CLI und MCP lesen, prüfen oder revisionsgesichert speichern. Im Playground mit ?scene=game starten. Neon-Sprint, Kristallkammer und Glutpfad nutzen dieselbe Rust-Simulation. Die SDK-Sitzung kern.game unterstützt Statusabfrage und Replay. Die drei Beispiele sind bei 30, 60 und 120 Hz geprüft. Die Browserprüfung lädt zusätzlich eine Definition mit Forma-Marker in Momiji.
+
+Version 1 unterstützt einen Spieler, eine Ressource und bis zu 32 Objekte. Forma nutzt den Fahrzeugstart. Die Übersetzung freier Prompts in Spielregeln im Studio bleibt separat.
 
 Das private SDK stellt die [Verfolgerkamera](docs/sdk.md) über `rigFromPreset('vehicle.chase')` bereit. Der Archivtest prüft Bewegung und Neustart einer Figur in Node und im Browser. Die Einbindung und fachliche Abnahme im Studio-Player bleiben separat.
 

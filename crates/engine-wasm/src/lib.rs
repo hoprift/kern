@@ -291,6 +291,62 @@ impl WasmEngine {
         );
         true
     }
+    /// One setup call. Each trigger has six bounds and eleven rule words.
+    pub fn configure_game(
+        &mut self,
+        actor: u32,
+        limit: u32,
+        health: u32,
+        bounds: &[f32],
+        words: &[u32],
+    ) -> bool {
+        if bounds.len() > 192
+            || !bounds.len().is_multiple_of(6)
+            || words.len() != bounds.len() / 6 * 11
+        {
+            return false;
+        }
+        let mut rules = Vec::with_capacity(bounds.len() / 6);
+        for (b, w) in bounds
+            .as_chunks::<6>()
+            .0
+            .iter()
+            .zip(words.as_chunks::<11>().0)
+        {
+            if w[1] > 1 || w[9] > 1 {
+                return false;
+            }
+            rules.push(engine_core::GameRule {
+                center: Vec3::from_slice(b),
+                half: Vec3::from_slice(&b[3..]),
+                event: w[0],
+                once: w[1] != 0,
+                requires: w[2],
+                min_score: w[3],
+                cost: w[4],
+                health: w[5] as i32,
+                points: w[6],
+                grant: w[7],
+                door: (w[8] != 0).then(|| ColliderId::from_bits(w[8])),
+                respawn: w[9] != 0,
+                outcome: w[10],
+            });
+        }
+        self.engine
+            .configure_game(EntityId::from_bits(actor), limit, health, rules)
+    }
+
+    pub fn game_state(&self, out: &mut [u32]) -> bool {
+        let Some(s) = self.engine.game_state() else {
+            return false;
+        };
+        if out.len() != s.len() {
+            return false;
+        }
+        out.copy_from_slice(&s);
+        true
+    }
+
     /// Setup-only packets: header, ground poses (xyz/yaw), boxes (xyz/half/yaw), points.
     pub fn configure_round(
         &mut self,

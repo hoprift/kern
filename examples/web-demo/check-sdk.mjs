@@ -70,6 +70,16 @@ function exerciseCamera(kern: Kern) {
 }
 export function exercise(kern: Kern){
     const results=[]
+    const trial=kern.game({version:1,title:'Tor',objective:'Tor erreichen',seconds:10,world:'arena',resource:'Gold',
+        player:{controller:'character',camera:'third-person',health:5},
+        objects:[{id:'ziel',kind:'finish',center:[0,1,-2],half:[1,2,.5],trigger:{on:'enter',points:10,end:'win'}}]})
+    try {
+        trial.record()
+        trial.start()
+        for(let i=0;i<120&&!trial.finished;i++)trial.frame(1/60,{x:0,y:1,actions:0})
+        if(trial.gameStatus()?.phase!=='won'||trial.gameStatus()?.score!==10||kern.verify(trial.save()).hash!==trial.hash)
+            throw Error('Game definition or replay')
+    } finally {trial.dispose()}
     const road=new Float64Array(36)
     road[12]=1
     road.set([7.5,16,240/3.6,23,12,1,0,0,0,1,0,0,0,0,1,0,0,-10,10,1],16)

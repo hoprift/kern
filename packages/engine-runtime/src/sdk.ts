@@ -20,7 +20,9 @@ export type { ShadowOptions } from './shadow.ts'
 export { rigFromPreset } from './camera/presets.ts'
 export type { CameraRig, RigOptions } from './camera/rig.ts'
 export type { CameraSubject, CameraInput, Pose as CameraPose } from './camera/types.ts'
-export const KERN_VERSION = '0.22.0'
+export const KERN_VERSION = '0.23.0'
+export {parseGame,type GameDefinition,type GameObject,type Trigger} from './game-definition.ts'
+export {USE} from './game.ts'
 
 export interface FormaPin {
     world: { id: string; revision: number }
@@ -81,7 +83,10 @@ export async function createKern(module: WasmModule, source?: BufferSource) {
         return new EngineBridge(runtime, 0, hz)
     }
     function shadow(options: ShadowOptions | false) { return observeSimulation(open, options) }
-    return Object.freeze({ version: KERN_VERSION, open, replay, verify, loadForma, physics, shadow,
+    function game(definition:import('./game-definition.ts').GameDefinition,tickRate=60,world?:WorldSource) {
+        return GameSession.game(runtime,definition,tickRate,world)
+    }
+    return Object.freeze({ version: KERN_VERSION, open, game, replay, verify, loadForma, physics, shadow,
         shooter_motion: (packet: Float64Array, boxes: Float64Array) => runtime.wasm.shooter_motion(packet, boxes),
         shooter_weapon: (op: number, packet: Float64Array) => runtime.wasm.shooter_weapon(op, packet),
         shooter_sight: (op: number, packet: Float64Array) => runtime.wasm.shooter_sight(op, packet),

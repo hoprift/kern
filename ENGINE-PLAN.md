@@ -1,6 +1,17 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 110 · Kern 0.22.0**
+**Stand 19.12.2026 · Phase 114 · Kern 0.23.0**
+
+## Block 1 · Spiele aus Daten
+
+Die [Spieldefinition](docs/game-definition.md) verbindet Agentenwerkzeuge, SDK, Replay und Playground. Spielregeln laufen im festen Rust-Tick. Die Browser-Demo bietet drei austauschbare Beispiele.
+
+| Phase | Aufgabe |
+|---|---|
+| 111 | Versionierte Spieldefinition, Prüfung und Aufbau |
+| 112 | Lebenspunkte, Schaden, Punkte und Ressourcen |
+| 113 | Auslöser, Abhängigkeiten und Ergebnis |
+| 114 | Aufheben, Benutzen, Aktivieren und Öffnen |
 
 ## Entwicklungsplan für Phase 86 bis 110
 

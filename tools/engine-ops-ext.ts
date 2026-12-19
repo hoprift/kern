@@ -11,6 +11,9 @@ import { CAMERA_PRESETS, CameraRig, createMode, findPreset, validatePreset, type
 import { addCourse, buildCourse, CHARACTER_ACTION, CHARACTER_PARAMS, DEFAULT_CHARACTER, characterArray, readCharacter, type CharacterConfig } from '../packages/engine-runtime/src/character.ts';
 import { STATIC_KIND, STATIC_STRIDE } from '../packages/engine-runtime/src/collision.ts';
 import { EngineBridge } from '../packages/engine-runtime/src/engine-bridge.ts';
+import {buildGame} from '../packages/engine-runtime/src/game.ts';
+import {parseGame,type GameDefinition} from '../packages/engine-runtime/src/game-definition.ts';
+import {examples} from '../packages/engine-runtime/src/game-examples.ts';
 import { DRIVE_SCRIPTS } from '../packages/engine-runtime/src/drive-tests.ts';
 import { buildSandbox, SANDBOX_SCENARIOS, type SandboxScenario } from '../packages/engine-runtime/src/physics.ts';
 import { compareReplays } from '../packages/engine-runtime/src/replay-compare.ts';
@@ -33,7 +36,7 @@ export function insideRoot(p: string): string | null {
 // --- Content store ------------------------------------------------------------
 
 export const ID_RE = /^[a-z0-9][a-z0-9.-]{0,63}$/;
-type Kind = 'controllers' | 'cameras' | 'animations';
+type Kind = 'controllers' | 'cameras' | 'animations' | 'games';
 
 interface Doc<T> {
   kind: Kind;
@@ -773,7 +776,40 @@ interface AnimationOverlayInput {
   dryRun?: boolean;
 }
 
+interface GameArgs extends WriteOpts { id?:string; example?:string; file?:string; definition?:unknown }
+export function game_definition(opts:GameArgs={}) {
+  return timed('game_definition',async()=>{
+    const {id,example,file}=opts;
+    if(id!==undefined&&!ID_RE.test(id))return fail('ID_INVALID','Ungültige Spiel-ID');
+    let data=opts.definition;
+    if([example,file,data].filter(v=>v!==undefined).length>1)return fail('INPUT_INVALID','Eine Quelle angeben');
+    if(file!==undefined) {
+      const path=typeof file==='string'&&insideRoot(file);
+      if(!path||!path.endsWith('.json')||!existsSync(path))return fail('INPUT_INVALID','JSON-Datei im Projekt erwartet');
+      const parsed=JSON.parse(readFileSync(path,'utf8'));
+      data=parsed?.kind==='games'?parsed.data:parsed;
+    }
+    if(example!==undefined) {
+      if(!Object.hasOwn(examples,example))return fail('NOT_FOUND','Unbekanntes Beispiel');
+      data=examples[example];
+    }
+    if(data===undefined&&!id)return {ok:true,examples:Object.keys(examples),games:listDocs<GameDefinition>('games').map(({id,revision})=>({id,revision}))};
+    const stored=id?readDoc<GameDefinition>('games',id):null;
+    if(data===undefined&&!stored)return fail('NOT_FOUND','Spiel nicht gefunden');
+    try {
+      const game=parseGame(data===undefined?stored!.data:data);
+      const track=game.world==='arena'?undefined:await formaTrackFor(game.world);
+      const {engine}=buildGame(await engineRuntime(),game,60,track);
+      let initialHash;
+      try { initialHash=engine.raw.state_hash();engine.raw.step(); } finally {engine.dispose()}
+      if(id&&data!==undefined) return {...writeDoc('games',id,game,opts),initialHash};
+      return {ok:true,revision:stored?.revision,definition:game,initialHash};
+    }catch(error){return fail('GAME_INVALID',(error as Error).message)}
+  });
+}
+
 export const EXT_OPS = {
+  game_definition,
   engine_modules,
   engine_dependencies,
   game_preview,

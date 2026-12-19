@@ -1,4 +1,5 @@
 import { animationScene } from './scenes/animation.ts';
+import {gameScene} from './scenes/game.ts';
 import { characterScene } from './scenes/character.ts';
 import { sandboxScene } from './scenes/sandbox.ts';
 import './style.css';
@@ -26,7 +27,7 @@ import { Viewport, type CameraMode } from '@kern/renderer-three';
 import { CAMERA_PRESETS } from '../../../packages/engine-runtime/src/camera/presets.ts';
 import { spatialCamera } from '../../../packages/engine-runtime/src/camera/engine-collide.ts';
 
-const SCENES: SceneDefinition[] = [foundationScene, stressScene, racingScene, formaScene, exploreScene, sandboxScene, characterScene, animationScene];
+const SCENES: SceneDefinition[] = [foundationScene, gameScene, stressScene, racingScene, formaScene, exploreScene, sandboxScene, characterScene, animationScene];
 
 const runtime = await loadRuntime(wasm);
 const cfg=readSettings();
@@ -119,7 +120,8 @@ async function loadScene(id: string, seeking = false, playback?: SceneContext['p
     const msg = document.createElement('pre');
     msg.textContent = `${err.code ? `[${err.code}] ` : ''}${err.message}`;
     box.append(msg);
-    ui.settings.replaceChildren(box);
+    if(def===gameScene) ui.settings.append(box);
+    else ui.settings.replaceChildren(box);
     ui.status.textContent = `Fehler: ${err.code ?? err.name}`;
     return;
   }
@@ -132,7 +134,7 @@ async function loadScene(id: string, seeking = false, playback?: SceneContext['p
   setRunning(running);
   viewport.debug.visible = ui.debug.checked;
   viewport.rig.collide = spatialCamera(created.engine.raw,runtime.memory,()=>created.cameraEntity?.()??0);
-  viewport.setCameraMode(def.preferredCamera ?? 'orbit', created.cameraTarget?.());
+  viewport.setCameraMode(created.preferredCamera ?? def.preferredCamera ?? 'orbit', created.cameraTarget?.());
   ui.camera.value = viewport.cameraMode;
 }
 
@@ -195,7 +197,8 @@ ui.reset.addEventListener('click', () => (reset(), ui.reset.blur()));
 ui.tick.addEventListener('change', () => {
   tickRate = Number(ui.tick.value);
   profiler.reset();
-  scene?.engine.raw.set_tick_rate(tickRate);
+  if(sceneId==='game') void loadScene(sceneId);
+  else scene?.engine.raw.set_tick_rate(tickRate);
 });
 ui.camera.append(new Option('Kamera: Szene (Orbit)', 'orbit'));
 for (const p of CAMERA_PRESETS) ui.camera.append(new Option(`Kamera: ${p.label}`, p.id));

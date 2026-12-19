@@ -38,6 +38,7 @@ impl InputState {
     /// Route shared local input to one controller type in mixed scenes.
     pub const ACTION_ON_FOOT: u32 = 1 << 12;
     pub const ACTION_DRIVING: u32 = 1 << 13;
+    pub const ACTION_USE: u32 = 1 << 14;
 
     pub fn new(move_axis: Vec2) -> Self {
         Self::with_actions(move_axis, 0)

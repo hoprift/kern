@@ -67,8 +67,9 @@ export async function compareReplays(rt:EngineRuntime,a:Uint8Array,b:Uint8Array,
   const open=async(bytes:Uint8Array)=>{
     const meta=decodeMeta(rt,bytes);
     const summary=JSON.parse(rt.wasm.replay_summary(bytes)) as {ticks:number;final_hash:string;initial_hash:string};
-    const track=['forma','explore'].includes(meta.scene) ? await opts.track?.(meta.world) : undefined;
-    if(['forma','explore'].includes(meta.scene) && !track) throw Error('Passende Forma-Welt fehlt. Bitte zuerst die Welt öffnen.');
+    const needsWorld=['forma','explore'].includes(meta.scene)||(meta.scene==='game'&&!!meta.world);
+    const track=needsWorld ? await opts.track?.(meta.world) : undefined;
+    if(needsWorld && !track) throw Error('Passende Forma-Welt fehlt. Bitte zuerst die Welt öffnen.');
     const {engine}=buildReplayScene(rt,meta,track);
     try {
       const error=engine.raw.start_playback(bytes);

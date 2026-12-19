@@ -1,0 +1,12 @@
+.game-panel {
+  position:absolute;bottom:36px;left:50%;transform:translateX(-50%);pointer-events:none;
+  width:max-content;max-width:90%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:8px 20px;padding:14px 22px;background:#0b1528ed;color:#eff8ff;border:1px solid #597490;
+  box-shadow:0 6px 26px #07111b44;border-radius:12px;font-size:14px;font-variant-numeric:tabular-nums;
+}
+.game-panel b {font-size:17px}
+.game-panel span:first-of-type {color:#ffa3a7}
+.game-panel strong {flex-basis:100%;text-align:center;color:#73ffdc;font-weight:500;overflow-wrap:anywhere}
+.game-panel:not([data-phase="0"]) strong {font-size:21px}
+.game-panel:is([data-phase="2"],[data-phase="3"]) strong {color:#ff9978}
+#game-list {width:100%}

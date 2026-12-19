@@ -2,6 +2,8 @@
 // The binary format lives in Rust (engine_core::replay); here we only add
 // the frontend metadata needed to rebuild a scene before playback.
 import { EngineBridge, type EngineRuntime } from './engine-bridge.ts';
+import { parseGame,type GameDefinition } from './game-definition.ts';
+import { buildGame } from './game.ts';
 import { addCourse, buildCourse, characterArray, type CharacterConfig } from './character.ts';
 import { explorationLayout } from './forma/track.ts';
 import { touringParams } from './vehicle-params.ts';
@@ -15,7 +17,8 @@ export interface ReplayMeta {
   format: 'engine-replay';
   version: 1;
   /** Scene that must be rebuilt before playback (see `buildReplayScene`). */
-  scene: 'racing' | 'drive' | 'forma' | 'character' | 'explore';
+  scene: 'racing' | 'drive' | 'forma' | 'character' | 'explore' | 'game';
+  game?:GameDefinition;
   character?: CharacterConfig;
   courseStart?: CourseStart;
   rules?:RoundRules;
@@ -55,7 +58,12 @@ export function decodeMeta(runtime: EngineRuntime, bytes: Uint8Array): ReplayMet
   if (meta.material !== undefined && (meta.scene !== 'racing' || !isMaterial(meta.material)))
     throw Error('Ungültiger Testbelag');
   if (meta.format !== 'engine-replay' || meta.version !== 1) throw new Error('Unbekanntes Replay-Format');
-  if (!['racing','drive','forma','character','explore'].includes(meta.scene) ||
+  if(meta.scene==='game') {
+    const game=parseGame(meta.game);
+    if(meta.rules || meta.players || meta.interactions || meta.world!==(game.world==='arena'?undefined:game.world))
+      throw Error('Widersprüchliche Spieldefinition');
+  }
+  if (!['racing','drive','forma','character','explore','game'].includes(meta.scene) ||
       !Number.isFinite(meta.tickRate) || meta.tickRate < 1 || meta.tickRate > 1000 ||
       (meta.scene === 'explore' && !isValley(meta.world))) throw new Error('Ungültige Replay-Szene');
   return meta;
@@ -85,6 +93,7 @@ export function buildReplayScene(
   formaTrack?: TrackLayout,
 ): { engine: EngineBridge; vehicleId: number; characterId?: number } {
   if(meta.players!==undefined&&!meta.rules) throw Error('Participants require round rules');
+  if(meta.scene==='game') return buildGame(runtime,meta.game,meta.tickRate,formaTrack);
   if(meta.interactions !== undefined && (meta.interactions !== true || !meta.players ||
       (meta.scene !== 'character' && meta.scene !== 'racing'))) throw Error('Invalid interaction course');
   const scene=buildActors(runtime,meta,formaTrack);

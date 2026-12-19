@@ -671,7 +671,14 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] Freigabekriterien automatisieren, lokale Messungen mit Versionsstand und Umgebung zusammenführen und offene Risiken bewerten.
 - [ ] Zielgerätematrix verbindlich festlegen und Messungen auf den vereinbarten Geräten und über echte Netzverbindungen ergänzen.
 
-## Phase 111 · Vorschlag
+## Block 1 · Spiele aus Daten
+
+- [x] Phase 111 · [Spieldefinition](docs/game-definition.md), Validierung, CLI, MCP, SDK und drei Beispiele im Playground.
+- [x] Phase 112 · Gesundheit, Schaden, Heilung, Punkte, Ressource und Respawn.
+- [x] Phase 113 · Betreten, Verlassen, Benutzung, Abhängigkeiten und Ergebnis im Replay prüfen.
+- [x] Phase 114 · Sammelobjekte, Schalter und physische Tür mit Ressourcenverbrauch.
+
+## Spätere Speicheranalyse
 
 - [ ] Heap-Aufnahmen nach dem Aufwärmen und nach längeren Szenenwechselreihen vergleichen. Langsame Bilder mit Ressourcenaufbau und Speicherbereinigung abgleichen. Nachgewiesene Ursachen beheben und mit identischen Prüfständen nachmessen.
 

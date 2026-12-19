@@ -31,6 +31,7 @@ import type { CameraTarget } from '@kern/renderer-three';
  * owns its engine instance and the three.js objects mirroring it.
  */
 export interface DemoScene {
+  readonly preferredCamera?:CameraMode;
   readonly engine: EngineBridge;
   readonly source?: { layout: import('../../../../packages/engine-runtime/src/track.ts').TrackLayout; revision:string };
   /** Rebuilds the world from scratch (seeded, reproducible). */

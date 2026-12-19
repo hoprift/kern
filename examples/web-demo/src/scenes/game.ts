@@ -1,0 +1,163 @@
+import {Group,Vector3} from 'three'
+import {buildGame,installGame,USE} from '../../../../packages/engine-runtime/src/game.ts'
+import {gameObjects,parseGame,type GameDefinition} from '../../../../packages/engine-runtime/src/game-definition.ts'
+import {examples} from '../../../../packages/engine-runtime/src/game-examples.ts'
+import {cameraRelativeInput,readCharacter,CHARACTER_ACTION} from '../../../../packages/engine-runtime/src/character.ts'
+import {worldKey} from '../../../../packages/engine-runtime/src/forma/profile.ts'
+import {formaTrackLayout} from '../../../../packages/engine-runtime/src/forma/track.ts'
+import config from '../../forma.config.json'
+import {button,el,section,selectInput} from '../ui.ts'
+import {loadMap} from './forma.ts'
+import {CarModel} from './racing.ts'
+import {Figure,loadMannequin,MannequinAvatar,type Avatar} from './character.ts'
+import type {SceneDefinition,SceneContext} from './types.ts'
+import {arenaFloor,gameObject} from './game-objects.ts'
+import './game.css'
+
+let selected=examples.vault
+
+async function loadWorld(ctx:SceneContext,g:GameDefinition) {
+  if(g.world==='arena') return
+  const map=config.maps.find(m=>worldKey(m)===g.world)
+  if(!map) throw Error('Weltrevision nicht vorhanden')
+  const {loaded}=await loadMap(ctx,map.id)
+  try {
+    const layout=formaTrackLayout(loaded.conversion,loaded.world.markers,'spawn',loaded.profile?.terrain??loaded.world.terrain,undefined,loaded.profile)
+    return {layout,revision:g.world,world:loaded.world}
+  } catch(e) {loaded.world.dispose();throw e}
+}
+
+function picker(ctx:SceneContext,g:GameDefinition) {
+  const active=Object.entries(examples).find(([,v])=>v===g)?.[0]
+  const choices:[string,string][]=Object.entries(examples).map(([id,v])=>[id,v.title])
+  if(!active) choices.push(['custom',g.title])
+  const menu=selectInput(choices,active??'custom',id=>{selected=examples[id]??g;ctx.rebuild()})
+  menu.id='game-list'
+  const note=el('p')
+  const file=el('input',{type:'file',accept:'.json',hidden:true,id:'game-file'})
+  file.onchange=async()=>{
+    try {
+      const f=file.files?.[0]
+      if(!f) return
+      if(f.size>131072) throw Error('Maximal 128 KiB')
+      const data=JSON.parse(await f.text())
+      const next=parseGame(data?.kind==='games'?data.data:data?.definition??data)
+      if(next.world!=='arena'&&!config.maps.some(m=>worldKey(m)===next.world)) throw Error('Weltrevision nicht vorhanden')
+      if(ctx.signal.aborted||file.disabled) return
+      selected=next
+      ctx.rebuild()
+    } catch(e) {note.textContent=(e as Error).message}
+    finally {file.value=''}
+  }
+  const save=button('JSON speichern',()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(g,null,2)],{type:'application/json'}))
+    el('a',{href:url,download:'kern-game.json'}).click()
+    URL.revokeObjectURL(url)
+  })
+  ctx.settings.append(section('Spieldefinition',menu,el('p',{},g.objective),
+    el('p',{},'Play oder P zum Starten · WASD bewegen · Leertaste springen oder bremsen · E benutzen · R Neustart'),
+    button('JSON laden',()=>file.click()),save,file,note))
+}
+
+export const gameScene:SceneDefinition={
+  id:'game',label:'Spiele · Definitionen',
+  async create(ctx) {
+    const g=ctx.playback?.game??selected
+    selected=g
+    picker(ctx,g)
+    const vehicle=g.player.controller==='vehicle'
+    const model=vehicle?null:await loadMannequin(ctx)
+    const source=await loadWorld(ctx,g)
+    const layout=source?.layout
+    const {viewport:v}=ctx
+    const built=(()=>{try{return buildGame(ctx.runtime,g,ctx.tickRate,layout)}
+      catch(e){source?.world.dispose();throw e}})()
+    const {engine}=built,raw=engine.raw
+    let actor=built.characterId??built.vehicleId
+    const car=vehicle?new CarModel():undefined
+    const figure:Avatar|undefined=vehicle?undefined:model?new MannequinAvatar(model,ctx,engine):new Figure()
+    const hero=car?.root??figure!.root
+    const target=car?.target??{position:hero.position,quaternion:hero.quaternion,height:1.55}
+    const stage=new Group()
+    v.root.add(stage,hero)
+    if(layout) v.frame(layout.halfExtent)
+    else {v.setGround(80,{grid:false,color:0x142434});arenaFloor(stage,vehicle)}
+    const objects=gameObjects(g,layout)
+    const rules=objects.filter(o=>o.trigger)
+    const shapes=objects.map(o=>{
+      const shape=gameObject(o)
+      stage.add(shape.root)
+      const bit=rules.indexOf(o)
+      const door=rules.findIndex(a=>a.trigger?.open===o.id)
+      return {...shape,bit,door}
+    })
+    const hint=el('strong'),score=el('span'),time=el('span'),health=el('span')
+    const hud=el('div',{className:'game-panel'},el('b',{},g.title),health,score,time,hint)
+    document.getElementById('viewport')!.append(hud)
+    const dir=new Vector3()
+    const state=new Uint32Array(9)
+    let last=0,displayed=-1
+    function position() {
+      const s=engine.syncTransforms(),i=s.ids.indexOf(actor)*s.stride
+      hero.position.fromArray(s.data,i)
+      hero.quaternion.fromArray(s.data,i+3)
+    }
+    function alignCamera() {
+      if(vehicle) {v.rig.resetChase();return}
+      v.setCameraMode('orbit')
+      v.camera.position.copy(hero.position).add(new Vector3(0,2.8,5))
+      v.controls.target.copy(hero.position).y+=1.3
+      v.camera.lookAt(v.controls.target)
+      v.setCameraMode(g.player.camera,target)
+    }
+    position()
+    alignCamera()
+    return {
+      engine,source,preferredCamera:g.player.camera,
+      replayMeta:()=>({format:'engine-replay',version:1,scene:'game',game:g,world:source?.revision,tickRate:raw.tick_rate}),
+      cameraEntity:()=>actor,cameraTarget:()=>target,
+      pick:()=>0,
+      reset(){raw.reset();actor=installGame(engine,g,layout);last=0;displayed=-1;position();alignCamera()},
+      input(s) {
+        const use=s.keys?.use?USE:0
+        if(car) return {...s,actions:s.actions|use}
+        v.camera.getWorldDirection(dir)
+        const [x,y]=cameraRelativeInput(s.x,s.y,Math.atan2(dir.x,dir.z))
+        return {x,y,actions:use|CHARACTER_ACTION.directional|CHARACTER_ACTION.variableJump|
+          (s.keys?.space?CHARACTER_ACTION.jump:0)|(s.keys?.shift?CHARACTER_ACTION.run:0)}
+      },
+      transfer:()=>engine.syncTransforms(),
+      apply(s){
+        const i=s.ids.indexOf(actor)*s.stride
+        hero.position.fromArray(s.data,i)
+        hero.quaternion.fromArray(s.data,i+3)
+      },
+      frame(){
+        raw.game_state(state)
+        const [result,tick,hp,points,amount,fired,,usable]=state
+        const elapsed=tick/raw.tick_rate,dt=Math.max(0,elapsed-last)
+        last=elapsed
+        for(const shape of shapes)shape.draw(elapsed,shape.bit>=0&&!!(fired&(1<<shape.bit)),shape.door>=0&&!!(fired&(1<<shape.door)))
+        if(figure) {
+          const st=readCharacter(raw,actor)
+          if(st) figure.update(st,dt)
+        }
+        if(car&&raw.vehicle_telemetry(actor)) {
+          const t=new Float32Array(ctx.runtime.memory.buffer,raw.telemetry_ptr(),9)
+          car.update(t[1],t[3],dt)
+          car.follow(t[1],t[2],t[5],elapsed)
+        }
+        source?.world.update?.(v.camera)
+        if(displayed===tick) return
+        displayed=tick
+        hud.dataset.phase=String(result)
+        health.textContent='♥ '+hp+' / '+g.player.health
+        score.textContent=points+' Punkte'+(rules.some(o=>o.trigger?.grant)?'   ·   '+amount+' '+g.resource:'')
+        time.textContent=Math.max(0,g.seconds-elapsed).toFixed(1)+' s'
+        hint.textContent=result?['','Gewonnen','Verloren','Zeit abgelaufen'][result]+' · R Neustart':
+          usable?'E · Benutzen':g.objective
+      },
+      dispose(){hud.remove();figure?.dispose?.();source?.world.dispose();engine.dispose()},
+    }
+  },
+}
