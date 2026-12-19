@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 103 · Kern 0.21.0**
+**Stand 19.12.2026 · Phase 104 · Kern 0.22.0**
 
-## Entwicklungsplan für Phase 86 bis 103
+## Entwicklungsplan für Phase 86 bis 104
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -26,6 +26,11 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 101 | Physikprofil und Kontaktkosten |
 | 102 | Automatisierte Physikvergleiche |
 | 103 | Speicher über Szenenwechsel und Resets |
+| 104 | Sichtbarkeit und Detailstufen für Instanzgruppen |
+
+## Phase 104 · Sichtbarkeit und Detailstufen
+
+Die Runtime gruppiert Instanzen in XZ-Zellen und prüft konservative Grenzen gegen das Sichtfeld. Der Three.js-Renderer fasst sichtbare Instanzen in bis zu zwei Zeichenaufrufen je Gruppe und Renderdurchgang zusammen. Im Lasttest bleiben Originalmatrizen für Auswahl und Vergleich erhalten. [Messwerte und Bildvergleich](docs/benchmarks.md) dokumentieren zwei feste Ansichten.
 
 ## Phase 103 · Speicher und Lebensdauer
 

@@ -636,9 +636,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 - [x] WASM-Speicher, JS-Heap und Renderer-Ressourcen über viele Szenenwechsel erfassen und dauerhaftes Wachstum eingrenzen.
 - [x] Renderressourcen beim Zurücksetzen der Sandbox freigeben und mit dem Browserprüflauf absichern.
 
-## Phase 104 · Vorschlag
+## Phase 104
 
-- [ ] Große Instanzgruppen räumlich aufteilen, Sichtbarkeit und Detailstufen prüfen sowie GPU-Zeit und Bildqualität vergleichen.
+- [x] Große Instanzgruppen räumlich aufteilen, Sichtbarkeit und Detailstufen prüfen sowie GPU-Zeit und Bildqualität vergleichen.
+
+## Phase 105 · Vorschlag
+
+- [ ] Die Zuordnung von Entities zu Instanzen aus der Sandbox lösen und bei Spawn, Entfernen, Bruch und Reset einschließlich Objektauswahl prüfen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

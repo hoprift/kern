@@ -8,6 +8,12 @@ Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unverände
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 104 · 19.12.2026
+
+- Der Physik-Lasttest bietet drei Darstellungsmodi und zeigt die Anzahl gezeichneter und vereinfachter Instanzen sowie eingesparte Dreiecke an.
+- Räumliche Gruppen, Sichtfeldprüfung und bildgrößenabhängige Detailstufen für einfarbige Instanzen ergänzt. Entfernte Instanzen werfen im automatischen Modus keine eigenen Schatten.
+- Browservergleich für GPU-Zeit, Bildabweichung, Matrizen und Objektauswahl hinzugefügt.
+
 ## Phase 103 · 19.12.2026
 
 - Die Sandbox gibt beim Reset Geometrien und Materialien von Fahrzeugen, Wänden und Debug-Objekten sowie ersetzte Instanzpuffer frei.

@@ -1,5 +1,24 @@
 # Benchmarks
 
+## Phase 104 · Sichtbarkeit und Detailstufen am 19.12.2026
+
+Windows 10.0.26300, Ryzen 7 5700X, RTX 4060 Ti, ANGLE D3D11, Edge 159.0.4402.55, Zeichenpuffer 1300 × 862. Playground mit Release-WASM über `npm run dev` auf Port 5173. Drei separate Aufrufe von `node tools/visibility104-browser.mjs .engine/visibility104.json` mit Playwright aus dem benachbarten Shooter-Projekt. [Alle drei Einzelberichte](visibility104.json).
+
+5.000 Testkörper und ein Fahrzeug, pausiert nach 31 Ticks. Kameras bei (15, 9, 21) und (0, 105, 124) mit Blick auf den Ursprung. Reihenfolge pro Ansicht wie in der Tabelle. Nach zwölf Aufwärmbildern wurden 65 Bilder erfasst. GPU-Zeit als Median der drei Laufmediane aus jeweils 62 bis 63 verfügbaren WebGL-Zeitabfragen. Bildfehler als mittlere absolute Abweichung pro RGB-Kanal von der vollen Darstellung im selben Lauf auf einer Skala von 0 bis 255. Ohne verfügbare GPU-Zeitabfrage steht im Bericht `null`.
+
+| Ansicht | Modus | Instanzen | Dreiecke | Draw Calls | GPU in ms | Bildfehler |
+|---|---|---:|---:|---:|---:|---:|
+| Nah | Alle Details | 5.000 | 1.176.506 | 24 | 2,173 | 0 |
+| Nah | Nur Sichtfeld | 1.815 | 411.554 | 24 | 2,090 | 0 |
+| Nah | Automatisch | 1.815 | 182.918 | 26 | 2,169 | 0,195 |
+| Übersicht | Alle Details | 5.000 | 1.176.914 | 30 | 2,376 | 0 |
+| Übersicht | Nur Sichtfeld | 5.000 | 1.176.914 | 30 | 2,507 | 0 |
+| Übersicht | Automatisch | 5.000 | 332.914 | 29 | 2,030 | 0,803 |
+
+Die Nahansicht spart rund 84 % der Dreiecke, benötigt aber zwei weitere Draw Calls. Die GPU-Zeit zeigt hier keinen belastbaren Gewinn. In der Übersicht war die Automatik in allen drei Läufen schneller. Die Zahlen beschreiben diese zwei Kamerapositionen bei ruhender Simulation. Sie enthalten keine Aussage über die CPU-Kosten bei ständigem Neuaufbau des Rasters oder die Bildrate auf anderen Geräten. Der mittlere Bildfehler kann kleine lokale Änderungen verdecken.
+
+Der Browser prüft die ausgegebenen Matrizen, dieselbe Auswahl je Ansicht, den identischen Simulations-Hash und den Reset im Ruhemodus. Die Anzeige im Lasttest zählt nur die direkt eingesparten Modelldreiecke. Die Tabelle verwendet die Renderzähler der gesamten Szene.
+
 ## Phase 103 · Speicher über Szenenwechsel und Resets am 19.12.2026
 
 Windows 10.0.26300, Ryzen 7 5700X, RTX 4060 Ti über ANGLE D3D11, Edge 159.0.4402.55, Zeichenpuffer 660 × 531. Kern Playground mit Release-WASM über `npm run dev` in `examples/web-demo` auf Port 5173. Im Projektverzeichnis mit dem vorhandenen Playwright aus dem benachbarten Shooter-Projekt ausführen. Für einen anderen Chromium-Pfad dient `KERN_BROWSER`.

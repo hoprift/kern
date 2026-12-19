@@ -369,6 +369,11 @@ function frame(now: number): void {
     scene.frame?.(dt);
     const target=scene.cameraTarget?.();
     if(sceneId!=='stress') viewport.updateCamera(dt,target,freeMove,freeFast,director.shot(scene.engine.raw.tick,target));
+    if(scene.prepareView){
+      const start=performance.now();
+      scene.prepareView();
+      applyMs+=performance.now()-start;
+    }
     atmosphere.frame(scene.engine.raw.sim_time,dt,running && !document.hidden && !replay.busy(),target?.position);
     const q=viewport.camera.quaternion;
     const heading=Math.atan2(-2*(q.x*q.z+q.w*q.y),1-2*(q.y*q.y+q.x*q.x));

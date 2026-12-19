@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { disposeObject } from '@kern/renderer-three';
+import { disposeObject, SpatialBatch, type DetailMode } from '@kern/renderer-three';
 import { EngineBridge, type Snapshot } from '../../../../packages/engine-runtime/src/engine-bridge.ts';
 import { syncFractures } from '../../../../packages/engine-runtime/src/fractures.ts';
 import { debrisBatches } from './debris.ts';
@@ -60,6 +60,9 @@ class SandboxScene implements DemoScene {
   private readonly slots = new Map<number, Slot>();
   private spheres: THREE.InstancedMesh | null = null;
   private boxes: THREE.InstancedMesh | null = null;
+  private batches:SpatialBatch[]=[];
+  private detail:DetailMode='auto';
+  private readonly visibility=el('p',{id:'load-visible'});
   private readonly cars: CarModel[] = [];
   private walls: THREE.Group | null = null;
   private readonly info = el('span');
@@ -160,7 +163,11 @@ class SandboxScene implements DemoScene {
         ctx.rebuild();
       });
       mode.id='load-mode';
+      const detail=selectInput([['auto','Sichtfeld + Detailstufen'],['cull','Nur Sichtfeld'],['full','Alle Details']],
+        this.detail,value=>{this.detail=value as DetailMode;});
+      detail.id='load-detail';
       ctx.settings.append(section('Lasttest',row('Testkörper',count),row('Aufbau',mode),
+        row('Darstellung',detail),this.visibility,
         el('p',{},'Beim Kugelregen kommt ein Fahrzeug hinzu. Das dichte Raster erzeugt viele Kontakte im ersten Tick. Mit Klick ruhende Körper anstoßen.')));
     }
     if(state.scenario==='load' || state.scenario==='wall'){
@@ -302,6 +309,7 @@ class SandboxScene implements DemoScene {
   }
 
   private rebuildMeshes(): void {
+    this.clearBatches();
     this.restingSince=undefined;
     this.frozen=undefined;
     for (const m of [this.spheres, this.boxes]) {
@@ -324,6 +332,10 @@ class SandboxScene implements DemoScene {
     // Instance matrices carry the entity scale = diameter / edge length.
     this.spheres = make(new THREE.SphereGeometry(0.5, 16, 10), nS, 0x5aa9ff);
     this.boxes = make(new THREE.BoxGeometry(1, 1, 1), nB, 0xd9a441);
+    if(state.scenario==='load'){
+      if(nS)this.batches.push(new SpatialBatch(this.spheres,.5,new THREE.SphereGeometry(.5,8,6)));
+      if(nB)this.batches.push(new SpatialBatch(this.boxes,Math.sqrt(3)/2));
+    }
     if(this.cameraLab){
       const material=this.boxes.material as THREE.MeshStandardMaterial;
       material.color.set(0xffffff);
@@ -446,6 +458,7 @@ class SandboxScene implements DemoScene {
   apply(s: Snapshot): void {
     if (s===this.frozen) return;
     const d = s.data;
+    let dirty=!this.batches.length;
     for (let i = 0; i < s.count; i++) {
       if (this.avatar && s.ids[i]===this.sandbox.actor) {
         this.tmp.fromArray(d,i*s.stride);
@@ -462,7 +475,10 @@ class SandboxScene implements DemoScene {
         // Avoid allocating a typed-array view per instance on every frame.
         const dst=slot.mesh.instanceMatrix.array;
         const start=slot.index*16;
-        for(let k=0;k<16;k++)dst[start+k]=d[o+k];
+        for(let k=0;k<16;k++){
+          if(!dirty&&dst[start+k]!==d[o+k])dirty=true;
+          dst[start+k]=d[o+k];
+        }
       } else if (slot.car) {
         this.tmp.fromArray(d, o);
         const root = slot.car.root;
@@ -476,8 +492,30 @@ class SandboxScene implements DemoScene {
       mesh.instanceMatrix.needsUpdate=true;
       mesh.boundingSphere=null;
     }
-    if (this.spheres) { this.spheres.instanceMatrix.needsUpdate = true; this.spheres.boundingSphere=null; }
-    if (this.boxes) { this.boxes.instanceMatrix.needsUpdate = true; this.boxes.boundingSphere=null; }
+    if (dirty&&this.spheres) { this.spheres.instanceMatrix.needsUpdate = true; this.spheres.boundingSphere=null; }
+    if (dirty&&this.boxes) { this.boxes.instanceMatrix.needsUpdate = true; this.boxes.boundingSphere=null; }
+  }
+
+  private clearBatches(){
+    for(const batch of this.batches)batch.dispose();
+    this.batches.length=0;
+  }
+
+  prepareView(){
+    if(!this.batches.length)return;
+    const {camera,renderer}=this.ctx.viewport;
+    camera.updateMatrixWorld();
+    let visible=0,far=0,saved=0;
+    for(const batch of this.batches){
+      batch.update(camera,renderer.domElement.height,this.detail,renderer.shadowMap.enabled);
+      visible+=batch.grid.nearCount+batch.grid.farCount;
+      far+=batch.grid.farCount;
+      saved+=batch.savedTriangles;
+    }
+    const total=(this.boxes?.count??0)+(this.spheres?.count??0);
+    const label=this.detail==='full'?total+' Instanzen · volle Auflösung':
+      visible+' / '+total+' gezeichnet · '+far+' vereinfacht · '+saved+' Dreiecke eingespart';
+    if(this.visibility.textContent!==label)this.visibility.textContent=label;
   }
 
   frame(dt:number): void {
@@ -566,6 +604,7 @@ class SandboxScene implements DemoScene {
   }
 
   dispose(): void {
+    this.clearBatches();
     this.terrainLab?.dispose();
     this.cameraLab?.dispose();
     this.queries?.dispose();

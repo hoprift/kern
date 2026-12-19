@@ -49,6 +49,8 @@ export interface DemoScene {
   pick(clientX: number, clientY: number): number;
   /** Per-frame hook after rendering data was applied (HUD etc.). */
   frame?(dt: number): void;
+  /** Update view-dependent render data after the final camera pose. */
+  prepareView?(): void;
   hudMode?():string;
   /** Present if the scene can be recorded and rebuilt for replays. */
   replayMeta?(): ReplayMeta;
