@@ -2,6 +2,8 @@
 
 ## Hoprift-Plattform
 
+- Die API unterstützt die optionale Anbindung an Hoprift Ops. Migration 0010 ergänzt die Spieldauer für neue Ergebnisse. Studio meldet Generierungszeiten, die Spiel-Bridge erfasst Instanzmetriken und MCP kann Werkzeugaufrufe der zugehörigen Anfrage zuordnen.
+
 - Die API speichert die Spielerwahl pro Studio-Projekt und behandelt ältere Stände als Einzelspieler. Partys und Warteschlangen prüfen die serverseitige Raumfreigabe. Alte Einladungen zu gesperrten Spielen bleiben unwirksam.
 
 ## Kern 0.37.0 · Blöcke 15 bis 24

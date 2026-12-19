@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+[Hoprift Ops](platform/README.md) lässt sich pro Umgebung zuschalten. Vor dem Aktivieren die Konto- und Spieldaten abgleichen. Ohne konfigurierte Richtlinienabfrage bleiben die bisherigen Zugriffsprüfungen aktiv. Mit konfigurierter Abfrage lehnt die API Anfragen bei einem Ausfall des Richtliniendienstes ab. [MCP-Ereignisse](tools/mcp-telemetry.md) benötigen eigene Prozessvariablen.
+
 Die [Studio-API](platform/studio-api.md) verlangt bei neuen Projekten die Spielerwahl. Alte Stände bleiben solo. Studio-Multiplayer läuft bis zur Anbindung einer geprüften Raum-Runtime als lokale Vorschau. Tests in `platform/api` mit `cargo build` und `node studio-test.mjs` verwenden eine temporäre Datenbank.
 
 Studio erstellt und ändert Welten per Prompt. Die Konto-API übergibt den gespeicherten Stand an Forma. Die Tests umfassen Marea, Frostpine Pass und Copper Bend.

@@ -1,5 +1,11 @@
 # TASKS
 
+## Hoprift Ops
+
+- [x] Plattformdaten, Studio-Speichervorgänge und Spielmetriken an Ops übertragen.
+- [x] Berichte Konten zuordnen und Moderationsentscheidungen in der API durchsetzen.
+- [x] MCP-Aufrufe und angeforderte Funktionen mit W3C-Trace-IDs erfassen.
+
 ## Blöcke 15 bis 24 · Kern 0.37
 
 - [x] 15–17 · Bewegungsprofile, Objektgriff, wiederholbare Ereignisse.
