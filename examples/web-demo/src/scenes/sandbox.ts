@@ -450,7 +450,7 @@ class SandboxScene implements DemoScene {
         this.report.textContent+=' · '+BREAK_MATERIALS[last.material].label+' bei '+last.impulse.toFixed(1)+' N·s';
       }
     }
-    return this.engine.syncMatrices();
+    return this.engine.syncMatrices(!!this.lab);
   }
 
   apply(s: Snapshot): void {

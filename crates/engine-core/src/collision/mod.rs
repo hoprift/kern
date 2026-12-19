@@ -1512,7 +1512,9 @@ pub(crate) fn aabb_vs_aabb(a: Aabb, b: Aabb) -> Option<Contact> {
     if !a.intersects(&b) {
         return None;
     }
-    let overlap = a.max.min(b.max) - a.min.max(b.min);
+    // The intersection width underestimates separation when one interval
+    // contains the other, e.g. a thin wall fully inside a moving box.
+    let overlap = (a.max - b.min).min(b.max - a.min);
     let delta = a.center() - b.center();
     let (axis, depth) = [(0, overlap.x), (1, overlap.y), (2, overlap.z)]
         .into_iter()

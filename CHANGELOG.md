@@ -12,6 +12,12 @@ Das private npm-Archiv exportiert `rigFromPreset` und Kameratypen bei unverände
 
 Die API prüft die Kontozuordnung offener Spielstände und verwaltet Spielwechsel und Beitrittsfehler pro Party-Start. Der lokale Server verwendet den Speicheradapter des Game SDK.
 
+## Phase 107 · 19.12.2026
+
+- Schnelle planare Boxen erfassen schmale Hindernisse auch an den Außenkanten. Anfangsüberlappungen werden vor schnellen Bewegungen korrigiert.
+- Schnell rotierende Boxen prüfen Zwischenwinkel gegen statische Formen. Bei zusammengesetzten Körpern bleiben Öffnungen frei.
+- Der Kontaktprüfstand zeigt den Stoppwinkel und die Körperpositionen zum Zeitpunkt der Kontaktmessung.
+
 ## Phase 106 · 19.12.2026
 
 - Räumliche Abfragen teilen sich bei größeren Paketen ein Raster für dynamische Ziele.

@@ -1,8 +1,8 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 106 · Kern 0.22.0**
+**Stand 19.12.2026 · Phase 107 · Kern 0.22.0**
 
-## Entwicklungsplan für Phase 86 bis 106
+## Entwicklungsplan für Phase 86 bis 107
 
 Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweise aus und prüfen neue Funktionen zuerst im Kern Playground.
 
@@ -29,6 +29,13 @@ Der Videoexport ist zurückgestellt. Wir bauen die vorhandene Physik schrittweis
 | 104 | Sichtbarkeit und Detailstufen für Instanzgruppen |
 | 105 | Dynamische Instanzverwaltung |
 | 106 | Gebündelte räumliche Abfragen |
+| 107 | Schnelle und rotierende Boxen an schmalen Hindernissen |
+
+## Phase 107 · Schnelle und rotierende Boxen
+
+Planare Boxen prüfen bei schneller Bewegung ihre gesamte Grundfläche gegen statische Boxen innerhalb ihres Höhenbereichs. Vor schnellen Bewegungen löst der Core anfängliche Überlappungen auf.
+
+Für schnell rotierende dynamische Boxen bestimmen Eckenweg und kleinste Halbausdehnung die Zahl der Teilschritte (maximal 128). Bei zunehmender Eindringtiefe an einer statischen Form grenzt der Core den Kontakt mit zehn Halbierungen ein und stoppt die Drehung. Zusammengesetzte Körper prüfen jedes Teil einzeln. Das Verfahren ist eine Näherung ohne vollständige Drehimpulsantwort. Höhenfelder und Paare beweglicher Körper bleiben beim bisherigen Verfahren.
 
 ## Phase 106 · Räumliche Abfragen
 

@@ -14,9 +14,13 @@ try {
   const scenario=page.locator('#scene-settings select').filter({has:page.locator('option[value="lab"]')});
   await scenario.selectOption('lab');
   await page.waitForSelector('#lab-peak');
+  const angle=async()=>parseFloat(await page.textContent('#lab-angle'));
+  await page.waitForFunction(()=>document.querySelector('#lab-angle').textContent==='0.00°');
   await page.keyboard.press('n');
   await page.waitForFunction(()=>parseFloat(document.querySelector('#lab-peak').textContent)>1700);
   assert.ok(Number(await page.textContent('#lab-count'))>=8);
+  const stopped=await angle();
+  assert.ok(stopped>35&&stopped<45);
   await page.uncheck('#lab-vectors');
   await page.check('#lab-vectors');
   async function drop(mode){
@@ -34,6 +38,7 @@ try {
   assert.ok(await drop('0')>2.9);
   await page.click('#btn-reset');
   await page.waitForFunction(()=>document.querySelector('#lab-count').textContent==='0');
+  assert.equal(await angle(),0);
   await scenario.selectOption('interaction');
   await page.waitForFunction(()=>window.playground.scene?.engine.raw.entity_count===12);
   assert.equal(await page.locator('#lab-count').count(),0);

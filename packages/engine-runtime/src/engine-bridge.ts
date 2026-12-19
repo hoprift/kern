@@ -66,9 +66,9 @@ export class EngineBridge {
     return this.view(count, TRANSFORM_STRIDE);
   }
 
-  /** Interpolated 4x4 matrices, stride 16 (for InstancedMesh). */
-  syncMatrices(): Snapshot {
-    const count = this.raw.sync_matrices();
+  /** 4x4 matrices, stride 16. Use current for fixed-tick diagnostics. */
+  syncMatrices(current=false): Snapshot {
+    const count = current ? this.raw.sync_current_matrices() : this.raw.sync_matrices();
     return this.view(count, MATRIX_STRIDE);
   }
 

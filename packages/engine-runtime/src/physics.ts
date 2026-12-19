@@ -74,7 +74,7 @@ export interface SandboxEntity {
 export interface Sandbox {
   terrain?:TerrainHeights;
   rig?:{loads:number[];mounts:number[]};
-  lab?:{frame:number;center:Float32Array;parts:Float32Array;edge:number;through:number;strike:number;drops:number[]};
+  lab?:{frame:number;center:Float32Array;parts:Float32Array;edge:number;through:number;strike:number;drops:number[];rotor:number};
   observer?:number;
   passages?:{crate:number;vehicle:number;gate:number};
   distraction?:number;
@@ -245,12 +245,17 @@ export function buildSandbox(raw: PhysicsRaw, scenario: SandboxScenario, load:Lo
     // Only the edge of this fast cube crosses the thin wall.
     raw.add_static_box(5.6,1,-2.7,.5,1,.01,0);
     const edge=add(spawnBody(raw,'box',[5,1,2],.4,[0,0,-1800],{restitution:0,gravityScale:0}),'box',.4);
+    // At 60 Hz the bar would turn 90 degrees in one tick, missing the post at both endpoints.
+    raw.add_static_box(-3.75,1,-4.25,.04,1,.04,0);
+    const rotor=spawnBody(raw,'box',[-5,1,-3],1,[0,0,0],{gravityScale:0,restitution:0});
+    raw.set_collider_obb(rotor,new Float32Array([2,.15,.1,0,0,0,1]));
+    raw.set_angular_velocity(rotor,0,30*Math.PI,0);
     const drops=[-5,5].map((x,i)=>{
       const pad=raw.add_static_box(x,.1,5,1.3,.1,1.3,0);
       if(!raw.set_static_material(pad,i?.9:.15,i?.85:0)) throw Error('Invalid surface');
       return add(spawnBody(raw,'sphere',[x,4,5],1,[0,0,0],{restitution:0}),'sphere',1);
     });
-    return {entities,actor:undefined,car,halfExtent:half,lab:{frame,center,parts,edge,through,strike,drops},note:SANDBOX_SCENARIOS.lab};
+    return {entities,actor:undefined,car,halfExtent:half,lab:{frame,center,parts,edge,through,strike,drops,rotor},note:SANDBOX_SCENARIOS.lab};
   }
   if (scenario==='navigation') {
     half=15;

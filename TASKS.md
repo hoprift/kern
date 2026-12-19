@@ -650,9 +650,13 @@ Offen aus Phase 70 bleiben die Wartezeiten bei voller Rennbelegung sowie die CPU
 
 - [x] Räumliche Abfragen mit vielen dynamischen Zielen messen. Trefferreihenfolge und Filter bei gleichzeitigen Abfragen, Bewegung und Entfernen prüfen.
 
-## Phase 107 · Vorschlag
+## Phase 107
 
-- [ ] Schnelle Körper und rotierende Boxen gegen dünne Wände und Kanten prüfen. Grenzfälle als reproduzierbare Regressionstests sichern.
+- [x] Schnelle Körper und rotierende Boxen gegen dünne Wände und Kanten prüfen. Grenzfälle als reproduzierbare Regressionstests sichern.
+
+## Phase 108 · Vorschlag
+
+- [ ] Bei Replay-Abweichungen den ersten fehlerhaften Tick ermitteln, betroffene Entities und Komponenten mit Soll- und Istwerten ausgeben und durch gezielte Abweichungen testen.
 
 ## Offen
 - [ ] Fahrgefühl, Sprünge, Trefferfolgen und Bildzeiten auf echter Grafikhardware beurteilen. Multiplayer über getrennte Rechner mit realen Netzbedingungen prüfen.

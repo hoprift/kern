@@ -205,12 +205,20 @@ pub fn pack_transforms(engine: &Engine, out: &mut Vec<f32>, ids: &mut Vec<u32>) 
 /// Like [`pack_transforms`] but writes ready-to-upload 4×4 matrices, so a
 /// Three.js `InstancedMesh` can copy the whole block with one `set()`.
 pub fn pack_matrices(engine: &Engine, out: &mut Vec<f32>, ids: &mut Vec<u32>) -> usize {
+    write_matrices(engine.interpolated_transforms(), out, ids)
+}
+
+fn write_matrices(
+    transforms: impl ExactSizeIterator<Item = (EntityId, Transform)>,
+    out: &mut Vec<f32>,
+    ids: &mut Vec<u32>,
+) -> usize {
     out.clear();
     ids.clear();
-    let count = engine.world().len();
+    let count = transforms.len();
     ids.reserve(count);
     out.reserve(count * 16);
-    for (id, t) in engine.interpolated_transforms() {
+    for (id, t) in transforms {
         ids.push(id.to_bits());
         out.extend_from_slice(
             &Mat4::from_scale_rotation_translation(t.scale, t.rotation, t.position).to_cols_array(),
@@ -847,6 +855,12 @@ impl WasmEngine {
     /// Packs interpolated 4×4 matrices (stride 16) into the shared buffer.
     pub fn sync_matrices(&mut self) -> u32 {
         pack_matrices(&self.engine, &mut self.buffer, &mut self.ids) as u32
+    }
+
+    /// Matches debug contacts from the latest completed fixed tick.
+    pub fn sync_current_matrices(&mut self) -> u32 {
+        let transforms = self.engine.world().iter().map(|e| (e.id(), e.transform));
+        write_matrices(transforms, &mut self.buffer, &mut self.ids) as u32
     }
 
     /// Address of the export buffer in WASM memory (valid until the next sync).

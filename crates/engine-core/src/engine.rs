@@ -1,4 +1,5 @@
 mod queries;
+mod rotation;
 use glam::{Quat, Vec2, Vec3};
 pub use queries::{QueryGrid, QueryStats};
 
@@ -945,14 +946,6 @@ impl Engine {
                 ..
             }) = entity.collider.as_mut()
             {
-                if entity.body.is_some_and(|b| b.kind != BodyKind::Static)
-                    && entity.velocity.angular != Vec3::ZERO
-                {
-                    entity.transform.rotation =
-                        (Quat::from_scaled_axis(entity.velocity.angular * dt)
-                            * entity.transform.rotation)
-                            .normalize();
-                }
                 *rotation = entity.transform.rotation;
             }
             match (entity.body, entity.collider) {
@@ -1421,7 +1414,7 @@ fn step_body(
             entity.velocity.linear /= 1.0 + body.damping * dt;
         }
     }
-    let collider = crate::collision::Collider {
+    let mut collider = crate::collision::Collider {
         restitution: body.restitution,
         ..collider
     };
@@ -1441,7 +1434,6 @@ fn step_body(
         .map(|(c, _)| ccd_substeps(c.shape, entity.velocity.linear, dt, cfg))
         .max()
         .unwrap_or(1);
-    let h = dt / steps as f32;
     let mut contacts = 0;
     let size = parts()
         .map(|(part, _)| match part.shape {
@@ -1449,22 +1441,64 @@ fn step_body(
             crate::Shape::Aabb { half } | crate::Shape::Obb { half, .. } => half.min_element(),
         })
         .fold(f32::INFINITY, f32::min);
-    for _ in 0..steps {
-        let travel = entity.velocity.linear * h;
+    let spin_steps = match collider.shape {
+        crate::Shape::Obb { half, .. }
+            if body.kind == BodyKind::Dynamic && entity.velocity.angular != Vec3::ZERO =>
+        {
+            rotation::steps(half, entity.velocity.angular, dt, size)
+        }
+        _ => 1,
+    };
+    let steps = steps.max(spin_steps);
+    let h = dt / steps as f32;
+    // Resolve initial penetration before a fast sweep can leave the obstacle
+    // through its opposite face. No extra simulation time is consumed.
+    let recover = body.kind == BodyKind::Dynamic
+        && (entity.velocity.linear.length() * h > size || spin_steps > 1);
+    for i in u32::from(!recover)..=steps {
+        if i != 0
+            && entity.velocity.angular != Vec3::ZERO
+            && matches!(collider.shape, crate::Shape::Obb { .. })
+        {
+            if spin_steps > 1 {
+                contacts +=
+                    rotation::advance(entity, collider, statics, scratch, h, trace.as_deref_mut());
+            } else if i == 1 {
+                entity.transform.rotation = (Quat::from_scaled_axis(entity.velocity.angular * dt)
+                    * entity.transform.rotation)
+                    .normalize();
+            }
+            if let crate::Shape::Obb { rotation, .. } = &mut collider.shape {
+                *rotation = entity.transform.rotation;
+            }
+            entity.collider.as_mut().expect("body collider").shape = collider.shape;
+        }
+        let parts = || {
+            crate::entity::compound::parts(
+                entity.compound.as_deref(),
+                collider,
+                entity.transform.rotation,
+            )
+        };
+        let travel = if i == 0 {
+            Vec3::ZERO
+        } else {
+            entity.velocity.linear * h
+        };
         let start = entity.transform.position;
         let mut fraction = 1_f32;
         if body.kind == BodyKind::Dynamic && travel.length() > size {
             for (part, offset) in parts() {
                 let p = start + offset;
                 let len = travel.length();
-                if !part.planar {
-                    if let crate::Shape::Sphere { radius } = part.shape {
-                        if let Some(hit) = statics.sweep_ball(p, travel, radius) {
-                            fraction = fraction.min(hit.distance(p) / len);
-                        }
-                    } else if let Some(t) = statics.sweep_box(part.shape, p, travel) {
-                        fraction = fraction.min(t);
+                if let crate::Shape::Sphere { radius } = part.shape {
+                    if !part.planar
+                        && let Some(hit) = statics.sweep_ball(p, travel, radius)
+                    {
+                        fraction = fraction.min(hit.distance(p) / len);
                     }
+                } else if let Some(t) = statics.sweep_box(&part, p, travel) {
+                    fraction = fraction.min(t);
                 }
                 if let Some(hit) = statics.raycast(p, travel, len) {
                     fraction = fraction.min(hit.distance / len);

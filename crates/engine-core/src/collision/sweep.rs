@@ -1,10 +1,10 @@
 //! Translational continuous SAT for two boxes with fixed orientations.
-use super::{Shape, StaticColliders, StaticShape};
+use super::{Collider, Shape, StaticColliders, StaticShape};
 use glam::{Quat, Vec3};
 
 impl StaticColliders {
-    pub(crate) fn sweep_box(&self, shape: Shape, p: Vec3, travel: Vec3) -> Option<f32> {
-        let (a, qa) = match shape {
+    pub(crate) fn sweep_box(&self, collider: &Collider, p: Vec3, travel: Vec3) -> Option<f32> {
+        let (a, qa) = match collider.shape {
             Shape::Aabb { half } => (half, Quat::IDENTITY),
             Shape::Obb { half, rotation } => (half, rotation),
             _ => return None,
@@ -13,6 +13,9 @@ impl StaticColliders {
         let u = axes.map(|x| qa * x);
         let mut best = 1.;
         'obstacle: for item in &self.items {
+            if collider.planar && collider.span.is_some_and(|s| !s.blocks(p, &item.bounds)) {
+                continue;
+            }
             let (q, b, qb) = match item.shape {
                 StaticShape::Box { center, half, yaw } => {
                     (center, half, Quat::from_rotation_y(yaw))

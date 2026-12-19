@@ -11,6 +11,23 @@ export function contactLab(root:T.Group,raw:PhysicsRaw,memory:WebAssembly.Memory
   marker.renderOrder=8;
   frame.add(marker);
   const cube=new T.BoxGeometry();
+  const rotor=new T.Mesh(cube,new T.MeshStandardMaterial({color:0xff9a32}));
+  rotor.matrixAutoUpdate=false;
+  rotor.castShadow=true;
+  const pivot=new T.Mesh(new T.CylinderGeometry(.14,.14,1.3,24),new T.MeshStandardMaterial({color:0x58dec5}));
+  pivot.position.set(-5,.65,-3);
+  const path=new T.Group();
+  const arc=new T.LineBasicMaterial({color:0x54f3dc});
+  for(const sign of [-1,1]){
+    const points=Array.from({length:49},(_,i)=>{
+      const a=i*Math.PI/96;
+      return new T.Vector3(-5+sign*2*Math.cos(a),1,-3-sign*2*Math.sin(a));
+    });
+    path.add(new T.Line(new T.BufferGeometry().setFromPoints(points),arc));
+  }
+  path.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(5,1,2),new T.Vector3(5,1,-2.49)]),arc));
+  root.add(rotor,pivot,path);
+  const angle=el('output',{id:'lab-angle'});
   const bars=[0xffac47,0x55cdeb,0xf5dfb1].map(color=>{
     const mesh=new T.Mesh(cube,new T.MeshStandardMaterial({color}));
     mesh.castShadow=mesh.receiveShadow=true;
@@ -31,7 +48,7 @@ export function contactLab(root:T.Group,raw:PhysicsRaw,memory:WebAssembly.Memory
   lines.renderOrder=6;
   root.add(dots,lines);
   const matrix=new T.Matrix4(),p=new T.Vector3(),v=new T.Vector3();
-  const toggle=checkbox(true,on=>{marker.visible=dots.visible=lines.visible=on;});
+  const toggle=checkbox(true,on=>{marker.visible=dots.visible=lines.visible=path.visible=on;});
   toggle.id='lab-vectors';
   const count=el('output',{id:'lab-count'}),peak=el('output',{id:'lab-peak'}),force=el('output');
   const rule=(id:string,label:string)=>{
@@ -42,15 +59,19 @@ export function contactLab(root:T.Group,raw:PhysicsRaw,memory:WebAssembly.Memory
   const friction=rule('lab-friction','Geometrisches Mittel');
   const bounce=rule('lab-bounce','Standard · Maximum');
   const panel=section('Kontaktprüfstand',
+    row('Drehwinkel',angle),
+    el('p',{},'Mit N einen Tick ausführen. Der orange Balken dreht sich gegen einen 8 cm breiten Pfosten. Türkis zeigt die Viertelkreise der Enden und die Flugbahn des Würfels.'),
     el('p',{},'Die mittlere Kugel rollt durch den Rahmen. Die rechte trifft den leichten Pfosten. Pink markiert den Schwerpunkt.'),
     row('Reibung',friction),row('Rückprall',bounce),
     row('Kontakte anzeigen',toggle),row('Kontaktproben',count),row('Impuls im Tick',peak),row('Mittlere Kraft',force),
     el('p',{},'Gelb zeigt geschätzte Kontaktpunkte und Normalen, Rot die Impulsrichtung. Die Länge ist logarithmisch skaliert. Angezeigt wird der stärkste Einzelimpuls je Tick.'),
     el('p',{},'Die graue Platte dämpft, die grüne federt bei Standardwerten zurück. Ein Regelwechsel startet den Versuch neu. Mit N den ersten Tick prüfen. Der schnelle Würfel streift die 2 cm dünne Wand.'));
-  let id=0;
+  let id=0,rotorId=0;
+  const scale=new T.Vector3(4,.3,.2);
   function reset(lab:NonNullable<Sandbox['lab']>){
     raw.set_material_rules(Number(friction.value),Number(bounce.value));
     id=lab.frame;
+    rotorId=lab.rotor;
     bars.forEach((bar,i)=>{
       bar.position.fromArray(lab.parts,i*7).sub(v.fromArray(lab.center));
       bar.scale.fromArray(lab.parts,i*7+3).multiplyScalar(2);
@@ -58,6 +79,14 @@ export function contactLab(root:T.Group,raw:PhysicsRaw,memory:WebAssembly.Memory
     dots.count=0;lines.geometry.setDrawRange(0,0);
   }
   function apply(s:Snapshot,i:number){
+    if(s.ids[i]===rotorId){
+      rotor.matrix.fromArray(s.data,i*s.stride).scale(scale);
+      rotor.matrixWorldNeedsUpdate=true;
+      const m=rotor.matrix.elements;
+      const label=(Math.atan2(-m[2],m[0])*180/Math.PI).toFixed(2)+'°';
+      if(angle.textContent!==label)angle.textContent=label;
+      return true;
+    }
     if(s.ids[i]!==id)return false;
     frame.matrix.fromArray(s.data,i*s.stride);
     frame.matrixWorldNeedsUpdate=true;
@@ -90,6 +119,11 @@ export function contactLab(root:T.Group,raw:PhysicsRaw,memory:WebAssembly.Memory
   }
   return {panel,reset,apply,draw,dispose(){
     dots.dispose();cube.dispose();
+    rotor.material.dispose();
+    pivot.geometry.dispose();pivot.material.dispose();
+    arc.dispose();
+    for(const line of path.children)(line as T.Line).geometry.dispose();
+    rotor.removeFromParent();pivot.removeFromParent();path.removeFromParent();
     for(const o of [dots,lines,marker]){o.geometry.dispose();o.material.dispose();}
     for(const bar of bars)bar.material.dispose();
     frame.removeFromParent();dots.removeFromParent();lines.removeFromParent();
