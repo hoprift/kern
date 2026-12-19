@@ -6,14 +6,23 @@ import {missionSource,type MissionBundle} from '../packages/engine-runtime/src/f
 import {loadForma} from '../packages/engine-runtime/src/sdk.ts'
 import {worldKey} from '../packages/engine-runtime/src/forma/profile.ts'
 
-export async function exportMission(root:string,prompt:string,seconds=90):Promise<MissionBundle>{
+export async function exportMission(root:string,prompt:string,seconds=90,from?:string):Promise<MissionBundle>{
   if(typeof prompt!=='string'||!prompt.trim()||prompt.length>1000||!Number.isInteger(seconds)||seconds<1||seconds>3600)
     throw Error('Forma erwartet eine Weltidee und 1 bis 3600 Sekunden')
   const cwd=resolve(process.env.FORMA_ROOT||join(root,'../agent-threejs-os'))
   if(!existsSync(join(cwd,'tools/studio-account.ts')))throw Error('Forma-Worker fehlt. FORMA_ROOT prüfen.')
   const temp=join(root,'.engine','forma-temp')
   mkdirSync(temp,{recursive:true})
-  const marea=/^marea$/i.test(prompt.trim())
+  // Only restore layouts issued by the local worker. Clients never supply layout JSON.
+  const layouts=join(root,'.engine','forma-layouts')
+  let previousLayout:unknown
+  if(from!==undefined){
+    if(typeof from!=='string'||!/^[a-f0-9]{64}$/.test(from))throw Error('Ungültiger Forma-Ausgangsstand')
+    const file=join(layouts,from+'.json')
+    if(!existsSync(file))throw Error('Lokales Forma-Layout fehlt. Für Weltänderungen das ursprüngliche Projekt öffnen.')
+    previousLayout=JSON.parse(readFileSync(file,'utf8'))
+  }
+  const marea=from===undefined&&/^marea$/i.test(prompt.trim())
   const output=await new Promise<string>((ok,fail)=>{
     const child=execFile(process.execPath,['--import','tsx','tools/studio-account.ts'],{
       cwd,windowsHide:true,timeout:30000,maxBuffer:32*1024*1024,encoding:'utf8',
@@ -23,10 +32,16 @@ export async function exportMission(root:string,prompt:string,seconds=90):Promis
       else ok(stdout)
     })
     child.stdin!.on('error',()=>{})
-    child.stdin!.end(JSON.stringify({id:randomUUID(),owner:'kern-preview',previous:null,prompt:marea?null:prompt}))
+    child.stdin!.end(JSON.stringify({id:randomUUID(),owner:'kern-preview',previous:null,layout:previousLayout,prompt:marea?null:prompt}))
   })
   // Never expose the private editing archive or rebuild geometry from the layout.
   const {files,pin,layout}=JSON.parse(output)
+  if(layout&&/^[a-f0-9]{64}$/.test(pin.manifestHash)){
+    mkdirSync(layouts,{recursive:true})
+    const path=join(layouts,pin.manifestHash+'.json')
+    try{writeFileSync(path,JSON.stringify(layout),{flag:'wx'})}
+    catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e}
+  }
   return {files,pin,options:{title:layout?.name??'Marea',ordered:layout?.ordered??true,target:layout?.target,seconds}}
 }
 

@@ -1,5 +1,11 @@
 # TASKS
 
+## Block 9 · Folgeprompts
+
+- [x] 149–150 · Ausgangsversion auswerten und einzelne Regeln, Ziele, Gegner und Darstellung anpassen.
+- [x] 151–152 · Forma-Layout fortschreiben und lokale Projektversionen mit Verzweigungen sichern.
+- [x] 153–154 · Siege und Replays vergleichen, Vorschau und Wiederherstellung im Browser prüfen.
+
 - [x] Freie Forma-Karten im Studio-Konto anlegen, bearbeiten, wiederherstellen und kopieren.
 
 - [x] Studio-Konten mit Forma-Insel, Projektkopie und PostgreSQL-Wiederherstellung testen.

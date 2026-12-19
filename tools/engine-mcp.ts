@@ -71,7 +71,7 @@ const planFields={
 export const TOOLS: ToolDef[] = [
   {name:'forma_mission',title:'Forma-Welt mit Ziellauf oder Infiltration',readOnly:false,
     description:'Forma erzeugt Welt, Props, Wege und Zielmarker. Kern prüft Boden, Wegvarianten, Sieg und Replay. Optional als lokales Playground-Paket speichern.',
-    inputSchema:obj({prompt:str('Weltidee oder vollständige Spielidee mit Zeitlimit im Modus prompt',{maxLength:1000}),mode:str('Missionsmodus',{enum:['run','infiltration','prompt']}),
+    inputSchema:obj({base:str('Optionaler Dateiname aus .engine/forma-games für einen Folgeprompt'),prompt:str('Weltidee, Spielidee im Modus prompt oder Folgeprompt bei base',{maxLength:1000}),mode:str('Missionsmodus',{enum:['run','infiltration','prompt']}),
       barrier:str('ID des Forma-Props als Schranke'),guards:{type:'array',maxItems:12,items:obj({spawn:str('Zielmarker'),patrol:str('Patrouillenziel')},['spawn'])},
       seconds:int('Zeitlimit',1,3600),save:bool('Lokal in .engine speichern')},['prompt']),
     run:op('forma_mission')},

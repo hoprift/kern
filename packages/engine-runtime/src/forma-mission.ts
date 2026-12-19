@@ -1,4 +1,5 @@
-import {planMission,type MissionPlan} from './mission-plan.ts'
+import {reviseMission} from './mission-edits.ts'
+import type {MissionPlan} from './mission-plan.ts'
 import {composeMission} from './mission-rules.ts'
 import type {WorldSource} from './session.ts'
 import type {EngineRuntime} from './engine-bridge.ts'
@@ -16,6 +17,7 @@ export interface MissionOptions {
   target?:number
   mode?:'run'|'infiltration'|'prompt'
   idea?:string
+  edits?:string[]
   guards?:{spawn:string;patrol?:string}[]
   barrier?:string
 }
@@ -196,7 +198,8 @@ function testMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions,p
 }
 
 export function prepareMission(rt:EngineRuntime,world:WorldSource,options:MissionOptions={}){
-  const plan=options.mode==='prompt'?planMission(options.idea??''):undefined
+  if(options.edits!==undefined&&options.mode!=='prompt')throw Error('Folgeprompts benötigen eine Spielidee')
+  const plan=options.mode==='prompt'?reviseMission(options.idea??'',options.edits).plan:undefined
   const changes:string[]=[]
   let stationary=false
   let seconds=plan?.seconds??options.seconds??90

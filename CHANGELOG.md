@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.31.0 · Block 9 · 19.12.2026
+
+- [Folgeprompts](docs/mission-edits.md) für Forma-Spiele im Playground, SDK und über `forma_mission` mit `base`.
+- Vorschau mit Regeländerungen, Spieltests, Restleben und Zeitreserve. Projekte lokal erneut öffnen und von früheren Versionen weiterarbeiten.
+- Der lokale Forma-Worker bearbeitet vorhandene Studio-Layouts. Änderungen an Regeln und Darstellung verwenden das bisherige Weltpaket.
+
 ## Kern 0.30.0 · Block 8 · 19.12.2026
 
 - [Darstellungsprofile](docs/darstellung.md) für Forma-Missionen mit Tageszeit, Wetter, Schulterkamera und abgestimmten Anzeigen.

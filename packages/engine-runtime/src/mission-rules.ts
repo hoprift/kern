@@ -7,7 +7,7 @@ export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPla
   g.presentation=p.presentation
   if(p.kit)g.kit=p.kit
   if(p.gates){
-    if(p.kit?.mode==='trial')g.objective='Durchlaufe '+p.gates+' Tore vor Ablauf der Zeit. Shift sprintet, Leertaste springt zweimal.'
+    if(p.kit?.mode==='trial')g.objective='Durchlaufe '+p.gates+' Tore vor Ablauf der Zeit. Shift sprintet.'+(p.kit.doubleJump?' Leertaste springt zweimal.':'')
     return
   }
   const exit=goals.length-1
@@ -24,7 +24,7 @@ export function composeMission(g:GameDefinition,goals:FormaMarker[],p:MissionPla
     g.combat={weapon:{range:8,damage:25,cooldownMs:360},clear:p.clear,enemies:goals.slice(0,p.guards).map((m,i)=>{
       const next=p.hold?undefined:goals[i+1]
       return {id:'guard-'+(i+1),spawnMarker:m.id,spawn:point(m),patrolMarker:next?.id,patrol:next?point(next):undefined,
-        health:75,windupMs:p.difficulty==='hard'?700:950,range:p.kit?(i%2?6.5:1.9):3,damage,cooldownMs:1100,reward:300,speed:p.hold?(i%2?4.8:6):p.difficulty==='easy'?1.7:2.2,sight:13}
+        health:75,windupMs:(p.difficulty==='hard'?700:950)-p.aggression*175,range:p.kit?(i%2?6.5:1.9):3,damage,cooldownMs:1100,reward:300,speed:(p.hold?(i%2?4.8:6):p.difficulty==='easy'?1.7:2.2)*(1+p.aggression*.2),sight:13+p.aggression*3}
     })}
   }
   if(p.hold&&g.combat&&p.kit){

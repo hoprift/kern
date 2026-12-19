@@ -78,8 +78,8 @@ export default defineConfig({
           let body=''
           req.setEncoding('utf8')
           for await(const part of req){body+=part;if(body.length>4096)throw Error('Eingabe zu lang')}
-          const {prompt,seconds}=JSON.parse(body)
-          res.end(JSON.stringify(await exportMission(repoRoot,prompt,seconds)))
+          const {prompt,seconds,from}=JSON.parse(body)
+          res.end(JSON.stringify(await exportMission(repoRoot,prompt,seconds,from)))
         }catch(e){res.writeHead(400).end(JSON.stringify({error:(e as Error).message}))}
         finally{busy=false}
       })

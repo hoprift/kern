@@ -1,4 +1,6 @@
-# Level aus Forma · Kern 0.30.0
+# Level aus Forma · Kern 0.31.0
+
+Bestehende Prompt-Spiele lassen sich mit [Folgeprompts](mission-edits.md) weiterentwickeln.
 
 Wünsche zu Kamera, Tageszeit und Wetter fließen in ein [Darstellungsprofil](darstellung.md) ein.
 

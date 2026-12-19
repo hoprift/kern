@@ -8,7 +8,11 @@ Die englische README zeigt drei aktuelle Playground-Szenen. Die UI und die Detai
 
 Hoprift-Plattform · SDK 1.1 benötigt die API mit Migration 0006_party_join.sql und die benachbarte Website hoprift. Lokal wurde der gemeinsame Spielwechsel mit zwei Spielern inklusive Offline-Speicherung und Reload getestet.
 
-**Stand:** 19.12.2026 · Phase 148 · Kern 0.30.0
+**Stand:** 19.12.2026 · Phase 154 · Kern 0.31.0
+
+## Block 9 · Phasen 149 bis 154
+
+[Folgeprompts](docs/mission-edits.md) laufen über mission-edits.ts. Der Playground hält Projektversionen in IndexedDB. Der lokale Worker benötigt für räumliche Änderungen das zugehörige Layout unter .engine/forma-layouts. Marea unterstützt nur Änderungen ohne Umbau. Bei laufendem Playground auf 127.0.0.1:5173 prüft `node tools/mission154-browser.mjs --shots` Vorschau, Versionswechsel, Neuladen und Forma-Änderung. Aufnahmen liegen in .engine/phase154.
 
 ## Block 8 · Phasen 142 bis 148
 

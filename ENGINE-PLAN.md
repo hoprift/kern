@@ -1,6 +1,19 @@
 # Kern – Entwicklungsplan
 
-**Stand 19.12.2026 · Phase 148 · Kern 0.30.0**
+**Stand 19.12.2026 · Phase 154 · Kern 0.31.0**
+
+## Block 9 · Spiele per Prompt weiterentwickeln
+
+[Folgeprompts](docs/mission-edits.md) bearbeiten einen bestehenden Spielstand im Editor. Erst nach Vorschau und Bestätigung wird eine neue Projektversion aktiv.
+
+| Phase | Aufgabe |
+|---|---|
+| 149 | Ausgangsidee und Folgeprompts in Reihenfolge auswerten |
+| 150 | Regeln, Gegner, Ziele, Ausrüstung und Darstellung gezielt ändern |
+| 151 | Räumliche Änderungen an das ursprüngliche Forma-Layout übergeben |
+| 152 | Versionen lokal sichern, zurückgehen, wiederherstellen und verzweigen |
+| 153 | Siege, Replays und Reserven mit der Ausgangsversion vergleichen |
+| 154 | Änderungen im Playground prüfen, übernehmen oder verwerfen |
 
 ## Block 8 · Darstellung und Spielgefühl
 

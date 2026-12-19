@@ -27,6 +27,7 @@ import { ROOT } from './node-runtime.ts';
 import {exportMission,missionWorld,storeMission} from './forma-mission.ts'
 import {prepareMission} from '../packages/engine-runtime/src/forma-mission.ts'
 import {planMission} from '../packages/engine-runtime/src/mission-plan.ts'
+import {reviseBundle,compareMissions} from '../packages/engine-runtime/src/mission-edits.ts'
 import { Raster } from './png.ts';
 
 const fail = (code: string, error: string, extra: Record<string, unknown> = {}) => ({ ok: false as const, code, error, ...extra });
@@ -828,9 +829,24 @@ export function game_generate(opts:WriteOpts & {prompt?:string;plan?:GamePlan;id
   })
 }
 
-export function forma_mission(opts:{prompt:string;seconds?:number;mode?:'run'|'infiltration'|'prompt';barrier?:string;guards?:{spawn:string;patrol?:string}[];save?:boolean}){
+export function forma_mission(opts:{prompt:string;base?:string;seconds?:number;mode?:'run'|'infiltration'|'prompt';barrier?:string;guards?:{spawn:string;patrol?:string}[];save?:boolean}){
   return timed('forma_mission',async()=>{
     try{
+      if(opts.base!==undefined){
+        if(typeof opts.base!=='string'||!/^(?:[0-9a-f]{64}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\.json$/.test(opts.base))
+          throw Error('Dateiname eines lokal gespeicherten Forma-Pakets erwartet')
+        if(opts.mode||opts.seconds!==undefined||opts.guards||opts.barrier)throw Error('Mit base nur Folgeprompt und save angeben')
+        const base=JSON.parse(readFileSync(join(ROOT,'.engine','forma-games',opts.base),'utf8'))
+        const rt=await engineRuntime()
+        const previous=await missionWorld(base)
+        const before=prepareMission(rt,previous,base.options)
+        const next=await reviseBundle(base,opts.prompt,(prompt,from)=>exportMission(ROOT,prompt,90,from))
+        const world=next.worldChange?await missionWorld(next.bundle):previous
+        const result=prepareMission(rt,world,next.bundle.options)
+        const comparison=compareMissions(before,result)
+        const file=opts.save===true?storeMission(ROOT,next.bundle):undefined
+        return {ok:true,definition:result.definition,report:result.report,changes:next.changes,comparison,file}
+      }
       const plan=opts.mode==='prompt'?planMission(opts.prompt):undefined
       if(plan&&opts.seconds!==undefined)throw Error('Zeitlimit direkt in der Spielidee angeben')
       const data=await exportMission(ROOT,plan?.worldPrompt??opts.prompt,plan?.seconds??opts.seconds)

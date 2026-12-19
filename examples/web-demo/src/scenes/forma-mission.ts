@@ -1,3 +1,5 @@
+import {historyPanel,startProject,saveProject,type Project,type Checked} from './mission-history.ts'
+let project:Project|undefined
 import {palettes} from '../../../../packages/engine-runtime/src/presentation.ts'
 import {planMission} from '../../../../packages/engine-runtime/src/mission-plan.ts'
 import {Cache,Matrix4,InstancedMesh,type Mesh,Object3D,Vector3} from 'three'
@@ -11,7 +13,7 @@ import type {SceneContext} from './types.ts'
 
 // Use the trusted, bundled Forma runtime. Never import scripts from a supplied package.
 const runtimes=import.meta.glob<{loadWorld:LoadWorldFn}>('../../worlds/*/forma-world.js')
-let current:{bundle:MissionBundle;key:string;result:ReturnType<typeof prepareMission>}|undefined
+let current:Checked|undefined
 let mode:'run'|'infiltration'|'prompt'='run',barrierId=''
 let idea='Sammle drei Fundstücke in Marea und entkomme zwei Wachen in 60 Sekunden.'
 let draft='Frostpine Pass'
@@ -106,11 +108,39 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
   create.id='forma-create'
   const open=button('Paket laden',()=>file.click())
   file.onchange=()=>{const f=file.files?.[0];file.value='';if(f)void run(f)}
+  async function exportWorld(prompt:string,from?:string,seconds?:number):Promise<MissionBundle>{
+    const res=await fetch('/kern-forma',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt,from,seconds}),signal:ctx.signal})
+    if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Lokalen Entwicklungsserver starten oder ein Forma-Paket laden.')
+    const data=await res.json()
+    if(!res.ok)throw Error(data.error??'Export fehlgeschlagen')
+    return data
+  }
+  async function check(bundle:MissionBundle):Promise<Checked>{
+    const source=missionSource(bundle)
+    const world=await loadForma(source.base,bundle.pin,{fetch:source.fetch,signal:ctx.signal})
+    ctx.signal.throwIfAborted()
+    return {bundle,key:world.revision,result:prepareMission(ctx.runtime,world,bundle.options)}
+  }
+  async function activate(game:Checked,next?:Project){
+    if(ctx.signal.aborted||file.disabled)return
+    const saved=next?await saveProject(next,game.result.definition.title):undefined
+    if(ctx.signal.aborted||file.disabled)return
+    project=saved
+    current=game
+    const {options}=game.bundle
+    mode=options.mode??'run'
+    if(mode==='prompt')idea=options.idea!
+    else draft=options.title??draft
+    barrierId=options.barrier??''
+    apply(game.result.definition)
+  }
   async function run(local?:File){
     if(create.disabled||ctx.signal.aborted)return
     if(mode==='prompt')idea=prompt.value
     else draft=prompt.value
     create.disabled=open.disabled=select.disabled=prompt.disabled=barrier.disabled=true
+    history.inert=true
     note.textContent='Forma-Export und Wege werden geprüft …'
     try {
       let bundle:MissionBundle
@@ -119,30 +149,18 @@ export function missionPanel(ctx:SceneContext,g:GameDefinition,apply:(g:GameDefi
         bundle=JSON.parse(await local.text())
       }else{
         const plan=mode==='prompt'?planMission(idea):undefined
-        const res=await fetch('/kern-forma',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({prompt:plan?.worldPrompt??draft,seconds:plan?.seconds}),signal:ctx.signal})
-        if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Lokalen Entwicklungsserver starten oder ein Forma-Paket laden.')
-        const data=await res.json()
-        if(!res.ok)throw Error(data.error??'Export fehlgeschlagen')
-        bundle=data
+        bundle=await exportWorld(plan?.worldPrompt??draft,undefined,plan?.seconds)
         bundle.options={...bundle.options,mode,idea:plan?idea:undefined,barrier:mode==='infiltration'&&barrierId||undefined}
       }
-      const source=missionSource(bundle)
-      const world=await loadForma(source.base,bundle.pin,{fetch:source.fetch,signal:ctx.signal})
-      if(ctx.signal.aborted||file.disabled)return
-      const result=prepareMission(ctx.runtime,world,bundle.options)
-      if(local){
-        mode=bundle.options.mode??'run'
-        if(mode==='prompt')idea=bundle.options.idea!
-        else draft=bundle.options.title??draft
-        barrierId=bundle.options.barrier??''
-      }
-      current={bundle,key:world.revision,result}
-      apply(result.definition)
+      await activate(await check(bundle),bundle.options.mode==='prompt'?startProject(bundle):undefined)
     }catch(error){note.textContent=(error as Error).message}
-    finally{if(!file.disabled)create.disabled=open.disabled=select.disabled=prompt.disabled=barrier.disabled=false}
+    finally{history.inert=false;if(!file.disabled)create.disabled=open.disabled=select.disabled=prompt.disabled=barrier.disabled=false}
   }
   const panel=section('Level aus Forma',select,prompt,preview,barrier,create,open,file,note)
+  const active=current&&project&&current.key===g.world&&JSON.stringify(current.result.definition)===JSON.stringify(g)?{current,project}:undefined
+  const history=historyPanel(active,check,activate,exportWorld,ctx.signal)
+  panel.children[0].after(history)
+  if(active)history.after(el('strong',{},'Neues Spiel'))
   if(current?.key===g.world&&current.result.definition.title===g.title){
     const {bundle,result}=current
     const r=result.report
