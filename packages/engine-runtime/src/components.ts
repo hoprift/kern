@@ -7,6 +7,7 @@ export interface ComponentEntity {
     inventory?: Counts
     slots?: number
     interaction?: {action:string, range:number}
+    regrow?: {ticks:number}
     attributes?: Counts
     half?: Point
     yaw?: number
@@ -17,6 +18,7 @@ export interface ComponentDefinition {
     /** Include the authored revision in this ID when changing rules. */
     id: string
     entities: Record<string, ComponentEntity>
+    consumables?:Record<string,{attribute:string,amount:number,max:number}>
     recipes?: Record<string, {cost: Counts, output: Counts, station?: string, tools?: Counts}>
     abilities?: Record<string, {
         range: number, cooldown: number, damage: number, cost?: Counts
@@ -29,6 +31,7 @@ export interface ComponentDefinition {
     periodic?: Record<string,{every:number, damage:number}>
 }
 export interface ComponentState {
+    regrowAt?:number
     position: Point
     inventory: Counts
     attributes: Counts
@@ -43,6 +46,7 @@ export interface ComponentSave {
 }
 export type ComponentCommand = {actor:string} & (
     | {type:'move', position:Point}
+    | {type:'consume', item:string}
     | {type:'interact', target:string, take?:Counts}
     | {type:'craft', recipe:string, station?:string, batches?:number}
     | {type:'use', ability:string, target:string}
@@ -135,6 +139,11 @@ export function createComponents(definition:ComponentDefinition, save?:Component
     let tick=tick0
     const entities:Record<string,ComponentState>={}
     const specs=entries(def.entities)
+    for(const [,item] of entries(def.consumables??{})){
+        key(item.attribute)
+        count(item.amount,1)
+        count(item.max,1)
+    }
     const durations=new Map<string,number>()
     for(const [,e] of entries(def.periodic??{})){
         count(e.every,1)
@@ -169,6 +178,11 @@ export function createComponents(definition:ComponentDefinition, save?:Component
         if(s.half) point(s.half,true)
         if(s.yaw!==undefined)check(Number.isFinite(s.yaw))
         if(s.interaction){ key(s.interaction.action); range(s.interaction.range) }
+        if(s.regrow){
+            count(s.regrow.ticks,1)
+            check(s.interaction&&s.inventory&&entries(counts(s.inventory)).length,'missing_harvest')
+            transaction(s.inventory,{},{},s.slots)
+        }
         if(s.abilities!==undefined){
             check(Array.isArray(s.abilities))
             for(const ability of s.abilities) check(def.abilities?.[key(ability)])
@@ -179,6 +193,9 @@ export function createComponents(definition:ComponentDefinition, save?:Component
         point(state.position)
         counts(state.attributes,0)
         counts(state.inventory)
+        if(state.regrowAt!==undefined){
+            check(s.regrow&&count(state.regrowAt,tick+1)-tick<=s.regrow.ticks&&!entries(state.inventory).length,'invalid_regrow')
+        }
         transaction(state.inventory,{},{},s.slots)
         for(const [name,expires] of entries(counts(state.cooldowns))){
             check(s.abilities?.includes(name) && expires>tick)
@@ -215,14 +232,27 @@ export function createComponents(definition:ComponentDefinition, save?:Component
             case 'move':
                 actor.position=[...point(cmd.position)]
                 break
+            case 'consume': {
+                const item=def.consumables?.[key(cmd.item)]
+                check(item,'unknown_consumable')
+                const current=actor.attributes[item.attribute]??0
+                check(current<item.max,'attribute_full')
+                actor.inventory=transaction(actor.inventory,{[cmd.item]:1},{})
+                actor.attributes[item.attribute]=Math.min(item.max,current+item.amount)
+                break
+            }
             case 'interact': {
                 const {target,action}=interact(actor,cmd.target)
                 if(cmd.take!==undefined){
                     check(target!==actor)
                     const from=transaction(target.inventory,cmd.take,{})
                     const into=transaction(actor.inventory,{},cmd.take,spec.slots)
+                    const regrow=def.entities[cmd.target].regrow
+                    if(regrow&&Object.keys(cmd.take).length&&!Object.keys(from).length)
+                        target.regrowAt=count(tick+regrow.ticks)
                     target.inventory=from
                     actor.inventory=into
+                    if(Object.keys(into).length)delete actor.regrowAt
                 }
                 return {...cmd,action,tick}
             }
@@ -237,6 +267,7 @@ export function createComponents(definition:ComponentDefinition, save?:Component
                     check(actor.inventory[id]>=amount+(cost[id]??0),'missing_tool')
                 }
                 actor.inventory=transaction(actor.inventory,cost,scale(recipe.output),spec.slots)
+                if(Object.keys(actor.inventory).length)delete actor.regrowAt
                 break
             }
             case 'use': {
@@ -273,7 +304,16 @@ export function createComponents(definition:ComponentDefinition, save?:Component
         advance(to:number){
             const previous=tick
             tick=count(to,tick)
-            for(const entity of Object.values(entities)){
+            const events:{type:'regrow',target:string,tick:number}[]=[]
+            for(const [target,spec] of specs){
+                const entity=entities[target]
+                if(entity.regrowAt!==undefined&&entity.regrowAt<=tick){
+                    if(!Object.keys(entity.inventory).length){
+                        entity.inventory={...spec.inventory}
+                        events.push({type:'regrow',target,tick:entity.regrowAt})
+                    }
+                    delete entity.regrowAt
+                }
                 for(const [name,end] of Object.entries(entity.effects)){
                     const rule=def.periodic?.[name]
                     if(!rule)continue
@@ -285,6 +325,7 @@ export function createComponents(definition:ComponentDefinition, save?:Component
                     for(const id in timers) if(timers[id]<=tick) delete timers[id]
                 }
             }
+            return events
         }
     })
 }
