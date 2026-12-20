@@ -1,5 +1,7 @@
 # CHANGELOG
 
+Kern 0.40.0 ergänzt [Komponenten und Inventar](docs/components.md), [Forma-Navigation](docs/navigation.md) und [Zustandsreplikation](docs/component-replication.md). Die neuen Module sind optionale Exporte von @kern/runtime. WASM-ABI 1 bleibt erhalten.
+
 ## Unveröffentlicht
 
 Beim direkten Spielaufruf ohne gültige Sitzung zeigt Hoprift eine Anmeldeseite mit Spielmotiv und einem Button zum Start über die Lobby.

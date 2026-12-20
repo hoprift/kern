@@ -1,5 +1,7 @@
 # TASKS
 
+- [x] Kern 0.40.0 ergänzt [Komponenten und Inventar](docs/components.md), [Forma-Navigation](docs/navigation.md) und [Zustandsreplikation](docs/component-replication.md). Die neuen Module sind optionale Exporte von @kern/runtime. WASM-ABI 1 bleibt erhalten.
+
 - [x] Hoprift-Zugangsseite für Apex Rush, Riptide und Castaway auf Desktop und Mobilgeräten prüfen.
 
 - [x] Kern 0.39.1 mit Client-Modulen, gemeinsamen Sprintprofilen und Studio-Kompatibilität ausliefern und gegen Node und Browser prüfen.

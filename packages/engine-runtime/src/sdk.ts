@@ -43,7 +43,7 @@ export async function fetchWasm(url:string|URL,timeout=20000){
     if(!response.ok)throw Error('Kern WASM HTTP '+response.status)
     return response.arrayBuffer()
 }
-export const KERN_VERSION = '0.39.1'
+export const KERN_VERSION = '0.40.0'
 export {ABILITY,PROGRESSION_ACTION,type Inventory,type Story,type StoryRule} from './story.ts'
 export {parseGame,type GameDefinition,type GameObject,type Trigger} from './game-definition.ts'
 export type {Kit} from './game-definition.ts'
@@ -148,3 +148,7 @@ export {missionSource,type MissionBundle} from './forma-bundle.ts'
 export * from './style.ts'
 export * from './lagoon.ts'
 export * from './landscape.ts'
+export * from './components.ts'
+export * from './navigation.ts'
+export * from './replication.ts'
+export * from './bag.ts'

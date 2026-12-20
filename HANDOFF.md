@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+Kern 0.40.0 ergänzt [Komponenten und Inventar](docs/components.md), [Forma-Navigation](docs/navigation.md) und [Zustandsreplikation](docs/component-replication.md). Die neuen Module sind optionale Exporte von @kern/runtime. WASM-ABI 1 bleibt erhalten.
+
 Die Zugangsseite der Spiele liegt in `platform/access.mjs`. Der Gateway benötigt dazu `platform/access/` mit den Hoprift-Panoramen, dem Logo und den beiden Schriften. Der Button öffnet die Lobby mit `?play=<Spiel-ID>`.
 
 Kern 0.39.1 und Hoprift SDK 1.6.0 sind in Apex, Riptide und Castaway eingebunden. [Client-Module](docs/sdk.md) und Studio-API nutzen die neuen Versionen. Gespeicherte Marker-Runden mit Kern 0.21.0 behalten ihre Laufzeit. Für die Zähler im Browser dient der URL-Parameter `?kernStats`.
