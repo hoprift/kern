@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unveröffentlicht
+
+Beim direkten Spielaufruf ohne gültige Sitzung zeigt Hoprift eine Anmeldeseite mit Spielmotiv und einem Button zum Start über die Lobby.
+
 ## Kern 0.39.1
 - Gemeinsame Client-Funktionen für Grafik, Spielschleife, Eingabefokus, Audio, Messwerte, Zeitfenster und Netzwerkbestätigungen. Die WASM-ABI bleibt bei 1.
 - Die Sprintprofile für Riptide sind Teil des gemeinsamen nativen und WASM-Builds. Der bisherige Standardwert bleibt erhalten.

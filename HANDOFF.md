@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+Die Zugangsseite der Spiele liegt in `platform/access.mjs`. Der Gateway benötigt dazu `platform/access/` mit den Hoprift-Panoramen, dem Logo und den beiden Schriften. Der Button öffnet die Lobby mit `?play=<Spiel-ID>`.
+
 Kern 0.39.1 und Hoprift SDK 1.6.0 sind in Apex, Riptide und Castaway eingebunden. [Client-Module](docs/sdk.md) und Studio-API nutzen die neuen Versionen. Gespeicherte Marker-Runden mit Kern 0.21.0 behalten ihre Laufzeit. Für die Zähler im Browser dient der URL-Parameter `?kernStats`.
 
 Das SDK 0.38.0 stellt die [Umgebungsprofile](docs/environment.md) für Forma und Castaway bereit. Der Playground behält seine eigenen Szeneneinstellungen.

@@ -1,5 +1,7 @@
 # TASKS
 
+- [x] Hoprift-Zugangsseite für Apex Rush, Riptide und Castaway auf Desktop und Mobilgeräten prüfen.
+
 - [x] Kern 0.39.1 mit Client-Modulen, gemeinsamen Sprintprofilen und Studio-Kompatibilität ausliefern und gegen Node und Browser prüfen.
 
 - [x] Umgebungsprofile, Qualitätsstufen und Shader für Spiel und Vorschau im Runtime-SDK bereitstellen.

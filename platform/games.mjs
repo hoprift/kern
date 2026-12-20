@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { listen } from '../../racing/server/online.mjs'
 import sirv from 'sirv'
+import { accessPage, serveAccessAsset } from './access.mjs'
 
 const env = process.env,
     bridge = randomBytes(32).toString('hex')
@@ -60,6 +61,8 @@ function serve(game, origin, dir, upstream) {
     const files = sirv(dir, { extensions: [], single: false }),
         html = readFileSync(resolve(dir, 'index.html'), 'utf8')
     const cookie = 'hoprift_' + game
+    const access = accessPage(game, env.HOPRIFT_ORIGIN)
+    const showAccess = (res) => res.writeHead(401, { 'content-type': 'text/html;charset=utf-8' }).end(access)
     const get = (req) =>
         sessions.get(
             req.headers.cookie
@@ -89,6 +92,7 @@ function serve(game, origin, dir, upstream) {
         res.setHeader('X-Content-Type-Options', 'nosniff')
         if (req.headers.host !== url.host) return res.writeHead(403).end()
         const path = req.url.split('?')[0]
+        if ((req.method === 'GET' || req.method === 'HEAD') && serveAccessAsset(path, res)) return
         if (path === '/hoprift/start' && req.method === 'POST') {
             if (req.headers.origin !== env.HOPRIFT_ORIGIN) return res.writeHead(403).end()
             const ticket = new URLSearchParams(await body(req)).get('ticket')
@@ -118,16 +122,7 @@ function serve(game, origin, dir, upstream) {
                 .end()
         }
         const s = get(req)
-        if (!s || Date.now() > s.until)
-            return res
-                .writeHead(401, { 'content-type': 'text/html;charset=utf-8' })
-                .end(
-                    '<a href="' +
-                        env.HOPRIFT_ORIGIN +
-                        '/?play=' +
-                        game +
-                        '">Über Hoprift anmelden und spielen</a>'
-                )
+        if (!s || Date.now() > s.until) return showAccess(res)
         if (path === '/hoprift/session' && req.method === 'GET') {
             await call(game, 'progress', s.session)
             return res.writeHead(204).end()
@@ -175,6 +170,8 @@ function serve(game, origin, dir, upstream) {
     }
     const server = createServer((req, res) =>
         handle(req, res).catch((e) => {
+            if (!res.headersSent && e.status === 401 && req.headers['sec-fetch-dest'] === 'document')
+                return showAccess(res)
             if (!res.headersSent) res.writeHead(e.status ?? (e instanceof SyntaxError ? 400 : 503))
             res.end('Bitte erneut über Hoprift starten.')
         })
