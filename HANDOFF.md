@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+Das SDK 0.38.0 stellt die [Umgebungsprofile](docs/environment.md) für Forma und Castaway bereit. Der Playground behält seine eigenen Szeneneinstellungen.
+
 Studio lädt freigegebene Spielversionen über [die Galerie-API](platform/studio-api.md#freigegebene-spiele). Beim API-Start wird Migration 0011 angewendet.
 
 Die [Studio-API](platform/studio-api.md) verlangt bei neuen Projekten die Spielerwahl. Alte Stände bleiben solo. Studio-Multiplayer läuft bis zur Anbindung einer geprüften Raum-Runtime als lokale Vorschau. Tests in `platform/api` mit `cargo build` und `node studio-test.mjs` verwenden eine temporäre Datenbank.

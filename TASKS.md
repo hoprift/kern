@@ -1,5 +1,7 @@
 # TASKS
 
+- [x] Umgebungsprofile, Qualitätsstufen und Shader für Spiel und Vorschau im Runtime-SDK bereitstellen.
+
 - [x] Studio-Galerie für explizit freigegebene 2D- und Switchback-Versionen mit getrennten Konten prüfen.
 
 ## Blöcke 15 bis 24 · Kern 0.37

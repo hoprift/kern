@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## Kern 0.38.0
+- Das Runtime-SDK enthält gemeinsame Umgebungsprofile für Beleuchtung, Atmosphäre, Wasser und Wind. Farbkorrektur, Lagunen-, Gelände- und Vegetationsshader stehen als wiederverwendbare Bausteine bereit. Die WASM-ABI bleibt unverändert.
+
 ## Hoprift-Plattform
 - Die Studio-API unterstützt das Freigeben und Zurückziehen einzelner Spielversionen. Chats und Spielstände bleiben privat.
 
