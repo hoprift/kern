@@ -14,6 +14,7 @@ use uuid::Uuid;
 mod auth;
 mod billing;
 mod games;
+mod ops_metrics;
 mod party;
 mod reservations;
 mod social;
@@ -125,7 +126,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/internal/billing/reservations", post(reservations::change))
         .layer(DefaultBodyLimit::max(128 * 1024))
         .merge(studio::routes())
-        .with_state(app);
+        .with_state(app.clone());
+    let routes = ops_metrics::attach(routes, app.db.clone());
     let listener = tokio::net::TcpListener::bind((host, port)).await?;
     println!("Hoprift API ready on {host}:{port}");
     axum::serve(listener, routes).await?;

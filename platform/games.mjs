@@ -15,6 +15,62 @@ const api = 'http://127.0.0.1:5191/internal/games/'
 const secrets = { apex: env.APEX_KEY, riptide: env.RIPTIDE_KEY, castaway: env.CASTAWAY_KEY }
 // Racing starts a child using process.env. Keep the Castaway key inside this gateway.
 delete env.CASTAWAY_KEY
+
+// Only the internal Ops feed polls this port. Never publish it through the game proxy.
+// The feed adds the number of registered party rooms from PostgreSQL; sockets are not rooms.
+const heartbeats = new Map()
+if (env.OPS_HEARTBEATS === 'true') {
+    createServer({ requestTimeout: 5000 }, (req, res) => {
+        if (req.method !== 'GET' || req.url !== '/heartbeats' || req.headers.origin)
+            return res.writeHead(404).end()
+        const now = Date.now()
+        const servers = Array.from(heartbeats.values(), (snapshot) => snapshot(now))
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+        res.end(JSON.stringify(servers))
+    }).listen(5199, '0.0.0.0')
+}
+
+function trackGateway(game, upstream, sessions) {
+    const started = performance.now()
+    let status = 'degraded'
+    // Apex's bridge deliberately forbids /healthz. Its 403 confirms HTTP reachability only.
+    async function probe() {
+        const apex = game === 'apex'
+        try {
+            const response = await fetch(upstream + (apex ? '/healthz' : '/health'), {
+                redirect: 'error',
+                signal: AbortSignal.timeout(2000),
+            })
+            await response.body?.cancel()
+            status = response.status === (apex ? 403 : 200) ? 'healthy' : 'degraded'
+        } catch {
+            status = 'offline'
+        }
+    }
+    void probe()
+    setInterval(probe, 10000).unref()
+    heartbeats.set(game, (now) => {
+        // The SDK checks in every 30s. Count a minute of activity or an open party socket,
+        // never the entire two-hour cookie lifetime. Multiple tabs may share a player.
+        const players = new Set()
+        let active = 0
+        for (const session of sessions.values()) {
+            if (session.until <= now || (!session.sockets.size && now - session.lastSeen > 60000)) continue
+            active++
+            players.add(session.player)
+        }
+        return {
+            id: 'games-' + game,
+            gameId: game,
+            region: env.OPS_REGION || 'hoprift-vps',
+            status,
+            uptimeSeconds: Math.floor((performance.now() - started) / 1000),
+            players: players.size,
+            sessions: active,
+        }
+    })
+}
+
 async function call(game, path, token, body) {
     const res = await fetch(api + game + '/' + path, {
         method: body === undefined ? 'GET' : path === 'progress' ? 'PUT' : 'POST',
@@ -107,6 +163,7 @@ function serve(game, origin, dir, upstream) {
                 ...data,
                 nonce: previous?.player === data.player ? previous.nonce : randomBytes(16).toString('hex'),
                 until: Date.now() + 7200000,
+                lastSeen: Date.now(),
                 sockets: new Set(),
             })
             return res
@@ -125,6 +182,7 @@ function serve(game, origin, dir, upstream) {
         if (!s || Date.now() > s.until) return showAccess(res)
         if (path === '/hoprift/session' && req.method === 'GET') {
             await call(game, 'progress', s.session)
+            s.lastSeen = Date.now()
             return res.writeHead(204).end()
         }
         if (path === '/hoprift/progress') {
@@ -140,6 +198,7 @@ function serve(game, origin, dir, upstream) {
                 s.session,
                 save ? JSON.parse(await body(req)) : undefined
             )
+            s.lastSeen = Date.now()
             return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(data))
         }
         if (
@@ -224,7 +283,10 @@ function serve(game, origin, dir, upstream) {
             socket.destroy()
         }
     })
-    server.listen(Number(url.port), '127.0.0.1', () => console.log(game, origin))
+    server.listen(Number(url.port), '127.0.0.1', () => {
+        if (env.OPS_HEARTBEATS === 'true') trackGateway(game, upstream, sessions)
+        console.log(game, origin)
+    })
 }
 
 const racing = await listen({

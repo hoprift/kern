@@ -12,8 +12,11 @@ fn registration(game: &str) -> Result<(&'static str, &'static str), Error> {
 // Separate from service credentials. Only reviewed room runtimes may match players.
 pub fn room_limits() -> Value {
     let mut limits = json!({"apex":6,"riptide":4});
-    // Castaway's room server is currently available only in the local setup.
-    if env::var("CASTAWAY_ORIGIN").as_deref() == Ok("http://127.0.0.1:5195")
+    // Allow Castaway rooms on the local and production origins.
+    if matches!(
+        env::var("CASTAWAY_ORIGIN").as_deref(),
+        Ok("http://127.0.0.1:5195") | Ok("https://castaway.hoprift.com")
+    )
         && env::var("CASTAWAY_KEY").is_ok_and(|key| key.len() >= 32)
     {
         limits["castaway"] = json!(6);
