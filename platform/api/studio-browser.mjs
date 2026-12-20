@@ -93,7 +93,7 @@ export async function testBrowser(base, token, call) {
                 ]
             )
             assert.deepEqual(versions[0].project.definition, versions[2].project.definition)
-            for (const v of versions) assert.equal(v.project.manifest.sdk, '1.2.0')
+            for (const v of versions) assert.equal(v.project.manifest.sdk, '1.6.0')
             assert.deepEqual(
                 traffic.filter(([method]) => method !== 'GET'),
                 [

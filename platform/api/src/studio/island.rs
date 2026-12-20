@@ -151,7 +151,7 @@ pub(super) async fn prepare(
         .bind(result["archive"].as_str().ok_or(UNAVAILABLE)?).bind(result["checksum"].as_str().ok_or(UNAVAILABLE)?)
         .bind(&result["files"]).execute(&mut **tx).await.map_err(db)?;
     quota(tx, owner).await?;
-    p["definition"] = json!({"schema":1,"game":"markerRound","kern":"0.21.0","pin":pin,"spawn":"start","goals":["gate1","gate2","gate3"],"seconds":seconds,"extra":extra});
+    p["definition"] = json!({"schema":1,"game":"markerRound","kern":validation::CURRENT_KERN,"pin":pin,"spawn":"start","goals":["gate1","gate2","gate3"],"seconds":seconds,"extra":extra});
     if layout.is_some() {
         p["definition"]
             .as_object_mut()

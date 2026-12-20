@@ -1,3 +1,12 @@
+## Client-Module ab 0.39.1
+
+`runtimeLoader` teilt einen Startversuch je Instanz. Nach einem Fehler ist ein neuer Versuch möglich.
+Die Spielschleife unterstützt externe Ticks und requestAnimationFrame. Die Simulation behält ihre eigene Tickrate.
+graphicsController, graphicsContext, resizePass und compositePass übernehmen Skalierung und Renderzustand.
+performanceOverlay ist optional und zeigt die letzten Renderer-Zähler. Bei automatischem Reset gelten diese für den letzten Pass.
+predictionWindow verarbeitet fortlaufende Ticks, acknowledgedInputs quittierte Eingabepakete. Slot 42 in shooter_motion behält den bisherigen Sprint bei 1, Profil 2 nutzt 8,2 und Profil 3 nutzt 7,5.
+audioMixer verbindet benannte Kanäle. inputFocus verwirft veraltete Eingaben nach Fokuswechseln.
+
 # Kern für Browser und Node
 
 Ab 0.26.0 prüft kern.prepareMission die begehbaren Verbindungen und Spielrunden in [Forma-Welten](forma-mission.md).

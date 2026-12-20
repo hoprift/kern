@@ -307,6 +307,12 @@ pub fn shooter_motion(packet: &mut [f64], boxes: &[f64]) -> bool {
     let pressed = s[40] != 0.;
     let quiet = s[41] != 0.;
     let sprint = s[42] != 0.;
+    // Preserve the original boolean sprint. Games may select a fixed movement profile.
+    let sprint_speed = match s[42] {
+        2. => 8.2, // Light equipment
+        3. => 7.5, // Standard equipment
+        _ => 8.6,
+    };
     let min_z = s[43];
     let mut release = pressed && held & 4 != 0;
     let stand = jump && held & 1 == 0 && grounded && !slide && (crouch > 0. || pressed && !release);
@@ -445,7 +451,7 @@ pub fn shooter_motion(packet: &mut [f64], boxes: &[f64]) -> bool {
             } else if quiet {
                 2.8
             } else {
-                (if sprinting { 8.6 } else { 5.3 }) * speed_scale
+                (if sprinting { sprint_speed } else { 5.3 }) * speed_scale
             };
             let target = if sprinting {
                 pace

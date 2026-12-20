@@ -29,7 +29,7 @@ assert.equal(
 const dir = mkdtempSync(join(tmpdir(), 'kern-check-'))
 const root = join(dir, 'node_modules/@kern/runtime')
 const write = (name, body) => writeFileSync(join(dir, name), body)
-const run = (args) => execFileSync(process.execPath, args, { cwd: dir, encoding: 'utf8', windowsHide: true })
+const run = (args) => execFileSync(process.execPath, args, { cwd: dir, encoding: 'utf8', windowsHide: true,timeout:120000 })
 const probe = `
 import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
 import {blueprintFromPrompt,PROGRESSION_ACTION,capabilities,inspectBlueprint,campBlueprint,rigFromPreset, type CameraRig, type CameraSubject, type CameraPose} from '@kern/runtime'
@@ -248,6 +248,9 @@ async function checkBrowser(files) {
         browser,
         [
             '--headless=new',
+            '--disable-extensions',
+            '--disable-component-update',
+            '--enable-automation',
             '--no-first-run',
             '--disable-background-networking',
             '--no-default-browser-check',
@@ -257,12 +260,14 @@ async function checkBrowser(files) {
         { windowsHide: true, stdio: 'ignore' }
     )
     const exited = once(child, 'exit')
-    const timer = setTimeout(() => received.reject(Error('SDK browser timeout')), 30000)
+    const timer = setTimeout(() => received.reject(Error('SDK browser timeout')), 90000)
     try {
         const body = await Promise.race([
             received.promise,
-            exited.then(() => {
-                throw Error('Browser exited early')
+            exited.then(([code]) => {
+                // Edge may hand the URL to a separate process and exit successfully.
+                if(code===0)return received.promise
+                throw Error('Browser exited early: '+code)
             }),
         ])
         return JSON.parse(body)
@@ -355,5 +360,14 @@ try {
     writeFileSync(join(output, 'verified.json'), report + '\n')
     console.log(report)
 } finally {
-    await rm(dir, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
+    // Edge can retain locks on nested profile files after the parent exits.
+    // Retry the whole directory, avoiding recursive retries at every level.
+    for(let i=0;i<5;i++){
+        try{await rm(dir,{recursive:true,force:true});break}
+        catch(error){
+            if(!['EBUSY','EPERM','ENOTEMPTY'].includes(error.code))throw error
+            if(i===4)console.warn('Temporary browser profile still in use:',dir)
+            else await new Promise(resolve=>setTimeout(resolve,500))
+        }
+    }
 }

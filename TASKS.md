@@ -1,5 +1,7 @@
 # TASKS
 
+- [x] Kern 0.39.1 mit Client-Modulen, gemeinsamen Sprintprofilen und Studio-Kompatibilität ausliefern und gegen Node und Browser prüfen.
+
 - [x] Umgebungsprofile, Qualitätsstufen und Shader für Spiel und Vorschau im Runtime-SDK bereitstellen.
 
 - [x] Studio-Galerie für explizit freigegebene 2D- und Switchback-Versionen mit getrennten Konten prüfen.

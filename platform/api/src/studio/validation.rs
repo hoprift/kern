@@ -1,5 +1,8 @@
 use super::*;
 
+pub(super) const CURRENT_KERN: &str = "0.39.1";
+const CURRENT_SDK: &str = "1.6.0";
+
 pub(super) fn identifier(id: &str) -> Result<(), Error> {
     checked(id, 512)?;
     if matches!(id, "." | "..") || id.contains(['/', '\\']) {
@@ -66,11 +69,15 @@ fn turns(value: &Value) -> bool {
 
 // Keep this allowlist in sync with Studio/player/definition.ts. Never resolve client URLs.
 pub(super) fn definition(value: &Value) -> Result<(), Error> {
+    let kern = value["kern"].as_str().ok_or(INVALID)?;
+    if !matches!(kern, CURRENT_KERN | "0.21.0") {
+        return Err(INVALID);
+    }
     let seconds = value["seconds"].as_i64().ok_or(INVALID)?;
     if !matches!(seconds, 60 | 90)
         || *value
             != json!({
-                "schema":1,"game":"markerRound","kern":"0.21.0",
+                "schema":1,"game":"markerRound","kern":kern,
                 "pin":{
                     "world":{"id":"switchback","revision":0},
                     "manifestHash":"75ed559f122c741f621daf4b78a72af01a2671946649a9e3a389bc5873830f74",
@@ -136,7 +143,8 @@ pub(super) async fn project(
         }
     }
     p.as_object_mut().ok_or(INVALID)?.remove("versions");
+    let kern = p["definition"]["kern"].as_str().unwrap_or(CURRENT_KERN);
     p["manifest"] = json!({"player":if p.get("definition").is_some() {"markerRound-v1"} else {"legacy-v1"},
-        "kern":"0.21.0","sdk":"1.2.0","artifacts":files});
+        "kern":kern,"sdk":CURRENT_SDK,"artifacts":files});
     Ok(())
 }

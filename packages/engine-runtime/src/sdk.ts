@@ -1,3 +1,4 @@
+export * from './client.ts'
 import {teamMatch,type MatchRules} from './team.ts'
 export {teamModes,type MatchRules,type Contacts} from './team.ts'
 export {fixedView,bindZones,movementConfig,GRIP_ACTION,type Experience} from './experience.ts'
@@ -42,7 +43,7 @@ export async function fetchWasm(url:string|URL,timeout=20000){
     if(!response.ok)throw Error('Kern WASM HTTP '+response.status)
     return response.arrayBuffer()
 }
-export const KERN_VERSION = '0.38.0'
+export const KERN_VERSION = '0.39.1'
 export {ABILITY,PROGRESSION_ACTION,type Inventory,type Story,type StoryRule} from './story.ts'
 export {parseGame,type GameDefinition,type GameObject,type Trigger} from './game-definition.ts'
 export type {Kit} from './game-definition.ts'

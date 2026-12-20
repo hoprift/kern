@@ -121,7 +121,7 @@ try {
     const definition = {
         schema: 1,
         game: 'markerRound',
-        kern: '0.21.0',
+        kern: '0.39.1',
         pin: {
             world: { id: 'switchback', revision: 0 },
             manifestHash: '75ed559f122c741f621daf4b78a72af01a2671946649a9e3a389bc5873830f74',
@@ -155,8 +155,8 @@ try {
     assert.deepEqual(await call(a, path), first)
     assert.deepEqual((await call(a, root)).projects, [first.project])
     assert.equal(first.project.version, 1)
-    assert.equal(first.project.manifest.sdk, '1.2.0')
-    assert.equal(first.project.manifest.kern, '0.21.0')
+    assert.equal(first.project.manifest.sdk, '1.6.0')
+    assert.equal(first.project.manifest.kern, '0.39.1')
     assert.deepEqual(await call(a, root, 'POST', create), first)
     assert.deepEqual(await call(b, root), { projects: [] })
     const gallery = '/api/studio/games'

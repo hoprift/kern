@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Kern 0.39.1
+- Gemeinsame Client-Funktionen für Grafik, Spielschleife, Eingabefokus, Audio, Messwerte, Zeitfenster und Netzwerkbestätigungen. Die WASM-ABI bleibt bei 1.
+- Die Sprintprofile für Riptide sind Teil des gemeinsamen nativen und WASM-Builds. Der bisherige Standardwert bleibt erhalten.
+- Studio erzeugt neue Definitionen für Kern 0.39.1 und Hoprift 1.6.0. Die Validierung unterstützt ältere Definitionen mit dem bisherigen Pin.
+
 ## Kern 0.38.0
 - Das Runtime-SDK enthält gemeinsame Umgebungsprofile für Beleuchtung, Atmosphäre, Wasser und Wind. Farbkorrektur, Lagunen-, Gelände- und Vegetationsshader stehen als wiederverwendbare Bausteine bereit. Die WASM-ABI bleibt unverändert.
 
