@@ -3,6 +3,7 @@ use axum::extract::Query;
 use sha2::{Digest, Sha256};
 use sqlx::{Postgres, Transaction};
 
+mod gallery;
 mod island;
 mod validation;
 const MISSING: Error = StatusCode::NOT_FOUND;
@@ -12,6 +13,11 @@ type Tx = Transaction<'static, Postgres>;
 
 pub fn routes() -> Router<App> {
     Router::new()
+        .route("/api/studio/games", get(gallery::games))
+        .route(
+            "/api/studio/projects/{id}/visibility",
+            axum::routing::put(gallery::visibility),
+        )
         .route(
             "/api/studio/projects/{id}/islands/{hash}",
             get(island::package),

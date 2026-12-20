@@ -65,7 +65,7 @@ fn turns(value: &Value) -> bool {
 }
 
 // Keep this allowlist in sync with Studio/player/definition.ts. Never resolve client URLs.
-fn definition(value: &Value) -> Result<(), Error> {
+pub(super) fn definition(value: &Value) -> Result<(), Error> {
     let seconds = value["seconds"].as_i64().ok_or(INVALID)?;
     if !matches!(seconds, 60 | 90)
         || *value

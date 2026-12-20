@@ -159,6 +159,17 @@ try {
     assert.equal(first.project.manifest.kern, '0.21.0')
     assert.deepEqual(await call(a, root, 'POST', create), first)
     assert.deepEqual(await call(b, root), { projects: [] })
+    const gallery = '/api/studio/games'
+    const visibility = path + '/visibility'
+    const publish = { baseVersion: 1, published: true }
+    await call('', gallery, 'GET', undefined, 401)
+    assert.deepEqual(await call(b, gallery), { games: [] })
+    await call(b, visibility, 'PUT', publish, 404)
+    await call(a, visibility, 'PUT', { ...publish, baseVersion: 2 }, 409)
+    await call(a, visibility, 'PUT', publish)
+    const portable = { title: 'One', theme: 'Ocean', difficulty: 'Easy', mode: 'collect', playerMode: 'singleplayer', seconds: 60, version: 1 }
+    assert.deepEqual(await call(b, gallery), { games: [portable] })
+    assert.deepEqual(await call(a, gallery), { games: [{ ...portable, mine: project.id }] })
     const file = path + '/versions/1/files/mine'
     assert.equal(await call(a, file), 'artifact')
     const change = {
@@ -217,8 +228,13 @@ try {
     assert(history.every(v => v.project.playerMode === 'singleplayer' && v.project.maxPlayers === 1))
     assert.equal(copy.project.best, 0)
     assert.equal(copy.project.chat, undefined)
+    assert.deepEqual(await call(b, gallery), { games: [portable] })
+    await call(a, visibility, 'PUT', { ...publish, published: false })
+    assert.deepEqual(await call(b, gallery), { games: [] })
+    await call(a, visibility, 'PUT', { ...publish, baseVersion: 3 })
     const del = path + '?' + new URLSearchParams(request(3))
     await call(a, del, 'DELETE')
+    assert.deepEqual(await call(b, gallery), { games: [] })
     assert.deepEqual(await call(a, del, 'DELETE'), { ok: true })
     for (const url of [path, path + '/versions', file]) await call(a, url, 'GET', undefined, 404)
     assert.equal((await call(a, root + '/copy/versions')).versions.length, 1)

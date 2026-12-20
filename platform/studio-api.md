@@ -2,6 +2,12 @@
 
 Die Rust-API führt beim Start Migration `0007_studio.sql` aus. Sie setzt die bisherigen Plattformmigrationen sowie die Better-Auth-Tabellen voraus. Die Sitzung bestimmt das Konto über den vorhandenen Player-Extractor. Für alle öffentlichen Aufrufe gelten `Authorization: Bearer <Spieler-JWT>` und bei Schreibzugriffen mit Body `Content-Type: application/json`. Die Studio-Routen akzeptieren bis zu 8 MiB je Anfrage einschließlich verkleinerter Chatbilder. Die übrigen Routen behalten ihr bisheriges Limit.
 
+## Freigegebene Spiele
+
+Migration `0011_studio_gallery.sql` ergänzt eine optionale Versionsnummer. `PUT /api/studio/projects/{id}/visibility` mit `{"baseVersion":3,"published":true}` gibt die gespeicherte Version 3 frei, wenn sie noch aktuell ist. Nur das eigene Konto kann die Freigabe erteilen oder mit `published:false` zurückziehen. Neue Versionen bleiben privat. Das Löschen des Projekts entfernt den Eintrag.
+
+`GET /api/studio/games` liefert angemeldeten Spielern unter `games` die freigegebenen Titel, Versionen, Spielparameter und gegebenenfalls das Zeitlimit für Switchback. Nur bei eigenen Spielen enthält `mine` die Projekt-ID. Chat, Verlauf, Dateien und Spielstände bleiben privat. Studio legt über den regulären Erstellungsweg eine unabhängige Kopie an. Projektspezifische Forma-Pakete sind von der Freigabe ausgeschlossen.
+
 ## Welten per Prompt
 
 Studio sendet für **create** und **update** die Eingabe in `project.forma.prompt`. Die Konto-API setzt die gespeicherte Basis und den Eigentümer ein. Forma verarbeitet derzeit feste Befehle, erzeugt den Entwurf und prüft Terrain, Straßen, freigegebene Modellrevisionen und 1 bis 12 Tore. Der Client erhält die spielbare Definition mit Welt-ID `studio`. Die bisherigen Definitionen bleiben ladbar. Ungültige Befehle ergeben HTTP 400. Kopie, Sicherung und Paketabruf nutzen dieselben Abläufe wie Marea.

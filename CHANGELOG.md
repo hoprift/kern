@@ -1,6 +1,8 @@
 # CHANGELOG
 
 ## Hoprift-Plattform
+- Die Studio-API unterstützt das Freigeben und Zurückziehen einzelner Spielversionen. Chats und Spielstände bleiben privat.
+
 
 - Die API speichert die Spielerwahl pro Studio-Projekt und behandelt ältere Stände als Einzelspieler. Partys und Warteschlangen prüfen die serverseitige Raumfreigabe. Alte Einladungen zu gesperrten Spielen bleiben unwirksam.
 

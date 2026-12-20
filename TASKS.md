@@ -1,5 +1,7 @@
 # TASKS
 
+- [x] Studio-Galerie für explizit freigegebene 2D- und Switchback-Versionen mit getrennten Konten prüfen.
+
 ## Blöcke 15 bis 24 · Kern 0.37
 
 - [x] 15–17 · Bewegungsprofile, Objektgriff, wiederholbare Ereignisse.
