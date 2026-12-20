@@ -1,5 +1,7 @@
 # CHANGELOG
 
+Kern 0.41.0 ergänzt [Bauprüfung, Nahkampf, Effekte und Serienrezepte](docs/components.md), gemeinsame Renn- und Shooter-Funktionen sowie checkPlayability für Arenen und Weltmissionen. Die öffentliche WASM-ABI bleibt bei 1.
+
 Kern 0.40.0 ergänzt [Komponenten und Inventar](docs/components.md), [Forma-Navigation](docs/navigation.md) und [Zustandsreplikation](docs/component-replication.md). Die neuen Module sind optionale Exporte von @kern/runtime. WASM-ABI 1 bleibt erhalten.
 
 ## Unveröffentlicht

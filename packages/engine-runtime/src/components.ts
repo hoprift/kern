@@ -9,6 +9,7 @@ export interface ComponentEntity {
     interaction?: {action:string, range:number}
     attributes?: Counts
     half?: Point
+    yaw?: number
     abilities?: string[]
 }
 export interface ComponentDefinition {
@@ -16,11 +17,16 @@ export interface ComponentDefinition {
     /** Include the authored revision in this ID when changing rules. */
     id: string
     entities: Record<string, ComponentEntity>
-    recipes?: Record<string, {cost: Counts, output: Counts, station?: string}>
+    recipes?: Record<string, {cost: Counts, output: Counts, station?: string, tools?: Counts}>
     abilities?: Record<string, {
         range: number, cooldown: number, damage: number, cost?: Counts
+        spend?: Counts
+        armor?: string
+        blockedBy?: string
         effect?: {id:string, ticks:number}
     }>
+    /** A periodic effect deals damage on each full interval including expiration. */
+    periodic?: Record<string,{every:number, damage:number}>
 }
 export interface ComponentState {
     position: Point
@@ -38,7 +44,7 @@ export interface ComponentSave {
 export type ComponentCommand = {actor:string} & (
     | {type:'move', position:Point}
     | {type:'interact', target:string, take?:Counts}
-    | {type:'craft', recipe:string, station?:string}
+    | {type:'craft', recipe:string, station?:string, batches?:number}
     | {type:'use', ability:string, target:string}
 )
 export type ComponentEvent = ComponentCommand & {tick:number, action?:string}
@@ -85,14 +91,38 @@ function transaction(current:Counts, cost:Counts, output:Counts, slots?:number){
     return next
 }
 
-/** Touching faces are legal. Use terrain and oriented collision queries separately. */
-export function canPlace(center:Point,half:Point,obstacles:Iterable<{position:Point,half:Point}>){
+export interface PlacementOptions {
+    yaw?: number
+    terrain?: {height:(x:number,z:number)=>number, tolerance:number}
+}
+/** Separating axes for upright boxes. Touching faces are legal. */
+export function canPlace(center:Point,half:Point,obstacles:Iterable<{position:Point,half:Point,yaw?:number}>,options:PlacementOptions={}){
     point(center)
     point(half,true)
+    const yaw=options.yaw??0
+    check(Number.isFinite(yaw))
+    const c=Math.cos(yaw),s=Math.sin(yaw)
+    if(options.terrain){
+        const {height,tolerance}=options.terrain
+        range(tolerance)
+        for(const x of [-half[0],0,half[0]])for(const z of [-half[2],0,half[2]]){
+            const ground=height(center[0]+c*x+s*z,center[2]-s*x+c*z)
+            if(!Number.isFinite(ground)||Math.abs(ground-(center[1]-half[1]))>tolerance)return false
+        }
+    }
     for(const box of obstacles){
         point(box.position)
         point(box.half,true)
-        if(center.every((n,i)=>Math.abs(n-box.position[i])<half[i]+box.half[i])) return false
+        const angle=box.yaw??0
+        check(Number.isFinite(angle))
+        if(Math.abs(center[1]-box.position[1])>=half[1]+box.half[1])continue
+        const x=center[0]-box.position[0], z=center[2]-box.position[2]
+        const u=Math.abs(Math.cos(yaw-angle)),v=Math.abs(Math.sin(yaw-angle))
+        function separated(a:number,b:number,h:Point,k:Point){
+            return Math.abs(x*a-z*b)>=h[0]+k[0]*u+k[2]*v-1e-10 ||
+                Math.abs(x*b+z*a)>=h[2]+k[2]*u+k[0]*v-1e-10
+        }
+        if(!separated(c,s,half,box.half)&&!separated(Math.cos(angle),Math.sin(angle),box.half,half))return false
     }
     return true
 }
@@ -105,22 +135,39 @@ export function createComponents(definition:ComponentDefinition, save?:Component
     let tick=tick0
     const entities:Record<string,ComponentState>={}
     const specs=entries(def.entities)
+    const durations=new Map<string,number>()
+    for(const [,e] of entries(def.periodic??{})){
+        count(e.every,1)
+        count(e.damage,1)
+    }
     if(save!==undefined) check(save.version===1 && save.id===def.id && entries(save.entities).length===specs.length,'incompatible_save')
     for(const [,a] of entries(def.abilities??{})){
         range(a.range)
         count(a.cooldown)
         count(a.damage)
         counts(a.cost??{})
-        if(a.effect){ key(a.effect.id); count(a.effect.ticks,1) }
+        counts(a.spend??{})
+        if(a.armor!==undefined)key(a.armor)
+        if(a.blockedBy!==undefined)key(a.blockedBy)
+        if(a.effect){
+            const {id,ticks}=a.effect
+            key(id); count(ticks,1)
+            if(def.periodic?.[id]){
+                check(!durations.has(id)||durations.get(id)===ticks,'ambiguous_effect_duration')
+                durations.set(id,ticks)
+            }
+        }
     }
     for(const [,r] of entries(def.recipes??{})){
         counts(r.cost)
         counts(r.output)
+        counts(r.tools??{})
         if(r.station!==undefined) key(r.station)
     }
     for(const [id,s] of specs){
         point(s.position)
         if(s.half) point(s.half,true)
+        if(s.yaw!==undefined)check(Number.isFinite(s.yaw))
         if(s.interaction){ key(s.interaction.action); range(s.interaction.range) }
         if(s.abilities!==undefined){
             check(Array.isArray(s.abilities))
@@ -136,7 +183,13 @@ export function createComponents(definition:ComponentDefinition, save?:Component
         for(const [name,expires] of entries(counts(state.cooldowns))){
             check(s.abilities?.includes(name) && expires>tick)
         }
-        for(const expires of Object.values(counts(state.effects))) check(expires>tick)
+        for(const [name,expires] of entries(counts(state.effects))){
+            check(expires>tick)
+            if(def.periodic?.[name]){
+                const start=expires-(durations.get(name)??0)
+                check(start>=0&&start<=tick&&state.attributes.health!==undefined)
+            }
+        }
         entities[id]=state
     }
     function get(id:string){
@@ -177,20 +230,31 @@ export function createComponents(definition:ComponentDefinition, save?:Component
                 const recipe=def.recipes?.[key(cmd.recipe)]
                 check(recipe,'unknown_recipe')
                 if(recipe.station) interact(actor,cmd.station??'',recipe.station)
-                actor.inventory=transaction(actor.inventory,recipe.cost,recipe.output,spec.slots)
+                const n=count(cmd.batches??1,1)
+                const scale=(items:Counts)=>Object.fromEntries(entries(items).map(([k,v])=>[k,count(v*n)]))
+                const cost=scale(recipe.cost)
+                for(const [id,amount] of entries(recipe.tools??{})){
+                    check(actor.inventory[id]>=amount+(cost[id]??0),'missing_tool')
+                }
+                actor.inventory=transaction(actor.inventory,cost,scale(recipe.output),spec.slots)
                 break
             }
             case 'use': {
                 const a=def.abilities?.[key(cmd.ability)]
                 check(a && spec.abilities?.includes(cmd.ability),'unknown_ability')
                 check(!actor.cooldowns[cmd.ability],'cooldown')
+                check(!a.blockedBy||!actor.effects[a.blockedBy],'disabled')
                 const target=near(actor,cmd.target,a.range)
                 check((actor.attributes.health??1)>0 && target.attributes.health>0,'inactive')
                 const ready=count(tick+a.cooldown)
                 const expires=a.effect?count(tick+a.effect.ticks):0
+                const spend=entries(a.spend??{})
+                for(const [name,value] of spend)check(actor.attributes[name]>=value,'insufficient_attribute')
+                const damage=Math.max(0,a.damage-(a.armor?target.attributes[a.armor]??0:0))
                 actor.inventory=transaction(actor.inventory,a.cost??{},{})
+                for(const [name,value] of spend)actor.attributes[name]-=value
                 if(a.cooldown) actor.cooldowns[cmd.ability]=ready
-                target.attributes.health=Math.max(0,target.attributes.health-a.damage)
+                target.attributes.health=Math.max(0,target.attributes.health-damage)
                 if(a.effect) target.effects[a.effect.id]=expires
                 break
             }
@@ -202,13 +266,21 @@ export function createComponents(definition:ComponentDefinition, save?:Component
     return Object.freeze({
         dispatch, read,
         save:():ComponentSave=>({version:1,id:def.id,tick,entities:read()}),
-        canPlace(center:Point,half:Point){
-            const boxes=specs.flatMap(([id,s])=>s.half?[{position:entities[id].position,half:s.half}]:[])
-            return canPlace(center,half,boxes)
+        canPlace(center:Point,half:Point,options?:PlacementOptions){
+            const boxes=specs.flatMap(([id,s])=>s.half?[{position:entities[id].position,half:s.half,yaw:s.yaw}]:[])
+            return canPlace(center,half,boxes,options)
         },
         advance(to:number){
+            const previous=tick
             tick=count(to,tick)
             for(const entity of Object.values(entities)){
+                for(const [name,end] of Object.entries(entity.effects)){
+                    const rule=def.periodic?.[name]
+                    if(!rule)continue
+                    const start=end-durations.get(name)!
+                    const pulses=Math.floor((Math.min(tick,end)-start)/rule.every)-Math.floor((previous-start)/rule.every)
+                    entity.attributes.health=Math.max(0,entity.attributes.health-pulses*rule.damage)
+                }
                 for(const timers of [entity.cooldowns,entity.effects]){
                     for(const id in timers) if(timers[id]<=tick) delete timers[id]
                 }
