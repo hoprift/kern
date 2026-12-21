@@ -272,6 +272,12 @@ fn ice_config() -> Result<(Value, bool), StatusCode> {
         mac.update(username.as_bytes());
         let credential = STANDARD.encode(mac.finalize().into_bytes());
         servers.push(json!({"urls":url,"username":username,"credential":credential}));
+        if let Ok(tls) = env::var("VOICE_TURNS_URL") {
+            if !tls.starts_with("turns:") {
+                return Err(unavailable);
+            }
+            servers.push(json!({"urls":tls,"username":username,"credential":credential}));
+        }
     } else if relay_only {
         return Err(unavailable);
     }
