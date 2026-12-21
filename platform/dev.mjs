@@ -22,6 +22,7 @@ if (!existsSync(file))
             APEX_KEY: secret(),
             RIPTIDE_KEY: secret(),
             CASTAWAY_KEY: secret(),
+            TOYPANIC_KEY: secret(),
             BILLING_KEY: secret(),
         }),
         { mode: 0o600, flag: 'wx' }
@@ -32,8 +33,10 @@ const env = {
     APEX_ORIGIN: 'http://127.0.0.1:5192',
     RIPTIDE_ORIGIN: 'http://127.0.0.1:5193',
     CASTAWAY_ORIGIN: 'http://127.0.0.1:5195',
+    TOYPANIC_ORIGIN: 'http://127.0.0.1:5196',
     // Existing local.json files stay untouched. API and gateway share this process-local fallback.
     CASTAWAY_KEY: secret(),
+    TOYPANIC_KEY: secret(),
     ...keys,
     ...process.env,
 }
@@ -81,6 +84,7 @@ if (!env.DATABASE_URL) {
     env.DATABASE_URL = 'postgres://hoprift:' + password + '@127.0.0.1:' + pgPort + '/postgres'
 }
 const mode = process.argv[2]
+const toyOnly = mode === 'toypanic'
 if (mode === 'db') process.exit()
 const children = []
 function start(program, args, variables) {
@@ -127,8 +131,8 @@ if (mode !== 'auth') {
         [],
         env
     )
-    if (!mode)
-        start(process.execPath, ['platform/games.mjs'], {
+    if (!mode || toyOnly)
+        start(process.execPath, ['platform/games.mjs', ...(toyOnly ? ['toypanic'] : [])], {
             PATH: env.PATH ?? env.Path,
             SystemRoot: env.SystemRoot,
             HOPRIFT_ORIGIN: env.HOPRIFT_ORIGIN,
@@ -138,9 +142,11 @@ if (mode !== 'auth') {
             RIPTIDE_KEY: env.RIPTIDE_KEY,
             CASTAWAY_KEY: env.CASTAWAY_KEY,
             CASTAWAY_ORIGIN: env.CASTAWAY_ORIGIN,
+            TOYPANIC_KEY: env.TOYPANIC_KEY,
+            TOYPANIC_ORIGIN: env.TOYPANIC_ORIGIN,
             HOPRIFT_STATE_DIR: state,
         })
-    if (!mode)
+    if (!mode || toyOnly)
         start(
             process.execPath,
             ['../hoprift/node_modules/vite/bin/vite.js', '../hoprift'],

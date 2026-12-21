@@ -151,3 +151,11 @@ Auf Render starten Auth und API als getrennte Web Services. Beide verwenden bei 
 Der gemeinsame Start ist für den lokalen Rechner ausgelegt. Die bestehenden öffentlichen Spieladressen wurden nicht verändert. Für den Online-Betrieb braucht ihr einen produktiven Webserver für die gebaute Lobby, getrennte HTTPS-Adressen für Lobby und Spiele sowie einen Proxy mit WebSocket-Unterstützung. Die Adressen müssen zu `HOPRIFT_ORIGIN`, `APEX_ORIGIN` und `RIPTIDE_ORIGIN` passen. Nur die vorgesehenen öffentlichen Routen freigeben. PostgreSQL, `/internal/` und die Party-Server bleiben privat. Die bisherigen direkten Spielzugänge müssen dann ersetzt oder gesperrt werden.
 
 Die automatische Hoprift-Warteschlange verteilt bisher Raum-IDs. Online-Partien starten über die Party-Funktion der Spiele. Bei längeren API-Ausfällen fehlt nach vier Übertragungsversuchen eine dauerhafte Warteschlange für Ergebnisse. Vor dem öffentlichen Betrieb außerdem Backups, vertrauenswürdige Proxy-IP-Weitergabe, E-Mail-Wiederherstellung und gegebenenfalls Zahlungsabwicklung einrichten.
+
+## Toy Panic lokal
+
+Für Toy Panic allein genügen die eingerichtete Plattform, die Website in `../hoprift` und das Spiel in `../agent-threejs-os/demo/toy-panic` mit installierten Abhängigkeiten. Im Ordner `gameengine` startet `node platform/dev.mjs toypanic` diese Komponenten ohne die anderen Spielserver. Im Browser über [Hoprift](http://127.0.0.1:5189) anmelden und Toy Panic auswählen.
+
+Das Gateway auf Port 5196 löst das einmalige Startticket ein und liefert den kontogebundenen Spielstand. Der private Spielserver bindet einen freien lokalen Port und erhält nur die Bridge-Kennung. Der separate Entwicklungsserver auf Port 4321 ist unabhängig davon. Die Plattform verwaltet den Dienstschlüssel `TOYPANIC_KEY` lokal. Bereits vorhandene lokale Konfigurationen bleiben unverändert.
+
+Der Integrationstest `node platform/toypanic-smoke.mjs` benötigt eine laufende lokale Plattform mit **isolierter Testdatenbank**. Er registriert vier lokale Testkonten, prüft Spielstand, Versionskonflikt und privaten Partybeitritt und spielt eine vollständige Runde. Die Registrierung ist auf drei Anmeldungen pro Minute begrenzt. Nach dem Test sind die Konten abgemeldet, die Testdaten verbleiben in der Testdatenbank.

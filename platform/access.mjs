@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-const titles = { apex: 'Apex Rush', riptide: 'Riptide', castaway: 'Castaway' }
+const titles = { apex: 'Apex Rush', riptide: 'Riptide', castaway: 'Castaway', toypanic: 'Toy Panic' }
 const assets = new Map()
 function asset(name, type) {
     const path = '/hoprift/access/' + name
@@ -9,7 +9,8 @@ function asset(name, type) {
 asset('icon.svg', 'image/svg+xml')
 asset('archivo.woff2', 'font/woff2')
 asset('dm.woff2', 'font/woff2')
-for (const game of Object.keys(titles)) asset(game + '-panorama.webp', 'image/webp')
+for (const game of ['apex', 'riptide', 'castaway']) asset(game + '-panorama.webp', 'image/webp')
+asset('toypanic-panorama.png', 'image/png')
 
 export function serveAccessAsset(path, res) {
     const file = assets.get(path)
@@ -64,7 +65,7 @@ p { margin:14px auto 24px; color:#514d59; max-width:34ch; text-wrap:balance }
 <main>
   <a class="brand" href="${home}/"><img src="/hoprift/access/icon.svg" width="40" height="40" alt="">hoprift</a>
   <article>
-    <img class="cover" src="/hoprift/access/${game}-panorama.webp" alt="">
+    <img class="cover" src="/hoprift/access/${game}-panorama.${game === 'toypanic' ? 'png' : 'webp'}" alt="">
     <section>
       <h1>${title} spielen</h1>
       <p>Melde dich mit deinem Hoprift-Konto an. Danach startet das Spiel automatisch.</p>

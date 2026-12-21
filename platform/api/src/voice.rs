@@ -148,7 +148,8 @@ impl Hub {
             if let Some(target) = room.get_mut(&sig.to)
                 && visible(&sig.to, target)
                 && target.session == sig.session
-                && (target.inbox.len() < 5 || target.inbox.contains_key(me))
+                && (target.inbox.len() < members.len().saturating_sub(1).max(5)
+                    || target.inbox.contains_key(me))
             {
                 target.inbox.insert(
                     me.clone(),
@@ -181,7 +182,7 @@ pub async fn signal(
 ) -> Response {
     checked(&input.party, 64)?;
     checked(&input.code, 64)?;
-    if input.signals.len() > 5
+    if input.signals.len() > 8
         || input.signals.iter().any(|s| {
             s.sdp.len() > 12288
                 || !s.sdp.starts_with("v=0")
@@ -213,6 +214,13 @@ pub async fn signal(
     .fetch_all(&app.db)
     .await
     .map_err(db)?;
+    if input.signals.len() > 5
+        && !rows
+            .first()
+            .is_some_and(|r| r.3.as_deref() == Some("toypanic"))
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
     // Never trust a game ID or proximity flag supplied by a client.
     if input.action != "leave"
         && (input.nearby || input.position.is_some())
@@ -333,6 +341,31 @@ mod tests {
     fn members() -> HashMap<String, i64> {
         HashMap::from([("a".into(), 1), ("b".into(), 2)])
     }
+    #[test]
+    fn nine_member_party_can_signal_all_eight_peers() {
+        let mut hub = Hub::default();
+        let roster = (0..9)
+            .map(|id| (format!("p{id}"), id))
+            .collect::<HashMap<_, _>>();
+        for code in roster.keys() {
+            let _ = hub.exchange(request(code, None), roster.clone()).unwrap();
+        }
+        let target = hub.rooms["party"]["p0"].session.clone();
+        for code in roster.keys().filter(|code| code.as_str() != "p0") {
+            let sender = hub.rooms.get_mut("party").unwrap().get_mut(code).unwrap();
+            sender.seen -= Duration::from_secs(1);
+            let mut poll = request(code, Some(&sender.session));
+            poll.signals.push(Signal {
+                to: "p0".into(),
+                session: target.clone(),
+                kind: "offer".into(),
+                sdp: "test".into(),
+            });
+            let _ = hub.exchange(poll, roster.clone()).unwrap();
+        }
+        assert_eq!(hub.rooms["party"]["p0"].inbox.len(), 8);
+    }
+
     #[test]
     fn membership_and_session_are_required() {
         let mut hub = Hub::default();

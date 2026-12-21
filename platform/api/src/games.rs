@@ -4,13 +4,14 @@ fn registration(game: &str) -> Result<(&'static str, &'static str), Error> {
     match game {
         "apex" => Ok(("APEX_KEY", "APEX_ORIGIN")),
         "riptide" => Ok(("RIPTIDE_KEY", "RIPTIDE_ORIGIN")),
+        "toypanic" => Ok(("TOYPANIC_KEY", "TOYPANIC_ORIGIN")),
         "castaway" => Ok(("CASTAWAY_KEY", "CASTAWAY_ORIGIN")),
         _ => Err(StatusCode::NOT_FOUND),
     }
 }
 
 // Explicit game opt-in, independent of multiplayer capacity and normal party voice.
-const PROXIMITY_VOICE_GAMES: &[&str] = &["castaway"];
+const PROXIMITY_VOICE_GAMES: &[&str] = &["castaway", "toypanic"];
 
 pub fn proximity_voice(game: Option<&str>) -> bool {
     game.is_some_and(|id| PROXIMITY_VOICE_GAMES.contains(&id))
@@ -19,6 +20,7 @@ pub fn proximity_voice(game: Option<&str>) -> bool {
 #[test]
 fn proximity_requires_explicit_game_opt_in() {
     assert!(proximity_voice(Some("castaway")));
+    assert!(proximity_voice(Some("toypanic")));
     for game in [None, Some("apex"), Some("riptide"), Some("new-game")] {
         assert!(!proximity_voice(game));
     }
@@ -31,12 +33,21 @@ pub fn room_limits() -> Value {
     if matches!(
         env::var("CASTAWAY_ORIGIN").as_deref(),
         Ok("http://127.0.0.1:5195") | Ok("https://castaway.hoprift.com")
-    )
-        && env::var("CASTAWAY_KEY").is_ok_and(|key| key.len() >= 32)
+    ) && env::var("CASTAWAY_KEY").is_ok_and(|key| key.len() >= 32)
     {
         limits["castaway"] = json!(6);
     }
+    if let Some(capacity) = toy_capacity(
+        env::var("TOYPANIC_ORIGIN").ok().as_deref(),
+        env::var("TOYPANIC_KEY").ok().as_deref(),
+    ) {
+        limits["toypanic"] = json!(capacity);
+    }
     limits
+}
+
+fn toy_capacity(origin: Option<&str>, key: Option<&str>) -> Option<i64> {
+    (origin == Some("http://127.0.0.1:5196") && key.is_some_and(|k| k.len() >= 32)).then_some(9)
 }
 
 pub fn room_limit(game: &str) -> Result<i64, Error> {
@@ -291,12 +302,29 @@ pub async fn result(
 mod tests {
     use super::*;
     #[test]
+    fn toy_party_requires_local_gateway_and_credential() {
+        let origin = Some("http://127.0.0.1:5196");
+        let fixture = "a".repeat(32);
+        assert_eq!(toy_capacity(origin, Some(&fixture)), Some(9));
+        assert_eq!(toy_capacity(origin, Some("short")), None);
+        assert_eq!(toy_capacity(origin, None), None);
+        assert_eq!(
+            toy_capacity(Some("http://127.0.0.1:4321"), Some(&fixture)),
+            None
+        );
+    }
+    #[test]
     fn separate_game_keys() {
         assert_ne!(game_key("apex").unwrap(), game_key("riptide").unwrap());
         assert_eq!(
             registration("castaway").unwrap(),
             ("CASTAWAY_KEY", "CASTAWAY_ORIGIN")
         );
+        assert_eq!(
+            registration("toypanic").unwrap(),
+            ("TOYPANIC_KEY", "TOYPANIC_ORIGIN")
+        );
+        assert!(game_key("toypanic-dev").is_err());
         assert_eq!(room_limit("apex"), Ok(6));
         assert_eq!(room_limit("riptide"), Ok(4));
         assert_eq!(room_limit("studio"), Err(StatusCode::NOT_FOUND));

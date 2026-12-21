@@ -4,7 +4,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { listen } from '../../racing/server/online.mjs'
 import sirv from 'sirv'
 import { accessPage, serveAccessAsset } from './access.mjs'
 
@@ -12,9 +11,15 @@ const env = process.env,
     bridge = randomBytes(32).toString('hex')
 const storage = readFileSync('platform/storage.js', 'utf8').replace(/^\uFEFF/, '')
 const api = 'http://127.0.0.1:5191/internal/games/'
-const secrets = { apex: env.APEX_KEY, riptide: env.RIPTIDE_KEY, castaway: env.CASTAWAY_KEY }
-// Racing starts a child using process.env. Keep the Castaway key inside this gateway.
+const secrets = {
+    apex: env.APEX_KEY,
+    riptide: env.RIPTIDE_KEY,
+    castaway: env.CASTAWAY_KEY,
+    toypanic: env.TOYPANIC_KEY,
+}
+// Racing starts a child using process.env. Keep the game service keys inside this gateway.
 delete env.CASTAWAY_KEY
+delete env.TOYPANIC_KEY
 
 // Only the internal Ops feed polls this port. Never publish it through the game proxy.
 // The feed adds the number of registered party rooms from PostgreSQL; sockets are not rooms.
@@ -33,7 +38,7 @@ if (env.OPS_HEARTBEATS === 'true') {
 function trackGateway(game, upstream, sessions) {
     const started = performance.now()
     let status = 'degraded'
-    // Apex's bridge deliberately forbids /healthz. Its 403 confirms HTTP reachability only.
+    // Apex and Toy Panic reject probes without their bridge header. A 403 confirms HTTP reachability only.
     async function probe() {
         const apex = game === 'apex'
         try {
@@ -42,7 +47,7 @@ function trackGateway(game, upstream, sessions) {
                 signal: AbortSignal.timeout(2000),
             })
             await response.body?.cancel()
-            status = response.status === (apex ? 403 : 200) ? 'healthy' : 'degraded'
+            status = response.status === (apex || game === 'toypanic' ? 403 : 200) ? 'healthy' : 'degraded'
         } catch {
             status = 'offline'
         }
@@ -87,7 +92,7 @@ async function call(game, path, token, body) {
     return res.json()
 }
 async function report(game, event) {
-    const achievements = [event.won ? 'Sieg' : 'Im Ziel']
+    const achievements = [event.won ? 'Sieg' : game === 'toypanic' ? 'Mitgespielt' : 'Im Ziel']
     for (let i = 0; i < 4; i++) {
         try {
             return await call(game, 'result', null, { ...event, achievements })
@@ -114,8 +119,16 @@ async function body(req) {
 function serve(game, origin, dir, upstream) {
     const url = new URL(origin),
         sessions = new Map()
-    const files = sirv(dir, { extensions: [], single: false }),
-        html = readFileSync(resolve(dir, 'index.html'), 'utf8')
+    // Toy Panic serves an allowlisted subset of its source folder and Three.js.
+    // Never use that folder as a public static root.
+    const files = dir && sirv(dir, { extensions: [], single: false })
+    const html = dir && readFileSync(resolve(dir, 'index.html'), 'utf8')
+    const asset = (path, s) =>
+        fetch(upstream + path, {
+            headers: headers(s),
+            redirect: 'error',
+            signal: AbortSignal.timeout(10000),
+        })
     const cookie = 'hoprift_' + game
     const access = accessPage(game, env.HOPRIFT_ORIGIN)
     const showAccess = (res) => res.writeHead(401, { 'content-type': 'text/html;charset=utf-8' }).end(access)
@@ -202,7 +215,7 @@ function serve(game, origin, dir, upstream) {
             return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(data))
         }
         if (
-            game === 'apex' &&
+            (game === 'apex' || game === 'toypanic') &&
             req.method === 'POST' &&
             path === '/party-ticket' &&
             req.headers.origin === origin &&
@@ -212,20 +225,35 @@ function serve(game, origin, dir, upstream) {
             const ticket = await fetch(upstream + path, {
                 method: 'POST',
                 headers: { ...headers(s), 'x-kern': '45' },
+                redirect: 'error',
             })
             return res.writeHead(ticket.status).end(await ticket.text())
         }
         if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
         if (path === '/' || path === '/index.html') {
             const progress = await call(game, 'progress', s.session)
+            const page = html ?? (await (await asset('/', s)).text())
+            if (!files && !page.includes('<head>')) return res.writeHead(502).end()
             const args = JSON.stringify([progress, s.nonce]).replaceAll('<', '\\u003c')
             const boot = '<script>(' + storage + ')(...JSON.parse(' + JSON.stringify(args) + '))</script>'
             return res
                 .writeHead(200, { 'content-type': 'text/html;charset=utf-8' })
-                .end(html.replace('<head>', () => '<head>' + boot))
+                .end(page.replace('<head>', () => '<head>' + boot))
         }
         if (path.endsWith('.html')) return res.writeHead(404).end()
-        files(req, res)
+        if (files) return files(req, res)
+        if (!/^\/[a-zA-Z0-9._@/-]+$/.test(path) || path.includes('..') || path.startsWith('//'))
+            return res.writeHead(404).end()
+        const response = await asset(path, s)
+        if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
+            await response.body?.cancel()
+            return res.writeHead(404).end()
+        }
+        const data = Buffer.from(await response.arrayBuffer())
+        res.writeHead(200, {
+            'content-type': response.headers.get('content-type') || 'application/octet-stream',
+            'content-length': data.length,
+        }).end(data)
     }
     const server = createServer((req, res) =>
         handle(req, res).catch((e) => {
@@ -240,6 +268,7 @@ function serve(game, origin, dir, upstream) {
         const s = get(req)
         if (
             !s ||
+            (game === 'toypanic' && Date.now() > s.until) ||
             req.headers.host !== url.host ||
             req.headers.origin !== origin ||
             req.url !== '/party-ws' ||
@@ -289,67 +318,107 @@ function serve(game, origin, dir, upstream) {
     })
 }
 
-const racing = await listen({
-    bridge,
-    file: resolve(env.HOPRIFT_STATE_DIR || '.engine/hoprift', 'racing.sqlite'),
-    report(room) {
-        for (const p of room.players)
-            if (p.account && p.place)
-                void report('apex', {
-                    player: p.account,
-                    match_id: room.run,
-                    score: p.earned,
-                    won: p.place === 1,
-                })
-    },
-})
-serve('apex', env.APEX_ORIGIN, '../racing/dist', racing.origin)
-const shooter = spawn(
-    resolve('.engine/hoprift/shooter/debug/riptide-party' + (process.platform === 'win32' ? '.exe' : '')),
-    [],
-    {
-        env: {
-            SystemRoot: env.SystemRoot,
-            PORT: '0',
-            TSX_DISABLE_CACHE: '1',
-            BIND_HOST: '127.0.0.1',
-            HOPRIFT_BRIDGE: bridge,
-            RIPTIDE_ORIGIN: env.RIPTIDE_ORIGIN,
-        },
-        stdio: ['ignore', 'pipe', 'inherit'],
-    }
-)
-// Bind the public game port only once the private party server is ready.
-if (existsSync('../castaway/dist/index.html') && existsSync('../castaway/server/main.ts')) {
-    const castaway = spawn(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
-        cwd: resolve('../castaway'),
+process.on('disconnect', () => process.exit(0))
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0))
+const toyDir = resolve('../agent-threejs-os/demo/toy-panic')
+if (
+    env.TOYPANIC_ORIGIN === 'http://127.0.0.1:5196' &&
+    secrets.toypanic?.length >= 32 &&
+    existsSync(resolve(toyDir, 'server.mjs'))
+) {
+    const toy = spawn(process.execPath, ['server.mjs'], {
+        cwd: toyDir,
         env: {
             PATH: env.PATH ?? env.Path,
             SystemRoot: env.SystemRoot,
             PORT: '0',
-            BIND_HOST: '127.0.0.1',
+            HOST: '127.0.0.1',
             HOPRIFT_BRIDGE: bridge,
-            GAME_ORIGIN: env.CASTAWAY_ORIGIN,
+            GAME_ORIGIN: env.TOYPANIC_ORIGIN,
         },
         stdio: ['ignore', 'pipe', 'inherit'],
         windowsHide: true,
     })
-    process.on('exit', () => castaway.kill())
-    castaway.on('exit', () => process.exit(1))
-    createInterface({ input: castaway.stdout }).on('line', (line) => {
-        const port = /^Castaway party on 127\.0\.0\.1:(\d+)$/.exec(line)?.[1]
-        if (port) serve('castaway', env.CASTAWAY_ORIGIN, '../castaway/dist', 'http://127.0.0.1:' + port)
+    process.on('exit', () => toy.kill())
+    toy.on('exit', () => process.exit(1))
+    createInterface({ input: toy.stdout }).on('line', (line) => {
+        const port = /^Toy Panic party on 127\.0\.0\.1:(\d+)$/.exec(line)?.[1]
+        if (port) serve('toypanic', env.TOYPANIC_ORIGIN, null, 'http://127.0.0.1:' + port)
+        if (line.startsWith('TOYPANIC_RESULT ')) {
+            try {
+                const { player, match_id, score, won } = JSON.parse(line.slice('TOYPANIC_RESULT '.length))
+                void report('toypanic', { player, match_id, score, won })
+            } catch {
+                console.error('Ungültiges Toy-Panic-Ergebnis')
+            }
+        }
     })
-} else {
-    console.warn('Castaway fehlt. Spiel in ../castaway mit npm run build vorbereiten.')
 }
-process.on('exit', () => shooter.kill())
-process.on('disconnect', () => process.exit(0))
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0))
-shooter.on('exit', () => process.exit(1))
-createInterface({ input: shooter.stdout }).on('line', (line) => {
-    const port = /^Riptide party on 127\.0\.0\.1:(\d+)$/.exec(line)?.[1]
-    if (port) serve('riptide', env.RIPTIDE_ORIGIN, '../shooter/dist', 'http://127.0.0.1:' + port)
-    if (line.startsWith('HOPRIFT_RESULT '))
-        void report('riptide', JSON.parse(line.slice('HOPRIFT_RESULT '.length)))
-})
+
+if (process.argv[2] !== 'toypanic') await startOtherGames()
+
+async function startOtherGames() {
+    const { listen } = await import('../../racing/server/online.mjs')
+    const racing = await listen({
+        bridge,
+        file: resolve(env.HOPRIFT_STATE_DIR || '.engine/hoprift', 'racing.sqlite'),
+        report(room) {
+            for (const p of room.players)
+                if (p.account && p.place)
+                    void report('apex', {
+                        player: p.account,
+                        match_id: room.run,
+                        score: p.earned,
+                        won: p.place === 1,
+                    })
+        },
+    })
+    serve('apex', env.APEX_ORIGIN, '../racing/dist', racing.origin)
+    const shooter = spawn(
+        resolve('.engine/hoprift/shooter/debug/riptide-party' + (process.platform === 'win32' ? '.exe' : '')),
+        [],
+        {
+            env: {
+                SystemRoot: env.SystemRoot,
+                PORT: '0',
+                TSX_DISABLE_CACHE: '1',
+                BIND_HOST: '127.0.0.1',
+                HOPRIFT_BRIDGE: bridge,
+                RIPTIDE_ORIGIN: env.RIPTIDE_ORIGIN,
+            },
+            stdio: ['ignore', 'pipe', 'inherit'],
+        }
+    )
+    // Bind the public game port only once the private party server is ready.
+    if (existsSync('../castaway/dist/index.html') && existsSync('../castaway/server/main.ts')) {
+        const castaway = spawn(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
+            cwd: resolve('../castaway'),
+            env: {
+                PATH: env.PATH ?? env.Path,
+                SystemRoot: env.SystemRoot,
+                PORT: '0',
+                BIND_HOST: '127.0.0.1',
+                HOPRIFT_BRIDGE: bridge,
+                GAME_ORIGIN: env.CASTAWAY_ORIGIN,
+            },
+            stdio: ['ignore', 'pipe', 'inherit'],
+            windowsHide: true,
+        })
+        process.on('exit', () => castaway.kill())
+        castaway.on('exit', () => process.exit(1))
+        createInterface({ input: castaway.stdout }).on('line', (line) => {
+            const port = /^Castaway party on 127\.0\.0\.1:(\d+)$/.exec(line)?.[1]
+            if (port) serve('castaway', env.CASTAWAY_ORIGIN, '../castaway/dist', 'http://127.0.0.1:' + port)
+        })
+    } else {
+        console.warn('Castaway fehlt. Spiel in ../castaway mit npm run build vorbereiten.')
+    }
+    process.on('exit', () => shooter.kill())
+    shooter.on('exit', () => process.exit(1))
+    createInterface({ input: shooter.stdout }).on('line', (line) => {
+        const port = /^Riptide party on 127\.0\.0\.1:(\d+)$/.exec(line)?.[1]
+        if (port) serve('riptide', env.RIPTIDE_ORIGIN, '../shooter/dist', 'http://127.0.0.1:' + port)
+        if (line.startsWith('HOPRIFT_RESULT '))
+            void report('riptide', JSON.parse(line.slice('HOPRIFT_RESULT '.length)))
+    })
+}

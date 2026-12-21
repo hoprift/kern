@@ -98,8 +98,10 @@ pub async fn update(
         "join" | "invite" | "room" | "joined" | "join_failed" => game.as_deref(),
         _ => None,
     };
+    let mut capacity = 6;
     if let Some(game) = target {
         let limit = games::room_limit(game)?;
+        capacity = limit;
         let members =
             sqlx::query_scalar::<_, i64>("SELECT count(*) FROM party_members WHERE party=$1")
                 .bind(&party)
@@ -126,8 +128,8 @@ pub async fn update(
                 return Err(StatusCode::FORBIDDEN);
             }
             // The unguessable party ID doubles as a shareable invitation.
-            let added=sqlx::query("INSERT INTO party_members(party,player) SELECT $1,$2 WHERE (SELECT count(*) FROM party_members WHERE party=$1)<6")
-                .bind(&party).bind(&id).execute(&mut *tx).await.map_err(db)?;
+            let added=sqlx::query("INSERT INTO party_members(party,player) SELECT $1,$2 WHERE (SELECT count(*) FROM party_members WHERE party=$1)<$3")
+                .bind(&party).bind(&id).bind(capacity).execute(&mut *tx).await.map_err(db)?;
             if added.rows_affected() == 0 {
                 return Err(StatusCode::CONFLICT);
             }
@@ -256,7 +258,7 @@ pub async fn update(
                     }
                 }
                 "room" if leader == id => {
-                    let result=sqlx::query("UPDATE parties SET room=$2 WHERE id=$1 AND launch IS NOT DISTINCT FROM $3 AND (launch IS NULL OR room IS NULL OR room=$2) AND ((game='apex' AND $2 ~ '^[A-F0-9]{6}:[a-f0-9]{48}$') OR (game='riptide' AND $2 ~ '^[A-Z0-9]{6}$') OR (game='castaway' AND $2 ~ '^[A-F0-9]{32}$'))")
+                    let result=sqlx::query("UPDATE parties SET room=$2 WHERE id=$1 AND launch IS NOT DISTINCT FROM $3 AND (launch IS NULL OR room IS NULL OR room=$2) AND ((game='apex' AND $2 ~ '^[A-F0-9]{6}:[a-f0-9]{48}$') OR (game='riptide' AND $2 ~ '^[A-Z0-9]{6}$') OR (game='toypanic' AND $2 ~ '^[A-Fa-f0-9]{6}:[A-Fa-f0-9]{32}$') OR (game='castaway' AND $2 ~ '^[A-F0-9]{32}$'))")
                         .bind(&party).bind(value).bind(input.launch).execute(&mut *tx).await.map_err(db)?;
                     if result.rows_affected() == 0 {
                         return Err(StatusCode::BAD_REQUEST);
