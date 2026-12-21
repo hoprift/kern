@@ -19,6 +19,7 @@ mod party;
 mod reservations;
 mod social;
 mod studio;
+mod voice;
 use auth::Player;
 type App = Arc<Platform>;
 struct Platform {
@@ -27,6 +28,7 @@ struct Platform {
     jwks: reqwest::Url,
     keys: Mutex<Option<(std::time::Instant, jsonwebtoken::jwk::JwkSet)>>,
     waiting: Mutex<social::Queue>,
+    voice: Mutex<voice::Hub>,
 }
 type Error = StatusCode;
 type Response = Result<Json<Value>, Error>;
@@ -104,8 +106,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         jwks,
         keys: Mutex::default(),
         waiting: Mutex::default(),
+        voice: Mutex::default(),
+    });
+    let cleanup = app.clone();
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            cleanup.voice.lock().await.prune();
+        }
     });
     let routes = Router::new()
+        .route("/api/party/voice", post(voice::signal))
         .route("/healthz", get(|| async { "ok" }))
         .route("/api/me", get(profile).put(change))
         .route("/api/games/{game}", get(games::read).put(games::save))

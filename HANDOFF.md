@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+[Party-Sprachchat](platform/VOICE.md) läuft über die Plattform-API. Für den Betrieb über getrennte Netze müssen STUN und TURN eingerichtet werden.
+
 Kern 0.42.0 verbindet [Spielmechaniken und Ressourcen](docs/mechanics.md), [NPCs und Missionen](docs/minds-missions.md), [Geräteprofile und Balancing](docs/adaptive-balance.md), Bewegungsebenen und Materialreaktionen. WASM-ABI 1 bleibt kompatibel.
 
 Kern 0.41.0 ergänzt [Bauprüfung, Nahkampf, Effekte und Serienrezepte](docs/components.md), gemeinsame Renn- und Shooter-Funktionen sowie checkPlayability für Arenen und Weltmissionen. Die öffentliche WASM-ABI bleibt bei 1.
