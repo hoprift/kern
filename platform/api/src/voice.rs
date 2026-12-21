@@ -197,9 +197,9 @@ pub async fn signal(
         return Err(StatusCode::BAD_REQUEST);
     }
     // Bind both endpoints to current membership, including re-joins and blocks in either direction.
-    let rows = sqlx::query_as::<_, (String, i64, Option<String>)>(
+    let rows = sqlx::query_as::<_, (String, i64, Option<String>, Option<String>)>(
         r#"
-        SELECT profile.code,(extract(epoch from m.joined)*1000000)::bigint, CASE WHEN p.room IS NOT NULL THEN p.launch END
+        SELECT profile.code,(extract(epoch from m.joined)*1000000)::bigint, CASE WHEN p.room IS NOT NULL THEN p.launch END, p.game
         FROM parties p JOIN party_members me ON me.party=p.id
         JOIN profiles owner_profile ON owner_profile.id=me.player
         JOIN party_members m ON m.party=p.id JOIN profiles profile ON profile.id=m.player
@@ -213,6 +213,15 @@ pub async fn signal(
     .fetch_all(&app.db)
     .await
     .map_err(db)?;
+    // Never trust a game ID or proximity flag supplied by a client.
+    if input.action != "leave"
+        && (input.nearby || input.position.is_some())
+        && !rows
+            .first()
+            .is_some_and(|r| r.2.is_some() && games::proximity_voice(r.3.as_deref()))
+    {
+        return Err(StatusCode::FORBIDDEN);
+    }
     input.position = input.position.filter(|p| {
         rows.first().and_then(|r| r.2.as_ref()) == Some(&p.launch)
             && p.xyz
@@ -223,7 +232,7 @@ pub async fn signal(
     let Json(mut response) = app.voice.lock().await.exchange(
         input,
         rows.into_iter()
-            .map(|(code, joined, _)| (code, joined))
+            .map(|(code, joined, _, _)| (code, joined))
             .collect(),
     )?;
     if let Some((servers, relay_only)) = ice {

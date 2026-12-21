@@ -9,6 +9,21 @@ fn registration(game: &str) -> Result<(&'static str, &'static str), Error> {
     }
 }
 
+// Explicit game opt-in, independent of multiplayer capacity and normal party voice.
+const PROXIMITY_VOICE_GAMES: &[&str] = &["castaway"];
+
+pub fn proximity_voice(game: Option<&str>) -> bool {
+    game.is_some_and(|id| PROXIMITY_VOICE_GAMES.contains(&id))
+}
+
+#[test]
+fn proximity_requires_explicit_game_opt_in() {
+    assert!(proximity_voice(Some("castaway")));
+    for game in [None, Some("apex"), Some("riptide"), Some("new-game")] {
+        assert!(!proximity_voice(game));
+    }
+}
+
 // Separate from service credentials. Only reviewed room runtimes may match players.
 pub fn room_limits() -> Value {
     let mut limits = json!({"apex":6,"riptide":4});

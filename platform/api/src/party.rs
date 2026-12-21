@@ -24,7 +24,7 @@ pub async fn search(
 pub async fn state(State(app): State<App>, Player(id, _): Player) -> Response {
     sqlx::query("UPDATE profiles SET seen_at=now() WHERE id=$1 AND (seen_at IS NULL OR seen_at<now()-interval '15 seconds')")
         .bind(&id).execute(&app.db).await.map_err(db)?;
-    let snapshot=sqlx::query_scalar::<_,Value>(r#"
+    let mut snapshot=sqlx::query_scalar::<_,Value>(r#"
     WITH visible AS (
       SELECT p.*, coalesce(($2::jsonb->>p.game)::int,0) AS capacity,
         (SELECT count(*) FROM party_members WHERE party=p.id) AS members
@@ -47,6 +47,10 @@ pub async fn state(State(app): State<App>, Player(id, _): Player) -> Response {
         FROM party_members me JOIN visible p ON p.id=me.party JOIN profiles u ON u.id=p.leader
         WHERE me.player=$1 AND p.expires>now()))
     "#).bind(id).bind(games::room_limits()).fetch_one(&app.db).await.map_err(db)?;
+    if let Some(party) = snapshot["party"].as_object_mut() {
+        let enabled = games::proximity_voice(party.get("game").and_then(Value::as_str));
+        party.insert("proximityVoice".into(), json!(enabled));
+    }
     Ok(Json(snapshot))
 }
 

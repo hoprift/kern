@@ -6,6 +6,8 @@ Die API vermittelt Verbindungsbeschreibungen. Diese können IP-Adressen enthalte
 
 ## Nähemodus
 
+Die Liste `PROXIMITY_VOICE_GAMES` in [games.rs](api/src/games.rs) schaltet den Nähemodus pro Spiel frei. Nur Castaway ist eingetragen. Apex Rush, Riptide und neue Spiele erhalten standardmäßig ausschließlich Party-Sprachchat. Die API liefert die Freigabe als `party.proximityVoice` und prüft sie bei der Signalisierung erneut. Der Nähemodus setzt eine aktive Partie mit veröffentlichtem Raum und einen Positionsadapter im Spiel voraus. Die Spieler wählen ihn separat aus.
+
 Nur im Nähemodus überträgt der Client Weltkoordinaten in Metern mit der Start-ID des Matches. Die API vergleicht diese mit dem aktuellen Start der Party und setzt einen veröffentlichten Raum voraus. Die Positionen liegen nur im Arbeitsspeicher. Andere Teilnehmer erhalten einen Lautstärkefaktor. Bis fünf Meter gilt volle Lautstärke, danach fällt sie linear bis auf null bei 30 Metern. Nach zwei Sekunden ohne Positionsaktualisierung fällt der Faktor ebenfalls auf null. Normale Partygespräche und Nähemodus sind getrennt. Die Koordinaten stammen vom Spielclient.
 
 ## Konfiguration
