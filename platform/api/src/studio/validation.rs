@@ -143,6 +143,13 @@ pub(super) async fn project(
         }
     }
     p.as_object_mut().ok_or(INVALID)?.remove("versions");
+    if let Some(plan) = plans::parse(p)? {
+        let mut verified = island::run_tool("STUDIO_SCOPE_ROOT", &["check.mjs"], plan).await?;
+        verified["player"] = json!("hoprift-plan/1");
+        verified["artifacts"] = json!(files);
+        p["manifest"] = verified;
+        return Ok(());
+    }
     let kern = p["definition"]["kern"].as_str().unwrap_or(CURRENT_KERN);
     p["manifest"] = json!({"player":if p.get("definition").is_some() {"markerRound-v1"} else {"legacy-v1"},
         "kern":kern,"sdk":CURRENT_SDK,"artifacts":files});

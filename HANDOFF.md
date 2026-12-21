@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+Für strukturierte Studio-Projekte benötigt die Plattform-API Node und STUDIO_SCOPE_ROOT mit dem passenden Sandbox-Live-Bundle. Alte Skripte bleiben lesbar. Neue Pläne werden beim Speichern gegen die gesperrte Basisrevision geprüft.
+
 Kern 0.42.0 verbindet [Spielmechaniken und Ressourcen](docs/mechanics.md), [NPCs und Missionen](docs/minds-missions.md), [Geräteprofile und Balancing](docs/adaptive-balance.md), Bewegungsebenen und Materialreaktionen. WASM-ABI 1 bleibt kompatibel.
 
 Kern 0.41.0 ergänzt [Bauprüfung, Nahkampf, Effekte und Serienrezepte](docs/components.md), gemeinsame Renn- und Shooter-Funktionen sowie checkPlayability für Arenen und Weltmissionen. Die öffentliche WASM-ABI bleibt bei 1.

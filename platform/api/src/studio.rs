@@ -5,6 +5,7 @@ use sqlx::{Postgres, Transaction};
 
 mod gallery;
 mod island;
+mod plans;
 mod validation;
 const MISSING: Error = StatusCode::NOT_FOUND;
 const INVALID: Error = StatusCode::BAD_REQUEST;
@@ -310,12 +311,13 @@ async fn write(app: App, owner: String, id: String, w: Write, op: Operation) -> 
         let mut project = match op {
             Create | Update => {
                 let mut p = w.project.ok_or(INVALID)?;
-                let saved_mode = if op == Update {
-                    Some(snapshot(&mut tx, &owner, &id, head).await?["playerMode"].clone())
+                let previous = if op == Update {
+                    Some(snapshot(&mut tx, &owner, &id, head).await?)
                 } else {
                     None
                 };
-                validation::player_mode(&mut p, saved_mode.as_ref())?;
+                validation::player_mode(&mut p, previous.as_ref().map(|old| &old["playerMode"]))?;
+                plans::guard(&mut tx, &owner, previous.as_ref(), &p).await?;
                 p
             }
             Duplicate => {
