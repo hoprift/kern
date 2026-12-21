@@ -98,8 +98,10 @@ pub async fn update(
         "join" | "invite" | "room" | "joined" | "join_failed" => game.as_deref(),
         _ => None,
     };
+    let mut capacity = 6;
     if let Some(game) = target {
         let limit = games::room_limit(game)?;
+        capacity = limit;
         let members =
             sqlx::query_scalar::<_, i64>("SELECT count(*) FROM party_members WHERE party=$1")
                 .bind(&party)
@@ -126,8 +128,8 @@ pub async fn update(
                 return Err(StatusCode::FORBIDDEN);
             }
             // The unguessable party ID doubles as a shareable invitation.
-            let added=sqlx::query("INSERT INTO party_members(party,player) SELECT $1,$2 WHERE (SELECT count(*) FROM party_members WHERE party=$1)<6")
-                .bind(&party).bind(&id).execute(&mut *tx).await.map_err(db)?;
+            let added=sqlx::query("INSERT INTO party_members(party,player) SELECT $1,$2 WHERE (SELECT count(*) FROM party_members WHERE party=$1)<$3")
+                .bind(&party).bind(&id).bind(capacity).execute(&mut *tx).await.map_err(db)?;
             if added.rows_affected() == 0 {
                 return Err(StatusCode::CONFLICT);
             }

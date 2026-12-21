@@ -212,6 +212,7 @@ function serve(game, origin, dir, upstream) {
             const ticket = await fetch(upstream + path, {
                 method: 'POST',
                 headers: { ...headers(s), 'x-kern': '45' },
+                redirect: 'error',
             })
             return res.writeHead(ticket.status).end(await ticket.text())
         }
