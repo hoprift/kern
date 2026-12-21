@@ -1,5 +1,9 @@
 # TASKS
 
+- [x] SDK 0.50.0 in allen vier Spielen, Forma, Studio und Sandbox einbinden und neue Marker-Runden in der Plattform-API zulassen.
+
+- [x] 0.50.0 mit kombinierbaren Regionen, Klima, Lebenswerten, Fraktionen, Lasten, Bewegung und Spielregeln über SDK, CLI und MCP prüfen.
+
 - [x] Studio-Spielpläne beim Speichern mit dem Sandbox-Katalog und Kern prüfen.
 - [ ] Freigabe mit zwei echten Konten und Sprachchat im Zielnetz prüfen.
 

@@ -52,7 +52,9 @@ function pin(game) {
     assert.equal(lock.packages[''].dependencies[sdk], entry.resolved)
     assert.equal(entry.resolved, pkg.dependencies[sdk])
     assert.equal(integrity(readFileSync(join(cwd, path))), entry.integrity)
-    assert.ok(read(join(cwd, 'kern.js')).includes("KERN_VERSION!=='" + entry.version + "'"))
+    const loader = read(join(cwd, 'kern.js'))
+    assert.ok(loader.includes("KERN_VERSION!=='" + entry.version + "'") ||
+        loader.includes("runtimeLoader(KERN_VERSION,KERN_ABI,") && loader.includes(",'" + entry.version + "')"))
     return { version: entry.version, integrity: entry.integrity }
 }
 
@@ -130,13 +132,18 @@ function apply(game, release) {
         const path = join(cwd, name)
         writeFileSync(path, patchVersion(read(path), prefix + old.version, prefix + release.version))
     }
-    patch('kern.js', "KERN_VERSION!=='")
+    patch('kern.js', read(join(cwd, 'kern.js')).includes("KERN_VERSION!=='") ? "KERN_VERSION!=='" : ",'")
     install(game)
     if (game === 'shooter' || pkg.scripts?.['kern:check']) {
-        for (const name of ['backend/vendor/engine-core/Cargo.toml', 'backend/Cargo.lock']) {
-            const newline = read(join(cwd, name)).match(/name = "engine-core"(\r?\n)/)[1]
-            patch(name, 'name = "engine-core"' + newline + 'version = "')
-        }
+        const native = ['backend/vendor/engine-core/Cargo.toml', 'backend/Cargo.lock'].map(name=>{
+            const source=read(join(cwd,name))
+            const match=source.match(/(name = "engine-core"\r?\nversion = ")(\d+\.\d+\.\d+)"/)
+            assert.ok(match, name)
+            return {name,source,prefix:match[1],version:match[2]}
+        })
+        assert.equal(native[0].version,native[1].version,'Native Pins widersprechen sich')
+        for(const {name,source,prefix,version} of native)
+            writeFileSync(join(cwd,name),patchVersion(source,prefix+version,prefix+release.version))
         execFileSync(process.execPath, ['tools/sync-kern.mjs', '--sync', '--sdk-only'], { cwd, stdio: 'inherit' })
     }
     if(game==='racing' && pkg.scripts?.['render:pack']) npm(cwd, 'run', 'render:pack')

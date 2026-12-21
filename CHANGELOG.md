@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Kern 0.50.0
+
+Der Updater erkennt die Versionsprüfung über `runtimeLoader` und gleicht abweichende native Paketversionen anhand beider Cargo-Dateien ab. Die Studio-API erzeugt neue Marker-Runden mit 0.50.0 und akzeptiert weiterhin archivierte Versionen.
+
+Die [Agentenmodule](docs/agent-systems.md) verbinden Objektkomponenten, Wetter, Lebenswerte, Ökosysteme, Statik und gespeicherte Regionen. Neue SDK-Funktionen ergänzen Fraktionsbeziehungen, Gruppenrollen, Auftrieb, Fahrzeugschäden, Motion Matching und Posenübergänge. CLI und MCP erhalten `game_assemble` und `region_simulate`. Die WASM-ABI bleibt bei 1.
+
 Studio prüft strukturierte Projektstände beim Speichern mit dem versionierten Sandbox-Bundle und Kern.
 
 Die Plattform-API vermittelt WebRTC-Sprachverbindungen für Party-Mitglieder. Audio wird nicht in der API gespeichert.

@@ -22,6 +22,8 @@ const OPS = { shared_bench:sharedBench, ...BASE_OPS, ...EXT_OPS };
 type OpName = keyof typeof OPS;
 
 const HELP: Record<OpName, string> = {
+  game_assemble:'--prompt "Sammle drei Kristalle" [--ordered] [--target 0.75] | --input <JSON>',
+  region_simulate:'--input <JSON mit plan, actions und until>',
   game_capabilities:'',
   game_blueprint:'--file plan.json | --prompt "Sammle, rette und verteidige das Lager" [--check | --save]',
   forma_mission:'--base <Dateiname.json> --prompt "Zwei weitere Wellen" [--save] | --mode prompt --prompt "Sammle zwei Pakete in Marea" [--save] | --prompt "Frostpine Pass" [--mode infiltration --barrier object28] [--seconds 90]',
@@ -81,6 +83,12 @@ async function main(): Promise<number> {
   let args: Record<string, string | number | boolean>;
   try {
     args = parseArgs(rest);
+    if ((op==='game_assemble'||op==='region_simulate') && args.input!==undefined) {
+      if(typeof args.input!=='string'||Object.keys(args).length!==1)throw Error('Nur --input mit JSON-Objekt angeben')
+      const input=JSON.parse(args.input)
+      if(!input||typeof input!=='object'||Array.isArray(input))throw Error('JSON-Objekt erwartet')
+      args=input
+    }
   } catch (e) {
     console.log(JSON.stringify({ ok: false, error: (e as Error).message }));
     return 2;

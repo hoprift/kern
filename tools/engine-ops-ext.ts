@@ -13,7 +13,11 @@ import { addCourse, buildCourse, CHARACTER_ACTION, CHARACTER_PARAMS, DEFAULT_CHA
 import { STATIC_KIND, STATIC_STRIDE } from '../packages/engine-runtime/src/collision.ts';
 import { EngineBridge } from '../packages/engine-runtime/src/engine-bridge.ts';
 import {buildGame} from '../packages/engine-runtime/src/game.ts';
-import {prepareGame} from '../packages/engine-runtime/src/game-playtest.ts';
+import {playtest,prepareGame} from '../packages/engine-runtime/src/game-playtest.ts';
+import {compileRules,generateScenario,ruleGraph,optimizeScenario,type RuleNode} from '../packages/engine-runtime/src/authoring.ts'
+import {simulateRegion,worldParts,type RegionTrial} from '../packages/engine-runtime/src/regions.ts'
+import {gameplay} from '../packages/engine-runtime/src/gameplay.ts'
+import {KERN_VERSION} from '../packages/engine-runtime/src/sdk.ts'
 import type {GamePlan} from '../packages/engine-runtime/src/game-plan.ts';
 import {parseGame,type GameDefinition} from '../packages/engine-runtime/src/game-definition.ts';
 import {examples} from '../packages/engine-runtime/src/game-examples.ts';
@@ -860,8 +864,36 @@ export function forma_mission(opts:{prompt:string;base?:string;seconds?:number;m
   })
 }
 
+export function game_assemble(opts:{prompt?:string;plan?:GamePlan;definition?:GameDefinition;ordered?:boolean;rules?:RuleNode[];target?:number}={}){
+  return timed('game_assemble',async()=>{
+    try{
+      if([opts.prompt,opts.plan,opts.definition].filter(x=>x!==undefined).length!==1||
+        opts.definition!==undefined&&opts.ordered!==undefined||opts.ordered!==undefined&&typeof opts.ordered!=='boolean')
+        return fail('INPUT_INVALID','Genau eine Quelle wählen. ordered gilt nur für die Generierung.')
+      const base=opts.definition===undefined?generateScenario(opts.prompt??opts.plan!,opts.ordered):parseGame(opts.definition)
+      const draft=opts.rules===undefined?base:compileRules(base,opts.rules)
+      const rt=await engineRuntime()
+      const tuning=opts.target===undefined?undefined:optimizeScenario({gameplay:d=>gameplay(rt,KERN_VERSION,d)},draft,opts.target)
+      const definition=tuning?.definition??draft
+      const runs=[30,60,120].map(hz=>playtest(rt,definition,hz))
+      const ok=runs.every(r=>r.outcome==='won'&&r.replay)
+      return {ok,...(!ok?fail('PLAYTEST_FAILED','Kein bestätigter Sieg bei allen Tickraten'):{}),
+        definition,rules:ruleGraph(definition),runs,written:false,
+        optimization:tuning&&{accepted:tuning.accepted,change:tuning.change,before:tuning.before.winRate,after:tuning.after.winRate}}
+    }catch(e){return fail('ASSEMBLY_INVALID',(e as Error).message)}
+  })
+}
+export function region_simulate(opts:RegionTrial){
+  return timed('region_simulate',async()=>{
+    try{return {ok:true,...simulateRegion(opts)}}
+    catch(e){return fail('REGION_INVALID',(e as Error).message)}
+  })
+}
 export function game_capabilities(){
-  return timed('game_capabilities',async()=>({ok:true,...capabilities}))
+  return timed('game_capabilities',async()=>({ok:true,...capabilities,sdk:KERN_VERSION,
+    assembly:{arena:'game_assemble',regions:'region_simulate',documentation:'docs/agent-systems.md',
+      components:worldParts,
+      modules:['createSociety','resolveLoads','hullForces','vehicleImpact','matchMotion','strideTargets','plantFoot','transitionRagdoll','createRegionStore']}}))
 }
 export function game_blueprint(opts:{plan?:unknown;prompt?:string;file?:string;check?:boolean;save?:boolean}={}){
   return timed('game_blueprint',async()=>{
@@ -884,6 +916,8 @@ export function game_blueprint(opts:{plan?:unknown;prompt?:string;file?:string;c
 }
 
 export const EXT_OPS = {
+  game_assemble,
+  region_simulate,
   game_capabilities,
   game_blueprint,
   forma_mission,

@@ -64,7 +64,7 @@ test('two consumers update together, protect later edits and roll back independe
         write(join(cwd, 'package.json'), { name: game, scripts, dependencies })
         write(join(cwd, 'package-lock.json'), { lockfileVersion: 3, packages: { '': { dependencies },
             'node_modules/@kern/runtime': { version, resolved, integrity: old.integrity } } })
-        write(join(cwd, 'kern.js'), "if(KERN_VERSION!=='" + version + "')throw Error()")
+        write(join(cwd, 'kern.js'), game==='racing' ? "runtimeLoader(KERN_VERSION,KERN_ABI,load,'" + version + "')" : "if(KERN_VERSION!=='" + version + "')throw Error()")
         mkdirSync(join(cwd,'vendor'))
         copyFileSync(join(sdk, old.filename), join(cwd,'vendor',old.filename))
         write(join(cwd,'.gitignore'), '*')
@@ -73,7 +73,7 @@ test('two consumers update together, protect later edits and roll back independe
     const server = join(folder, 'shooter/backend')
     write(join(server,'Cargo.toml'), '[package]\nname = "fixture"\nversion = "1.0.0"\n[dependencies]\nengine-core = {path="vendor/engine-core"}\n')
     write(join(server,'src/lib.rs'), '')
-    write(join(server,'vendor/engine-core/Cargo.toml'), '[package]\nname = "engine-core"\r\nversion = "0.12.0"\n')
+    write(join(server,'vendor/engine-core/Cargo.toml'), '[package]\nname = "engine-core"\r\nversion = "0.11.0"\n')
     write(join(server,'vendor/engine-core/src/lib.rs'), '')
     write(join(folder,'shooter/tools/sync-kern.mjs'), '')
     execFileSync('cargo', ['generate-lockfile','--offline'], { cwd: server, stdio: 'pipe' })

@@ -32,9 +32,15 @@ const write = (name, body) => writeFileSync(join(dir, name), body)
 const run = (args) => execFileSync(process.execPath, args, { cwd: dir, encoding: 'utf8', windowsHide: true,timeout:120000 })
 const probe = `
 import type {Kern,SceneOptions,Snapshot} from '@kern/runtime'
+import {simulateRegion,generateScenario,ruleGraph,hullForces,transitionRagdoll,createSociety} from '@kern/runtime'
 import {blueprintFromPrompt,PROGRESSION_ACTION,capabilities,inspectBlueprint,campBlueprint,rigFromPreset, type CameraRig, type CameraSubject, type CameraPose} from '@kern/runtime'
 
 function exerciseCamera(kern: Kern) {
+    const trial=simulateRegion({plan:{id:'probe',revision:1,hz:60,climate:{seed:3,dayTicks:3600,seasonDays:3},
+        objects:[{id:'actor',position:[0,0,0],components:{life:{}}}]},until:60})
+    if(trial.save.objects.actor.life!.thirst>=100||ruleGraph(generateScenario('Sammle drei Kristalle',true)).length!==4||
+        hullForces(500,1,1,.5,0).acceleration!==0||transitionRagdoll({},{},0,true,1).weight!==1||
+        createSociety({a:'red',b:'red'}).attitude('a','b')!=='ally')throw Error('Systems probe')
     const match=kern.match({mode:'coop',teamA:1,teamB:2,limit:10,target:1})
     if(match.step({interact:3}).outcome!=='a'||!blueprintFromPrompt('Erreiche zwei Tore mit Minikarte').experience?.map)
         throw Error('Missing host rules or prompt profiles')

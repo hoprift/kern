@@ -55,7 +55,7 @@ test('handshake, tool list, schemas and annotations', async () => {
   assert.equal(old.result.protocolVersion, '2025-06-18', 'unknown version → latest supported');
   const list = (await send('tools/list')) as { result: { tools: { name: string; inputSchema: { type: string }; annotations: { readOnlyHint: boolean } }[] } };
   const names = list.result.tools.map((t) => t.name).sort();
-  const expected = ['animation_apply', 'animation_outline', 'animations_similar', 'benchmark_run', 'camera_apply', 'camera_outline', 'controller_create', 'controller_outline', 'controller_update', 'engine_dependencies', 'engine_diff', 'engine_modules', 'engine_outline', 'engine_status', 'explore_check', 'forma_mission', 'game_blueprint', 'game_capabilities', 'game_definition', 'game_generate', 'game_preview', 'game_validate', 'kern_status', 'kern_update', 'replay_compare', 'replay_run', 'shared_bench', 'shared_check', 'shared_presets'];
+  const expected = ['animation_apply', 'animation_outline', 'animations_similar', 'benchmark_run', 'camera_apply', 'camera_outline', 'controller_create', 'controller_outline', 'controller_update', 'engine_dependencies', 'engine_diff', 'engine_modules', 'engine_outline', 'engine_status', 'explore_check', 'forma_mission', 'game_assemble', 'game_blueprint', 'game_capabilities', 'game_definition', 'game_generate', 'game_preview', 'game_validate', 'kern_status', 'kern_update', 'region_simulate', 'replay_compare', 'replay_run', 'shared_bench', 'shared_check', 'shared_presets'];
   assert.deepEqual(names, expected);
   assert.ok(list.result.tools.every((t) => t.inputSchema.type === 'object'));
   assert.equal(list.result.tools.find((t) => t.name === 'controller_update')!.annotations.readOnlyHint, false);
@@ -201,6 +201,32 @@ test('game definitions validate, save with revision protection and round-trip',a
   assert.equal((await tool({id})).initialHash,check.initialHash);
   assert.equal((await tool({definition:{version:2}})).code,'GAME_INVALID');
 });
+
+test('agents can assemble and revise rules, simulate and resume regions over stdio',async()=>{
+  type Assembly={ok:boolean;written:boolean;rules:import('../src/authoring.ts').RuleNode[];definition:unknown;runs:unknown[]}
+  const assemble=async(args:object)=>(await call('game_assemble',args)).result!.structuredContent as Assembly
+  const first=await assemble({prompt:'Sammle drei Kristalle',ordered:true})
+  assert.equal(first.ok,true)
+  assert.equal(first.written,false)
+  assert.deepEqual(first.rules[1].rule.requires,['item-1'])
+  first.rules[0].rule.points=70
+  const second=await assemble({definition:first.definition,rules:first.rules,target:1})
+  assert.equal(second.ok,true)
+  assert.equal(second.rules[0].rule.points,70)
+  assert.equal(second.runs.length,3)
+  const plan={id:'camp',revision:1,hz:60,climate:{seed:3,dayTicks:3600,seasonDays:3},
+    objects:[{id:'gate',position:[0,0,0],components:{door:{locked:true,key:'house'},interaction:{range:2},
+      health:{max:5},material:{type:'wood'},network:{replicated:true}}}]}
+  type Trial=ReturnType<typeof import('../src/regions.ts').simulateRegion>&{ok:boolean}
+  const region=async(args:object)=>(await call('region_simulate',args)).result!.structuredContent as Trial
+  const start=await region({plan,until:1,actions:[{tick:0,id:'gate',verb:'use',keys:['house'],from:[1,0,0]}]})
+  assert.equal(start.ok,true)
+  assert.equal(start.replicas.gate.attributes?.open,1)
+  const end=await region({plan,save:start.save,until:3,actions:[{tick:2,id:'gate',verb:'damage',amount:6}]})
+  assert.equal(end.events[0].reaction?.vfx.kind,'chips')
+  assert.equal(end.save.objects.gate.health,0)
+  assert.equal((await region({plan,save:end.save,until:2})).ok,false)
+})
 
 test('blueprint schema and dry run over stdio',async()=>{
   const catalog=(await call('game_capabilities',{})).result!.structuredContent

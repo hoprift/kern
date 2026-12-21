@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) const CURRENT_KERN: &str = "0.39.1";
+pub(super) const CURRENT_KERN: &str = "0.50.0";
 const CURRENT_SDK: &str = "1.6.0";
 
 pub(super) fn identifier(id: &str) -> Result<(), Error> {
@@ -70,7 +70,7 @@ fn turns(value: &Value) -> bool {
 // Keep this allowlist in sync with Studio/player/definition.ts. Never resolve client URLs.
 pub(super) fn definition(value: &Value) -> Result<(), Error> {
     let kern = value["kern"].as_str().ok_or(INVALID)?;
-    if !matches!(kern, CURRENT_KERN | "0.21.0") {
+    if !matches!(kern, CURRENT_KERN | "0.39.1" | "0.21.0") {
         return Err(INVALID);
     }
     let seconds = value["seconds"].as_i64().ok_or(INVALID)?;

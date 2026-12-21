@@ -65,7 +65,7 @@ try {
         INSERT INTO "session" VALUES ('a','a',now()+interval '1 hour'),('b','b',now()+interval '1 hour')`)
     const PORT = await port()
     const base = 'http://127.0.0.1:' + PORT
-    api = spawn(resolve('target/debug/hoprift-api' + (process.platform === 'win32' ? '.exe' : '')), [], {
+    api = spawn(process.env.STUDIO_TEST_API || resolve('target/debug/hoprift-api' + (process.platform === 'win32' ? '.exe' : '')), [], {
         windowsHide: true,
         stdio: 'inherit',
         env: {
@@ -121,7 +121,7 @@ try {
     const definition = {
         schema: 1,
         game: 'markerRound',
-        kern: '0.39.1',
+        kern: '0.50.0',
         pin: {
             world: { id: 'switchback', revision: 0 },
             manifestHash: '75ed559f122c741f621daf4b78a72af01a2671946649a9e3a389bc5873830f74',
@@ -156,7 +156,7 @@ try {
     assert.deepEqual((await call(a, root)).projects, [first.project])
     assert.equal(first.project.version, 1)
     assert.equal(first.project.manifest.sdk, '1.6.0')
-    assert.equal(first.project.manifest.kern, '0.39.1')
+    assert.equal(first.project.manifest.kern, '0.50.0')
     assert.deepEqual(await call(a, root, 'POST', create), first)
     assert.deepEqual(await call(b, root), { projects: [] })
     const gallery = '/api/studio/games'

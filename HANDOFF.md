@@ -1,5 +1,9 @@
 # HANDOFF – Arbeitsstand von Kern
 
+Kern 0.50.0 ist lokal als SDK mit ABI 1 gebaut. [Agentenmodule](docs/agent-systems.md) über `game_capabilities`, `game_assemble` und `region_simulate` nutzen. Apex Rush, Riptide, Castaway, Toy Panic, Forma und Studio verwenden dasselbe geprüfte Archiv. Sandbox bezieht es aus Studio. Neue Marker-Runden verwenden 0.50.0. Archivierte Runden behalten 0.39.1 oder 0.21.0.
+
+Die 0.42.0-Archive bleiben bei den Verbrauchern erhalten. Die abschließende Installation erfolgte nach einem automatischen Rollback über die verifizierten Pins und die nativen Sync-Skripte. Der ältere lokale Updater-Snapshot gehört nicht zu diesem Wechsel.
+
 Für strukturierte Studio-Projekte benötigt die Plattform-API Node und STUDIO_SCOPE_ROOT mit dem passenden Sandbox-Live-Bundle. Alte Skripte bleiben lesbar. Neue Pläne werden beim Speichern gegen die gesperrte Basisrevision geprüft.
 
 [Party-Sprachchat](platform/VOICE.md) läuft über die Plattform-API. Für den Betrieb über getrennte Netze müssen STUN und TURN eingerichtet werden.
