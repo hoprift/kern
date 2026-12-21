@@ -687,10 +687,13 @@ name = "hoprift-api"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
+ "hmac",
  "jsonwebtoken",
  "reqwest",
  "serde",
  "serde_json",
+ "sha1",
  "sha2",
  "sqlx",
  "subtle",

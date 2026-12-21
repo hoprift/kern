@@ -2,6 +2,8 @@
 
 Studio prüft strukturierte Projektstände beim Speichern mit dem versionierten Sandbox-Bundle und Kern.
 
+Die Plattform-API vermittelt WebRTC-Sprachverbindungen für Party-Mitglieder. Audio wird nicht in der API gespeichert.
+
 Kern 0.42.0 verbindet [Spielmechaniken und Ressourcen](docs/mechanics.md), [NPCs und Missionen](docs/minds-missions.md), [Geräteprofile und Balancing](docs/adaptive-balance.md), Bewegungsebenen und Materialreaktionen. WASM-ABI 1 bleibt kompatibel.
 
 Kern 0.41.0 ergänzt [Bauprüfung, Nahkampf, Effekte und Serienrezepte](docs/components.md), gemeinsame Renn- und Shooter-Funktionen sowie checkPlayability für Arenen und Weltmissionen. Die öffentliche WASM-ABI bleibt bei 1.

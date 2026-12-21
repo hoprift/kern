@@ -3,6 +3,9 @@
 - [x] Studio-Spielpläne beim Speichern mit dem Sandbox-Katalog und Kern prüfen.
 - [ ] Freigabe mit zwei echten Konten und Sprachchat im Zielnetz prüfen.
 
+- [x] Party-Sprachchat mit Mitgliedschaftsprüfung, Sperrlisten und kurzlebigen TURN-Zugangsdaten integrieren.
+- [ ] TURN im Zielnetz einrichten und zwischen Mobilfunk und WLAN prüfen.
+
 - [x] Kern 0.42.0 verbindet [Spielmechaniken und Ressourcen](docs/mechanics.md), [NPCs und Missionen](docs/minds-missions.md), [Geräteprofile und Balancing](docs/adaptive-balance.md), Bewegungsebenen und Materialreaktionen. WASM-ABI 1 bleibt kompatibel.
 
 - [x] Kern 0.41.0 ergänzt [Bauprüfung, Nahkampf, Effekte und Serienrezepte](docs/components.md), gemeinsame Renn- und Shooter-Funktionen sowie checkPlayability für Arenen und Weltmissionen. Die öffentliche WASM-ABI bleibt bei 1.
