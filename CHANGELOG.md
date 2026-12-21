@@ -1,5 +1,7 @@
 # CHANGELOG
 
+Studio prüft strukturierte Projektstände beim Speichern mit dem versionierten Sandbox-Bundle und Kern.
+
 Die Plattform-API vermittelt WebRTC-Sprachverbindungen für Party-Mitglieder. Audio wird nicht in der API gespeichert.
 
 Kern 0.42.0 verbindet [Spielmechaniken und Ressourcen](docs/mechanics.md), [NPCs und Missionen](docs/minds-missions.md), [Geräteprofile und Balancing](docs/adaptive-balance.md), Bewegungsebenen und Materialreaktionen. WASM-ABI 1 bleibt kompatibel.

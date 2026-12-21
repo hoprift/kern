@@ -24,12 +24,21 @@ pub(super) async fn package(
 }
 
 async fn generate(input: Value) -> Result<Value, Error> {
+    run_tool(
+        "FORMA_ROOT",
+        &["--import", "tsx", "tools/studio-account.ts"],
+        input,
+    )
+    .await
+}
+
+pub(super) async fn run_tool(root: &str, args: &[&str], input: Value) -> Result<Value, Error> {
     let _permit = WORKERS.try_acquire().map_err(|_| UNAVAILABLE)?;
-    let dir = env::var("FORMA_ROOT").map_err(|_| UNAVAILABLE)?;
+    let dir = env::var(root).map_err(|_| UNAVAILABLE)?;
     let mut command = Command::new("node");
     command
         .current_dir(dir)
-        .args(["--import", "tsx", "tools/studio-account.ts"])
+        .args(args)
         .env_clear()
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

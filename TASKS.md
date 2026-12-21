@@ -1,5 +1,8 @@
 # TASKS
 
+- [x] Studio-Spielpläne beim Speichern mit dem Sandbox-Katalog und Kern prüfen.
+- [ ] Freigabe mit zwei echten Konten und Sprachchat im Zielnetz prüfen.
+
 - [x] Party-Sprachchat mit Mitgliedschaftsprüfung, Sperrlisten und kurzlebigen TURN-Zugangsdaten integrieren.
 - [ ] TURN im Zielnetz einrichten und zwischen Mobilfunk und WLAN prüfen.
 
