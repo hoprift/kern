@@ -7,8 +7,8 @@ import { brotliCompress, constants } from 'node:zlib'
 import sirv from 'sirv'
 
 const packed = new Set(['.webm', '.mp4', '.mp3', '.ogg', '.m4a', '.png', '.jpg', '.webp', '.avif', '.ktx2', '.woff2', '.br', '.gz'])
-/** Vite puts a content hash in these names. Other files keep their name between releases. */
-export const hashed = (path) => /^\/assets\/(?:.*\/)?[^/]+-[\w-]{8,}\.\w+$/.test(path)
+/** Builds put a content hash in these file or folder names. Other files keep their name between releases. */
+export const hashed = (path) => /^\/assets\/(?:.*\/)?[^/]+-[\w-]{8,}\.\w+$|^\/[a-z]+-[0-9a-f]{16}\/[^?]+$/.test(path)
 
 export function serveFiles(dir) {
     const files = sirv(dir, { extensions: [], single: false, etag: true, brotli: true })

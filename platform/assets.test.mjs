@@ -64,4 +64,7 @@ test('stable names revalidate, hashed names stay cached and nothing is public', 
     assert.equal(missing.headers['cache-control'], 'no-store')
     assert.equal(hashed('/world/index-DqAhSdCX.js'), false)
     assert.equal(hashed('/assets/logo.svg'), false)
+    assert.equal(hashed('/world-0123456789abcdef/terrain/heights.bin'), true)
+    assert.equal(hashed('/world/terrain/heights.bin'), false)
+    assert.equal(hashed('/world-latest/terrain/heights.bin'), false)
 })
