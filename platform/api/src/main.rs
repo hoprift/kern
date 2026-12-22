@@ -15,6 +15,7 @@ mod auth;
 mod billing;
 mod events;
 mod games;
+mod migration_history;
 mod ops_metrics;
 mod party;
 mod reservations;
@@ -104,6 +105,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // An older release must start again after a rollback. Migrations therefore only add to the schema.
         // Remove or rename columns one release after the last code that uses them.
         let mut migrations = sqlx::migrate!();
+        migration_history::select_applied(&pool, &mut migrations).await?;
         migrations.set_ignore_missing(true);
         migrations.run(&pool).await?;
         pool.close().await;
