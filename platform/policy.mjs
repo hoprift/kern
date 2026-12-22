@@ -1,7 +1,7 @@
 // Security headers of the game origins. The policy for the games reports first and blocks nothing,
 // because shaders, WebAssembly and level data load in many ways. Enforce it once the log stays empty.
 
-const unused = ['camera', 'geolocation', 'payment', 'usb', 'serial', 'hid', 'bluetooth', 'midi', 'display-capture']
+const unused = ['camera', 'geolocation', 'payment', 'usb', 'serial', 'hid', 'midi', 'display-capture']
 export const permissions = unused.map((name) => name + '=()').join(', ')
 
 /** The page without a session loads no script at all. */
