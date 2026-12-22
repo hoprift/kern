@@ -5,6 +5,25 @@ use std::time::{Duration, Instant};
 use subtle::ConstantTimeEq;
 
 pub struct Player(pub String, pub String);
+
+/// Writes per player in the current minute. One API process serves all players, so memory is enough.
+#[derive(Default)]
+pub struct Writes(std::collections::HashMap<String, (Option<Instant>, u32)>);
+const WRITES_PER_MINUTE: u32 = 240;
+impl Writes {
+    fn allow(&mut self, player: &str, now: Instant) -> bool {
+        let (since, count) = self.0.entry(player.to_owned()).or_default();
+        if since.is_none_or(|t| now.duration_since(t) >= Duration::from_secs(60)) {
+            (*since, *count) = (Some(now), 0);
+        }
+        *count = count.saturating_add(1);
+        *count <= WRITES_PER_MINUTE
+    }
+    pub fn prune(&mut self) {
+        self.0
+            .retain(|_, (since, _)| since.is_some_and(|t| t.elapsed() < Duration::from_secs(60)));
+    }
+}
 #[derive(Deserialize)]
 struct Claims {
     sub: String,
@@ -32,7 +51,13 @@ impl FromRequestParts<App> for Player {
         parts: &mut axum::http::request::Parts,
         state: &App,
     ) -> Result<Self, Error> {
-        authenticate(state, bearer(&parts.headers)?).await
+        let player = authenticate(state, bearer(&parts.headers)?).await?;
+        // Nearby voice alone signals 200 times a minute and has its own checks.
+        let limited = !parts.method.is_safe() && parts.uri.path() != "/api/party/voice";
+        if limited && !state.writes.lock().await.allow(&player.0, Instant::now()) {
+            return Err(StatusCode::TOO_MANY_REQUESTS);
+        }
+        Ok(player)
     }
 }
 
@@ -75,4 +100,20 @@ pub async fn authenticate(app: &App, token: &str) -> Result<Player, Error> {
         .await
         .map_err(db)?;
     Ok(Player(sub, sid))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn writes_are_limited_per_player_and_minute() {
+        let mut writes = Writes::default();
+        let start = Instant::now();
+        for _ in 0..WRITES_PER_MINUTE {
+            assert!(writes.allow("a", start));
+        }
+        assert!(!writes.allow("a", start + Duration::from_secs(59)));
+        assert!(writes.allow("b", start));
+        assert!(writes.allow("a", start + Duration::from_secs(60)));
+    }
 }

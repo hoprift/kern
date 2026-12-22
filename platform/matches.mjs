@@ -33,6 +33,13 @@ async function results(game) {
         scores.push([data.stats.best, data.stats.wins])
         console.log(game, data.stats)
     }
+    // Other suites may run on the same database, so look for both players by name and score.
+    const board = await (await call('/api/games/' + game + '/leaderboard', pilots[0].token)).json()
+    for (const [i, user] of pilots.entries())
+        assert.ok(
+            board.some((row) => row.name === user.me.name && row.score === scores[i][0]),
+            'leaderboard'
+        )
     assert.deepEqual(
         scores.sort((a, b) => b[0] - a[0]),
         game === 'apex'

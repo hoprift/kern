@@ -5,6 +5,7 @@ dist/
 /.engine/
 /examples/web-demo/worlds/kern-*/
 /platform/api/target/
+/platform/kern-multiplayer/target/
 
 # Local archives, documents and test logs
 *.[zZ][iI][pP]

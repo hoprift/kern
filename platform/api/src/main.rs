@@ -29,6 +29,7 @@ struct Platform {
     keys: Mutex<Option<(std::time::Instant, jsonwebtoken::jwk::JwkSet)>>,
     waiting: Mutex<social::Queue>,
     voice: Mutex<voice::Hub>,
+    writes: Mutex<auth::Writes>,
 }
 type Error = StatusCode;
 type Response = Result<Json<Value>, Error>;
@@ -49,6 +50,14 @@ fn checked(s: &str, max: usize) -> Result<(), Error> {
         Err(StatusCode::BAD_REQUEST)
     } else {
         Ok(())
+    }
+}
+/// Liveness stays on /healthz. A pool that cannot answer must not receive traffic after a deploy.
+async fn ready(State(app): State<App>) -> StatusCode {
+    let probe = sqlx::query_scalar::<_, i32>("SELECT 1").fetch_one(&app.db);
+    match tokio::time::timeout(std::time::Duration::from_secs(2), probe).await {
+        Ok(Ok(_)) => StatusCode::OK,
+        _ => StatusCode::SERVICE_UNAVAILABLE,
     }
 }
 async fn profile(State(app): State<App>, Player(id, _): Player) -> Response {
@@ -100,7 +109,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let jwks = reqwest::Url::parse(&auth)?.join("/api/auth/jwks")?;
     let pool = PgPool::connect(&env::var("DATABASE_URL")?).await?;
-    sqlx::migrate!().run(&pool).await?;
+    // An older release must start again after a rollback. Migrations therefore only add to the schema.
+    // Remove or rename columns one release after the last code that uses them.
+    let mut migrations = sqlx::migrate!();
+    migrations.set_ignore_missing(true);
+    migrations.run(&pool).await?;
     let app = Arc::new(Platform {
         db: pool,
         origin: env::var("HOPRIFT_ORIGIN")?,
@@ -108,17 +121,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         keys: Mutex::default(),
         waiting: Mutex::default(),
         voice: Mutex::default(),
+        writes: Mutex::default(),
     });
     let cleanup = app.clone();
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(5)).await;
             cleanup.voice.lock().await.prune();
+            cleanup.writes.lock().await.prune();
         }
     });
     let routes = Router::new()
         .route("/api/party/voice", post(voice::signal))
         .route("/healthz", get(|| async { "ok" }))
+        .route("/readyz", get(ready))
         .route("/api/me", get(profile).put(change))
         .route("/api/games/{game}", get(games::read).put(games::save))
         .route("/api/games/{game}/favorite", post(games::favorite))
