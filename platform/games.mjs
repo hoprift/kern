@@ -5,6 +5,13 @@ import { resolve } from 'node:path'
 import { serveFiles } from './assets.mjs'
 import { startParty, supervise } from './supervise.mjs'
 import { accessPage, serveAccessAsset } from './access.mjs'
+import { accessPolicy, gamePolicy, permissions, violations } from './policy.mjs'
+
+// Usage: node platform/games.mjs [game ...]. Production runs one container per game, development all of them.
+const wanted = process.argv.slice(2)
+const known = ['apex', 'riptide', 'castaway', 'toypanic']
+for (const game of wanted) if (!known.includes(game)) throw Error('Unknown game ' + game)
+const selected = (game) => !wanted.length || wanted.includes(game)
 
 const env = process.env,
     bridge = randomBytes(32).toString('hex')
@@ -115,12 +122,12 @@ async function report(game, event) {
         }
     }
 }
-async function body(req) {
+async function body(req, limit = 128 * 1024) {
     const parts = []
     let size = 0
     for await (const part of req) {
         size += part.length
-        if (size > 128 * 1024) throw Object.assign(Error(), { status: 413 })
+        if (size > limit) throw Object.assign(Error(), { status: 413 })
         parts.push(part)
     }
     return Buffer.concat(parts).toString()
@@ -145,7 +152,11 @@ function serve(game, origin, dir, upstream) {
         })
     const cookie = 'hoprift_' + game
     const access = accessPage(game, env.HOPRIFT_ORIGIN)
-    const showAccess = (res) => res.writeHead(401, { 'content-type': 'text/html;charset=utf-8' }).end(access)
+    const violation = violations(game)
+    const showAccess = (res) =>
+        res
+            .writeHead(401, { 'content-type': 'text/html;charset=utf-8', 'content-security-policy': accessPolicy })
+            .end(access)
     const get = (req) =>
         sessions.get(
             req.headers.cookie
@@ -165,7 +176,11 @@ function serve(game, origin, dir, upstream) {
     setInterval(() => {
         for (const [key, s] of sessions) {
             if (Date.now() > s.until) revoke(key, s)
-            else if (s.sockets.size) call(game, 'progress', s.session).catch(() => revoke(key, s))
+            // An API restart must not end rounds. Only a rejected session does.
+            else if (s.sockets.size)
+                call(game, 'progress', s.session).catch((e) => {
+                    if (e.status >= 400 && e.status < 500) revoke(key, s)
+                })
         }
     }, 15000).unref()
     async function handle(req, res) {
@@ -173,6 +188,7 @@ function serve(game, origin, dir, upstream) {
         res.setHeader('X-Frame-Options', 'DENY')
         res.setHeader('Referrer-Policy', 'no-referrer')
         res.setHeader('X-Content-Type-Options', 'nosniff')
+        res.setHeader('Permissions-Policy', permissions)
         if (req.headers.host !== url.host) return res.writeHead(403).end()
         const path = req.url.split('?')[0]
         if ((req.method === 'GET' || req.method === 'HEAD') && serveAccessAsset(path, res)) return
@@ -212,6 +228,11 @@ function serve(game, origin, dir, upstream) {
             s.lastSeen = Date.now()
             return res.writeHead(204).end()
         }
+        if (path === '/hoprift/csp' && req.method === 'POST') {
+            const text = await body(req, 16 * 1024)
+            violation(text)
+            return res.writeHead(204).end()
+        }
         if (path === '/hoprift/progress') {
             const save = req.method === 'PUT'
             if (save && (req.headers.origin !== origin || req.headers['x-hoprift-tab'] !== s.nonce))
@@ -249,9 +270,13 @@ function serve(game, origin, dir, upstream) {
             const page = html ?? (await (await asset('/', s)).text())
             if (!files && !page.includes('<head>')) return res.writeHead(502).end()
             const args = JSON.stringify([progress, s.nonce]).replaceAll('<', '\\u003c')
-            const boot = '<script>(' + storage + ')(...JSON.parse(' + JSON.stringify(args) + '))</script>'
+            const nonce = randomBytes(16).toString('base64')
+            const boot = '<script nonce="' + nonce + '">(' + storage + ')(...JSON.parse(' + JSON.stringify(args) + '))</script>'
             return res
-                .writeHead(200, { 'content-type': 'text/html;charset=utf-8' })
+                .writeHead(200, {
+                    'content-type': 'text/html;charset=utf-8',
+                    'content-security-policy-report-only': gamePolicy(new URL(env.HOPRIFT_ORIGIN).origin, nonce),
+                })
                 .end(page.replace('<head>', () => '<head>' + boot))
         }
         if (path.endsWith('.html')) return res.writeHead(404).end()
@@ -354,6 +379,7 @@ if (env.GAMES_HEALTH_PORT) {
 
 const toyDir = resolve('../agent-threejs-os/demo/toy-panic')
 if (
+    selected('toypanic') &&
     env.TOYPANIC_ORIGIN === 'http://127.0.0.1:5196' &&
     secrets.toypanic?.length >= 32 &&
     existsSync(resolve(toyDir, 'server.mjs'))
@@ -382,9 +408,7 @@ if (
     )
 }
 
-if (process.argv[2] !== 'toypanic') await startOtherGames()
-
-async function startOtherGames() {
+if (selected('apex')) {
     const { listen } = await import('../../racing/server/online.mjs')
     run('apex', env.APEX_ORIGIN, '../racing/dist', () =>
         listen({
@@ -402,6 +426,8 @@ async function startOtherGames() {
             },
         })
     )
+}
+if (selected('riptide')) {
     const riptide = resolve(
         '.engine/hoprift/shooter/debug/riptide-party' + (process.platform === 'win32' ? '.exe' : '')
     )
@@ -425,9 +451,13 @@ async function startOtherGames() {
             },
         })
     )
-    if (existsSync('../castaway/dist/index.html') && existsSync('../castaway/server/main.ts')) {
+}
+if (selected('castaway')) {
+    // Images contain a bundled server without node_modules.
+    const bundled = existsSync('../castaway/server/main.mjs')
+    if (existsSync('../castaway/dist/index.html') && (bundled || existsSync('../castaway/server/main.ts'))) {
         run('castaway', env.CASTAWAY_ORIGIN, '../castaway/dist', () =>
-            startParty(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
+            startParty(process.execPath, bundled ? ['server/main.mjs'] : ['--import', 'tsx', 'server/main.ts'], {
                 cwd: resolve('../castaway'),
                 env: {
                     ...system,
@@ -439,7 +469,8 @@ async function startOtherGames() {
                 ready: /^Castaway party on 127\.0\.0\.1:(\d+)$/,
             })
         )
-    } else {
+    } else if (wanted.length) throw Error('Castaway build missing')
+    else {
         console.warn('Castaway fehlt. Spiel in ../castaway mit npm run build vorbereiten.')
     }
 }

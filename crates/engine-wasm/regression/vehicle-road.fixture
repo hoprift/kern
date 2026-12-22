@@ -1,0 +1,41 @@
+# Road-frame vehicle (road.rs), the model Apex Rush drives with. 120 Hz.
+# 36 base slots plus nitro, flight and one contact impulse.
+native tolerance 1e-12
+packet car 0 0 30 0 0 0 0 0 0 0 0 0 2 0 0 0 7.5 16 65 23 12 1 0 0 0 1 0 0 0 0 1 0 0 -10 10 1 35 74 1 0 0 0 500 21 0 0 0 0
+watch distance packet car 0
+watch lane packet car 1
+watch speed packet car 2
+watch lateral packet car 3
+watch yaw packet car 4
+watch yaw_rate packet car 5
+watch steer packet car 6
+watch slip packet car 7
+watch drift packet car 11
+watch gear packet car 12
+watch fuel packet car 36
+watch height packet car 39
+watch flying packet car 41
+run 120 road_tick car
+check nitro
+put car 42 0.1
+run 1 road_tick car
+put car 42 500
+run 12 road_tick car
+check flight
+run 60 road_tick car
+put car 24 0.7
+put car 28 0.012
+run 60 road_tick car
+check curve
+put car 27 1
+run 45 road_tick car
+check drift
+put car 24 -0.4 1 0 0 0
+put car 44 0.5 2 0.1 1
+run 60 road_tick car
+check impact
+put car 24 0
+run 60 road_tick car
+put car 25 0 1
+run 90 road_tick car
+check brake

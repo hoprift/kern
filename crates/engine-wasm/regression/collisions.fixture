@@ -1,0 +1,63 @@
+# Rigid bodies, triggers, a fast sphere against a thin wall and two cars.
+# Restitution, friction, stacking and event totals.
+native tolerance 1e-4
+engine e 0 60
+call e set_gravity 0 -9.81 0
+call e add_static_box 0 -0.5 0 60 0.5 60 0
+call e add_static_box 20 2 0 0.05 2 4 0
+make ball e spawn 0 3 0 1
+call e set_collider_sphere $ball 0.5 0 0
+call e set_body $ball 0 2 0.5 0.6 1 0
+call e set_velocity $ball 1.5 0 0
+make low e spawn -5 0.5 0 1
+call e set_collider_aabb $low 0.5 0.5 0.5 0 0
+call e set_body $low 0 4 0.6 0.1 1 0
+make high e spawn -4.8 1.6 0.1 1
+call e set_collider_obb $high [0.5,0.5,0.5,0,0.38268343,0,0.92387953]
+call e set_body $high 0 4 0.6 0.1 1 0.05
+make bullet e spawn 5 1.5 0 0.2
+call e set_collider_sphere $bullet 0.1 0 0
+call e set_body $bullet 0 0.1 0.3 0.3 0 0
+call e set_velocity $bullet 300 0 0
+make zone e spawn 3 0.5 0 1
+call e set_collider_aabb $zone 0.4 1.5 1 0 0
+call e set_body $zone 2 1 0 0 0 0
+call e set_body_filter $zone 1 4294967295 1
+make car e spawn_vehicle 0 0.5 20 0
+call e set_collider_sphere $car 1.2 0.2 1
+call e set_collider_obb $car [0.9,0.49,2.1,0,0,0,1]
+call e set_body $car 0 1200 0.5 0.2 0 0
+make parked e spawn 0.6 0.5 32 1
+call e set_collider_sphere $parked 1.2 0.2 1
+call e set_collider_obb $parked [0.9,0.49,2.1,0,0.38268343,0,0.92387953]
+call e set_body $parked 0 1200 0.5 0.2 0 0.4
+watch begin tally e begin
+watch end tally e end
+watch enter tally e enter
+watch exit tally e exit
+watch max_impulse tally e impulse
+watch ball.x entity e $ball 0
+watch ball.y entity e $ball 1
+watch ball.vy entity e $ball 11
+watch high.x entity e $high 0
+watch high.y entity e $high 1
+watch bullet.x entity e $bullet 0
+watch bullet.vx entity e $bullet 10
+watch car.x entity e $car 0
+watch car.z entity e $car 2
+watch car.vz entity e $car 12
+watch parked.x entity e $parked 0
+watch parked.z entity e $parked 2
+watch parked.vz entity e $parked 12
+input e 0 1 0
+step e 5
+check bullet-stopped
+step e 45
+check first-bounce
+step e 50
+check car-hit
+step e 60
+check pushed
+input e 0 -1 0
+step e 60
+check settled

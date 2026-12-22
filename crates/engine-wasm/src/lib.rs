@@ -2235,6 +2235,9 @@ impl From<bool> for Applied {
 }
 
 #[cfg(test)]
+mod regression;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

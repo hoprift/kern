@@ -1,0 +1,40 @@
+# Guards (patrol.rs, perception.rs, navigation.rs): patrol, noise, sight, radio.
+native tolerance 1e-6
+engine e 0 60
+call e add_static_box 0 -0.5 0 15 0.5 15 0
+call e add_static_box -7 0.7 3 2.1 0.7 0.7 0
+call e add_static_box 1 0.7 3 2.1 0.7 0.7 0
+call e add_static_box -2 0.7 -3 2.1 0.7 0.7 0
+make a e spawn_character 0 0 12 3.1415927 []
+make ball e spawn -7 0.4 5 0.8
+call e set_collider_sphere $ball 0.4 0 0
+call e set_body $ball 0 3 0.5 0 1 0.45
+make g1 e spawn_character -8 0 6 1.5707964 [0.35,1.8,1.1,2.2,5.6,2,40,50,10,6,20,0.35,45,0.3,12,0.1,0.12,-50]
+make g2 e spawn_character 8 0 0 -1.5707964 [0.35,1.8,1.1,2.2,5.6,2,40,50,10,6,20,0.35,45,0.3,12,0.1,0.12,-50]
+call e start_patrol $a 0 -12 [$g1,8,6,$g2,-8,0]
+# Tasks per guard, then the goal of the first one.
+watch detected patrol e 2
+watch g1.task patrol e 5
+watch g1.goal.x patrol e 6
+watch g1.sender patrol e 8
+watch g2.task patrol e 10
+watch g2.sender patrol e 13
+watch g1.x entity e $g1 0
+watch g1.z entity e $g1 2
+watch g2.x entity e $g2 0
+watch g2.z entity e $g2 2
+step e 30
+check patrol
+call e apply_impulse $ball 0 0 -12
+step e 60
+check noise
+step e 90
+check search
+input e 0 1 4
+step e 30
+input e -0.8 0.6 4
+step e 30
+check alarm
+input e 1 0 4
+step e 60
+check pursuit

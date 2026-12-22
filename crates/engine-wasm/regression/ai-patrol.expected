@@ -1,0 +1,66 @@
+# Generated from the WASM build by `node tools/regression-fixtures.ts --update ai-patrol`. Do not edit.
+
+@ patrol
+detected 0
+g1.task 0
+g1.goal.x 8
+g1.sender 0
+g2.task 0
+g2.sender 0
+g1.x -6.968883991241455
+g1.z 6
+g2.x 6.968883991241455
+g2.z 0
+e.hash 2584412de2b9c2c7
+
+@ noise
+detected 0
+g1.task 1
+g1.goal.x -7
+g1.sender 0
+g2.task 0
+g2.sender 0
+g1.x -6.051209926605225
+g1.z 5.176299095153809
+g2.x 4.768871784210205
+g2.z 0
+e.hash 6752410f69554892
+
+@ search
+detected 0
+g1.task 4
+g1.goal.x -7
+g1.sender 0
+g2.task 0
+g2.sender 0
+g1.x -6.051209926605225
+g1.z 5.176299095153809
+g2.x 1.4688701629638672
+g2.z 0
+e.hash a5762863b0dd2505
+
+@ alarm
+detected 0
+g1.task 4
+g1.goal.x -7
+g1.sender 0
+g2.task 1
+g2.sender 0
+g1.x -6.051209926605225
+g1.z 5.176299095153809
+g2.x -0.7311298251152039
+g2.z 0
+e.hash fefe77890700135a
+
+@ pursuit
+detected 1
+g1.task 2
+g1.goal.x 2.605563163757324
+g1.sender 0
+g2.task 3
+g2.sender 3
+g1.x -5.291816711425781
+g1.z 5.048940658569336
+g2.x -1.9893370866775513
+g2.z 1.4023531675338745
+e.hash 7210fa4ef2a517f2

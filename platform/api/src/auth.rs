@@ -1,6 +1,9 @@
 use super::*;
 use axum::extract::FromRequestParts;
-use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header, jwk::JwkSet};
+use jsonwebtoken::{
+    Algorithm, DecodingKey, Validation, decode, decode_header,
+    jwk::{Jwk, JwkSet},
+};
 use std::time::{Duration, Instant};
 use subtle::ConstantTimeEq;
 
@@ -61,28 +64,48 @@ impl FromRequestParts<App> for Player {
     }
 }
 
+/// Public keys of the auth service. Known keys keep working while it is unavailable.
+#[derive(Default)]
+pub struct Keys(Option<(Instant, JwkSet)>);
+impl Keys {
+    fn find(&self, kid: &str) -> Option<Jwk> {
+        self.0.as_ref()?.1.find(kid).cloned()
+    }
+    /// Refresh every five minutes. An unknown key may ask again after five seconds.
+    fn outdated(&self, kid: &str, now: Instant) -> bool {
+        self.0.as_ref().is_none_or(|(time, set)| {
+            let age = now.duration_since(*time);
+            age > Duration::from_secs(300)
+                || (age > Duration::from_secs(5) && set.find(kid).is_none())
+        })
+    }
+}
+async fn fetch_keys(app: &App) -> Result<JwkSet, reqwest::Error> {
+    let response = app.http.get(app.jwks.clone()).send().await?;
+    response.error_for_status()?.json().await
+}
+async fn signing_key(app: &App, kid: &str) -> Result<Jwk, Error> {
+    let mut keys = app.keys.lock().await;
+    if keys.outdated(kid, Instant::now()) {
+        match fetch_keys(app).await {
+            Ok(set) => keys.0 = Some((Instant::now(), set)),
+            // Restart the interval, so that one outage does not delay every request by a timeout.
+            Err(error) => match &mut keys.0 {
+                Some((time, _)) => {
+                    eprintln!("signing keys not refreshed: {error}");
+                    *time = Instant::now();
+                }
+                None => return Err(StatusCode::SERVICE_UNAVAILABLE),
+            },
+        }
+    }
+    keys.find(kid).ok_or(DENY)
+}
+
 pub async fn authenticate(app: &App, token: &str) -> Result<Player, Error> {
     let kid = decode_header(token).map_err(|_| DENY)?.kid.ok_or(DENY)?;
-    let key = {
-        let mut keys = app.keys.lock().await;
-        if keys.as_ref().is_none_or(|(time, set)| {
-            time.elapsed() > Duration::from_secs(300)
-                || (time.elapsed() > Duration::from_secs(5) && set.find(&kid).is_none())
-        }) {
-            let set = reqwest::Client::new()
-                .get(app.jwks.clone())
-                .timeout(Duration::from_secs(4))
-                .send()
-                .await
-                .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
-                .json::<JwkSet>()
-                .await
-                .map_err(|_| DENY)?;
-            *keys = Some((Instant::now(), set));
-        }
-        let jwk = keys.as_ref().and_then(|(_, s)| s.find(&kid)).ok_or(DENY)?;
-        DecodingKey::from_jwk(jwk).map_err(|_| DENY)?
-    };
+    let jwk = signing_key(app, &kid).await?;
+    let key = DecodingKey::from_jwk(&jwk).map_err(|_| DENY)?;
     let mut validation = Validation::new(Algorithm::RS256);
     validation.set_issuer(&[&app.origin]);
     validation.set_audience(&["hoprift-api"]);
@@ -91,20 +114,59 @@ pub async fn authenticate(app: &App, token: &str) -> Result<Player, Error> {
     let Claims { sub, sid } = decode::<Claims>(token, &key, &validation)
         .map_err(|_| DENY)?
         .claims;
-    let name=sqlx::query_scalar::<_,String>(r#"SELECT u.name FROM "session" s JOIN "user" u ON s."userId"=u.id WHERE s.id=$1 AND u.id=$2 AND s."expiresAt">now()"#)
- .bind(&sid).bind(&sub).fetch_optional(&app.db).await.map_err(db)?.ok_or(DENY)?;
-    sqlx::query("INSERT INTO profiles(id,name) VALUES($1,left($2,36)) ON CONFLICT(id) DO NOTHING")
+    // Every request passes here. Only the first one of a new account has to write.
+    let (name, known) = sqlx::query_as::<_, (String, bool)>(
+        r#"SELECT u.name, EXISTS(SELECT FROM profiles WHERE id=u.id)
+           FROM "session" s JOIN "user" u ON s."userId"=u.id
+           WHERE s.id=$1 AND u.id=$2 AND s."expiresAt">now()"#,
+    )
+    .bind(&sid)
+    .bind(&sub)
+    .fetch_optional(&app.db)
+    .await
+    .map_err(db)?
+    .ok_or(DENY)?;
+    if !known {
+        sqlx::query(
+            "INSERT INTO profiles(id,name) VALUES($1,left($2,36)) ON CONFLICT(id) DO NOTHING",
+        )
         .bind(&sub)
         .bind(name)
         .execute(&app.db)
         .await
         .map_err(db)?;
+    }
     Ok(Player(sub, sid))
+}
+
+/// Open streams ask again, so a logout also ends them.
+pub async fn session_active(app: &App, id: &str) -> Result<bool, Error> {
+    sqlx::query_scalar(r#"SELECT EXISTS(SELECT FROM "session" WHERE id=$1 AND "expiresAt">now())"#)
+        .bind(id)
+        .fetch_one(&app.db)
+        .await
+        .map_err(db)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn keys_refresh_when_old_or_unknown() {
+        let set = serde_json::from_value(json!({"keys":[
+            {"kty":"RSA","kid":"known","alg":"RS256","n":"AQAB","e":"AQAB"}
+        ]}))
+        .unwrap();
+        let start = Instant::now();
+        assert!(Keys::default().outdated("known", start));
+        let keys = Keys(Some((start, set)));
+        let after = |seconds| start + Duration::from_secs(seconds);
+        assert!(!keys.outdated("known", after(300)));
+        assert!(keys.outdated("known", after(301)));
+        assert!(!keys.outdated("new", after(5)));
+        assert!(keys.outdated("new", after(6)));
+        assert!(keys.find("known").is_some() && keys.find("new").is_none());
+    }
     #[test]
     fn writes_are_limited_per_player_and_minute() {
         let mut writes = Writes::default();

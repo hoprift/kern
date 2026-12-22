@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 mod auth;
 mod billing;
+mod events;
 mod games;
 mod ops_metrics;
 mod party;
@@ -26,10 +27,12 @@ struct Platform {
     db: PgPool,
     origin: String,
     jwks: reqwest::Url,
-    keys: Mutex<Option<(std::time::Instant, jsonwebtoken::jwk::JwkSet)>>,
+    keys: Mutex<auth::Keys>,
+    http: reqwest::Client,
     waiting: Mutex<social::Queue>,
     voice: Mutex<voice::Hub>,
     writes: Mutex<auth::Writes>,
+    streams: events::Streams,
 }
 type Error = StatusCode;
 type Response = Result<Json<Value>, Error>;
@@ -95,6 +98,19 @@ async fn change(State(app): State<App>, Player(id, _): Player, Json(c): Json<Cha
 }
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let migrate = env::args().nth(1).as_deref() == Some("migrate");
+    if migrate || env::var("MIGRATIONS").as_deref() != Ok("separate") {
+        let pool = PgPool::connect(&env::var("DATABASE_URL")?).await?;
+        // An older release must start again after a rollback. Migrations therefore only add to the schema.
+        // Remove or rename columns one release after the last code that uses them.
+        let mut migrations = sqlx::migrate!();
+        migrations.set_ignore_missing(true);
+        migrations.run(&pool).await?;
+        pool.close().await;
+    }
+    if migrate {
+        return Ok(());
+    }
     let render = env::var("RENDER").as_deref() == Ok("true");
     let (host, port, auth) = if render {
         let port = env::var("PORT")
@@ -109,19 +125,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let jwks = reqwest::Url::parse(&auth)?.join("/api/auth/jwks")?;
     let pool = PgPool::connect(&env::var("DATABASE_URL")?).await?;
-    // An older release must start again after a rollback. Migrations therefore only add to the schema.
-    // Remove or rename columns one release after the last code that uses them.
-    let mut migrations = sqlx::migrate!();
-    migrations.set_ignore_missing(true);
-    migrations.run(&pool).await?;
     let app = Arc::new(Platform {
         db: pool,
         origin: env::var("HOPRIFT_ORIGIN")?,
         jwks,
         keys: Mutex::default(),
+        http: reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(4))
+            .build()?,
         waiting: Mutex::default(),
         voice: Mutex::default(),
         writes: Mutex::default(),
+        streams: events::Streams::default(),
     });
     let cleanup = app.clone();
     tokio::spawn(async move {
@@ -129,8 +144,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tokio::time::sleep(std::time::Duration::from_secs(5)).await;
             cleanup.voice.lock().await.prune();
             cleanup.writes.lock().await.prune();
+            cleanup.streams.prune();
         }
     });
+    tokio::spawn(events::listen(app.clone()));
     let routes = Router::new()
         .route("/api/party/voice", post(voice::signal))
         .route("/healthz", get(|| async { "ok" }))
@@ -140,6 +157,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/games/{game}/favorite", post(games::favorite))
         .route("/api/games/{game}/leaderboard", get(games::leaders))
         .route("/api/games/{game}/launch", post(games::launch))
+        .route("/api/party/events", get(events::stream))
         .route("/api/party", get(party::state).post(party::update))
         .route("/api/friends/search", get(party::search))
         .route("/api/friends", get(social::list).post(social::friend))

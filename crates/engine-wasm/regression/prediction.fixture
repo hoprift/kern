@@ -1,0 +1,74 @@
+# Client prediction with server corrections: the client runs ahead with its own
+# input, takes over the confirmed state and replays the unconfirmed ticks.
+# Same calls as Replica (restore_prediction) and the Riptide packet path.
+native tolerance 1e-5
+engine server 0 60
+engine client 0 60
+engine pure 0 60
+call server add_static_box 0 0.5 20 10 1.5 0.5 0
+call client add_static_box 0 0.5 20 10 1.5 0.5 0
+call pure add_static_box 0 0.5 20 10 1.5 0.5 0
+make car server spawn_vehicle 0 0.5 0 0
+make car client spawn_vehicle 0 0.5 0 0
+make car pure spawn_vehicle 0 0.5 0 0
+call server set_collider_sphere $car 1.2 0.2 1
+call client set_collider_sphere $car 1.2 0.2 1
+call pure set_collider_sphere $car 1.2 0.2 1
+watch server.x telemetry server $car 7
+watch server.z telemetry server $car 8
+watch server.speed telemetry server $car 1
+watch client.x telemetry client $car 7
+watch client.z telemetry client $car 8
+watch client.speed telemetry client $car 1
+watch pure.x telemetry pure $car 7
+watch pure.z telemetry pure $car 8
+# Riptide figure: 64-slot packet, server applies one lost jump late.
+table boxes -3 0 8 3 0.3 10
+zeros shooter.server 64
+put shooter.server 0 0 0 16
+put shooter.server 6 1
+put shooter.server 34 0.016666666666666666 0.3 0 0 -1 0 0 0 1 -21
+zeros shooter.client 64
+copy shooter.client 0 shooter.server 0 64
+watch shooter.server.y packet shooter.server 1
+watch shooter.server.z packet shooter.server 2
+watch shooter.client.y packet shooter.client 1
+watch shooter.client.z packet shooter.client 2
+# 40 confirmed ticks, 12 predicted ones. All inputs agree so far.
+input server 0 1 0
+input client 0 1 0
+input pure 0 1 0
+step server 40
+step client 52
+step pure 52
+run 20 shooter_motion shooter.server boxes
+run 28 shooter_motion shooter.client boxes
+check ahead
+# Correct prediction: restore and replay must land on the same state as `pure`.
+restore client server
+input client 0 1 0
+step client 12
+check replayed
+# The server turns, the client only learns about it with the next snapshot.
+input server 0.7 0.8 0
+step server 20
+input client 0 1 0
+step client 8
+put shooter.server 39 1
+run 8 shooter_motion shooter.server boxes
+run 6 shooter_motion shooter.client boxes
+check diverged
+restore client server
+input client 0.7 0.8 0
+step client 12
+copy shooter.client 0 shooter.server 0 64
+run 6 shooter_motion shooter.client boxes
+check corrected
+# The server catches up to the predicted tick with the same input.
+step server 12
+run 6 shooter_motion shooter.server boxes
+check converged
+input server 0 1 0
+step server 60
+restore client server
+check wall

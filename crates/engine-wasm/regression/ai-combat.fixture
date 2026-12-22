@@ -1,0 +1,40 @@
+# Combat agents (engine/game/combat.rs): sight, chase, cover, windup, player attack.
+native exact
+engine e 0 60
+call e add_static_box 0 -0.5 0 30 0.5 30 0
+call e add_static_box -6 1 -11 0.3 1 16 0
+call e add_static_box 6 1 -11 0.3 1 16 0
+call e add_static_box -3 1 -9 1.8 1 0.65 0
+call e add_static_box 3 1 -15 1.8 1 0.65 0
+make a e spawn_character 0 0 0 3.1415927 []
+call e configure_game $a 5400 100 [0,1,-24,3,2,1] [0,1,0,0,0,0,100,0,0,0,1]
+# Home, patrol, speed, sight, health, range, damage, cooldown, windup, reward.
+call e configure_combat 7 20 22 1 [-2,-6,2,-6,2.4,10,60,2,15,54,39,50,3,-12,-3,-12,2,9,80,4,20,72,51,75,0,-19,0,-19,1.6,9,120,5,30,84,60,125]
+watch outcome game e 0
+watch health game e 2
+watch score game e 3
+watch player.z entity e $a 2
+watch scout.x combat e 20 2
+watch scout.z combat e 20 3
+watch scout.health combat e 20 4
+watch scout.mode combat e 20 5
+watch hunter.x combat e 20 8
+watch hunter.z combat e 20 9
+watch hunter.health combat e 20 10
+watch hunter.mode combat e 20 11
+watch warden.z combat e 20 15
+watch warden.mode combat e 20 17
+input e 0 0 0
+step e 60
+check chase
+step e 90
+check enemy-attack
+input e 0 0 32768
+step e 45
+check return-fire
+input e 0.2 1 0
+step e 90
+check hunter
+input e 0 0.3 32768
+step e 240
+check advance

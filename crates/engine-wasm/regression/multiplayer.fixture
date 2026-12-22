@@ -1,0 +1,65 @@
+# Authoritative round with three seats. The replica receives the input suffix of
+# each snapshot, simulates it and must reach the hash of the server. Rewind
+# answers hit questions about past ticks. The wire bytes are TypeScript
+# (network.ts) and covered by network-snapshots.expected.
+native exact
+engine server 0 60
+engine replica 0 60
+call server add_static_box 0 -0.5 0 30 0.5 30 0
+call replica add_static_box 0 -0.5 0 30 0.5 30 0
+make a server spawn_character 0 0 4 3.1415927 []
+make a replica spawn_character 0 0 4 3.1415927 []
+# Countdown, limit, target, ordered. Spawns, zones, points.
+call server configure_round $a [30,600,0,1] [0,0,4,3.1415927,-1.5,0,4,3.1415927,1.5,0,4,3.1415927] [0,1.7,-1,4,1.8,0.75,0,0,1.7,-7,4,1.8,0.75,0] [100,100]
+call replica configure_round $a [30,600,0,1] [0,0,4,3.1415927,-1.5,0,4,3.1415927,1.5,0,4,3.1415927] [0,1.7,-1,4,1.8,0.75,0,0,1.7,-7,4,1.8,0.75,0] [100,100]
+call server configure_players [0,0,0]
+call replica configure_players [0,0,0]
+# Entity ids of the three seats are 1, 2 and 3 (first field of each row).
+call server enable_rewind [1,2,3]
+watch a.id standings server 3 0
+watch b.id standings server 3 11
+watch c.id standings server 3 22
+watch a.score standings server 3 6
+watch b.score standings server 3 17
+watch c.score standings server 3 28
+watch a.rank standings server 3 2
+watch b.rank standings server 3 13
+watch a.x entity server 1 0
+watch a.z entity server 1 2
+watch b.x entity server 2 0
+watch b.z entity server 2 2
+watch c.x entity server 3 0
+watch c.z entity server 3 2
+watch replica.a.z entity replica 1 2
+watch replica.b.z entity replica 2 2
+watch gap.now rewind_gap server 0 0 1
+watch gap.past rewind_gap server 12 0 1
+watch ray.target rewind_ray server 12 0 [-1,0,0] 6 0
+watch ray.distance rewind_ray server 12 0 [-1,0,0] 6 1
+inputs server 0 0 0 0 0 0 0 0 0
+inputs replica 0 0 0 0 0 0 0 0 0
+step server 36
+step replica 36
+check countdown
+# Snapshot 1: all seats start, the second runs.
+inputs server 0 1 0 0 1 4 0 0 0
+step server 30
+check replica-behind
+inputs replica 0 1 0 0 1 4 0 0 0
+step replica 30
+check snapshot-1
+# Snapshot 2: two different inputs within one suffix.
+inputs server 0.3 1 4 0 1 0 -0.5 1 2
+step server 20
+inputs server 0 1 4 0 1 6 0 1 0
+step server 40
+inputs replica 0.3 1 4 0 1 0 -0.5 1 2
+step replica 20
+inputs replica 0 1 4 0 1 6 0 1 0
+step replica 40
+check snapshot-2
+inputs server 0 1 4 0 1 4 0 1 4
+inputs replica 0 1 4 0 1 4 0 1 4
+step server 90
+step replica 90
+check snapshot-3

@@ -54,6 +54,7 @@ Bei aktivierten [Runden](rounds.md) verarbeitet Rust vor der Bewegung Countdown,
 - `state_hash` (FNV-1a) deckt ab: Tick, alle Entities (Transform, Velocity, Player, Fahrzeugzustand und -parameter, Collider) und alle Statics mit ihrer exakten Form.
 - Ein Replay speichert die Eingabe pro Tick, den Initial-Hash und Checkpoint-Hashes. Beim Abspielen wird ein abweichender Ausgangszustand abgelehnt (`InitialStateMismatch`), und die erste Divergenz wird mit Tick sowie erwartetem und tatsächlichem Hash gemeldet.
 - Grid und Brute Force liefern bitgleiche Ergebnisse (`grid_matches_brute_force`). Der Broad-Phase-Index beeinflusst also keine Replays.
+- Gespeicherte [Regressionsaufnahmen](regression.md) vergleichen Simulation und Referenz nativ und in WASM.
 
 ## Kollision
 

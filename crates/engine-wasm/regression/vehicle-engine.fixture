@@ -1,0 +1,43 @@
+# Engine vehicle (vehicle.rs): Playground, Castaway buggy, Studio vehicles.
+# sin/cos of the yaw come from the platform's math library in native builds.
+native tolerance 1e-4
+engine e 0 60
+make car e spawn_vehicle 0 0.5 0 0.3
+make wheels e spawn_vehicle 40 0.5 0 0
+call e enable_suspension $wheels
+call e set_terrain 5 5 40 -80 -80 [0,0,0,0,0,0,0.4,0.8,0.4,0,0,0.8,1.6,0.8,0,0,0.4,0.8,0.4,0,0,0,0,0,0] []
+watch speed telemetry e $car 0
+watch forward telemetry e $car 1
+watch lateral telemetry e $car 2
+watch steer telemetry e $car 3
+watch yaw telemetry e $car 4
+watch yaw_rate telemetry e $car 5
+watch drifting telemetry e $car 6
+watch x telemetry e $car 7
+watch z telemetry e $car 8
+watch wheels.x entity e $wheels 0
+watch wheels.y entity e $wheels 1
+watch wheels.z entity e $wheels 2
+input e 0 1 0
+step e 90
+check accelerate
+repeat 2
+input e 0.6 0.75 0
+step e 25
+input e -0.6 0.75 0
+step e 25
+end
+check slalom
+input e 1 0.8 1
+step e 40
+check handbrake
+input e 0 -1 0
+step e 60
+check brake
+# Stop below the reverse limit: at the limiter a last-bit difference decides
+# whether a tick still accelerates, which costs 0.013 m/s and is no regression.
+step e 10
+check reverse
+input e 0 0 0
+step e 60
+check coast

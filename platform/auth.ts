@@ -13,6 +13,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PO
 const origin = env.HOPRIFT_ORIGIN!
 if (!origin || !env.DATABASE_URL || !env.BETTER_AUTH_SECRET) throw Error('Hoprift configuration missing')
 const database = new Pool({ connectionString: env.DATABASE_URL })
+// Without a listener, a database restart would end this process through an idle connection.
+database.on('error', (error) => console.error('Database connection lost:', error.message))
 const providers = ['google', 'github', 'discord'].flatMap((name) => {
     const clientId = env[name.toUpperCase() + '_CLIENT_ID']
     const clientSecret = env[name.toUpperCase() + '_CLIENT_SECRET']
@@ -50,12 +52,31 @@ const auth = betterAuth({
         }),
     ],
 })
-const plan = await getMigrations(auth.options)
-await plan.runMigrations()
+// Better Auth creates its signing key on the first token request and checks for it without a lock.
+// Parallel first requests would each store a key, and the API rejects those it has not fetched yet.
+// The lock also covers migrations, so several instances can start on an empty database.
+const lock = await database.connect()
+try {
+    await lock.query("SELECT pg_advisory_lock(hashtext('hoprift-auth-start'))")
+    // Production migrates in a separate step, so that this service needs no right to change tables.
+    if (env.MIGRATIONS !== 'separate') await (await getMigrations(auth.options)).runMigrations()
+    if (process.argv[2] === 'migrate') process.exit()
+    // Signing creates a missing key and fails here if BETTER_AUTH_SECRET cannot open the stored one.
+    await auth.api.signJWT({ body: { payload: { sub: 'startup' } } })
+} finally {
+    // Closing the connection releases the lock, even after an error.
+    lock.release(true)
+}
+async function ready() {
+    const probe = database.query('SELECT 1 FROM jwks LIMIT 1').then(({ rowCount }) => rowCount === 1)
+    const late = new Promise<false>((resolve) => setTimeout(resolve, 2000, false).unref())
+    return Promise.race([probe, late]).catch(() => false)
+}
 const handler = toNodeHandler(auth)
 createServer((req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     if (req.url === '/healthz') return res.end('ok')
+    if (req.url === '/readyz') return void ready().then((ok) => res.writeHead(ok ? 200 : 503).end())
     if (req.url === '/api/auth/providers') {
         res.setHeader('Content-Type', 'application/json')
         return res.end(JSON.stringify(providers.map((p) => p[0])))

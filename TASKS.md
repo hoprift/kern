@@ -1,5 +1,8 @@
 # TASKS
 
+- [x] [Regressionsaufnahmen](docs/regression.md) der Simulation nativ und in WASM gegen gemeinsame Referenzwerte prüfen.
+- [ ] Den erweiterten CI-Job `engine` (WASM-Paket und Aufnahmen) nach dem nächsten Push auf GitHub prüfen.
+
 - [x] SDK 0.50.0 in allen vier Spielen, Forma, Studio und Sandbox einbinden und neue Marker-Runden in der Plattform-API zulassen.
 
 - [x] 0.50.0 mit kombinierbaren Regionen, Klima, Lebenswerten, Fraktionen, Lasten, Bewegung und Spielregeln über SDK, CLI und MCP prüfen.

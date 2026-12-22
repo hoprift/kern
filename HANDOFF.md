@@ -1,5 +1,7 @@
 # HANDOFF – Arbeitsstand von Kern
 
+[Regressionsaufnahmen](docs/regression.md) liegen in `crates/engine-wasm/regression`. `cargo test` und `npm test` vergleichen sie mit denselben Referenzwerten. Vor `npm test` das WASM-Paket neu bauen. Nach einer gewollten Änderung der Simulation die Referenz mit `node tools/regression-fixtures.ts --update <name>` neu schreiben und den Diff prüfen.
+
 Kern 0.50.0 ist lokal als SDK mit ABI 1 gebaut. [Agentenmodule](docs/agent-systems.md) über `game_capabilities`, `game_assemble` und `region_simulate` nutzen. Apex Rush, Riptide, Castaway, Toy Panic, Forma und Studio verwenden dasselbe geprüfte Archiv. Sandbox bezieht es aus Studio. Neue Marker-Runden verwenden 0.50.0. Archivierte Runden behalten 0.39.1 oder 0.21.0.
 
 Die 0.42.0-Archive bleiben bei den Verbrauchern erhalten. Die abschließende Installation erfolgte nach einem automatischen Rollback über die verifizierten Pins und die nativen Sync-Skripte. Der ältere lokale Updater-Snapshot gehört nicht zu diesem Wechsel.

@@ -52,7 +52,7 @@ Optional `ENGINE_CONTENT_DIR`: Ablage für schreibende Werkzeuge, relativ zum En
 | `shared_check` | lesend | Strecken-Bot, Replay und Gamepad-Vergleich |
 | `shared_bench` | lesend | Valley-Strahlen und Klassifizierung von 10.000 Instanzen |
 | `explore_check` | lesend | Valley mit NPC und Fahrzeugwechsel prüfen, keine Argumente |
-| `game_validate` | lesend | Fahrtests, Replay-Determinismus, Forma-Pakete (`rust` = cargo test) |
+| `game_validate` | lesend | Fahrtests, Replay-Determinismus, [Regressionsaufnahmen](regression.md), Forma-Pakete (`rust` = cargo test) |
 | `game_preview` | schreibt `.engine/previews/` | Draufsicht-Kontaktbogen als PNG; die Antwort enthält nur Pfad und Kennzahlen, keine Bilddaten |
 | `benchmark_run` | lesend | Median/P95/P99 der Suites stress, vehicles, collision, physics |
 | `replay_run` | `saveAs` → `.engine/replays/` | Replay prüfen (Datei im Projekt oder Fahrskript) |

@@ -1,0 +1,81 @@
+# Race projectiles (race.rs items, offline/action.rs hits): bomb, ball and pulse.
+# Riptide weapons are hitscan, see hits.fixture. sin comes from the native libm.
+native tolerance 1e-12
+# Flight rows: kind d x v lift age back dx height radius gas brake.
+packet shots 0 100 0 40 0 0 0 0 0 0 0 0 1 100 -3 40 0.5 0 0 12 0 0 0 0 2 100 2 40 0 0 1 0 0 0 0 0
+# Two header slots, three cars of 16, three shots of 13.
+zeros hits 89
+put hits 0 3 2000
+# Car: d x v lift inactive item slow release power remaining throw back lat slip lo hi.
+put hits 2 88 0 40 0 0 -1 0 0 -1 0 -1 0 0 0 -8 8
+put hits 18 117 0.5 36 0 0 -1 0 0 -1 0 -1 0 0 0 -8 8
+put hits 34 134 2 38 0 0 -1 0 0 -1 0 -1 0 0 0 -8 8
+# Shot: kind d x height radius age velocity lo hi divider owner mask expired.
+put hits 50 0 100 0 0 0 0 0 -8 8 0 0 0 0
+put hits 63 1 100 -3 0 0 0 12 -8 8 0 0 0 0
+put hits 76 2 100 2 0 0 0 0 -8 8 0 1 0 0
+watch bomb.d packet shots 1
+watch bomb.height packet shots 8
+watch ball.d packet shots 13
+watch ball.x packet shots 14
+watch ball.height packet shots 20
+watch pulse.d packet shots 25
+watch pulse.radius packet shots 33
+watch first.slow packet hits 8
+watch pulse.mask packet hits 87
+watch second.v packet hits 20
+watch second.x packet hits 19
+watch third.v packet hits 36
+watch third.x packet hits 35
+watch third.slow packet hits 40
+watch bomb.mask packet hits 61
+watch ball.mask packet hits 74
+watch ball.expired packet hits 75
+repeat 30
+run 1 race_items shots
+copy hits 51 shots 1 2
+copy hits 53 shots 8 2
+copy hits 55 shots 5 1
+copy hits 64 shots 13 2
+copy hits 66 shots 20 2
+copy hits 68 shots 17 1
+copy hits 77 shots 25 2
+copy hits 79 shots 32 2
+copy hits 81 shots 29 1
+run 1 race_stage 5 hits
+copy shots 14 hits 65 1
+copy shots 19 hits 69 1
+end
+check launch
+repeat 40
+run 1 race_items shots
+copy hits 51 shots 1 2
+copy hits 53 shots 8 2
+copy hits 55 shots 5 1
+copy hits 64 shots 13 2
+copy hits 66 shots 20 2
+copy hits 68 shots 17 1
+copy hits 77 shots 25 2
+copy hits 79 shots 32 2
+copy hits 81 shots 29 1
+run 1 race_stage 5 hits
+copy shots 14 hits 65 1
+copy shots 19 hits 69 1
+end
+check impact
+repeat 300
+run 1 race_items shots
+copy hits 51 shots 1 2
+copy hits 53 shots 8 2
+copy hits 55 shots 5 1
+copy hits 64 shots 13 2
+copy hits 66 shots 20 2
+copy hits 68 shots 17 1
+copy hits 77 shots 25 2
+copy hits 79 shots 32 2
+copy hits 81 shots 29 1
+run 1 race_stage 5 hits
+copy shots 14 hits 65 1
+copy shots 19 hits 69 1
+end
+check expired

@@ -22,8 +22,12 @@ pub async fn search(
 }
 
 pub async fn state(State(app): State<App>, Player(id, _): Player) -> Response {
+    Ok(Json(snapshot(&app, &id).await?))
+}
+/// Everything the social panel shows about the party. Asking for it also keeps the player online.
+pub async fn snapshot(app: &App, id: &str) -> Result<Value, Error> {
     sqlx::query("UPDATE profiles SET seen_at=now() WHERE id=$1 AND (seen_at IS NULL OR seen_at<now()-interval '15 seconds')")
-        .bind(&id).execute(&app.db).await.map_err(db)?;
+        .bind(id).execute(&app.db).await.map_err(db)?;
     let mut snapshot=sqlx::query_scalar::<_,Value>(r#"
     WITH visible AS (
       SELECT p.*, coalesce(($2::jsonb->>p.game)::int,0) AS capacity,
@@ -51,7 +55,7 @@ pub async fn state(State(app): State<App>, Player(id, _): Player) -> Response {
         let enabled = games::proximity_voice(party.get("game").and_then(Value::as_str));
         party.insert("proximityVoice".into(), json!(enabled));
     }
-    Ok(Json(snapshot))
+    Ok(snapshot)
 }
 
 #[derive(Deserialize)]

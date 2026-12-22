@@ -146,7 +146,7 @@ pub async fn favorite(
 }
 pub async fn leaders(State(app): State<App>, Path(game): Path<String>, _: Player) -> Response {
     game_key(&game)?;
-    let list=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'score',max(score)) FROM results JOIN profiles ON id=player WHERE game=$1 GROUP BY player,name ORDER BY max(score) DESC,player LIMIT 50").bind(game).fetch_all(&app.db).await.map_err(db)?;
+    let list=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'score',score) FROM (SELECT player,max(score) AS score FROM results WHERE game=$1 GROUP BY player ORDER BY max(score) DESC,player LIMIT 50) best JOIN profiles ON id=player ORDER BY score DESC,player").bind(game).fetch_all(&app.db).await.map_err(db)?;
     Ok(Json(json!(list)))
 }
 pub async fn launch(

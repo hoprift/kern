@@ -1,0 +1,35 @@
+# Axis-aligned bodies only: no trigonometry, so native and WASM must agree bit for bit.
+native exact
+engine e 8 60
+call e set_gravity 0 -9.81 0
+call e add_static_box 0 -0.5 0 10 0.5 10 0
+call e add_static_sphere 3 0 0 1.5
+make a e spawn -3 2 0 1
+call e set_collider_sphere $a 0.5 0 0
+call e set_body $a 0 1 0 0.5 1 0
+call e set_velocity $a 4 0 0
+make b e spawn 0 0.5 0 1
+call e set_collider_sphere $b 0.5 0 0
+call e set_body $b 0 3 0 0.4 1 0
+make c e spawn 0 4 0.2 1
+call e set_collider_sphere $c 0.5 0 0
+call e set_body $c 0 2 0 0.2 1 0
+watch begin tally e begin
+watch end tally e end
+watch contacts tally e contacts
+watch max_impulse tally e impulse
+watch a.x entity e $a 0
+watch a.y entity e $a 1
+watch a.vx entity e $a 10
+watch b.x entity e $b 0
+watch b.z entity e $b 2
+watch c.x entity e $c 0
+watch c.y entity e $c 1
+step e 30
+check approach
+step e 30
+check hit
+step e 60
+check rebound
+step e 120
+check settled

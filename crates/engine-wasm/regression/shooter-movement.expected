@@ -1,0 +1,105 @@
+# Generated from the WASM build by `node tools/regression-fixtures.ts --update shooter-movement`. Do not edit.
+
+@ sprint
+x 0
+y 0
+z 10.81827607321139
+vx 0
+vy 0
+vz -8.6
+grounded 1
+sliding 0
+crouch 0
+mantle 0
+p.hash 5862ebef8e9f6ef9
+
+@ mantle
+x 0
+y 1.1999940003813154
+z 10.531609406544721
+vx 0
+vy 0
+vz 0
+grounded 0
+sliding 0
+crouch 0
+mantle 0.5791505791505792
+p.hash 6548eb22a5164849
+
+@ over-ledge
+x 0
+y 0.3
+z 2.9332188130894887
+vx 0
+vy 0
+vz -8.6
+grounded 1
+sliding 0
+crouch 0
+mantle 0
+p.hash 10e3ffd69598c133
+
+@ slide
+x 0
+y 0
+z 0.4738438130894893
+vx 0
+vy 0
+vz -8.749999999999996
+grounded 1
+sliding 1
+crouch 1
+mantle 0
+p.hash dabfcfbbf90242d9
+
+@ strafe
+x 3.336094301326753
+y 0
+z -2.1354120158999765
+vx 6.033203344989748
+vy 0
+vz -4.127536480517708
+grounded 1
+sliding 0
+crouch 0
+mantle 0
+p.hash b066c24bb4f46b40
+
+@ jump
+x 4.542734970324701
+y 1.2
+z -2.960919312003518
+vx 6.033203344989748
+vy 3.599999999999998
+vz -4.127536480517708
+grounded 0
+sliding 0
+crouch 0
+mantle 0
+p.hash ef6a6709bd5363ca
+
+@ aim-along-wall
+x 5.66
+y 0
+z -7.088455792521266
+vx 0
+vy 0
+vz -4.127536480517708
+grounded 1
+sliding 0
+crouch 0
+mantle 0
+p.hash a4fbaceb8a0a9f98
+
+@ stop
+x 5.66
+y 0
+z -7.193179040531452
+vx 0
+vy 0
+vz -0
+grounded 1
+sliding 0
+crouch 0
+mantle 0
+p.hash f58933632cc676c6

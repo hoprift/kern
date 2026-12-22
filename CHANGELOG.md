@@ -18,6 +18,8 @@ Kern 0.40.0 ergänzt [Komponenten und Inventar](docs/components.md), [Forma-Navi
 
 ## Unveröffentlicht
 
+[Regressionsaufnahmen](docs/regression.md) halten Fahrzeuge, Bewegung, Kollisionen, Treffer, Projektile, KI, Vorhersage und Mehrspieler-Stände gegen gespeicherte Referenzwerte. Dieselben Skripte laufen in `cargo test` und gegen das WASM-Paket. Das Verhalten der Engine bleibt unverändert.
+
 Beim direkten Spielaufruf ohne gültige Sitzung zeigt Hoprift eine Anmeldeseite mit Spielmotiv und einem Button zum Start über die Lobby.
 
 ## Kern 0.39.1

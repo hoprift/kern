@@ -1,0 +1,48 @@
+# Character controller (controller.rs): Castaway, Studio and Playground figures.
+native exact
+engine e 0 60
+call e add_static_box 0 -0.5 0 30 0.5 30 0
+call e add_static_box 0 0.1 -6 2 0.1 1 0
+call e add_static_box 0 0.3 -8 2 0.3 1 0
+# Ramp of 20 degrees and an angled wall.
+call e add_static_obb 8 0 -4 2 0.2 4 0.17364818 0 0 0.98480775
+call e add_static_box -6 1 -6 3 1 0.3 0.5
+make a e spawn_character 0 0 0 3.1415927 []
+# The second figure reads the same input and runs up the ramp.
+make b e spawn_character 8 0 3 3.1415927 []
+watch x entity e $a 0
+watch y entity e $a 1
+watch z entity e $a 2
+watch vx character e $a 0
+watch vy character e $a 1
+watch vz character e $a 2
+watch yaw character e $a 6
+watch height character e $a 8
+watch flags character e $a 9
+watch ramp.y entity e $b 1
+watch ramp.z entity e $b 2
+watch ramp.normal.z character e $b 5
+input e 0 1 0
+step e 40
+check walk
+input e 0 1 4
+step e 45
+check steps
+input e 0 1 6
+step e 12
+check jump
+input e 1 0 4
+step e 70
+check land-and-turn
+input e 0 -1 4
+step e 60
+check run-back
+input e -1 0 8
+step e 60
+check crouch
+input e -0.8 0.6 4
+step e 110
+check wall-slide
+input e 0 0 0
+step e 30
+check stop

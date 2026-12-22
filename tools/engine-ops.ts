@@ -30,6 +30,7 @@ import type { TrackLayout } from '../packages/engine-runtime/src/track.ts';
 import { RACING_SETUP, setupRacing } from '../packages/engine-runtime/src/track.ts';
 import { fsFetch } from '../packages/engine-runtime/test/fs-fetch.ts';
 import { loadNodeRuntime, ROOT } from './node-runtime.ts';
+import { checkFixture, fixtureNames, NETWORK } from './regression-fixtures.ts';
 
 export const OPS_VERSION = 1;
 
@@ -365,6 +366,12 @@ export function game_validate(opts: CommonOptions & { rust?: boolean } = {}): Pr
       const res = runReplay(rt, recordDriveScript(rt, id));
       checks.push({ id: `replay.${id}`, ok: res.ok, summary: res.ok ? `${res.ticks} Ticks, ${res.checkpointsChecked} Checkpoints identisch` : res.error ?? `Divergenz bei Tick ${res.divergence?.tick}` });
     }
+
+    // Recorded fixtures against stored references (see docs/regression.md).
+    // One entry, so callers with a bounded list still see the Forma checks.
+    const fixtures = [...fixtureNames(), NETWORK];
+    const differences = fixtures.flatMap((name) => checkFixture(rt, name) ?? []);
+    checks.push({ id: 'regression.fixtures', ok: !differences.length, summary: differences.join('\n') || `${fixtures.length} Aufnahmen bitgleich mit der Referenz` });
 
     // Forma packages: validation, Forma's own SHA-256 check, collision replay.
     for (const map of readConfig().maps) {

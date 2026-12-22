@@ -1,0 +1,45 @@
+# Arena movement (shooter_motion.rs), shared by the Riptide browser and server.
+# Boxes: a mantle ledge, a low step and a side wall.
+native exact
+table boxes -3 0 8 3 1.2 10 -3 0 1 3 0.3 3 6 0 -20 7 3 20
+zeros p 64
+# Position, grounded, then dt/yaw/aim/side/back/jump/duck/silent/sprint/minZ.
+put p 0 0 0 16
+put p 6 1
+put p 34 0.016666666666666666 0 0 0 -1 0 0 0 1 -21
+watch x packet p 0
+watch y packet p 1
+watch z packet p 2
+watch vx packet p 3
+watch vy packet p 4
+watch vz packet p 5
+watch grounded packet p 6
+watch sliding packet p 8
+watch crouch packet p 11
+watch mantle packet p 12
+run 40 shooter_motion p boxes
+check sprint
+put p 39 1
+run 14 shooter_motion p boxes
+check mantle
+put p 39 0
+run 60 shooter_motion p boxes
+check over-ledge
+put p 40 1
+run 15 shooter_motion p boxes
+check slide
+put p 40 0
+put p 35 0.6
+put p 37 1 0
+run 40 shooter_motion p boxes
+check strafe
+put p 39 1
+run 12 shooter_motion p boxes
+check jump
+put p 39 0
+put p 36 1
+run 60 shooter_motion p boxes
+check aim-along-wall
+put p 37 0 0
+run 20 shooter_motion p boxes
+check stop

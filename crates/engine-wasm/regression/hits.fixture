@@ -1,0 +1,66 @@
+# Hitscan, cover, spread, recoil, loadout and damage of the shooter rules.
+native exact
+# Faces: tag 1 body, 2 head, 3 cover, then three vertices.
+table faces 1 -0.4 0 -10 0.4 0 -10 0 1.4 -10 2 -0.15 1.4 -10 0.15 1.4 -10 0 1.8 -10 3 1 0 -5 3 0 -5 2 3 -5
+# Origin, direction, eye, eye flag, output point and tag. Body, head, cover, miss.
+packet rays 0 1 0 0 -0.05 -1 0 0 0 0 0 0 0 0 0 1.5 0 0 0 -1 0 0 0 0 0 0 0 0 2 1 0 0 0 -1 2 1.6 0.4 1 0 0 0 0 0 1 0 1 0.2 0 0 0 0 0 0 0 0 0
+watch body.tag packet rays 13
+watch body.z packet rays 12
+watch head.tag packet rays 27
+watch cover.tag packet rays 41
+watch cover.z packet rays 40
+watch miss.tag packet rays 55
+# Base damage, distance, falloff start/end, minimum factor.
+packet damage 34 27.5 15 40 0.5
+watch damage packet damage 0
+packet recoil 1 0 0 0 0 0 0.02 0
+watch recoil.x packet recoil 4
+watch recoil.y packet recoil 5
+packet spread 0.05 0.01 0.4 6 1 0 0
+watch spread packet spread 0
+packet scatter 0 0.1 -0.99498743710662 0.06 0.3 0.7
+watch scatter.x packet scatter 0
+watch scatter.y packet scatter 1
+# Origin, direction, range, one wall.
+packet sight 0 1 0 0 0 -1 60 -1 0 -12.5 1 2 -12
+watch sight packet sight 6
+# Eye, camera rotation, ray origin and impact: direction and strength of a near miss.
+packet near 0 1.6 0 0 0 0 1 0.5 1.5 -10 0.5 1.5 10
+watch near.angle packet near 0
+watch near.strength packet near 1
+# Slot, three weapons, draw, reload, two arguments, event, then weapon rows.
+packet loadout 0 0 1 2 1 0 0 0 0 1 3 0.4 1.2 3 2 6 0.3 1 6 3 1 0.2 0 1
+watch ammo packet loadout 13
+watch event packet loadout 8
+watch reload packet loadout 5
+# Two players, two weapons, commands, range, damage dealt.
+packet duel 100 50 0 0 5 5 1 0 0 100 50 0 0 5 5 1 0 0 5 0.3 1 0.1 34 80 15 40 0.5 5 0.3 1 0.1 20 40 10 30 0.4 5 0 20 0 0
+watch health packet duel 9
+watch shield packet duel 10
+watch kills packet duel 2
+run 1 shot_batch rays faces
+run 1 shooter_weapon 0 damage
+run 1 shooter_weapon 3 spread
+run 1 shooter_weapon 4 scatter
+run 1 shooter_sight 0 sight
+run 1 shooter_weapon 11 near
+run 1 shooter_weapon 1 recoil
+run 1 shooter_weapon 9 loadout
+run 1 duel_tick duel
+check first-shot
+put recoil 6 0.008333333333333333
+run 12 shooter_weapon 2 recoil
+put recoil 6 0.02
+run 1 shooter_weapon 1 recoil
+put recoil 6 0.008333333333333333
+run 30 shooter_weapon 2 recoil
+run 2 shooter_weapon 9 loadout
+run 1 shooter_weapon 9 loadout
+put loadout 6 0.5
+run 1 shooter_weapon 10 loadout
+run 30 duel_tick duel
+check recoil-and-reload
+run 2 shooter_weapon 10 loadout
+put duel 36 6
+run 40 duel_tick duel
+check knockout

@@ -1,0 +1,40 @@
+# Generated from the WASM build by `node tools/regression-fixtures.ts --update ai-racers`. Do not edit.
+
+@ close-field
+first.x -0.7499999999999986
+first.v 61.96516501708345
+first.reserve 1.2500000000000009
+first.slip 0
+second.x -2.38
+second.v 43.23097160376943
+second.yaw -0.12431598931844164
+third.x 1.2500000000000033
+third.v 52.675579312311456
+third.over 0
+race.hash 35fb4107e248ee47
+
+@ overtake
+first.x -3.2499999999999956
+first.v 65.45970503121056
+first.reserve 1.2500000000000009
+first.slip 0
+second.x -2.38
+second.v 49.10972234504488
+second.yaw -0.24814272738396714
+third.x -0.5583333333333291
+third.v 57.48303539917758
+third.over 0
+race.hash 9ac583f1838a7fe6
+
+@ curve
+first.x -5.5
+first.v 68
+first.reserve 1.2500000000000009
+first.slip -0.14253193974482042
+second.x -2.38
+second.v 54.25019121366831
+second.yaw -0.25925559520959895
+third.x 2.9416666666666678
+third.v 51.46
+third.over 1
+race.hash 9aa8cd2fa0134b58

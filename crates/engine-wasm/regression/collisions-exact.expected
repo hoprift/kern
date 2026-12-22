@@ -1,0 +1,57 @@
+# Generated from the WASM build by `node tools/regression-fixtures.ts --update collisions-exact`. Do not edit.
+
+@ approach
+begin 1
+end 0
+contacts 30
+max_impulse 5.707675933837891
+a.x -1.0000001192092896
+a.y 0.7328747510910034
+a.vx -1.5589333772659302
+b.x 0
+b.z 0
+c.x 0
+c.y 2.732874870300293
+e.hash 53e9c05d88a53865
+
+@ hit
+begin 2
+end 2
+contacts 56
+max_impulse 13.896684646606445
+a.x -1.7794679403305054
+a.y 0.5163737535476685
+a.vx -1.5589333772659302
+b.x 0.9699841737747192
+b.z -0.29642167687416077
+c.x -0.7707740664482117
+c.y 0.7836302518844604
+e.hash e7a77b33d61a0145
+
+@ rebound
+begin 2
+end 2
+contacts 193
+max_impulse 13.896684646606445
+a.x -3.33839750289917
+a.y 0.5
+a.vx -1.5589333772659302
+b.x -0.03836190700531006
+b.z -1.6018437147140503
+c.x -3.491152048110962
+c.y 0.5
+e.hash c609dd670f99bbbe
+
+@ settled
+begin 2
+end 2
+contacts 553
+max_impulse 13.896684646606445
+a.x -6.456276893615723
+a.y 0.5
+a.vx -1.5589333772659302
+b.x -2.0550537109375
+b.z -4.212696552276611
+c.x -6.094472885131836
+c.y 0.5
+e.hash f28f22c45bc8403d

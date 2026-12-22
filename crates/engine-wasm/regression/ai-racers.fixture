@@ -1,0 +1,26 @@
+# Race opponents (race.rs grid): lane choice, blocking, slipstream and nitro at 120 Hz.
+# Three styles with fixed track samples; the caller advances the distance.
+native exact
+# Lap, goal, time, player d/x/v, top, boost cap, acceleration, brake.
+packet race 2000 4000 10 200 1 50 70 80 20 25 180 -2 55 0 1 0 0.002 0.003 0 68 -8 8 0 0 14 1.5 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 188 -2.5 40 1 0.98 0 0.012 0.014 0.01 60 -8 8 0.01 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 240 3 50 2 1 0 0.013 0.01 0 62 -8 8 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0
+watch first.x packet race 11
+watch first.v packet race 12
+watch first.reserve packet race 25
+watch first.slip packet race 28
+watch second.x packet race 43
+watch second.v packet race 44
+watch second.yaw packet race 62
+watch third.x packet race 75
+watch third.v packet race 76
+watch third.over packet race 104
+run 30 race_grid race
+check close-field
+put race 2 10.5
+put race 10 260
+put race 5 60
+run 60 race_grid race
+check overtake
+put race 16 0.02
+put race 2 13.2
+run 60 race_grid race
+check curve
